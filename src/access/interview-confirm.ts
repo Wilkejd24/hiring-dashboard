@@ -4,6 +4,7 @@ import { withAccess, type Actor } from "./index";
 import { sendAfterResponse } from "./applicant";
 import { calendarStateTx, firstWord, icalUidFor } from "./interviews";
 import { hiringResult, permissionFirst } from "./roles";
+import { staffBaseUrl } from "@/src/core/addresses";
 import { recordAuditEvent } from "@/src/core/audit";
 import { errorFields } from "@/src/core/log";
 import { fail, ok, type ActionResult } from "@/src/core/result";
@@ -133,6 +134,7 @@ export async function confirmRequestedInterview(actor: Actor | null, interviewId
         const interviewers = (await staffByIdsTx(tx, interviewerIds)).filter((s) => activeIds.has(s.id) || s.id === ownerId || s.id === offer.scheduledBy);
         const [scheduler] = await staffByIdsTx(tx, [offer.scheduledBy]);
         const base = appBaseUrl();
+        const staffBase = staffBaseUrl();
         const facts: InterviewFacts = {
           title: offer.title,
           candidateName: context.personName,
@@ -252,7 +254,7 @@ export async function confirmRequestedInterview(actor: Actor | null, interviewId
                 const mail = staffInterviewEmail({
                   ...withLink,
                   schedulerName: scheduler?.name ?? a.name,
-                  profileUrl: base ? `${base}/roles/${context.roleId}/applications/${found.applicationId}` : null,
+                  profileUrl: staffBase ? `${staffBase}/roles/${context.roleId}/applications/${found.applicationId}` : null,
                 });
                 return { email: s.email, subject: mail.subject, body: mail.body, invite: invite(s.email, s.name) };
               })

@@ -143,14 +143,21 @@ describe("trips", () => {
 });
 
 /** A fake pair of services that records what it was asked. */
-function fakeGet(answer: (path: string) => unknown) {
+function fakeGet(answer: (path: string, service: string) => unknown) {
   const asked: string[] = [];
-  const get: MapGet = async (_service, path) => {
+  const services: string[] = [];
+  const waits: (number | undefined)[] = [];
+  const get: MapGet = async (service, path, timeoutMs) => {
     asked.push(path);
-    return answer(path);
+    services.push(service);
+    waits.push(timeoutMs);
+    return answer(path, service);
   };
-  return { get, asked };
+  return { get, asked, services, waits };
 }
+const fails = () => {
+  throw new Error("nope");
+};
 const none = fakeGet(() => ({ features: [] }));
 
 describe("who may", () => {
@@ -273,6 +280,66 @@ describe("map services", () => {
     await expect(mapGet()("osrm", "/route")).rejects.toThrow();
     vi.stubGlobal("fetch", async () => new Response("<html>"));
     await expect(mapGet()("photon", "/api")).rejects.toThrow();
+  });
+
+  it("tries a failed search once more, within 5 seconds in all", async () => {
+    let calls = 0;
+    const second = fakeGet(() => (++calls === 1 ? fails() : { features: [feature(39.8, -89.64, { name: "Maple Diner" })] }));
+    expect((await findPlaces(second.get, "diner", null)).map((p) => p.name)).toEqual(["Maple Diner"]);
+    expect(second.waits).toEqual([2500, 2500]);
+    vi.useFakeTimers();
+    const slow = fakeGet(() => {
+      vi.advanceTimersByTime(3000);
+      return fails();
+    });
+    await expect(findPlaces(slow.get, "diner", null)).rejects.toThrow();
+    expect(slow.waits).toEqual([2500, 2000]);
+    vi.useRealTimers();
+    const both = fakeGet(fails);
+    expect(await searchForPlaces(staff, { q: "diner" }, both.get)).toMatchObject({ ok: false, error: { code: "down", message: "Place search isn’t answering. Type the place and the miles." } });
+    expect(both.services).toEqual(["photon", "photon"]);
+  });
+
+  it("asks Nominatim when Photon has no name, with only a rounded point", async () => {
+    const nominatim = { lat: "39.80002", lon: "-89.64", category: "place", name: "", address: { house_number: "5", road: "Elm Street", town: "Springfield", state: "Illinois", country_code: "us" } };
+    const spot = { lat: 39.8000149, lon: -89.6400149 };
+    for (const photon of [fails, () => ({ features: [] })]) {
+      const { get, asked, services, waits } = fakeGet((_path, service) => (service === "photon" ? photon() : nominatim));
+      expect(await nameHere(get, spot, [])).toMatchObject({ label: "5 Elm Street, Springfield, IL", down: false });
+      expect(services).toEqual(["photon", "nominatim"]);
+      expect(asked[1]).toBe("/reverse?format=jsonv2&lat=39.8&lon=-89.64&zoom=18&addressdetails=1");
+      expect(waits).toEqual([2000, 3000]);
+    }
+    const abroad = { ...nominatim, address: { ...nominatim.address, country_code: "ca" } };
+    for (const answer of [abroad, { error: "Unable to geocode" }]) {
+      expect(await nameHere(fakeGet((_p, s) => (s === "photon" ? fails() : answer)).get, spot, [])).toMatchObject({ label: "", down: false });
+    }
+  });
+
+  it("keeps the spot when no service answers", async () => {
+    for (const get of [fakeGet(fails).get, fakeGet(() => "<html>").get]) {
+      expect(await nameHere(get, { lat: 39.800012, lon: -89.64 }, [])).toEqual({ lat: 39.80001, lon: -89.64, label: "", name: "", down: true });
+    }
+  });
+
+  it("uses a road's own name with its town, never only a town", async () => {
+    const at = { lat: 39.8, lon: -89.64 };
+    const road = fakeGet(() => ({ features: [feature(39.8, -89.64, { name: "County Road 5", osm_key: "highway", type: "street", city: "Springfield" })] }));
+    expect(await nameHere(road.get, at, [])).toMatchObject({ label: "County Road 5, Springfield, IL", name: "County Road 5" });
+    const town = fakeGet((_p, service) =>
+      service === "photon"
+        ? { features: [feature(39.8, -89.64, { name: "Springfield", osm_key: "place", city: "Springfield" })] }
+        : { lat: "39.8", lon: "-89.64", category: "boundary", name: "Springfield", address: { city: "Springfield", state: "Illinois", country_code: "us" } },
+    );
+    expect(await nameHere(town.get, at, [])).toMatchObject({ label: "", down: false });
+  });
+
+  it("asks for the name of a spot saved without one, and keeps the spot with the typed one", async () => {
+    const spot = { label: "  ", lat: 39.81, lon: -89.61, here: true as const };
+    expect(await addTrip(staff, trip({ to: spot }))).toMatchObject({ ok: false, error: { fields: { to: "Give this place a name." } } });
+    expect((await mine(staff)).trips).toEqual([]);
+    unwrap(await addTrip(staff, trip({ to: { ...spot, label: "Food pantry" } })));
+    expect((await mine(staff)).trips[0].to).toEqual({ label: "Food pantry", lat: 39.81, lon: -89.61 });
   });
 
   it("names where someone is: a saved place, else the street, else nothing", async () => {

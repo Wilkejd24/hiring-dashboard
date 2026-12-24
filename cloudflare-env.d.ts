@@ -7,6 +7,8 @@ interface CloudflareEnv {
   DOCUMENTS: import("./src/platform/files").R2BucketLike;
   BETTER_AUTH_SECRET?: string;
   BETTER_AUTH_URL?: string;
+  /** Story 19.13: the staff portal's own address. Unset: staff use BETTER_AUTH_URL like everyone else. */
+  STAFF_URL?: string;
   RESEND_API_KEY?: string;
   EMAIL_FROM?: string;
   FIRST_ADMIN_EMAIL?: string;

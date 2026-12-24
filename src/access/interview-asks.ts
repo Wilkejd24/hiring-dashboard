@@ -1,9 +1,10 @@
 import { eq } from "drizzle-orm";
 import { can } from "@/src/identity/permissions";
 import { isRecordAllowed } from "./role-limit";
+import { staffBaseUrl } from "@/src/core/addresses";
 import { user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
-import { appBaseUrl, requestedTimeEmail } from "@/src/comms/interview-emails";
+import { requestedTimeEmail } from "@/src/comms/interview-emails";
 import { errorFields } from "@/src/core/log";
 import { confirmExpiry, signConfirmToken } from "@/src/hiring/confirm-token";
 import type { StaffChoice } from "@/src/hiring/interviews";
@@ -47,7 +48,7 @@ export async function whoMaySeeTx(tx: Tx, applicationId: string, staff: StaffCho
 }
 
 export async function sendAsks(ask: Ask): Promise<void> {
-  const base = appBaseUrl();
+  const base = staffBaseUrl();
   const people = [...ask.recipients.map((r) => ({ ...r, answer: true })), ...(ask.inform ? [{ ...ask.inform, answer: false }] : [])];
   for (const person of people) {
     try {

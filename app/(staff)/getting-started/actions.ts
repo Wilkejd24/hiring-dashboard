@@ -1,0 +1,54 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { actorFromSession } from "@/src/access";
+import { saveProgress } from "@/src/access/getting-started";
+import { errorFields } from "@/src/core/log";
+import type { ProgressItem, ProgressState, StepKey } from "@/src/core/getting-started-model";
+import { requireStaffSession } from "@/src/identity/session";
+
+/** Story 19.10: the only thing "Getting started" ever writes is how far the signed-in person is. */
+async function save(item: ProgressItem, state: ProgressState = "done"): Promise<boolean> {
+  const actor = actorFromSession(await requireStaffSession());
+  try {
+    const saved = await saveProgress(actor, item, state);
+    revalidatePath("/", "layout");
+    return saved;
+  } catch (error) {
+    console.error("getting started action failed", errorFields(error));
+    return false;
+  }
+}
+
+/** From the end of a practice; the page stays. */
+export async function finishStepAction(step: StepKey): Promise<boolean> {
+  return save(step);
+}
+
+export async function phoneDoneAction() {
+  await save("phone");
+  redirect("/");
+}
+
+export async function phoneSkippedAction() {
+  await save("phone", "skipped");
+  redirect("/");
+}
+
+export async function hideCardAction() {
+  await save("card");
+}
+
+export async function allSetReadAction() {
+  await save("all-set");
+}
+
+export async function receiptsOfferShowAction() {
+  await save("offer:receipts");
+  redirect("/receipts/practice/receipt");
+}
+
+export async function receiptsOfferLaterAction() {
+  await save("offer:receipts");
+}

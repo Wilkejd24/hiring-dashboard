@@ -23,15 +23,19 @@ const dayBefore = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) - 86_
 const fieldError = "text-[13px] font-semibold text-danger-text";
 const ROUTE_DOWN = "Couldn’t get the distance. Type the miles.";
 
+/** Story 19.10: a made-up trip. Nothing is saved, and neither the map service nor the phone's location is asked. */
+export type TripPractice = { start: Omit<TripInput, "date">; back: string; search: typeof lookupPlaces; route: typeof lookupRoute; onSave: () => void };
+
 /** A new trip, or one that is still to hand in. Miles are one way; a round trip doubles them. */
-export function TripForm({ data, trip }: { data: Mileage; trip?: TripView }) {
+export function TripForm({ data, trip, practice }: { data: Mileage; trip?: TripView; practice?: TripPractice }) {
+  const start = practice?.start;
   const router = useRouter();
   const [date, setDate] = useState(trip?.date ?? data.today);
-  const [from, setFrom] = useState<TripEnd | null>(trip?.from ?? null);
-  const [to, setTo] = useState<TripEnd | null>(trip?.to ?? null);
-  const [miles, setMiles] = useState(trip ? String(trip.miles / 100) : "");
-  const [roundTrip, setRoundTrip] = useState(trip?.roundTrip ?? false);
-  const [purpose, setPurpose] = useState(trip?.purpose ?? "");
+  const [from, setFrom] = useState<TripEnd | null>(trip?.from ?? start?.from ?? null);
+  const [to, setTo] = useState<TripEnd | null>(trip?.to ?? start?.to ?? null);
+  const [miles, setMiles] = useState(trip ? String(trip.miles / 100) : (start?.miles ?? ""));
+  const [roundTrip, setRoundTrip] = useState(trip?.roundTrip ?? start?.roundTrip ?? false);
+  const [purpose, setPurpose] = useState(trip?.purpose ?? start?.purpose ?? "");
   const [asUsual, setAsUsual] = useState(false);
   const [usualName, setUsualName] = useState("");
   const [route, setRoute] = useState<"idle" | "busy" | "done" | "problem">("idle");
@@ -59,15 +63,15 @@ export function TripForm({ data, trip }: { data: Mileage; trip?: TripView }) {
   async function findRoute(a: TripEnd | null, b: TripEnd | null, keep: boolean) {
     const asked = ++routeAsked.current;
     milesTyped.current = false;
-    const [start, end] = [point(a), point(b)];
+    const [from, to] = [point(a), point(b)];
     setRouteNote("");
-    if (!start || !end) {
+    if (!from || !to) {
       setRoute("idle");
       if (!keep) setMiles("");
       return;
     }
     setRoute("busy");
-    const result = await lookupRoute(start, end);
+    const result = await (practice?.route ?? lookupRoute)(from, to);
     if (asked !== routeAsked.current) return;
     if (result.ok && "miles" in result.data) {
       setRoute("done");
@@ -99,15 +103,19 @@ export function TripForm({ data, trip }: { data: Mileage; trip?: TripView }) {
   }
 
   async function locate(): Promise<TripEnd | { problem: string }> {
+    if (practice) return { problem: "Practice doesn’t ask where you are. Search for a place instead." };
     const at = await currentPoint();
     if ("problem" in at) return at;
     here.current = at;
     const result = await lookupHere(at);
-    if (!result.ok) return { problem: result.error.message };
-    const found = result.data;
-    if (!found.label) return { problem: "Couldn’t name this spot. Search for the place instead." };
-    return { label: found.label, lat: found.lat, lon: found.lon };
+    if (result.ok && result.data.label) return { label: result.data.label, lat: result.data.lat, lon: result.data.lon };
+    // The spot is kept whenever only the naming failed: the miles need no name.
+    if (!result.ok && !["down", "busy"].includes(result.error.code)) return { problem: result.error.message };
+    return { label: "", lat: at.lat, lon: at.lon, here: true };
   }
+
+  /** A name typed for a spot changes no distance. */
+  const nameEnd = (set: typeof setFrom) => (label: string) => set((end) => end && { ...end, label });
 
   const shortcuts = (other: TripEnd | null): Shortcut[] => {
     const out: Shortcut[] = [];
@@ -116,7 +124,7 @@ export function TripForm({ data, trip }: { data: Mileage; trip?: TripView }) {
     for (const p of recentPlaces(data.trips, 3)) out.push({ key: `recent-${p.label}`, label: shortPlace(p.label), place: p });
     return out.filter((s) => s.place.label.toLowerCase() !== other?.label.toLowerCase());
   };
-  const search = (q: string) => lookupPlaces(q, here.current);
+  const search = (q: string) => (practice?.search ?? lookupPlaces)(q, here.current);
 
   // What is still in a place's box counts as typed, so nothing the person wrote is dropped on save.
   const typedEnd = (end: TripEnd | null, draft: string) => end ?? (draft.trim() ? { label: draft.trim(), lat: null, lon: null } : null);
@@ -133,6 +141,7 @@ export function TripForm({ data, trip }: { data: Mileage; trip?: TripView }) {
 
   function save(e: React.FormEvent) {
     e.preventDefault();
+    if (practice) return practice.onSave();
     const values: TripInput = { date, miles, roundTrip, purpose, from: typedEnd(from, drafts.current.from), to: typedEnd(to, drafts.current.to) };
     const name = asUsual ? usualName : null;
     act(() => (trip ? changeTripAction(trip.id, values, name) : addTripAction(values, name)));
@@ -145,9 +154,9 @@ export function TripForm({ data, trip }: { data: Mileage; trip?: TripView }) {
   const fields = error?.fields ?? {};
 
   return (
-    <form onSubmit={save} noValidate className="mx-auto flex w-full max-w-[560px] flex-col max-[759px]:fixed max-[759px]:inset-0 max-[759px]:z-40 max-[759px]:max-w-none max-[759px]:bg-bg">
+    <form onSubmit={save} noValidate className="mx-auto flex w-full max-w-[560px] flex-col max-[759px]:fixed max-[759px]:inset-x-0 max-[759px]:bottom-0 max-[759px]:top-[var(--practice-h,0px)] max-[759px]:z-40 max-[759px]:max-w-none max-[759px]:bg-bg">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center max-[759px]:px-4 max-[759px]:pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <Link href="/receipts/mileage" className="inline-flex min-h-11 items-center justify-self-start text-base font-semibold text-accent">
+        <Link href={practice?.back ?? "/receipts/mileage"} className="inline-flex min-h-11 items-center justify-self-start text-base font-semibold text-accent">
           Cancel
         </Link>
         <h1>{trip ? "Edit trip" : "Log a trip"}</h1>
@@ -160,11 +169,11 @@ export function TripForm({ data, trip }: { data: Mileage; trip?: TripView }) {
           <div className="relative rounded-(--radius-lg) border border-border bg-surface shadow-card">
             <div className="relative py-3 pl-11 pr-16">
               {dot("bg-text-muted")}
-              <PlaceField label="From" value={from} onChange={(p) => setEnd("from", p)} search={search} shortcuts={shortcuts(to)} here={locate} typed onDraft={(t) => (drafts.current.from = t)} />
+              <PlaceField label="From" value={from} onChange={(p) => setEnd("from", p)} onName={nameEnd(setFrom)} error={fields.from} search={search} shortcuts={shortcuts(to)} here={locate} typed onDraft={(t) => (drafts.current.from = t)} />
             </div>
             <div className="relative border-t border-divider py-3 pl-11 pr-16">
               {dot("bg-accent")}
-              <PlaceField label="To" value={to} onChange={(p) => setEnd("to", p)} search={search} shortcuts={shortcuts(from)} here={locate} typed onDraft={(t) => (drafts.current.to = t)} />
+              <PlaceField label="To" value={to} onChange={(p) => setEnd("to", p)} onName={nameEnd(setTo)} error={fields.to} search={search} shortcuts={shortcuts(from)} here={locate} typed onDraft={(t) => (drafts.current.to = t)} />
             </div>
             <button
               type="button"
@@ -280,7 +289,7 @@ export function TripForm({ data, trip }: { data: Mileage; trip?: TripView }) {
 
       <div className="flex flex-col gap-2 pt-4 max-[759px]:border-t max-[759px]:border-border max-[759px]:px-4 max-[759px]:pb-[max(1rem,env(safe-area-inset-bottom))] max-[759px]:pt-3">
         {error ? <ErrorBox>{error.message}</ErrorBox> : null}
-        <button type="submit" className={big("primary")} disabled={pending}>
+        <button type="submit" className={big("primary")} data-guide="save-trip" disabled={pending}>
           {pending ? "Saving…" : `${trip ? "Save changes" : "Save trip"}${cents === null ? "" : ` · ${formatCents(Math.round(cents))}`}`}
         </button>
         {trip ? (

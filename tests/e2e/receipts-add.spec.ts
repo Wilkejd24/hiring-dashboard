@@ -192,7 +192,7 @@ test("a phone adds a receipt, checks and saves it, also with no connection", asy
   await page.getByRole("link", { name: "Back" }).click();
   await page.getByRole("button", { name: "Filters" }).click();
   await page.getByTestId("filter-sheet").getByLabel("Paid with").selectOption("church_card");
-  await page.getByRole("button", { name: "Show" }).click();
+  await page.getByRole("button", { name: "Show", exact: true }).click();
   await expect(page.getByText("No receipts match these filters")).toBeVisible();
   await page.getByRole("button", { name: "Filters (1)" }).click();
   await page.getByRole("button", { name: "Clear filters" }).click();

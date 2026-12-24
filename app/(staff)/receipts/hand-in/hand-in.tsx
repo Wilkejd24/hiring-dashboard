@@ -6,7 +6,7 @@ import { Card } from "@/app/ui/card";
 import Link from "@/app/ui/link";
 import { button, select } from "@/app/ui/styles";
 import type { HandInScreen, HandInSummary } from "@/src/access/receipts-hand-in";
-import type { ActionResult } from "@/src/core/result";
+import { ok, type ActionResult } from "@/src/core/result";
 import { pickChartYear, yearOfDate } from "@/src/receipts/chart-year";
 import { countWords, handInTotals, many, problemWords, type HandInReceipt, type HandInTrip } from "@/src/receipts/hand-in-model";
 import { formatMiles } from "@/src/receipts/mileage";
@@ -86,7 +86,10 @@ function Waiting({ handIn, onTakeBack, pending }: { handIn: HandInSummary; onTak
   );
 }
 
-export function HandIn({ data }: { data: HandInScreen }) {
+/** Story 19.10: made-up things to hand in. The press is answered here; there is no file to get. */
+export type HandInPractice = { back: string; onDone: () => void };
+
+export function HandIn({ data, practice }: { data: HandInScreen; practice?: HandInPractice }) {
   const router = useRouter();
   const { receipts, trips, years, accounts } = data;
   const ready = [...receipts.filter((r) => !r.problem), ...trips.filter((t) => !t.problem)].map((x) => x.id);
@@ -128,17 +131,18 @@ export function HandIn({ data }: { data: HandInScreen }) {
         return;
       }
       after(result.data);
-      router.refresh();
+      if (!practice) router.refresh();
     });
   }
 
   const hand = () =>
     act(
-      () => handInAction({ receiptIds: chosenReceipts.map((r) => r.id), tripIds: chosenTrips.map((t) => t.id), totalCents: totals.totalCents }),
+      () => practice ? Promise.resolve(ok({ handInId: "practice", count: totals.count, totalCents: totals.totalCents })) : handInAction({ receiptIds: chosenReceipts.map((r) => r.id), tripIds: chosenTrips.map((t) => t.id), totalCents: totals.totalCents }),
       (r) => {
         setDone({ id: r.handInId, count: r.count, totalCents: r.totalCents });
         setUnticked(new Set());
         window.scrollTo({ top: 0 });
+        practice?.onDone();
       },
     );
   const takeBack = (id: string, words: string) =>
@@ -178,7 +182,7 @@ export function HandIn({ data }: { data: HandInScreen }) {
           </Link>
         ) : r.problem === "account" ? (
           <AccountPicker
-            label={`Choose an account for ${receiptTitle(r)}`}
+            label={`Account for ${receiptTitle(r)}`}
             value=""
             accounts={accounts.filter((a) => a.year === year)}
             suggestions={[]}
@@ -196,7 +200,7 @@ export function HandIn({ data }: { data: HandInScreen }) {
     <section className="mx-auto flex w-full max-w-[680px] flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <h1>Hand in</h1>
-        <Link href="/receipts" className="inline-flex min-h-11 items-center text-base font-semibold text-accent">
+        <Link href={practice?.back ?? "/receipts"} className="inline-flex min-h-11 items-center text-base font-semibold text-accent">
           {done ? "Done" : "Cancel"}
         </Link>
       </div>
@@ -208,7 +212,7 @@ export function HandIn({ data }: { data: HandInScreen }) {
               Handed in {many(done.count, "item")} · {formatCents(done.totalCents)}
             </p>
             <p className="text-sm text-text-muted">Finance can see them now.</p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2" hidden={!!practice}>
               <button type="button" className={button({ variant: "secondary" })} disabled={pending} onClick={() => takeBack(done.id, "Undone. Everything is back to hand in.")}>
                 Undo
               </button>
@@ -293,7 +297,9 @@ export function HandIn({ data }: { data: HandInScreen }) {
                     <option value="account">Grouped by account</option>
                   </select>
                 </label>
-                {canExport ? (
+                {practice ? (
+                  <p className="text-sm text-text-muted">There is no file to get in practice.</p>
+                ) : canExport ? (
                   <div className="flex gap-2">
                     <a className={`${button({ variant: "secondary" })} flex-1`} href={exportUrl({ ...picked, kind: "pdf" })} target="_blank" rel="noopener">
                       PDF
@@ -331,7 +337,7 @@ export function HandIn({ data }: { data: HandInScreen }) {
         <>
           <div aria-hidden="true" className="h-32 min-[760px]:hidden" />
           <div className="z-10 border-t border-border bg-surface px-4 py-3 max-[759px]:fixed max-[759px]:inset-x-0 max-[759px]:bottom-[var(--tabbar-h)] max-[759px]:pb-6 min-[760px]:sticky min-[760px]:bottom-0 min-[760px]:rounded-(--radius-lg) min-[760px]:border">
-            <button type="button" className={big("primary")} disabled={pending || totals.count === 0} onClick={hand}>
+            <button type="button" className={big("primary")} data-guide="hand-in" disabled={pending || totals.count === 0} onClick={hand}>
               {totals.count ? `Hand in · ${many(totals.count, "item")} · ${formatCents(totals.totalCents)}` : "Tick something to hand in"}
             </button>
             <p className="mt-1.5 text-center text-[13px] text-text-muted" data-testid="hand-in-split">
