@@ -142,3 +142,5 @@ Receipts without Finance (21.10, branch `claude/receipts-no-finance`): also "for
 Emailing the PDF to the office is part of 21.11 (hiring manager: "yes we emailed it all the time"). It sits beside Create PDF, and an admin sets the church's address once. Migration 0086 is taken by 21.11; next free 0087.
 
 2026-12-24, live: Communications calendar and Planning Center (22.9; the hiring manager connected it, 29 events came in) and the clipboard icon (19.20). Hiring manager: "I'd prefer the short code sign in so the app looks better on a phone." Story 19.21, own thread, own security read before release. Until then phones keep "Open as Web App" off. In review: #315 (21.10), #317 (22.10), #316 (19.12 part A), released in that order.
+
+2026-12-24: #315 (21.10) merged as 07ea2e5d. 21.11 is in its own thread, with migration 0086. Hiring manager: "since we're a small staff i'd rather set module access individually and then permissions based on the module." Story 19.22, own thread, drawings first, migration 0087 when built.
