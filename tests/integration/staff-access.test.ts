@@ -101,6 +101,9 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/communications/add/page.tsx": "refused",
   "app/(staff)/communications/[id]/page.tsx": "refused",
   "app/(staff)/communications/[id]/edit/page.tsx": "refused",
+  "app/(staff)/communications/requests/page.tsx": "refused",
+  "app/(staff)/communications/requests/new/page.tsx": "refused",
+  "app/(staff)/communications/requests/[id]/edit/page.tsx": "refused",
   "app/(staff)/receipts/page.tsx": "closed",
   "app/(staff)/receipts/mileage/page.tsx": "closed",
   "app/(staff)/receipts/mileage/new/page.tsx": "closed",
@@ -471,6 +474,14 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     removePlaceAction: () => [X()],
     moveDayAction: () => [X(), "2027-01-05", "2027-01-12"],
     takeOffAction: () => [X(), "2027-01-05"],
+  },
+  // Story 22.3: requests are everyone's once the module is open; here it is closed (communication-requests.test.ts).
+  [`${APP}/communications/requests/actions.ts`]: {
+    sendRequestAction: () => [{ what: "x", audience: "x", when: "unsure", date: "", note: "" }],
+    changeRequestAction: () => [X(), "2027-01-05T00:00:00.000Z", { what: "x", audience: "x", when: "unsure", date: "", note: "" }],
+    takeBackRequestAction: () => [X(), "2027-01-05T00:00:00.000Z"],
+    declineRequestAction: () => [X(), "2027-01-05T00:00:00.000Z", "x"],
+    markAnswersSeenAction: () => [[]],
   },
   [`${APP}/settings/communications/actions.ts`]: {
     setCommunicationsOpenToAction: () => ["everyone"],
