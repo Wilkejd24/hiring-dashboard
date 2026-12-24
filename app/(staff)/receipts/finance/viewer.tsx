@@ -375,6 +375,21 @@ export function OpenPdf({ href, title, label }: { href: string; title: string; l
   );
 }
 
+/** Any PDF over the page it was opened from, with Close, Download and the back gesture (story 21.11). */
+export function usePdfViewer() {
+  const viewer = useViewer();
+  const [pdf, setPdf] = useState({ href: "", title: "" });
+  return {
+    show(href: string, title: string, from: HTMLElement) {
+      setPdf({ href, title });
+      viewer.show(from);
+      // What was just handed in shows once it is closed.
+      viewer.markChanged();
+    },
+    view: viewer.open ? <PdfView {...pdf} onClose={viewer.close} /> : null,
+  };
+}
+
 function PdfView({ href, title, onClose }: { href: string; title: string; onClose: () => void }) {
   const load = useFiles();
   const [zoomed, setZoomed] = useState<string | null>(null);

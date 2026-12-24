@@ -74,8 +74,15 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   await admin.getByLabel("Email address").fill(INTERVIEWER_EMAIL);
   await admin.getByLabel("Name (optional)").fill(INTERVIEWER_NAME);
   await admin.getByLabel("App role").selectOption({ label: "Interviewer" });
-  await admin.getByRole("button", { name: "Add person" }).click();
-  await expect(admin.getByRole("status")).toHaveText(`Added ${INTERVIEWER_NAME}.`);
+  // Story 19.24: ticked at the start, and the button says what it will do.
+  const welcome = admin.getByRole("checkbox", { name: "Email them how to sign in" });
+  await expect(welcome).toBeChecked();
+  await welcome.uncheck();
+  await expect(admin.getByRole("button", { name: "Add person" })).toBeVisible();
+  await welcome.check();
+  await admin.getByRole("button", { name: "Add and email" }).click();
+  await expect(admin.getByRole("status")).toHaveText(`Added ${INTERVIEWER_NAME}. The welcome email is on its way.`);
+  expect((await emailsTo(INTERVIEWER_EMAIL)).filter((m) => m.text.includes("added you to our staff portal"))).toHaveLength(1);
   const row = admin.getByTestId("user-row").filter({ hasText: INTERVIEWER_EMAIL });
   await expect(row).toContainText("Interviewer");
   await expect(row).toContainText("Active");
@@ -129,8 +136,13 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   await admin.getByRole("link", { name: INTERVIEWER_NAME }).click();
   await expect(admin.getByRole("heading", { name: INTERVIEWER_NAME, level: 1 })).toBeVisible();
   await admin.getByLabel("App role").selectOption({ label: "Hiring manager" });
+  // Their page says when it went; a second press within a minute is held.
+  const welcomeRow = admin.getByTestId("welcome-row");
+  await expect(welcomeRow).toContainText("Sent ");
+  await welcomeRow.getByRole("button", { name: "Send again" }).click();
+  await expect(welcomeRow.getByRole("status")).toContainText(/less than a minute ago|on its way/);
   await admin.getByRole("button", { name: "Save changes" }).click();
-  await expect(admin.getByRole("status")).toHaveText("Saved.");
+  await expect(admin.getByRole("status").filter({ hasText: "Saved." })).toHaveText("Saved.");
   await expect(admin.getByTestId("user-role")).toHaveText("Hiring manager");
   await admin.getByRole("button", { name: "Deactivate person" }).click();
   await expect(admin.getByRole("button", { name: "Reactivate person" })).toBeVisible();

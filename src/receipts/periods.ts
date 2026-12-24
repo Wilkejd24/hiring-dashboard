@@ -30,6 +30,16 @@ export function tripRange(period: TripPeriod, today: string, custom: DayRange): 
   return { from: day(y, month, 1), to: day(y, month + 1, 0) };
 }
 
+/** The period to report on: the one shown if it holds all these days, else the month that does, else first to last. */
+export function periodHolding(dates: string[], today: string, shown: { period: TripPeriod; custom: DayRange }): { period: TripPeriod; custom: DayRange } {
+  const holds = (range: DayRange) => dates.every((d) => inRange(d, range));
+  if (holds(tripRange(shown.period, today, shown.custom))) return shown;
+  const month = (["this_month", "last_month"] as const).find((p) => holds(tripRange(p, today, shown.custom)));
+  if (month) return { ...shown, period: month };
+  const sorted = [...dates].sort();
+  return { period: "custom", custom: { from: sorted[0]!, to: sorted.at(-1)! } };
+}
+
 export const inRange = (date: string, { from, to }: DayRange) => (!from || date >= from) && (!to || date <= to);
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -53,4 +63,19 @@ export function rangeWords({ from, to }: DayRange, today: string, dates: string[
   if (x.y !== z.y) return `${x.m} ${x.d}, ${x.y} – ${z.m} ${z.d}${z.y === thisYear ? "" : `, ${z.y}`}`;
   const year = x.y === thisYear ? "" : `, ${x.y}`;
   return x.m === z.m ? `${x.m} ${x.d} – ${z.d}${year}` : `${x.m} ${x.d} – ${z.m} ${z.d}${year}`;
+}
+
+const fullDay = (date: string) => {
+  const { y, m, d } = parts(date);
+  return `${m} ${d}, ${y}`;
+};
+
+/** How a report names its period, as the old app's: "Dec 1, 2026 to Dec 31, 2026", or "All dates". */
+export const periodLabel = ({ from, to }: DayRange) => (from || to ? `${from ? fullDay(from) : "the start"} to ${to ? fullDay(to) : "today"}` : "All dates");
+
+/** The first to the last of these days. */
+export function datesLabel(dates: string[]): string {
+  const sorted = [...dates].sort();
+  const [first, last] = [sorted[0], sorted.at(-1)];
+  return !first ? "" : first === last ? fullDay(first) : periodLabel({ from: first, to: last! });
 }
