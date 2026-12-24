@@ -249,7 +249,7 @@ describe("pages, as Staff", () => {
  * `open`: sign-in, sign-out and keep-alive. `public` and `worker`: never read a staff session.
  */
 type RouteDecision =
-  | { method: "GET" | "POST"; status: number; location?: string; body?: unknown }
+  | { method: "GET" | "POST"; status: number; location?: string; body?: unknown; numbers?: true }
   | "open"
   | "public"
   | "worker";
@@ -301,6 +301,8 @@ const ROUTES: Record<string, RouteDecision> = {
   "app/(staff)/receipts/mileage/lookup/route.ts": { method: "POST", status: 404, body: { kind: "search", q: "Zebedee" } },
   "app/r/open/route.ts": "public",
   "app/internal/email-events/route.ts": "worker",
+  // Story 19.8: everyone signed in gets their own menu numbers, and nothing but numbers (menu-counts.test.ts).
+  "app/api/menu-counts/route.ts": { method: "GET", status: 200, numbers: true },
   "app/internal/interview-sync/route.ts": "worker",
   "app/internal/message-release/route.ts": "worker",
   "app/internal/onboarding-reminders/route.ts": "worker",
@@ -353,7 +355,8 @@ describe("routes, as Staff", () => {
       // The same words either way: a refusal must not say whether the record exists.
       expect(answers[0].text).toBe(answers[1].text);
       // The boards writer answers in its own shape, with a 200.
-      if (decision.status === 200) expect(JSON.parse(answers[0].text)).toMatchObject({ ok: false, error: { code: "forbidden" } });
+      if (decision.numbers) expect(Object.values(JSON.parse(answers[0].text)).every((n) => typeof n === "number")).toBe(true);
+      else if (decision.status === 200) expect(JSON.parse(answers[0].text)).toMatchObject({ ok: false, error: { code: "forbidden" } });
       expect(await snapshot()).toEqual(before);
     });
   }
