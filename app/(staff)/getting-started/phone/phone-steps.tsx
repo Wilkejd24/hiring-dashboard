@@ -7,12 +7,12 @@ import { Mark } from "../looks";
 
 type Line = { title: string; more?: ReactNode; Icon: typeof Share };
 
-/** What to tap, for the phone they are on; the other one is a tap away. */
+/** What to tap, for the phone they are on; the other one is a tap away. `address` is where staff open the portal. */
 export function PhoneSteps({ android, address }: { android: boolean; address: string | null }) {
   const [phone, setPhone] = useState(android ? "android" : "iphone");
   const where = address ? (
     <>
-      Go to <span className="break-all font-semibold">{address}</span>
+      Go to <a href={`${address}/`} className="break-all font-semibold text-text underline underline-offset-4">{address.replace(/^https?:\/\//, "")}</a>
     </>
   ) : undefined;
   const lines: Line[] =

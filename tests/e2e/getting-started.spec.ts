@@ -126,10 +126,13 @@ for (const [device, viewport, email] of [["phone", PHONE, EMAILS[0]!], ["laptop"
     const card = page.getByTestId("getting-started");
     await expect(card).toContainText("4 short steps");
     await check(page, `${device}-home`);
+    const menuNumbers = async () => (await page.request.get("/api/menu-counts")).json();
+    const numbers = await menuNumbers();
 
     // The phone step, marked by the person.
     await card.getByRole("link", { name: "Start: Put the portal on your phone" }).click();
     await expect(page.getByTestId("phone-steps")).toContainText("Tap Share");
+    await expect(page.getByTestId("phone-steps").getByRole("link")).toHaveAttribute("href", /^http:\/\/localhost:\d+\/$/);
     await check(page, `${device}-put-on-phone`);
     await page.getByRole("button", { name: "Android" }).click();
     await expect(page.getByTestId("phone-steps")).toContainText("Tap the three dots");
@@ -217,6 +220,7 @@ for (const [device, viewport, email] of [["phone", PHONE, EMAILS[0]!], ["laptop"
     expect(located).toBe(0);
     expect(seen.notes()).toBe(3);
     expect(await counts(pool)).toEqual(before);
+    expect(await menuNumbers()).toEqual(numbers);
     for (const path of ["/receipts", "/receipts/hand-in", "/receipts/spending", ...(phone ? [] : ["/receipts/finance"])]) {
       await page.goto(path);
       await expect(page.locator("main h1").first()).toBeVisible();

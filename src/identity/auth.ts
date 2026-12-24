@@ -6,6 +6,7 @@ import { nextCookies } from "better-auth/next-js";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
+import { staffUrl } from "@/src/core/addresses";
 import { recordAuditEventSafely } from "@/src/core/audit";
 import { maskEmail } from "@/src/core/mask";
 import * as schema from "@/src/core/schema";
@@ -89,7 +90,8 @@ async function recordInactiveUserRefusal(db: Db, userId: string) {
 export function createAuth(db: Db, { rateLimit }: { rateLimit?: { enabled: boolean } } = {}) {
   return betterAuth({
     appName: "Hiring dashboard",
-    baseURL: process.env.BETTER_AUTH_URL,
+    // Sign-in lives on the staff address; it is also the one origin Better Auth trusts.
+    baseURL: staffUrl(),
     secret: process.env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(db, { provider: "pg", schema }),
     emailAndPassword: { enabled: false },

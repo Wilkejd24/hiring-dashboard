@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "@/app/ui/link";
+import { staffBaseUrl } from "@/src/core/addresses";
 import { requireStaffSession } from "@/src/identity/session";
 import { phoneDoneAction, phoneSkippedAction } from "../actions";
 import { darkButton, quietButton } from "../looks";
@@ -22,7 +23,7 @@ export default async function PhonePage() {
         </Link>
         <h1>Put the portal on your phone</h1>
       </div>
-      <PhoneSteps android={/android/i.test(sent.get("user-agent") ?? "")} address={sent.get("host")} />
+      <PhoneSteps android={/android/i.test(sent.get("user-agent") ?? "")} address={staffBaseUrl()} />
       <p className="text-base">
         <strong>There is no password.</strong> After a week away, type your church email and tap the link we send you.
       </p>

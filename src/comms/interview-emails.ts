@@ -61,7 +61,7 @@ export function locationText(f: Pick<InterviewFacts, "placeKind" | "place" | "me
   return f.place;
 }
 
-/** The base address of the app, without a trailing slash, or null when it is not set. */
+/** The base address of the app for the candidate (the jobs address; links for staff use `staffBaseUrl`), without a trailing slash, or null when it is not set. */
 export function appBaseUrl(env: Record<string, string | undefined> = process.env): string | null {
   const base = env.BETTER_AUTH_URL?.trim().replace(/\/+$/, "");
   return base || null;

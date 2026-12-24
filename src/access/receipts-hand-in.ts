@@ -9,13 +9,13 @@ import type { Tx } from "@/src/platform/db";
 import { getFileStore } from "@/src/platform/files";
 import { listAccounts, listChartYears, type Account } from "@/src/receipts/accounts";
 import { pickChartYear, yearOfDate } from "@/src/receipts/chart-year";
-import { handInTx, markPaidTx, owedCents, readHandIns, sendBackTx, takeBackTx, toHandIn, undoPaidTx, notesFor, type HandInSummary, type HandInWho } from "@/src/receipts/hand-in";
+import { countOpenHandIns, countSentBack, handInTx, markPaidTx, owedCents, readHandIns, sendBackTx, takeBackTx, toHandIn, undoPaidTx, notesFor, type HandInSummary, type HandInWho } from "@/src/receipts/hand-in";
 import { handInTotals, NOTE_MAX, type HandInReceipt, type HandInTrip } from "@/src/receipts/hand-in-model";
 import type { PacketFile } from "@/src/receipts/packet";
 import type { SheetGroup } from "@/src/receipts/spreadsheet";
 import { receipt, receiptAccountChoice, receiptFile, receiptHandIn, receiptHandInItem, receiptSplit } from "@/src/receipts/schema";
 import { readReceiptSettings } from "@/src/receipts/settings";
-import { withAccess, type Actor, type UserActor } from "./index";
+import { withAccess, withCountAccess, type Actor, type UserActor } from "./index";
 
 /**
  * Handing in and Finance through the data access layer (story 21.4).
@@ -296,6 +296,20 @@ export async function sendBack(actor: Actor | null, id: string, itemId: string, 
 /** How many hand-ins wait for finance. Null without finance access. */
 export async function countWaiting(actor: Actor | null): Promise<number | null> {
   return run(actor, "receipts.finance", "receipt_hand_in.waiting_counted", null, async (tx) => (await readHandIns(tx, { state: "open" })).length);
+}
+
+/** The menu's number beside My receipts or Mileage: one's own sent back by finance. A closed module has none. */
+export async function countSentBackForMenu(actor: Actor | null, kind: "receipt" | "trip"): Promise<number> {
+  return withCountAccess(actor, { permission: "receipts.use", action: "receipt.sent_back_counted", record: { type: "receipt_hand_in" } }, async (tx, a) =>
+    (await openTx(tx, a)) ? countSentBack(tx, a.userId, kind) : 0,
+  );
+}
+
+/** The menu's number beside Finance: the hand-ins in its Waiting list. */
+export async function countWaitingForMenu(actor: Actor | null): Promise<number> {
+  return withCountAccess(actor, { permission: "receipts.finance", action: "receipt_hand_in.menu_counted", record: { type: "receipt_hand_in" } }, async (tx, a) =>
+    (await openTx(tx, a)) ? countOpenHandIns(tx) : 0,
+  );
 }
 
 /** The keys of a handed-in receipt's file, for finance only. Held by a hand-in now, or nothing. */
