@@ -67,7 +67,8 @@ for (const [screen, viewport, menuName, entry, heading] of [
 
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading, { timeout: 8_000 });
     await expect(page.getByTestId("home")).toHaveCount(0);
-    await expect(link).not.toHaveAttribute("data-pressed", "true");
+    // (On a phone the bar is the module's own by now, so the pressed tab itself is gone.)
+    await expect(page.locator("[data-pressed]")).toHaveCount(0);
     await expect(page.getByTestId("link-working")).toHaveCount(0);
     await expect(page.getByTestId("page-change-status")).toHaveText("");
     await expect(page.locator("main")).not.toHaveAttribute("aria-busy", "true");
