@@ -3,7 +3,7 @@ import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import { churchDate } from "@/src/core/church-date";
 import { user } from "@/src/core/schema";
-import { can, communicationsOpenFor, type Permission } from "@/src/identity/permissions";
+import { can, type Permission } from "@/src/identity/permissions";
 import type { Tx } from "@/src/platform/db";
 import { isDay } from "@/src/communications/days";
 import {
@@ -17,13 +17,13 @@ import {
   type Facts,
 } from "@/src/communications/design";
 import { REQUEST_NOTE_MAX } from "@/src/communications/model";
-import { readDesignUrl, readItem, readOpenTo } from "@/src/communications/plan";
-import { blankAnswers, JOB_KINDS, type JobKind } from "@/src/communications/request";
+import { readDesignUrl, readItem } from "@/src/communications/plan";
+import { blankAnswers, JOB_KINDS, LINES_MAX, type JobKind } from "@/src/communications/request";
 import { findJob, listDraftsToCheck, lockRequestTx, requestForItem, type RequestRow } from "@/src/communications/request-queries";
 import { communicationDesignWork, communicationJob, communicationRequest } from "@/src/communications/schema";
 import { listDesignJobs, stepOf, type DesignJobNow } from "@/src/communications/work";
 import { change, read, REQUEST_GONE } from "./communication-requests";
-import { changed, invalid, ITEM_GONE, Refusal } from "./communications";
+import { changed, handles, invalid, ITEM_GONE, Refusal } from "./communications";
 import type { Actor, UserActor } from "./index";
 
 /**
@@ -34,6 +34,8 @@ import type { Actor, UserActor } from "./index";
 
 const VIEW: Permission = "communications.view";
 const MANAGE: Permission = "communications.manage";
+/** For what the person who has the job does, module or not (story 19.22). */
+const OWN_JOB: Permission = "communications.own_job";
 const LINK_MAX = 500;
 const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
@@ -67,8 +69,7 @@ const versionOf = (d: DesignJobNow) => d.stored?.updatedAt.toISOString() ?? "";
 async function asksAbout(tx: Tx, askerId: string) {
   const [asker] = await tx.select().from(user).where(eq(user.id, askerId));
   if (!asker?.active) return false;
-  const who = { appRole: asker.appRole, communicationsAccess: asker.communicationsAccess } as Parameters<typeof can>[0] & object;
-  return !can(who, MANAGE) && communicationsOpenFor(await readOpenTo(tx), who);
+  return !can(asker, MANAGE) && can(asker, VIEW);
 }
 
 /** The design of a request the caller has already been allowed to read, or null when it has none. */
@@ -92,7 +93,7 @@ export async function readDesignTx(tx: Tx, a: UserActor, row: RequestRow, ownerI
     facts: asked?.facts ?? null,
     factsNote: asked?.factsNote ?? "",
     askerChecks: await asksAbout(tx, row.requestedBy),
-    work: can(a, MANAGE) || ownerId === a.userId ? { values: now.values, designUrl: await readDesignUrl(tx) } : null,
+    work: handles(a) || ownerId === a.userId ? { values: now.values, designUrl: await readDesignUrl(tx) } : null,
   };
 }
 
@@ -100,7 +101,7 @@ export type Brief = { requestId: string; what: string; design: DesignView; value
 
 /** The brief to change, for whoever works on the design; to anyone else it isn't there. */
 export async function getBrief(actor: Actor | null, requestId: string, now: Date = new Date()): Promise<Brief | null> {
-  return read<Brief | null>(actor, VIEW, "communication_request.brief_viewed", (r) => (r ? 1 : 0), async (tx, a) => {
+  return read<Brief | null>(actor, OWN_JOB, "communication_request.brief_viewed", (r) => (r ? 1 : 0), async (tx, a) => {
     const [row] = isId(requestId) ? await tx.select().from(communicationRequest).where(eq(communicationRequest.id, requestId)) : [];
     if (!row) return null;
     const [job] = (await tx.select().from(communicationJob).where(eq(communicationJob.requestId, row.id))).filter((j) => j.kind === "design");
@@ -121,7 +122,7 @@ async function lockTx(tx: Tx, jobId: string, version: string, today: string) {
 
 async function lockForWorkTx(tx: Tx, a: UserActor, jobId: string, version: string, today: string) {
   const at = await lockTx(tx, jobId, version, today);
-  if (at.job.ownerId !== a.userId && !can(a, MANAGE)) throw gone();
+  if (at.job.ownerId !== a.userId && !handles(a)) throw gone();
   at.fresh();
   return at;
 }
@@ -171,7 +172,7 @@ function cleanBrief(input: BriefValues, before: BriefValues, today: string): Bri
 
 /** Saves the brief as typed. */
 export async function saveBrief(actor: Actor | null, jobId: string, input: { version: string; values: BriefValues }, now: Date = new Date()) {
-  return change(actor, VIEW, "communication_request.brief_saved", async (tx, a) => {
+  return change(actor, OWN_JOB, "communication_request.brief_saved", async (tx, a) => {
     const today = churchDate(now);
     const { row, d } = await lockForWorkTx(tx, a, jobId, input?.version, today);
     const values = cleanBrief(input.values, d.now.values, today);
@@ -186,7 +187,7 @@ export async function saveBrief(actor: Actor | null, jobId: string, input: { ver
 
 /** Says the brief went to the design team, or that it did not after all. */
 export async function markSent(actor: Actor | null, jobId: string, version: string, sent: boolean, now: Date = new Date()) {
-  return change(actor, VIEW, "communication_request.design_sent", async (tx, a) => {
+  return change(actor, OWN_JOB, "communication_request.design_sent", async (tx, a) => {
     const today = churchDate(now);
     const { row, d } = await lockForWorkTx(tx, a, jobId, version, today);
     if (d.now.state !== (sent ? "to_send" : "with_design")) throw changed();
@@ -200,7 +201,7 @@ export async function markSent(actor: Actor | null, jobId: string, version: stri
 
 /** Asks the asker whether the facts on a draft are right. Asking again, about a newer draft, starts afresh. */
 export async function askForFacts(actor: Actor | null, jobId: string, version: string, link: string, now: Date = new Date()) {
-  return change(actor, VIEW, "communication_request.facts_asked", async (tx, a) => {
+  return change(actor, OWN_JOB, "communication_request.facts_asked", async (tx, a) => {
     const { row, d } = await lockForWorkTx(tx, a, jobId, version, churchDate(now));
     if (d.now.state !== "with_design" || !(await asksAbout(tx, row.requestedBy))) throw changed();
     const draftLink = text(link);
@@ -271,7 +272,7 @@ export async function addDesignToItem(actor: Actor | null, itemId: string, now: 
     let requestId = (await requestForItem(tx, itemId))?.id;
     if (!requestId) {
       requestId = uuidv7();
-      const answers = { ...blankAnswers(), needs: ["tell", "design"], when: item.eventDate ? "date" : "none", time: item.eventTime ?? "" };
+      const answers = { ...blankAnswers(), needs: ["tell", "design"], when: item.eventDate ? "date" : "none", time: item.eventTime ?? "", text: item.level === null && item.notes ? { words: item.notes.slice(0, LINES_MAX) } : {} };
       await tx.insert(communicationRequest).values({ id: requestId, requestedBy: a.userId, what: item.title, audience: item.audience, onDate: item.eventDate, state: "accepted", itemId, handledBy: a.userId, answers, answerSeenAt: now });
     }
     await tx.insert(communicationJob).values({ id: uuidv7(), requestId, kind: "design", ownerId: a.userId }).onConflictDoNothing();

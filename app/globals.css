@@ -122,6 +122,10 @@
   --alabaster-edge: var(--ccc-alabaster);
   --backdrop-pages: rgba(36, 34, 31, 0.6);
   --backdrop-viewer: rgba(48, 47, 46, 0.55);
+  /* Under the pointer on the white menu (story 19.25): Home and Settings, and an edge that only dark mode draws. */
+  --nav-plain-fill: #5A5653;
+  --nav-plain-on: #FFFFFF;
+  --nav-edge: transparent;
   --set-head-fill: #302F2E;
   --set-head-on: #FFFFFF;
   --knob: #FFFFFF;
@@ -239,6 +243,11 @@
     input, select, textarea { font-size: 1rem; }
   }
   :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  /* The frame changes color with the module at once; a picture of how it was dissolves over it (story 19.14). */
+  [data-frame] :is(a, button) { transition: none; }
+  /* Story 19.25: a module's color under the pointer fades. Words and logo fade in only: at rest they would blend when the frame changes. */
+  [data-frame] a[data-tint] { transition: background-color 120ms ease-out, box-shadow 120ms ease-out; }
+  [data-frame] a[data-tint]:is(:hover, :focus-visible), [data-frame] a[data-tint]:is(:hover, :focus-visible) > span { transition: background-color 120ms ease-out, box-shadow 120ms ease-out, color 120ms ease-out; }
 
   /* DESIGN.md "Motion": hover changes, all motion off for reduced motion. */
   a, button, summary, [role="button"], [role="menuitem"], input, select, textarea { transition: background-color var(--motion-quick) ease-out, border-color var(--motion-quick) ease-out, color var(--motion-quick) ease-out; }
@@ -255,8 +264,6 @@
     dialog[open].ui-dialog { animation: ui-sheet 160ms ease-out; }
   }
 
-  /* The frame changes color with the module at once; a picture of how it was dissolves over it. */
-  [data-frame] :is(a, button) { transition: none; }
   /* A pressed entry takes its mark quietly while its page is on its way (story 19.12). */
   [data-frame]:has([data-pressed]) a { transition: background-color var(--motion-quick) var(--motion-ease), color var(--motion-quick) var(--motion-ease); }
 
@@ -321,4 +328,25 @@
   button:not(:disabled):hover { text-decoration-thickness: 2px; }
   /* While a stage is dragged, every element shows the grabbing hand. */
   html.stage-dragging, html.stage-dragging * { cursor: grabbing !important; }
+}
+
+/* Story 19.21: opened from its icon on a phone, the module's bar comes first and reaches under the status bar; the
+   test-data strip goes under it. Practice has its own bar and its own words for "nothing is saved". */
+@media (display-mode: standalone) and (max-width: 759px) {
+  .app-frame {
+    display: flex;
+    flex-direction: column;
+  }
+  .app-frame-part {
+    display: contents;
+  }
+  .app-frame header[data-frame] {
+    order: -1;
+  }
+  .app-frame main {
+    width: 100%;
+  }
+  .app-frame:has([data-practice]) > [role="note"] {
+    display: none;
+  }
 }

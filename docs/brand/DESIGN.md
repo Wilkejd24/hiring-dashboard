@@ -418,6 +418,7 @@ Every time and easing has a name in `globals.css`. Use the names, never a number
 | What | How |
 |---|---|
 | Hover on rows, nav items, buttons | background change |
+| Entries of the white menu | the module's color fades in, nothing moves (story 19.25) |
 | A new page (staff portal) | the old page stays up until the new one is there, then dissolves into it. Nothing rises or slides |
 | Waiting for a page | the pressed entry takes its mark at once; there is no loading screen between pages |
 | Parts that load later (Home) | fade in where they belong. What stands in for them is still for its first second |
@@ -508,7 +509,13 @@ when the name is next to it.
 Then nav items (logo 20px or line icon 18px, in a 20px column, + label, 8px × 10px, `--radius`, 600): Needs you (with a
 count pill in `--accent`), Roles, Settings. Active item: `--accent-soft` background,
 `--accent-soft-text`. Then "Open roles", up to five open roles with active counts as
-shortcuts. At the bottom: the user (avatar, name, app role) opening a menu with Sign out.
+shortcuts. At the bottom: the user (avatar, name, and "Portal admin" or their address) opening a menu with Sign out.
+
+**Under the pointer (story 19.25).** On the white menu (Home and Settings) the entry under the pointer, or with
+keyboard focus, fills with its module's color and its words, logo and number take that color's text. Home and
+Settings use a softer charcoal than the open entry's (`--nav-plain-fill`). Dark mode adds a 1px cream edge
+(`--nav-edge`). The open entry keeps its own look. Inside a module every entry only changes shade
+(`--frame-hover`), as before. `moduleTint` in `module-colors.ts` gives a new module this from its color.
 
 **Numbers (story 19.8).** What waits for the person, at the right end of an entry, or on the icon in the
 bottom bar: a 20px round badge, 11px bold, "99+" over 99, nothing at zero. In the sidebar it takes the
@@ -522,6 +529,12 @@ hint) on the left, the page's primary action on the right where the page has one
 Phone: the church symbol on white (inside a module, the bar is filled with its color and
 shows its icon and name), a search button, Settings (a 44px gear, for those who have
 Settings) and the user's avatar (menu); 56px.
+
+**Opened from its icon (story 19.21).** On a phone the portal then has no browser bar. The top bar reaches under
+the status bar in its own color (`theme-color` follows it, light and dark) and comes before the test-data strip.
+Every page that isn't in the bottom bar has a Back button first in the top bar (`ChevronLeft`, 44px); in a browser it
+isn't shown. A file opens in a full-screen sheet with its name, Save or share, and Close, never in place of the page.
+A bar or sheet of its own leaves room with `env(safe-area-inset-top)` and `env(safe-area-inset-bottom)`.
 
 ### Bottom tab bar (phone, below 760px)
 
@@ -540,6 +553,10 @@ Text tabs, 600, `--text-muted`; active `--text` with a 2px `--brand` underline; 
 as a small `neutral` pill. A list filter (Active / Needs you / Declined / All) is a
 segmented control: `--surface-sunken` track, `--radius`, the selected segment white with
 `--shadow-card` and `--accent-soft-text`.
+
+**Choosing a level** (a person's page, story 19.22) is the same control made of radio buttons, with the chosen
+segment in `--accent` and `--on-accent` text: it is a choice that gets saved, not a view of a list. 32px high, 44px and
+full width on a phone. The line under the module's name says what the chosen level gives.
 
 ### Stepper (candidate stage)
 

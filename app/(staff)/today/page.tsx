@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function TodayPage() {
   const staff = await requireStaffSession();
-  if (!can(staff.appRole, "candidate.view")) return <Refused />;
+  if (!can(staff, "candidate.view")) return <Refused />;
   // Story 19.12: no stand-in. The page before stays up until this one is ready.
   return <TodayScreen staff={staff} />;
 }

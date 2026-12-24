@@ -27,7 +27,7 @@ async function signIn(page: Page, email: string) {
   const before = (await emailsTo(email)).length;
   await page.goto("/sign-in");
   await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("status")).toContainText(CONFIRMATION);
   await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
   const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
@@ -49,8 +49,8 @@ test("hiring lead and team: set, shown on the role page, and a limited role refu
   // Added after the first sign-in, which creates the admin only while there are no users.
   const pool = new Pool({ connectionString: E2E_DATABASE_URL });
   await pool.query(
-    `insert into "user" (id, name, email, email_verified, app_role, active, created_at, updated_at)
-     values ($1, 'Olive Outsider', $2, true, 'hiring_manager', true, now(), now()) on conflict (email) do nothing`,
+    `insert into "user" (id, name, email, email_verified, app_role, active, created_at, updated_at, onboarding_level)
+     values ($1, 'Olive Outsider', $2, true, 'hiring_manager', true, now(), now(), 'manage') on conflict (email) do nothing`,
     [uuidv7(), OUTSIDER],
   );
   await pool.end();

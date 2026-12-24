@@ -26,7 +26,7 @@ async function signIn(page: Page, email: string) {
   const before = (await emailsTo(email)).length;
   await page.goto("/sign-in");
   await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
   const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
   for (let attempt = 0; attempt < 15; attempt++) {
@@ -54,7 +54,7 @@ test("a bounced message shows on the profile and in Needs you; an unsigned event
   const pool = new Pool({ connectionString: E2E_DATABASE_URL });
   try {
     await pool.query(
-      `INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, 'Bea Bounce Manager', $2, true, 'hiring_manager', true)
+      `INSERT INTO "user" (id, name, email, email_verified, app_role, active, onboarding_level) VALUES ($1, 'Bea Bounce Manager', $2, true, 'hiring_manager', true, 'manage')
        ON CONFLICT (email) DO NOTHING`,
       [uuidv7(), HM_EMAIL],
     );

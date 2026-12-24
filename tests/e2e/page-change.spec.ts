@@ -19,7 +19,7 @@ async function signIn(page: Page, email: string) {
   const before = (await linksFor(email)).length;
   await page.goto("/sign-in");
   await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await expect.poll(async () => (await linksFor(email)).length).toBeGreaterThan(before);
   const link = (await linksFor(email)).at(-1)!;
   for (let attempt = 0; attempt < 30; attempt++) {
@@ -93,6 +93,24 @@ test("a link inside a page gets the same sign, and a second press takes over", a
   await expect(page).toHaveURL(/\/$/, { timeout: 8_000 });
   await expect(page.getByTestId("home")).toBeVisible();
   await expect(page.getByTestId("link-working")).toHaveCount(0);
+  await page.context().close();
+});
+
+test("the menu keeps its mark when the press is on a link inside the page", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const page = await (await browser.newContext()).newPage();
+  await signIn(page, E2E_ADMIN_EMAIL);
+  await page.goto("/settings", { waitUntil: "networkidle" });
+  await slow(page, 3_000);
+  const menu = page.getByRole("navigation", { name: "Main" });
+  const settings = menu.getByRole("link", { name: "Settings", exact: true });
+  await expect(settings).toHaveAttribute("data-selected", "true");
+
+  const inPage = page.locator("main").getByRole("link").first();
+  await inPage.click();
+  await expect(inPage.getByTestId("link-working")).toBeVisible({ timeout: 2_000 });
+  await expect(settings).toHaveAttribute("data-selected", "true");
+  await expect(menu.locator("[data-pressed]")).toHaveCount(0);
   await page.context().close();
 });
 

@@ -147,7 +147,7 @@ async function roleListTx(tx: Tx, viewer: UserActor, roleId: string, now: Date, 
   const role = await getRoleTx(tx, roleId);
   if (!role) return null;
   const [{ applications, archivedApplications }, votes, documentCounts, stepCounts] = await read(
-    (on) => listApplicationsWithArchivedTx(on, roleId, { archived: can(viewer.appRole, "candidate.archive") }),
+    (on) => listApplicationsWithArchivedTx(on, roleId, { archived: can(viewer, "candidate.archive") }),
     (on) => votesByApplicationTx(on, roleId),
     (on) => documentCountsTx(on, roleId),
     (on) => stepCountsTx(on, roleId),
@@ -199,7 +199,7 @@ export async function getRoleList(actor: Actor | null, roleId: string, now: Date
  */
 export async function getRoleListBeside(actor: Actor | null, roleId: string, wanted: Promise<boolean>, now: Date = new Date()): Promise<RoleListPage | null> {
   const request = roleViewed(roleId);
-  const allowed = actor?.kind === "user" && can(actor.appRole, request.permission) && (await isRecordAllowed(getDb(), actor, request));
+  const allowed = actor?.kind === "user" && can(actor, request.permission) && (await isRecordAllowed(getDb(), actor, request));
   if (!allowed) return (await wanted) ? getRoleList(actor, roleId, now) : null;
   return withAccess<RoleListPage | null>(actor, request, async (tx, viewer, read) => {
     const list = await roleListTx(tx, viewer, roleId, now, read);
@@ -216,7 +216,7 @@ export async function getRole(actor: Actor | null, roleId: string, now: Date = n
     const list = await roleListTx(tx, viewer, roleId, now, read);
     if (!list) return null;
     const ended = list.role.status === "filled" || list.role.status === "closed";
-    const manages = can(viewer.appRole, "role.manage");
+    const manages = can(viewer, "role.manage");
     const [decisionReadout, listingSuggestions, team, staff, resumeHolders] = await read(
       (on) => (ended ? decisionReadoutTx(on, roleId, now) : null),
       (on) => (manages ? listingSuggestionsTx(on) : { departments: [], locations: [] }),

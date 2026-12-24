@@ -26,7 +26,7 @@ async function signIn(page: Page, email: string) {
   const before = (await emailsTo(email)).length;
   await page.goto("/sign-in");
   await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("status")).toContainText("a sign-in link is on its way");
   await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
   const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
@@ -90,9 +90,6 @@ const MODULE_PAGES = [
 test("the frame is filled inside a module, Settings is at the top and the + is in the middle (story 19.6)", async ({ browser }) => {
   test.setTimeout(240_000);
   const pool = new Pool({ connectionString: E2E_DATABASE_URL });
-  for (const table of ["receipt_settings", "communication_settings"]) {
-    await pool.query(`INSERT INTO ${table} (id, open_to) VALUES (1, 'admins') ON CONFLICT (id) DO UPDATE SET open_to = 'admins'`);
-  }
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await context.newPage();
   await signIn(page, E2E_ADMIN_EMAIL);
@@ -142,5 +139,43 @@ test("the frame is filled inside a module, Settings is at the top and the + is i
 
   for (const table of ["receipt_settings", "communication_settings"]) await pool.query(`DELETE FROM ${table}`);
   await pool.end();
+  await context.close();
+});
+
+test("on Home a menu button takes its module's color under the mouse, inside a module it only changes shade (story 19.25)", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, colorScheme: "light" });
+  const page = await context.newPage();
+  await signIn(page, E2E_ADMIN_EMAIL);
+  await page.goto("/");
+  const menu = page.getByRole("navigation", { name: "Main" });
+  const entry = (name: string) => menu.getByRole("link", { name: new RegExp(`^${name}(,|$)`) });
+  const look = (name: string) => entry(name).evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color, getComputedStyle(el.querySelector("svg")!).color]);
+  const CLEAR = "rgba(0, 0, 0, 0)";
+  const light = { Hiring: ["rgb(63, 102, 99)", WHITE], Onboarding: ["rgb(204, 181, 135)", "rgb(48, 47, 46)"], Settings: ["rgb(90, 86, 83)", WHITE] };
+  for (const [name, [bg, on]] of Object.entries(light)) {
+    await entry(name).hover();
+    await expect.poll(() => look(name), name).toEqual([bg, on, on]);
+    for (const other of Object.keys(light)) if (other !== name) await expect.poll(async () => (await look(other))[0], other).toBe(CLEAR);
+    await expectNoSeriousA11yIssues(page);
+  }
+  // The open page keeps its own look, and the keyboard gets the color with the usual ring.
+  await entry("Home").hover();
+  await expect.poll(async () => (await look("Home"))[1]).toBe(WHITE);
+  await expect(entry("Home")).not.toHaveAttribute("data-tint");
+  await page.mouse.move(900, 600);
+  await entry("Home").focus();
+  await page.keyboard.press("Tab");
+  await expect(entry("Hiring")).toBeFocused();
+  await expect.poll(() => look("Hiring")).toEqual([light.Hiring[0], WHITE, WHITE]);
+  expect(await entry("Hiring").evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("solid");
+
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  expect(await entry("Hiring").evaluate((el) => getComputedStyle(el).transitionProperty)).toBe("none");
+
+  await page.goto("/roles");
+  await entry("Onboarding").hover();
+  await expect.poll(async () => (await look("Onboarding"))[0]).toBe("rgb(52, 84, 79)");
+  await expect(menu.locator("[data-tint]")).toHaveCount(0);
   await context.close();
 });

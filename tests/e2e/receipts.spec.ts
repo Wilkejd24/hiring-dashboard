@@ -29,7 +29,7 @@ async function signIn(page: Page, email: string) {
   const before = (await emailsTo(email)).length;
   await page.goto("/sign-in");
   await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("status")).toContainText("a sign-in link is on its way");
   await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
   const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
@@ -68,21 +68,21 @@ async function clear(pool: Pool) {
   for (const table of ["receipt_account", "receipt_chart_year", "receipt_mileage_rate", "receipt_settings"]) await pool.query(`DELETE FROM ${table}`);
 }
 
-test("an admin sets up receipts and gives finance access", async ({ browser }) => {
+test("an admin sets up receipts and turns them on for one person", async ({ browser }) => {
   test.setTimeout(240_000);
   const pool = new Pool({ connectionString: E2E_DATABASE_URL });
   await clear(pool);
   const adminContext = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: SHOTS ? 2 : 1 });
   const admin = await adminContext.newPage();
   // The app makes its first admin only while there are no users, and another spec may have added some.
-  await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, 'Admin', $2, true, 'admin', true) ON CONFLICT (email) DO NOTHING`, [uuidv7(), E2E_ADMIN_EMAIL]);
+  await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, onboarding_level, receipts_level, communications_level) VALUES ($1, 'Admin', $2, true, 'admin', true, 'manage', 'setup', 'manage') ON CONFLICT (email) DO NOTHING`, [uuidv7(), E2E_ADMIN_EMAIL]);
   await signIn(admin, E2E_ADMIN_EMAIL);
   await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, 'Jordan Ledger', $2, true, 'staff', true) ON CONFLICT (email) DO NOTHING`, [uuidv7(), STAFF_EMAIL]);
   const staffContext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SHOTS ? 2 : 1, isMobile: true, hasTouch: true });
   const staff = await staffContext.newPage();
   await signIn(staff, STAFF_EMAIL);
 
-  // Closed to everyone at the start: no entry, and the page does not exist.
+  // Off for them at the start: no entry, and the page does not exist.
   expect((await staff.goto("/receipts"))?.status()).toBe(404);
 
   // A year, then the list: preview first, nothing saved until asked.
@@ -135,49 +135,46 @@ test("an admin sets up receipts and gives finance access", async ({ browser }) =
   await a11y(admin);
   await shot(admin, "mileage-desktop");
 
-  await admin.getByRole("link", { name: "Who can use it" }).click();
-  await expect(admin.getByRole("radio", { name: /Nobody/ })).toBeChecked();
+  // Turned on for one person, with its setup (story 19.22). Until then they have none of it.
+  await staff.goto("/settings/receipts/accounts");
+  await expect(staff.getByRole("heading", { name: "Not allowed" })).toBeVisible();
+  const { rows } = await pool.query(`SELECT id FROM "user" WHERE email = $1`, [STAFF_EMAIL]);
+  const userUrl = `/settings/users/${rows[0].id}`;
+  await admin.goto(userUrl);
+  const receipts = admin.getByTestId("level-receipts");
+  await expect(receipts.getByRole("radio", { name: "Off" })).toBeChecked();
+  await expect(admin.getByTestId("finance-line")).toHaveCount(0);
+  await receipts.getByRole("radio", { name: "Own + setup" }).check();
+  await receipts.getByRole("button", { name: "Turn on Finance" }).click();
+  await expect(admin.getByTestId("finance-line")).toContainText("Finance: on");
+  await admin.getByRole("button", { name: "Save changes" }).click();
+  await expect(admin.getByTestId("saved-message")).toBeVisible();
+  await expect(admin.getByTestId("saved-message")).toHaveCount(0, { timeout: 15_000 });
   await a11y(admin);
-  await shot(admin, "open-to-desktop");
+  await shot(admin, "level-desktop");
 
-  // The finance switch: the Staff person then sets receipts up, and only that.
-  await admin.goto(`/settings/users/${(await pool.query(`SELECT id FROM "user" WHERE email = $1`, [STAFF_EMAIL])).rows[0].id}`);
-  const financeSwitch = admin.getByRole("switch", { name: "Finance access" });
-  await expect(financeSwitch).not.toBeChecked();
-  await financeSwitch.click();
-  await expect(financeSwitch).toBeChecked();
-  await a11y(admin);
-  await shot(admin, "finance-switch-desktop");
-
-  const userUrl = admin.url();
-  const phoneContext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SHOTS ? 2 : 1, isMobile: true, hasTouch: true });
-  const phone = await phoneContext.newPage();
-  await signIn(phone, E2E_ADMIN_EMAIL);
-  await phone.goto(userUrl);
-  await expect(phone.getByRole("switch", { name: "Finance access" })).toBeChecked();
-  expect(await noHorizontalScroll(phone)).toBe(true);
-  await shot(phone, "finance-switch-phone");
-  await phoneContext.close();
-
-  for (const [section, name] of [["accounts", "accounts-phone"], ["mileage", "mileage-phone"], ["access", "open-to-phone"]] as const) {
+  for (const [section, name] of [["accounts", "accounts-phone"], ["mileage", "mileage-phone"]] as const) {
     await staff.goto(`/settings/receipts/${section}`);
     await expect(staff.getByRole("heading", { name: "Receipts settings", level: 1 })).toBeVisible();
     await a11y(staff);
     expect(await noHorizontalScroll(staff)).toBe(true);
     await shot(staff, name);
   }
-
-  // Open to everyone: the Staff person gets the module; then it is closed again for the specs that follow.
-  await staff.getByRole("radio", { name: /Everyone/ }).check();
-  await staff.getByRole("button", { name: "Save", exact: true }).click();
+  // The old address of "Who can use it".
+  await staff.goto("/settings/receipts/access");
+  await expect(staff).toHaveURL(/\/settings\/receipts\/accounts$/);
   await expect(staff.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Receipts" })).toBeVisible();
   await staff.goto("/");
   await expect(staff.getByTestId("home-tile")).toContainText("Receipts");
   expect((await staff.goto("/receipts"))?.status()).toBe(200);
 
+  // Turned off again: nothing is in their hands, and it is gone on their next request.
   await admin.goto(userUrl);
-  await admin.getByRole("switch", { name: "Finance access" }).click();
-  await expect(admin.getByRole("switch", { name: "Finance access" })).not.toBeChecked();
+  await receipts.getByRole("radio", { name: "Off" }).check();
+  await admin.getByRole("button", { name: "Save changes" }).click();
+  await admin.getByTestId("turn-off").getByRole("button", { name: "Turn off Receipts" }).click();
+  await expect(admin.getByTestId("saved-message")).toBeVisible();
+  expect((await staff.goto("/receipts"))?.status()).toBe(404);
   await staff.goto("/settings/receipts");
   await expect(staff.getByRole("heading", { name: "Not allowed" })).toBeVisible();
 

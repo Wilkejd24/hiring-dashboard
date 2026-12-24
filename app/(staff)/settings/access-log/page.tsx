@@ -9,7 +9,7 @@ import { requireStaffSession } from "@/src/identity/session";
 import { listUsers, type UserSummary } from "@/src/access/users";
 import { CHURCH_TIME_ZONE, formatDay, formatTime } from "../../format";
 import { Refused } from "../../refused";
-import { inputClass } from "../users/fields";
+import { input as inputClass } from "@/app/ui/styles";
 
 export const dynamic = "force-dynamic";
 

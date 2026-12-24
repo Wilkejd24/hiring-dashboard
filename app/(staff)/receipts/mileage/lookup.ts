@@ -18,7 +18,16 @@ export const lookupPlaces = (q: string, near: { lat: number; lon: number } | nul
 export const lookupHere = (point: { lat: number; lon: number }) => ask<Here>({ kind: "here", point });
 export const lookupRoute = (from: { lat: number; lon: number }, to: { lat: number; lon: number }) => ask<RouteAnswer>({ kind: "route", from, to });
 
-/** Where the phone is. Only ever called from a tap on "Here". */
+/** Whether the person has already let this site see where they are, so that looking asks nothing (story 21.12). */
+export async function locationAllowed(): Promise<boolean> {
+  try {
+    return (await navigator.permissions.query({ name: "geolocation" })).state === "granted";
+  } catch {
+    return false;
+  }
+}
+
+/** Where the phone is. Called from a tap on "Here", or on a new trip once `locationAllowed`. */
 export function currentPoint(): Promise<{ lat: number; lon: number } | { problem: string }> {
   return new Promise((resolve) => {
     if (!navigator.geolocation) return resolve({ problem: "This browser can’t share your location." });

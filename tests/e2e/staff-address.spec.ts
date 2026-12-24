@@ -87,7 +87,7 @@ test("staff sign in on their own address; the job pages stay on the first one", 
   await expect(page).toHaveURL(`${STAFF}/sign-in`);
   const before = (await linksTo(E2E_ADMIN_EMAIL)).length;
   await page.getByLabel("Church email address").fill(E2E_ADMIN_EMAIL);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("status")).toContainText("a sign-in link is on its way");
   await expect.poll(async () => (await linksTo(E2E_ADMIN_EMAIL)).length).toBeGreaterThan(before);
   const link = (await linksTo(E2E_ADMIN_EMAIL)).at(-1)!;

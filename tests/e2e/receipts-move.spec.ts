@@ -30,7 +30,7 @@ async function signIn(page: Page, email: string) {
   const before = (await emailsTo(email)).length;
   await page.goto("/sign-in");
   await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("status")).toContainText("a sign-in link is on its way");
   await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
   const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
@@ -81,8 +81,18 @@ async function clear(pool: Pool) {
   for (const table of TABLES) await pool.query(`DELETE FROM ${table}`);
 }
 
+/** The move can be taken back only while nobody but the admins has Receipts: people of other specs get it back afterwards. */
+let held: { id: string; receipts_level: string }[] = [];
+test.beforeAll(async () => {
+  const pool = new Pool({ connectionString: E2E_DATABASE_URL });
+  held = (await pool.query(`SELECT id, receipts_level FROM "user" WHERE app_role <> 'admin' AND receipts_level <> 'off'`)).rows;
+  await pool.query(`UPDATE "user" SET receipts_level = 'off' WHERE id = ANY($1)`, [held.map((r) => r.id)]);
+  await pool.end();
+});
+
 test.afterAll(async () => {
   const pool = new Pool({ connectionString: E2E_DATABASE_URL });
+  for (const r of held) await pool.query(`UPDATE "user" SET receipts_level = $2 WHERE id = $1`, [r.id, r.receipts_level]);
   await clear(pool);
   await pool.end();
 });
@@ -92,7 +102,7 @@ test("an admin moves a backup of the old app, compares, and takes it back", asyn
   const pool = new Pool({ connectionString: E2E_DATABASE_URL });
   await clear(pool);
   const addUser = (name: string, email: string, role: string) =>
-    pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, $2, $3, true, $4, true) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, role]);
+    pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, onboarding_level, receipts_level) VALUES ($1, $2, $3, true, $4, true, CASE $4::app_role WHEN 'staff' THEN 'off' WHEN 'interviewer' THEN 'view' ELSE 'manage' END, CASE $4::app_role WHEN 'admin' THEN 'setup' ELSE 'off' END) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, role]);
   await addUser("Morgan Mover", EMAIL, "admin");
   await addUser(OLD.sam.name, OLD.sam.email, "staff");
 

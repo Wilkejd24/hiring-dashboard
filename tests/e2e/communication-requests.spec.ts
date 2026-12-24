@@ -35,7 +35,7 @@ async function signedIn(browser: Browser, email: string, phone: boolean): Promis
   const before = (await emailsTo(email)).length;
   await page.goto("/sign-in");
   await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("status")).toContainText("a sign-in link is on its way");
   await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
   const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
@@ -95,9 +95,8 @@ test("staff ask on a phone, the lead answers, the askers see it", async ({ brows
     [STAFF, "Quinn Ellis", "staff", false],
     [MAKER, "Rowan Pike", "staff", false],
   ] as const) {
-    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, communications_access) VALUES ($1, $2, $3, true, $4, true, $5) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, role, access]);
+    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, communications_access, onboarding_level, communications_level) VALUES ($1, $2, $3, true, $4, true, $5, CASE $4::app_role WHEN 'staff' THEN 'off' WHEN 'interviewer' THEN 'view' ELSE 'manage' END, CASE WHEN $5 THEN 'manage' ELSE 'view' END) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, role, access]);
   }
-  await pool.query("INSERT INTO communication_settings (id, open_to) VALUES (1, 'everyone')");
   const today = churchDate(new Date());
 
   const phone = await signedIn(browser, STAFF, true);

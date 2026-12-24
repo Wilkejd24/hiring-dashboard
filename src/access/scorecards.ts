@@ -69,7 +69,7 @@ export async function listScorecards(actor: Actor | null, applicationId: string,
     actor,
     { permission: "candidate.view", action: "scorecard.listed", record: { type: "application", id: applicationId }, details: (v) => ({ count: Object.keys(v).length }) },
     async (tx, a) => {
-      const manages = can(a.appRole, "role.manage");
+      const manages = can(a, "role.manage");
       const out: Record<string, ScorecardView> = {};
       for (const i of await scorecardInterviewsTx(tx, applicationId, now)) {
         const view = scorecardViewFor(i, a.userId, manages);

@@ -9,14 +9,14 @@ import { fillLeftReceipt, findLeftFile, getLeaving, getLeftReceipts, handInFor, 
 import { addReceiptFile, saveReceipt, type SaveReceiptInput } from "@/src/access/receipts-add";
 import { getFinance, getFinanceHandIn, getHandInScreen, markPaidBack, MADE_HAND_IN, sendBack, undoPaidBack } from "@/src/access/receipts-hand-in";
 import { addTrip } from "@/src/access/receipts-mileage";
-import { addAccount, addChartYear, saveMileageRate, setReceiptsOpenTo } from "@/src/access/receipts-setup";
+import { addAccount, addChartYear, saveMileageRate } from "@/src/access/receipts-setup";
 import { createShareLink, revokeShareLink } from "@/src/access/share-links";
-import { setFinanceAccess, setUserActive } from "@/src/access/users";
+import { setUserActive } from "@/src/access/users";
 import * as hiring from "@/src/hiring/schema";
 import { getDb } from "@/src/platform/db";
 import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
 import { receipt, receiptHandIn, receiptSplit } from "@/src/receipts/schema";
-import { actorFor, addCandidateOk, addUser, auditEvents, openRole, ownerDb, resetDatabase, signIn } from "./helpers";
+import { actorFor, addCandidateOk, addUser, auditEvents, giveReceiptsTo, openRole, ownerDb, resetDatabase, setFinance, signIn } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
 
 let admin: UserActor, bookkeeper: UserActor, finance2: UserActor, manager: UserActor, sam: UserActor;
@@ -71,7 +71,7 @@ const fileResponse = async (email: string, fileId: string) =>
 
 async function person(email: string, name: string, appRole: "staff" | "admin" | "hiring_manager", financeAccess = false) {
   const row = await addUser({ email, name, appRole });
-  if (financeAccess) await setFinanceAccess(admin, row.id, true);
+  if (financeAccess) await setFinance(row.id, true);
   return actorFor({ ...row, financeAccess });
 }
 
@@ -83,7 +83,7 @@ beforeEach(async () => {
   finance2 = await person("ivy@example.org", "Ivy Ledger", "staff", true);
   manager = await person("hal@example.org", "Hal Manager", "hiring_manager");
   sam = await person("sam@example.org", "Sam Staff", "staff");
-  unwrap(await setReceiptsOpenTo(admin, "everyone"));
+  await giveReceiptsTo("everyone");
   unwrap(await addChartYear(admin, { year: 2026, copyFrom: null }));
   account = unwrap(await addAccount(admin, { year: 2026, number: "5120", name: "Office supplies", group: "" })).accountId;
   unwrap(await saveMileageRate(admin, null, { rate: "0.70", from: "2026-01-01", to: "" }));
@@ -148,7 +148,7 @@ describe("who sees what of someone deactivated", () => {
   it("follows finance access as it is now, not as it was at sign-in", async () => {
     await receiptOf(sam);
     await deactivate();
-    await setFinanceAccess(admin, bookkeeper.userId, false);
+    await setFinance(bookkeeper.userId, false);
     await expect(getLeftReceipts(bookkeeper, sam.userId)).rejects.toThrow(AccessRefusedError);
   });
 
@@ -265,7 +265,7 @@ describe("handing in for them", () => {
   it("may be finished by whoever made it when nobody else has finance access", async () => {
     await receiptOf(sam);
     await deactivate();
-    await setFinanceAccess(admin, finance2.userId, false);
+    await setFinance(finance2.userId, false);
     const { handInId } = unwrap(await handInFor(bookkeeper, sam.userId, await seen(bookkeeper)));
     expect(unwrap(await markPaidBack(bookkeeper, handInId))).toMatchObject({ own: true });
   });

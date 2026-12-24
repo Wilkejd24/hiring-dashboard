@@ -25,7 +25,7 @@ import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
 import { eq, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { HIRE_START } from "./onboarding-helpers";
-import { actorFor, addCandidateOk, addUser, clearEmails, openRole, ownerDb, readEmails, resetDatabase } from "./helpers";
+import { accessFor, actorFor, addCandidateOk, addUser, clearEmails, openRole, ownerDb, readEmails, resetDatabase } from "./helpers";
 
 let tasks: AfterResponseTask[] = [];
 async function flush() {
@@ -51,7 +51,7 @@ async function world() {
   const sol = await addUser({ email: "sol@example.org", name: "Sol Sexton", appRole: "staff" });
   const role = await openRole(hm, "Organist");
   const sam = await addCandidateOk(hm, role.id, { name: "Sam Rivera", email: "sam@example.org" });
-  const demote = async () => expect(await updateUser(admin, drew.id, { name: drew.name, appRole: "staff" })).toMatchObject({ ok: true });
+  const demote = async () => expect(await updateUser(admin, drew.id, { name: drew.name, access: accessFor("staff") })).toMatchObject({ ok: true });
   return { admin, hm, drew, sol, role, sam, demote };
 }
 
@@ -153,7 +153,7 @@ describe("after demotion", () => {
   it("the admin is told when the person demoted connected the hiring calendar", async () => {
     const w = await world();
     await getDb().insert(calendarConnection).values({ id: uuidv7(), provider: "google", googleEmail: "drew.cal@example.org", scopes: "s", refreshTokenSealed: new Uint8Array([1]), status: "connected", connectedBy: w.drew.id, connectedAt: new Date() });
-    expect(await updateUser(w.admin, w.drew.id, { name: w.drew.name, appRole: "staff" })).toMatchObject({ ok: true, data: { connectedHiringCalendar: true } });
+    expect(await updateUser(w.admin, w.drew.id, { name: w.drew.name, access: accessFor("staff") })).toMatchObject({ ok: true, data: { connectedHiringCalendar: true } });
     await ownerDb().execute(sql`TRUNCATE TABLE "calendar_connection"`);
   });
 

@@ -1,3 +1,4 @@
+import { publicHref } from "@/src/core/addresses";
 import Link from "@/app/ui/link";
 import { listMyMentions, type MentionItem } from "@/src/access/mentions";
 import { listMyScorecardAsks, type ScorecardAsk } from "@/src/access/scorecards";
@@ -42,7 +43,7 @@ export default async function RolesHomePage({ searchParams }: { searchParams?: P
     if (isAccessRefused(error)) return <Refused />;
     throw error;
   }
-  const manages = can(staff.appRole, "role.manage");
+  const manages = can(staff, "role.manage");
   // Story 7.18 (E07-REQ-92): an interviewer's own to-do list sits above the roles.
   let notes: NoteToWrite[] = [];
   // Story 14.4 (E14-REQ-30): and the interviews they are on this week.
@@ -51,11 +52,11 @@ export default async function RolesHomePage({ searchParams }: { searchParams?: P
   let mentions: MentionItem[] = [];
   let scorecards: ScorecardAsk[] = [];
   const now = new Date();
-  if (!can(staff.appRole, "candidate.manage")) {
+  if (!can(staff, "candidate.manage")) {
     try {
       const actor = actorFromSession(staff);
       [notes, interviews, mentions, scorecards] = await Promise.all([
-        can(staff.appRole, "note.write_own") ? listNotesToWrite(actor, now) : Promise.resolve([] as NoteToWrite[]),
+        can(staff, "note.write_own") ? listNotesToWrite(actor, now) : Promise.resolve([] as NoteToWrite[]),
         listInterviewsThisWeek(actor, now),
         listMyMentions(actor),
         listMyScorecardAsks(actor, now),
@@ -74,7 +75,7 @@ export default async function RolesHomePage({ searchParams }: { searchParams?: P
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1>Roles</h1>
         <div className="flex flex-wrap items-center gap-3">
-          <a href="/jobs" target="_blank" rel="noopener" className={`${button({ variant: "secondary" })} max-[759px]:border-transparent max-[759px]:bg-transparent max-[759px]:px-2`}>
+          <a href={publicHref("/jobs")} target="_blank" rel="noopener" className={`${button({ variant: "secondary" })} max-[759px]:border-transparent max-[759px]:bg-transparent max-[759px]:px-2`}>
             <ExternalLink size={16} />
             <span>
               <span className="max-[759px]:sr-only">View job listings</span>
@@ -89,7 +90,7 @@ export default async function RolesHomePage({ searchParams }: { searchParams?: P
       </div>
 
       {/* A phone has no sidebar, and the tab bar stays at four: these two sit here. */}
-      {can(staff.appRole, "candidate.manage") ? (
+      {can(staff, "candidate.manage") ? (
         <nav aria-label="More pages" className="-mt-3 flex gap-2 min-[760px]:hidden">
           <Link href="/reports" className={`${button({ variant: "secondary" })} flex-1`}>
             <ChartColumn size={16} />

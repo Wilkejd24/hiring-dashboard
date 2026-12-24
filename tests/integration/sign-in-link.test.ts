@@ -69,8 +69,9 @@ describe("sign-in links", () => {
   it("stores only a hash of the link token", async () => {
     await requestSignInLink({ email: ACTIVE }, new Headers());
     const token = new URL(linkFrom((await readEmails())[0])).searchParams.get("token")!;
-    const rows = await getDb().select().from(verification);
-    expect(rows).toHaveLength(1);
+    // The link's row, and the code's beside it (story 19.21).
+    const rows = (await getDb().select().from(verification)).sort((a, b) => a.identifier.localeCompare(b.identifier));
+    expect(rows.map((r) => r.identifier.split(":")[0])).toEqual(["magic-link", "sign-in-code"]);
     for (const row of rows) {
       expect(JSON.stringify(row)).not.toContain(token);
     }
@@ -107,7 +108,9 @@ describe("sign-in links", () => {
     await requestSignInLink({ email: ACTIVE }, new Headers());
     const late = linkFrom((await readEmails())[0]);
     await clearEmails();
-    await requestSignInLink({ email: ACTIVE }, new Headers());
+    // Someone else's: a second one for the same address would end the first (story 19.21).
+    await addUser({ email: "other@example.org" });
+    await requestSignInLink({ email: "other@example.org" }, new Headers());
     const onTime = linkFrom((await readEmails())[0]);
 
     vi.setSystemTime(new Date(start.getTime() + 14 * 60_000));

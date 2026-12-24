@@ -23,7 +23,7 @@ async function signIn(page: Page, email: string) {
   const before = (await linksFor(email)).length;
   await page.goto("/sign-in");
   await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await expect.poll(async () => (await linksFor(email)).length).toBeGreaterThan(before);
   await page.goto((await linksFor(email)).at(-1)!);
   await expect(page).toHaveURL(/\/(roles)?$/);
@@ -97,9 +97,6 @@ test("staff pages follow the device or the choice, and public pages and prints s
 test("dark pages read, on a laptop and a phone", async ({ browser }) => {
   test.setTimeout(240_000);
   const pool = new Pool({ connectionString: E2E_DATABASE_URL });
-  for (const table of ["receipt_settings", "communication_settings"]) {
-    await pool.query(`INSERT INTO ${table} (id, open_to) VALUES (1, 'admins') ON CONFLICT (id) DO UPDATE SET open_to = 'admins'`);
-  }
   const context = await browser.newContext({ colorScheme: "dark", viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
   await signIn(page, E2E_ADMIN_EMAIL);

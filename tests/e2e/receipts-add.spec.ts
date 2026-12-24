@@ -31,7 +31,7 @@ async function signIn(page: Page, email: string) {
   const before = (await emailsTo(email)).length;
   await page.goto("/sign-in");
   await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("status")).toContainText("a sign-in link is on its way");
   await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
   const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
@@ -95,12 +95,11 @@ test("a phone adds a receipt, checks and saves it, also with no connection", asy
   test.setTimeout(240_000);
   const pool = new Pool({ connectionString: E2E_DATABASE_URL });
   await clear(pool);
-  await pool.query(`INSERT INTO receipt_settings (id, open_to) VALUES (1, 'everyone')`);
   await pool.query(`INSERT INTO receipt_chart_year (year) VALUES (2026)`);
   for (const [number, name] of [["5120", "Children's supplies"], ["5420", "Office supplies"], ["5600", "Hospitality"]]) {
     await pool.query(`INSERT INTO receipt_account (id, year, number, name) VALUES ($1, 2026, $2, $3)`, [uuidv7(), number, name]);
   }
-  await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, 'Riley Shoebox', $2, true, 'staff', true) ON CONFLICT (email) DO NOTHING`, [uuidv7(), EMAIL]);
+  await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, receipts_level) VALUES ($1, 'Riley Shoebox', $2, true, 'staff', true, 'own') ON CONFLICT (email) DO NOTHING`, [uuidv7(), EMAIL]);
 
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SHOTS ? 2 : 1, isMobile: true, hasTouch: true });
   let page = await context.newPage();

@@ -13,24 +13,25 @@ const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled])";
 /**
  * E07-REQ-95/98/99, E10-REQ-0201/0203. One menu, two places: the avatar in the
  * phone top bar, and from 760px the user block pinned to the foot of the
- * sidebar (avatar, name, app role). The panel holds name, app role and Sign
+ * sidebar (avatar, name, a line). The panel holds name, that line and Sign
  * out; navigation lives in the sidebar and tab bar. Focus stays inside the
  * open panel, Escape closes it and focus returns to the button.
  */
 export function HeaderMenu({
   userId,
   name,
-  roleLabel,
+  line,
   signOut,
-  hiring,
+  jobs,
   appearance,
 }: {
   userId: string;
   name: string;
-  roleLabel: string;
+  /** Under the name: "Portal admin", or their address. */
+  line: string;
   signOut: () => void | Promise<void>;
-  /** False for someone who takes no part in hiring: no job listings, no email alerts (story 19.1). */
-  hiring: boolean;
+  /** Where the job listings are; null for someone who takes no part in hiring: no listings, no email alerts (story 19.1). */
+  jobs: string | null;
   appearance: Appearance;
 }) {
   const [open, setOpen] = useState(false);
@@ -74,7 +75,7 @@ export function HeaderMenu({
   }, [open]);
 
   return (
-    <div ref={wrap} className="relative min-[760px]:fixed min-[760px]:bottom-0 min-[760px]:left-0 min-[760px]:z-30 min-[760px]:w-[232px] min-[760px]:border-t min-[760px]:border-(--frame-border) min-[760px]:bg-(--frame-bg) min-[760px]:p-3" data-testid="header-menu">
+    <div ref={wrap} className="relative min-[760px]:fixed min-[760px]:bottom-0 min-[760px]:left-[env(safe-area-inset-left)] min-[760px]:z-30 min-[760px]:w-[232px] min-[760px]:border-t min-[760px]:border-(--frame-border) min-[760px]:bg-(--frame-bg) min-[760px]:p-3 min-[760px]:pb-[max(0.75rem,env(safe-area-inset-bottom))]" data-testid="header-menu">
       <button
         ref={button}
         type="button"
@@ -88,7 +89,7 @@ export function HeaderMenu({
         <Avatar name={name} id={userId} size={28} />
         <span aria-hidden="true" className="hidden min-w-0 flex-1 flex-col leading-tight min-[760px]:flex">
           <span className="truncate text-sm font-semibold text-(--frame-text)">{name}</span>
-          <span className="truncate text-xs font-semibold text-(--frame-muted)">{roleLabel}</span>
+          <span className="truncate text-xs font-semibold text-(--frame-muted)">{line}</span>
         </span>
         <ChevronDown size={16} className="hidden text-(--frame-muted) min-[760px]:block" />
       </button>
@@ -100,13 +101,13 @@ export function HeaderMenu({
         <p className="mb-3 px-2 text-sm text-text">
           {name} ·{" "}
           <span data-testid="app-role" className="text-[13px] font-semibold">
-            {roleLabel}
+            {line}
           </span>
         </p>
-        {hiring ? (
+        {jobs ? (
           <>
             <a
-              href="/jobs"
+              href={jobs}
               target="_blank"
               rel="noopener"
               className="mb-2 flex min-h-11 items-center gap-2 rounded-(--radius) px-2 text-sm font-semibold text-text no-underline hover:bg-surface-subtle hover:no-underline min-[760px]:hidden"

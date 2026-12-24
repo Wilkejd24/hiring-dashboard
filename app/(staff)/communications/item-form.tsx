@@ -5,7 +5,7 @@ import { useState, useSyncExternalStore } from "react";
 import Link from "@/app/ui/link";
 import { button, input, textarea } from "@/app/ui/styles";
 import { missedNotes, planDates } from "@/src/communications/dates";
-import { isDay, listDays } from "@/src/communications/days";
+import { isDay, listDays, monthDay } from "@/src/communications/days";
 import {
   AUDIENCE_MAX,
   LEVEL_NAMES,
@@ -14,6 +14,7 @@ import {
   TIME_MAX,
   TITLE_MAX,
   WEEKS_MAX,
+  type EventChoice,
   type ItemInput,
   type Level,
   type PlaceRule,
@@ -48,7 +49,7 @@ function Problem({ text }: { text?: string }) {
 }
 
 /** Changing something on the plan, phone first. New things start from the request form. */
-export function ItemForm({ today, places, people, start, editing }: { today: string; places: PlaceRule[]; people: { id: string; name: string }[]; start: ItemInput; editing: EditingItem }) {
+export function ItemForm({ today, places, people, start, events, editing }: { today: string; events: EventChoice[]; places: PlaceRule[]; people: { id: string; name: string }[]; start: ItemInput; editing: EditingItem }) {
   const router = useRouter();
   const [value, setValue] = useState(start);
   const [moveDays, setMoveDays] = useState(true);
@@ -59,11 +60,13 @@ export function ItemForm({ today, places, people, start, editing }: { today: str
   // Until the page is live a press would send the form the browser's own way and lose it.
   const live = useSyncExternalStore(noChange, () => true, () => false);
 
+  // Added straight to the plan: its days are chosen place by place, so nothing here moves them.
+  const direct = editing.input.level === null;
   const day = value.when === "event" ? value.eventDate : value.startDate;
   const weeks = Number(value.weeks);
   const level = LEVELS.find((l) => l === value.level);
   const timing: Timing | null = !isDay(day) ? null : value.when === "event" ? { kind: "event", date: day } : Number.isInteger(weeks) && weeks >= 1 && weeks <= WEEKS_MAX ? { kind: "ongoing", start: day, weeks } : null;
-  const redated = (["when", "eventDate", "startDate", "weeks", "level"] as const).some((k) => value[k] !== editing.input[k]);
+  const redated = !direct && (["when", "eventDate", "startDate", "weeks", "level"] as const).some((k) => value[k] !== editing.input[k]);
   // What no longer fits, told before saving.
   const missed = timing && level && redated && moveDays ? missedNotes(places, planDates(places, timing, level as Level, today)) : [];
 
@@ -87,6 +90,8 @@ export function ItemForm({ today, places, people, start, editing }: { today: str
         <Problem text={fields.title} />
       </label>
 
+      {direct ? null : (
+        <>
       <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
         <legend className="mb-1.5 text-sm font-semibold">When is it?</legend>
         <div className="grid grid-cols-2 gap-2">
@@ -147,6 +152,8 @@ export function ItemForm({ today, places, people, start, editing }: { today: str
         ))}
         <Problem text={fields.level} />
       </fieldset>
+        </>
+      )}
 
       <label className={field}>
         Who has it
@@ -166,8 +173,23 @@ export function ItemForm({ today, places, people, start, editing }: { today: str
         <Problem text={fields.audience} />
       </label>
 
+      {direct && (events.length > 0 || value.eventId) ? (
         <label className={field}>
-          Notes (only people with communications access see these)
+          Is it for an event? (optional)
+          <select className={tall} value={value.eventId} onChange={(e) => set("eventId", e.target.value)}>
+            <option value="">No</option>
+            {events.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.name}, {monthDay(e.day)}
+              </option>
+            ))}
+          </select>
+          <Problem text={fields.eventId} />
+        </label>
+      ) : null}
+
+        <label className={field}>
+          {direct ? "What should it say? (only people with communications access see this)" : "Notes (only people with communications access see these)"}
           <textarea className={textarea} rows={4} value={value.notes} maxLength={NOTES_MAX} onChange={(e) => set("notes", e.target.value)} />
           <Problem text={fields.notes} />
         </label>

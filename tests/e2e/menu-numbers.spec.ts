@@ -33,7 +33,7 @@ async function signedIn(browser: Browser, email: string, width: number): Promise
   const before = (await emailsTo(email)).length;
   await page.goto("/sign-in");
   await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("status")).toContainText("a sign-in link is on its way");
   await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
   const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
@@ -56,13 +56,11 @@ const shot = async (page: Page, name: string) => {
 async function seed(pool: Pool) {
   for (const table of ["communication_request", "receipt_settings", "communication_settings"]) await pool.query(`DELETE FROM ${table}`);
   const person = async (email: string, name: string, role: string, finance = false) => {
-    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, finance_access) VALUES ($1, $2, $3, true, $4, true, $5) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, role, finance]);
+    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, finance_access, onboarding_level, receipts_level, communications_level) VALUES ($1, $2, $3, true, $4, true, $5, CASE $4::app_role WHEN 'staff' THEN 'off' WHEN 'interviewer' THEN 'view' ELSE 'manage' END, CASE $4::app_role WHEN 'admin' THEN 'setup' ELSE 'own' END, CASE $4::app_role WHEN 'admin' THEN 'manage' ELSE 'view' END) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, role, finance]);
     return (await pool.query<{ id: string }>(`SELECT id FROM "user" WHERE email = $1`, [email])).rows[0]!.id;
   };
   const admin = await person(ADMIN, "Morgan Vale", "admin", true);
   const casey = await person(STAFF, "Casey Brook", "staff");
-  await pool.query("INSERT INTO communication_settings (id, open_to) VALUES (1, 'everyone')");
-  await pool.query("INSERT INTO receipt_settings (id, open_to) VALUES (1, 'everyone')");
 
   /** Money handed in by `owner`: one trip each, `sentBack` of them returned with a note. */
   const handIn = async (owner: string, trips: number, sentBack: number, by: string) => {

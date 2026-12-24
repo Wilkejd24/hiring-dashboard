@@ -170,3 +170,21 @@ Migrations: 0086 is 21.11 (#323), 0087 is 19.22, 0088 is 21.12 A (saved filters)
 Asked the hiring manager: is the old app's iPhone shortcut still used (skip it is HQ's advice)?
 
 2026-12-24: welcome email (#325) and Create PDF and Email it (#327, migration 0086) are live. #326 (smaller photos in the PDF, waiting photos sent from any page) released after them. Next: #324 sign-in code once it has merged main; then 21.12 A.
+
+2026-12-24: #328 (smaller photos) live. Gentle motion: its thread reports the hiring manager answered "Sure" to the softer version's recording. Order: speed round 4's stand-in change first, then motion fitted to it; shown again before release if it looks different. Tell that thread when the speed change is on main.
+
+2026-12-24: 19.22 (#329, migration 0087) read by HQ and approved; full tests running. On release: ask the hiring manager to change nobody's access while it goes live; afterwards compare levels with roles (counts), then remove Home's old Communications request button. Nobody can turn on Finance for themselves after it: another portal admin does.
+
+2026-12-24: 19.22 merged (#331, 0087). An admin had turned Finance on for one person in Settings; the hiring manager said "Turn Finance off", done with a log entry. Menu hover is 19.25 (#330, "Home only"), next to release. 22.11 (the Add window, agreed) is building with migration 0089; 0088 is held by 21.12 A and must reach main first. Softer motion: "Still right"; waits for the speed branch.
+
+2026-12-24: 19.22 is live, 0087 applied; everyone's levels match what they had (checked by counts). Home's old Communications request button removed with a log entry.
+
+2026-12-24: 19.25 menu hover (#332) and 21.12 A (#335, migration 0088) are live. Next: 19.21 sign-in code (#324, head 009e89af, read and approved, tested together with 21.12), then 22.11 the Add window (#334, 0089, read and approved), then speed round 4, then the softer motion.
+
+2026-12-24: 19.21 sign-in code and full screen (#337) are live; not yet tried on a real phone. Its thread starts the agreed follow-up PR. 22.11 (#334, head be7e0215, 0089) is in HQ's full tests. #336 (faster page changes) is read; its thread merges main and sends a new head. After those: menu counts and Calendar reads as a separate PR, then the softer motion.
+
+2026-12-24: 22.11 the Add window (#338, migration 0089) is live. Next free migration: 0090. Next release: #336 faster page changes.
+
+2026-12-24, hiring manager: "Remove the four buttons" (the module tiles on Home; the menu has them). Story 19.26, own thread, branch `claude/home-without-buttons`. #339 (sign-in follow-up, 4c4c05e7) is approved and in HQ's full tests.
+
+2026-12-24: the hiring manager agreed the Communications deadlines settings page in its thread ("Build deadlines page"). Story 22.12, migration 0090 reserved for it. Next free: 0091.

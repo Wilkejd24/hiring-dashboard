@@ -22,7 +22,8 @@ const PAGES = {
 
 const SHORT: Partial<Record<NavKey, string>> = { communications: "Comms" };
 
-function barFor(items: NavItem[], section: ReturnType<typeof sectionOf>): NavItem[] {
+/** The pages in the phone's bar for a section. */
+export function barFor(items: NavItem[], section: ReturnType<typeof sectionOf>): NavItem[] {
   const outer = outerTabs(items);
   if (section === "home" || section === "settings") return outer;
   const current = items.find((i) => i.key === section);

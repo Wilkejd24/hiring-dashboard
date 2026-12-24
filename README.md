@@ -1,6 +1,6 @@
 # Hiring dashboard
 
-Christ Community Church's hiring dashboard. Next.js on Cloudflare Workers (OpenNext), Postgres on Neon through Cloudflare Hyperdrive, email through Resend. Staff sign in with a one-time link sent by email (Better Auth magic link).
+Christ Community Church's hiring dashboard. Next.js on Cloudflare Workers (OpenNext), Postgres on Neon through Cloudflare Hyperdrive, email through Resend. Staff sign in with a 6-digit code or a one-time link, both in one email (Better Auth magic link, plus the code in `src/identity/sign-in-code.ts`).
 
 Planning documents live in `_bmad-output/`; the architecture is in `_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/`. Brand tokens and fonts come from `docs/brand/DESIGN.md`.
 
@@ -41,7 +41,7 @@ src/core/audit.ts       append an audit event (no update or delete exists)
 src/core/log.ts         what a log line may say about an error (`errorFields`: kind and code only) and the log guard that applies it to every console line, Next.js's own included
 instrumentation.ts      installs the log guard under `next start` (worker.ts installs it on Cloudflare)
 src/access/             data access layer: permission check + audit (withAccess), the link holders' gate (withLinkAccess, review.ts), staff share links, the public intake gate (public.ts, withPublicIntake), the applicant gate (applicant.ts, withApplicantAccess), gated users, access log, roles, candidates, notes, moves, documents, messages, search, text extraction (system actor)
-src/identity/           auth setup, first admin, sign-in, sessions, app roles and permissions, user operations
+src/identity/           auth setup, first admin, sign-in, sessions, levels and permissions, user operations
 src/platform/           the only code that talks to Postgres, Resend, file storage, OCR or Turnstile (AD-11; files.ts: R2 on Workers, disk locally, memory in tests; ocr.ts: Google Cloud Vision; captcha.ts: Cloudflare Turnstile)
 src/http/               HTTP-to-HTTPS redirect used by the Worker entry; which address answers which page (staff-host.ts); same-origin check; Content-Disposition
 worker.ts               Worker entry: HTTPS redirect, then the OpenNext app; `scheduled` starts the text sweep
@@ -52,24 +52,28 @@ tests/e2e/              Playwright against a local production build
 
 Lint fails if code outside `src/platform/` imports `pg`, `resend` or the Drizzle Postgres driver; if anything under `app/` imports `src/platform/db`, `src/core/schema`, `src/hiring/schema`, `src/comms/schema` or `src/core/audit` (by alias or relative path; pages go through `src/access/` or `src/identity/`); and if `src/core/`, `src/identity/`, `src/hiring/`, `src/comms/` or `src/platform/` imports `src/access/` (dependencies point down: pages -> Access -> Comms -> Hiring/Identity -> Core -> Platform).
 
-## Users, app roles and the access log
+## People, what each can use, and the access log
 
-- **Users** (Settings › Users, `/settings/users`, admins only): add a user by email with an app role and an optional name (left blank, the name comes from the address). Open a user to change their name or app role, or to deactivate or reactivate them. Users are never deleted. Deactivating signs the user out everywhere; their next request goes to sign-in and their link requests get no email. Role changes apply on the user's next request.
-- **At least one active admin:** a change that would leave no active admin (including removing your own admin role or deactivating yourself as the only admin) is refused.
-- **App roles** and what they allow live in one table, `src/identity/permissions.ts`:
+- **People** (Settings › People, `/settings/users`, portal admins only): a list of who can use what, a page for each person, and **Add people** for several at once, typed or pasted (all or none are added). People are never deleted. Deactivating signs someone out everywhere; their next request goes to sign-in and their link requests get no email.
+- **Levels** (story 19.22): each person has a level in each module, set on their page.
 
-  | Permission | Admin | Hiring manager | Interviewer | Staff |
-  |---|---|---|---|---|
-  | `user.manage`, `access_log.read`, `record.export_all`, `candidate.delete` | yes | | | |
-  | `role.manage`, `candidate.manage`, `application.move`, `rating.set`, `candidate.import`, `document.manage`, `writeup.manage`, `share_link.manage`, `message.send`, `record.manage`, `candidate_step.manage`, `committee_feedback.manage`, `vote.record`, `candidate.archive` | yes | yes | | |
-  | `candidate.view`, `note.write_own` | yes | yes | yes | |
+  | Module | Levels | Kept in |
+  |---|---|---|
+  | Hiring | Off, Interviewer, Hiring manager | `app_role` (`staff` is Off) |
+  | Onboarding | Off, View, Manage | `onboarding_level` |
+  | Receipts | Off, Own, Own + setup; Finance is its own switch | `receipts_level`, `finance_access` |
+  | Communications | Off, View and ask, Manage | `communications_level` |
 
-- **Staff** (story 19.1, `staff`) holds no permission: a Staff person can sign in, see the home page's greeting, sign out and keep the session alive, and is refused everything else on the server. `tests/integration/staff-access.test.ts` walks every page, route and server action as Staff and fails when a new one has no decision. Pickers offer only people with `candidate.view` (the first-day contact may be anyone active), and hiring email goes only to them, decided when it is sent: a person who loses it gets no more, even where an old row names them. "Add user" starts on Staff, and the database gives `app_role` no default (migration `0073_staff_role`).
+  **Portal admin** (`app_role` `admin`) has every module, and people, Home, the access log, exports and deleting for good. Finance is not part of it. A new person starts with their own receipts, and View and ask in Communications.
+- **One place decides:** `can(person, permission)` in `src/identity/permissions.ts` turns levels into permissions. Code asks for a permission, never for a role or a level by name. Lists of people (who can be picked, who is emailed) use `whoCan(permission)` in `src/identity/who-can.ts`, built from the same tables. A missing or unknown level counts as Off.
+- **Off means off, on the server.** The exception is work given to a person: an onboarding task or a design job can still be seen and done without the module, and shows nothing else of it. Turning a module off deletes nothing; the admin first sees what is still in the person's hands.
+- **Rules:** a change that would leave no active portal admin is refused. Nobody can raise their own access. Every change is recorded with before and after, and works on the person's next request.
+- `tests/integration/staff-access.test.ts` walks every page, route and server action as someone with every module off, and fails when a new one has no decision. `tests/integration/access-by-module-migration.test.ts` proves that migration `0087` left everyone with exactly what they had.
 - **Data access layer:** every read or change of protected data goes through `withAccess(actor, { permission, action, record }, run)` in `src/access/`. It checks the permission, records a refusal (and throws `AccessRefusedError`), or runs the work in a transaction and records the allowed event in the same transaction. Inside that transaction it reads the actor's user row again before the work, so an actor demoted or deactivated since the request began is refused the same way. A domain operation that refuses the actor for a record-level rule throws `NotPermittedError(rule, message)` from `src/core/errors.ts` (AD-20); `withAccess` rolls back, records a `refused` event with `{permission, rule}`, and throws `AccessRefusedError` carrying that message. When the allowed event's name depends on the result, the request may add `allowedAction(result)` (a vote that turns out to be a correction records `vote.corrected` instead of `vote.recorded`); refusals always use `action`. Event names are `noun.verb` (`user.created`, `user.viewed`, `access_log.viewed`, `sign_in.succeeded`, `sign_in.refused`, ...).
 - **Sign-ins are recorded:** each successful link sign-in, each link request for an unknown address (reason `unknown_or_inactive_email`, kept for older rows; new rows with it are unknown addresses only, and the typed address is masked, `j***@example.org`; older rows held the full address until migration `0010_mask_sign_in_addresses` masked them once, recording one `audit_event.redacted` system event with the count; see below), each link request by a deactivated user (on that user's record, with no actor, since nobody is signed in), each session refused because its user is no longer active, and each refused link (reused, expired). The first admin's creation records `user.created` with no actor. A failed audit write is logged and never changes the sign-in answer.
 - **Auth routes are allow-listed.** `app/api/auth/[...all]/route.ts` forwards only the Better Auth endpoints the app uses (`ALLOWED_AUTH_ROUTES` in `src/identity/auth-routes.ts`: link request, link open, get-session, sign-out) and answers 403 to every other, so self-service routes such as `/update-user` stay closed, including ones a Better Auth upgrade adds. When a feature needs another auth endpoint over HTTP, add it to that list with a test. Server actions call `auth.api.*` directly and are not affected.
 - **When someone leaves** (story 19.9): a deactivated person's page shows what is left (receipts and trips not handed in, committee links, upcoming interviews, the calendar). All of those reads are in `src/access/leaving.ts`; another person's receipts are reached there only while that person is deactivated.
-- **Deactivation** also deletes the user's unused sign-in links, so a deactivate-then-reactivate does not revive an old link.
+- **Deactivation** also deletes the user's unused sign-in links, and with them their codes, so a deactivate-then-reactivate does not revive an old one.
 - **Access log** (`/access-log`, admins only): the latest 200 events, newest first. Filter by who did it ("Done by", the actor) and/or by record id. A user's page links to both views of that user.
 - **Audit events are append-only.** The app has no function to edit or delete them, and a database row trigger (migration `0002_audit_append_only`) refuses every row `UPDATE` and `DELETE` on `audit_event`. The trigger does not stop `TRUNCATE` (row triggers do not fire for it) or the table owner disabling the trigger, so the app signs in as its own role, `hiring_app` (migration `0009_app_role`): it owns no table, has `SELECT, INSERT, UPDATE, DELETE` on every table in `public` except `audit_event`, where it has only `SELECT, INSERT`, and default privileges give later tables the same four rights (a later append-only table revokes `UPDATE, DELETE` in its own migration). The migration creates the role `NOLOGIN`, so no password is in the repo; a person turns on its sign-in and points Hyperdrive at it (`docs/runbooks/app-database-role.md`). Migrations still run as the owner. `npm test` runs the app as `hiring_app` (global setup gives it a test-only password on the local cluster) and resets with an owner connection (`ownerDb()` in `tests/integration/helpers.ts`); `tests/integration/audit-permanent.test.ts` checks the refusals and the grants of every table, so a new table without them fails.
 - **The one planned change to audit rows** is migration `0010_mask_sign_in_addresses` (launch check, hiring manager's decision of 2026-12-14): run by the owner in CI, it lifts the append-only trigger for its own transaction only, masks `details.email` of older `sign_in.refused` rows to the `j***@domain` form, records `audit_event.redacted` (`details.count`), and turns the trigger back on before it commits. `tests/integration/mask-migration.test.ts` checks the masking, the count, the rollback and that the trigger is on afterwards. Do not copy this pattern without a recorded decision.
@@ -300,6 +304,19 @@ Names only; values live in your local `.env.local` / `.dev.vars` (both git-ignor
 ## Sign-in link limit
 
 A link may be asked for 5 times in 15 minutes per email address and 20 times per network address, whether or not the address is a staff account (`src/identity/sign-in-limit.ts`, counted in `intake_attempt`). Over a limit the screen says the same as always, and no email or audit row follows. If the check itself fails, the sign-in goes through. `SIGN_IN_LIMIT=off` turns it off only where email is captured (the end-to-end run).
+
+## Sign-in code
+
+The sign-in email holds a 6-digit code and the link (story 19.21, `src/identity/sign-in-code.ts`). They are one request: using either ends both. Asking again in the same browser ends its earlier request; signing in or being turned off ends all of a person's requests. Both last 15 minutes.
+
+- The link's own row in `verification` decides whether the request still stands; a code signs in only if it deletes that row. A second row, named by the address and a keyed hash of the asking browser's cookie, holds a keyed hash of the code and the wrong tries. The code itself is never stored or logged.
+- The code works only in the browser that asked (the `sign_in_request` cookie, http-only, 15 minutes). The link works on any device.
+- Five wrong tries end a code. Over a day, 20 wrong codes per email address and 60 refused ones per network address, counted in `intake_attempt`. If the check fails, no code signs in. The link keeps working.
+- An address that is not on staff gets the same page, words and cookie. A refused code is in the access log with its reason (`code_refused`); a sign-in says whether it was by `code` or `link`.
+
+## The portal on a phone
+
+From its icon the portal opens as its own app, with no browser bar (story 19.21). An iPhone gives that app its own cookies, which is why the code is needed there. Pages get their own Back button in the top bar, and a link to a file opens in a sheet with Close (`app/(staff)/file-opener.tsx`). **A new route that answers a file must be added to `FILE_ROUTE` in that file, or its link needs `download`**, or it would fill the app with no way back. `tests/e2e/full-screen.spec.ts` opens the pages in a real app window; add new staff pages to its list.
 
 ## Stored public pages
 

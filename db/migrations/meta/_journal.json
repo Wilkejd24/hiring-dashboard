@@ -554,6 +554,27 @@
       "when": 1801200000000,
       "tag": "0086_report_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1801300000000,
+      "tag": "0087_access_by_module",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1801400000000,
+      "tag": "0088_saved_filters",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1801500000000,
+      "tag": "0089_communication_items_added_directly",
+      "breakpoints": true
     }
   ]
 }

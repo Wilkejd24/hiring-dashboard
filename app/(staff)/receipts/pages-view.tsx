@@ -89,7 +89,7 @@ export function Zoom({ src, onClose }: { src: string | null; onClose: () => void
     <dialog ref={ref} aria-label="Receipt, zoomed" onClose={onClose} className="m-auto h-dvh max-h-dvh w-screen max-w-full bg-surface p-0 text-text backdrop:bg-black/60">
       {src ? (
         <div className="flex h-full flex-col">
-          <div className="flex justify-end gap-2 border-b border-divider p-2">
+          <div className="flex justify-end gap-2 border-b border-divider p-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
             <button type="button" className={button({ variant: "secondary" })} onClick={() => setBig(!big)}>
               {big ? "Fit to screen" : "Zoom in"}
             </button>

@@ -73,6 +73,7 @@ import {
   type LastContact,
 } from "@/src/comms/contacts";
 import { isToldTx } from "@/src/comms/told";
+import { can } from "@/src/identity/permissions";
 import { getActorStateTx } from "@/src/identity/users";
 import {
   BATCH_TOO_BIG,
@@ -821,7 +822,7 @@ export async function correctContact(actor: Actor | null, contactId: string, inp
       },
       async (tx, a) => {
         const state = await getActorStateTx(tx, a.userId);
-        const result = await correctContactTx(tx, contactId, { userId: a.userId, isAdmin: state?.appRole === "admin" }, parsed.data, now);
+        const result = await correctContactTx(tx, contactId, { userId: a.userId, isAdmin: can(state, "contact.correct_any") }, parsed.data, now);
         // Story 6.11: an archived candidate is read only (rolls the correction back; recorded with rule `archived`).
         if (result) await assertNotArchivedTx(tx, result.applicationId);
         if (result && result.changed.length === 0) {

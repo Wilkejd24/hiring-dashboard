@@ -41,12 +41,15 @@ function copyOf(el: HTMLElement) {
   return copy;
 }
 
+/** What a test, a screen reader, a script or the guide finds something by. */
+const NAMES = ["id", "name", "data-testid", "data-guide", "role", "aria-live", "aria-label", "aria-busy"];
+
 /** Not for people: a picture of what was there. No id, name or label of its own, so nothing finds it twice. */
 function still(copy: HTMLElement) {
   copy.inert = true;
   copy.ariaHidden = "true";
   copy.dataset.leave = "";
-  for (const el of [copy, ...copy.querySelectorAll<HTMLElement>("*")]) for (const name of ["id", "name", "data-testid", "data-guide", "role", "aria-live", "aria-label", "aria-busy"]) el.removeAttribute(name);
+  for (const el of [copy, ...copy.querySelectorAll(NAMES.map((name) => `[${name}]`).join())]) for (const name of NAMES) el.removeAttribute(name);
   setTimeout(() => copy.remove(), OVER);
   return copy;
 }
@@ -101,6 +104,8 @@ class Watch extends Component<{ path: string }> {
       .map((el) => {
         const copy = copyOf(el);
         paint(copy, colorsOf(el));
+        // The little ring of a slow page (story 19.12) is done when the page is there.
+        copy.querySelectorAll(".ui-working").forEach((ring) => ring.remove());
         return { of: el, copy, scroll: el.querySelector(".overflow-y-auto")?.scrollTop ?? 0 };
       });
     return null;
@@ -174,7 +179,9 @@ class Watch extends Component<{ path: string }> {
     const pages = old[0]!.in;
     const main = pages.closest("main")!;
     const at = old.map(({ n }) => this.spots.get(n)!);
-    const area = (pages === main ? main.parentElement! : pages).getBoundingClientRect();
+    // Opened from its icon on a phone, what is around `main` has no box of its own.
+    const around = pages === main ? main.parentElement! : pages;
+    const area = (around.offsetWidth ? around : document.querySelector("[data-staff]")!).getBoundingClientRect();
     const bar = document.querySelector("header[data-frame]")?.getBoundingClientRect().bottom ?? 0;
     // Under the top bar. A page inside a page (Settings) leaves what is around it alone.
     const top = Math.max(bar, pages === main ? main.getBoundingClientRect().top : Math.min(...at.map((a) => a.top)) - this.scrolled);
@@ -193,7 +200,7 @@ class Watch extends Component<{ path: string }> {
     });
     // The top bar can move up with that scroll: no gap under it.
     requestAnimationFrame(() => {
-      const up = top - (document.querySelector("header[data-frame]")?.getBoundingClientRect().bottom ?? top);
+      const up = bar - (document.querySelector("header[data-frame]")?.getBoundingClientRect().bottom ?? bar);
       if (pages !== main || up <= 0) return;
       held.style.top = `${top - up}px`;
       old.forEach(({ n }) => (n.style.top = `${parseFloat(n.style.top) + up}px`));

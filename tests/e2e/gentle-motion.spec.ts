@@ -1,31 +1,33 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import { Pool } from "pg";
-import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { E2E_ADMIN_EMAIL, E2E_EMAIL_FILE } from "../../playwright.config";
 import { expectNoSeriousA11yIssues } from "./axe";
 
 /** Story 19.14: pages, menus and dialogs dissolve softly, never for longer than 260ms, and nobody waits for it. */
 
-async function linksFor(address: string): Promise<string[]> {
-  const text = await readFile(E2E_EMAIL_FILE, "utf8").catch(() => "");
-  return text
-    .split("\n")
-    .filter(Boolean)
-    .map((l) => JSON.parse(l) as { to: string; text: string })
-    .filter((m) => m.to === address)
-    .flatMap((m) => m.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/) ?? []);
+async function emailsTo(address: string): Promise<{ to: string; text: string }[]> {
+  try {
+    return (await readFile(E2E_EMAIL_FILE, "utf8"))
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => JSON.parse(l) as { to: string; text: string })
+      .filter((m) => m.to === address);
+  } catch {
+    return [];
+  }
 }
 
 async function signIn(page: Page, email: string) {
-  const before = (await linksFor(email)).length;
+  const before = (await emailsTo(email)).length;
   await page.goto("/sign-in");
   await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
-  await expect.poll(async () => (await linksFor(email)).length).toBeGreaterThan(before);
-  const link = (await linksFor(email)).at(-1)!;
-  // Opening a link is limited to 5 a minute, and earlier specs may have used them up.
-  for (let attempt = 0; attempt < 30; attempt++) {
-    if ((await page.goto(link))?.status() !== 429) break;
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await expect(page.getByRole("status")).toContainText("a sign-in link is on its way");
+  await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
+  const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
+  for (let attempt = 0; attempt < 15; attempt++) {
+    const response = await page.goto(link);
+    if (response?.status() !== 429) break;
     await page.waitForTimeout(5_000);
   }
   await expect(page).toHaveURL(/\/(roles)?$/);
@@ -73,20 +75,12 @@ async function open(browser: Browser, viewport: { width: number; height: number 
 
 /** Signed in once for all of them: links are limited per minute. */
 let signedIn: Awaited<ReturnType<BrowserContext["storageState"]>>;
-const pool = new Pool({ connectionString: E2E_DATABASE_URL });
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(180_000);
   const page = await browser.newPage();
   await signIn(page, E2E_ADMIN_EMAIL);
   signedIn = await page.context().storageState();
   await page.context().close();
-  for (const table of ["receipt_settings", "communication_settings"]) {
-    await pool.query(`INSERT INTO ${table} (id, open_to) VALUES (1, 'admins') ON CONFLICT (id) DO UPDATE SET open_to = 'admins'`);
-  }
-});
-test.afterAll(async () => {
-  for (const table of ["receipt_settings", "communication_settings"]) await pool.query(`DELETE FROM ${table}`);
-  await pool.end();
 });
 
 const marks = (page: Page) => page.locator("[data-enter],[data-leave]");

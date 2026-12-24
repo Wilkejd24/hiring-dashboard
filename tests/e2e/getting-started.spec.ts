@@ -29,7 +29,7 @@ async function signIn(page: Page, email: string) {
   const before = (await emailsTo(email)).length;
   await page.goto("/sign-in");
   await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
   const link = (await emailsTo(email)).at(-1)!.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
   // Link opens are rate-limited across the run.
@@ -62,16 +62,13 @@ const ringed = (page: Page, guide: string) =>
   page.locator(`[data-guide="${guide}"]`).filter({ visible: true }).evaluate((el) => getComputedStyle(el).boxShadow.includes("6px"));
 
 let pool: Pool;
-let openTo: string | undefined;
 const EMAILS = ["riley.start.e2e@example.org", "casey.start.e2e@example.org"];
 
 test.beforeAll(async () => {
   pool = new Pool({ connectionString: E2E_DATABASE_URL });
-  openTo = (await pool.query(`SELECT open_to FROM receipt_settings WHERE id = 1`)).rows[0]?.open_to;
-  await pool.query(`INSERT INTO receipt_settings (id, open_to) VALUES (1, 'everyone') ON CONFLICT (id) DO UPDATE SET open_to = 'everyone'`);
   for (const [i, email] of EMAILS.entries()) {
     const made = await pool.query(
-      `INSERT INTO "user" (id, name, email, email_verified, app_role, active, finance_access) VALUES ($1, $2, $3, true, 'staff', true, $4) ON CONFLICT (email) DO UPDATE SET active = true, finance_access = $4 RETURNING id`,
+      `INSERT INTO "user" (id, name, email, email_verified, app_role, active, finance_access, receipts_level) VALUES ($1, $2, $3, true, 'staff', true, $4, 'own') ON CONFLICT (email) DO UPDATE SET active = true, finance_access = $4 RETURNING id`,
       [uuidv7(), i ? "Casey Lane" : "Riley Harper", email, i === 1],
     );
     await pool.query(`DELETE FROM getting_started WHERE user_id = $1`, [made.rows[0].id]);
@@ -79,8 +76,6 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  if (openTo) await pool.query(`UPDATE receipt_settings SET open_to = $1 WHERE id = 1`, [openTo]);
-  else await pool.query(`DELETE FROM receipt_settings WHERE id = 1`);
   await pool.end();
 });
 
@@ -132,12 +127,16 @@ for (const [device, viewport, email] of [["phone", PHONE, EMAILS[0]!], ["laptop"
     // The phone step, marked by the person.
     await card.getByRole("link", { name: "Start: Put the portal on your phone" }).click();
     await expect(page.getByTestId("phone-steps")).toContainText("Tap Share");
+    await expect(page.getByTestId("phone-steps")).toContainText("Leave “Open as Web App” on");
+    await expect(page.getByTestId("older-icon")).toContainText("delete the bookmark");
     await expect(page.getByTestId("phone-icon")).toContainText("CCC Staff");
     await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/staff-app/manifest.webmanifest");
     await expect(page.getByTestId("phone-steps").getByRole("link")).toHaveAttribute("href", /^http:\/\/localhost:\d+\/$/);
     await check(page, `${device}-put-on-phone`);
     await page.getByRole("button", { name: "Android" }).click();
     await expect(page.getByTestId("phone-steps")).toContainText("Tap the three dots");
+    await expect(page.getByTestId("phone-steps")).toContainText("Tap Install");
+    await expect(page.getByTestId("older-icon")).toContainText("remove it from your home screen");
     await page.getByRole("button", { name: "It’s on my phone" }).click();
     await expect(card).toContainText("1 of 4 done");
 

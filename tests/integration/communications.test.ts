@@ -5,6 +5,7 @@ import { AccessRefusedError, type UserActor } from "@/src/access";
 import {
   addItem,
   addPlace,
+  addToPlan,
   changePlace,
   CHANGED,
   deleteItem,
@@ -16,14 +17,14 @@ import {
   takeOff,
   updateItem,
 } from "@/src/access/communications";
-import { getCommunicationPlaces, getCommunicationsAccess, moveCommunicationsPlace, savePlaceSettings, setCommunicationsOpenTo } from "@/src/access/communications-settings";
-import { setCommunicationsAccess } from "@/src/access/users";
+import { getCommunicationPlaces, moveCommunicationsPlace, savePlaceSettings } from "@/src/access/communications-settings";
 import type { ItemInput } from "@/src/communications/model";
-import { can, communicationsOpenFor } from "@/src/identity/permissions";
+import { updateUser } from "@/src/access/users";
+import { can } from "@/src/identity/permissions";
 import { staffSessionFrom } from "@/src/identity/session";
 import { modulesFor } from "@/app/(staff)/modules";
 import { settingsFor } from "@/app/(staff)/settings/list";
-import { actorFor, addUser, auditEvents, ownerDb, resetDatabase, signIn } from "./helpers";
+import { accessFor, actorFor, addUser, auditEvents, giveCommunicationsTo, type OpenTo, ownerDb, resetDatabase, setCommunicationsManager, signIn } from "./helpers";
 
 const request = vi.hoisted(() => ({ cookie: "" }));
 vi.mock("next/headers", () => ({
@@ -44,12 +45,11 @@ beforeEach(async () => {
   hm = actorFor(await addUser({ email: "hm@example.org", name: "Taylor Moss" }));
   staff = actorFor(await addUser({ email: "sam@example.org", name: "Sam Staff", appRole: "staff" }));
   const avery = await addUser({ email: "avery@example.org", name: "Avery Stone", appRole: "staff" });
-  const on = await setCommunicationsAccess(admin, avery.id, true);
-  if (!on.ok) throw new Error(on.error.message);
+  await setCommunicationsManager(avery.id, true);
   lead = actorFor({ ...avery, communicationsAccess: true });
 });
 
-const open = async (to = "everyone") => expect(await setCommunicationsOpenTo(admin, to)).toMatchObject({ ok: true });
+const open = (to: OpenTo = "everyone") => giveCommunicationsTo(to);
 const input = (over: Partial<ItemInput> = {}): ItemInput => ({
   title: "Alpha course",
   level: 1,
@@ -86,6 +86,7 @@ async function everything(actor: UserActor | null, id: string) {
     reads: [() => getPlan(actor, undefined, 1, NOW), () => getItem(actor, id, NOW), () => getAddForm(actor, NOW)],
     changes: [
       () => addItem(actor, input(), NOW),
+      () => addToPlan(actor, { title: "Nursery blankets", places: [{ placeId: itemPlace.placeId, days: ["2027-01-10"] }], notes: "", audience: "", eventId: "" }, NOW),
       () => updateItem(actor, id, input(), { version: v.item.version, moveDays: true }, NOW),
       () => deleteItem(actor, id, v.item.version),
       () => addPlace(actor, id, { placeId: v.places.find((p) => p.name === "Print")!.id, day: "2027-01-04" }),
@@ -101,25 +102,22 @@ const snapshot = async () =>
   (await ownerDb().execute(sql`SELECT (SELECT json_agg(i ORDER BY id) FROM communication_item i) AS items, (SELECT json_agg(p ORDER BY id) FROM communication_item_place p) AS places, (SELECT json_agg(d ORDER BY id) FROM communication_item_date d) AS days`)).rows[0];
 
 describe("who may", () => {
-  it("is seen by every active person once open, and changed only with access", async () => {
-    for (const role of ["admin", "hiring_manager", "interviewer", "staff"] as const) {
-      expect(can(role, "communications.view"), role).toBe(true);
-      expect(can(role, "communications.manage"), role).toBe(role === "admin");
-      expect(can({ appRole: role, communicationsAccess: true }, "communications.manage"), role).toBe(true);
+  it("is seen from View and ask, and changed only with Manage", async () => {
+    const at = (communicationsLevel: "off" | "view" | "manage") => accessFor("staff", { communicationsLevel });
+    for (const [level, views, manages] of [["off", false, false], ["view", true, false], ["manage", true, true]] as const) {
+      expect(can(at(level), "communications.view"), level).toBe(views);
+      expect(can(at(level), "communications.manage"), level).toBe(manages);
+      expect(modulesFor(at(level)).some((m) => m.key === "communications"), level).toBe(views);
+      expect(can(at(level), "candidate.view"), level).toBe(false);
     }
-    expect(can({ appRole: "staff", communicationsAccess: true }, "candidate.view")).toBe(false);
-    expect(communicationsOpenFor("nobody", "admin")).toBe(false);
-    expect(communicationsOpenFor("admins", "staff")).toBe(false);
-    expect(communicationsOpenFor("admins", { appRole: "staff", communicationsAccess: true })).toBe(true);
-    expect(communicationsOpenFor("everyone", "staff")).toBe(true);
-    for (const [openTo, shown] of [["nobody", false], ["everyone", true]] as const) {
-      expect(modulesFor("staff", "nobody", openTo).some((m) => m.key === "communications")).toBe(shown);
-    }
-    expect([...new Set(settingsFor({ appRole: "staff", communicationsAccess: true }).map((t) => t.group))]).toEqual(["communications"]);
-    expect(settingsFor("hiring_manager").some((t) => t.group === "communications")).toBe(false);
+    // No level of Hiring brings anything here; only an admin sets it up without a level.
+    for (const role of ["hiring_manager", "interviewer", "staff"] as const) expect(can(accessFor(role), "communications.manage"), role).toBe(false);
+    expect(can(accessFor("admin"), "communications.manage")).toBe(true);
+    expect([...new Set(settingsFor(at("manage")).map((t) => t.group))]).toEqual(["communications"]);
+    expect(settingsFor(accessFor("hiring_manager", { communicationsLevel: "view" })).some((t) => t.group === "communications")).toBe(false);
   });
 
-  it("refuses every read and change while closed, settings apart", async () => {
+  it("refuses every read and change while it is off, for each of them", async () => {
     await open();
     const id = await added();
     const kit = await everything(lead, id);
@@ -132,7 +130,6 @@ describe("who may", () => {
     }
     for (const change of kit.changes) expect(await change()).toMatchObject(refused);
     expect(await snapshot()).toEqual(before);
-    expect(await getCommunicationsAccess(lead)).toBe("nobody");
   });
 
   it("refuses every change without manage access, and everything signed out, recording it", async () => {
@@ -143,8 +140,7 @@ describe("who may", () => {
       const kit = await everything(actor, id);
       for (const change of kit.changes) expect(await change()).toMatchObject(refused);
       await expect(kit.reads[2]()).rejects.toBeInstanceOf(AccessRefusedError);
-      await expect(getCommunicationsAccess(actor)).rejects.toBeInstanceOf(AccessRefusedError);
-      expect(await setCommunicationsOpenTo(actor, "nobody")).toMatchObject(refused);
+      await expect(getCommunicationPlaces(actor)).rejects.toBeInstanceOf(AccessRefusedError);
       expect(await moveCommunicationsPlace(actor, id, "up")).toMatchObject(refused);
       expect(await savePlaceSettings(actor, id, { name: "x", weekday: 0, spots: "", inUse: true, weeks: [] })).toMatchObject(refused);
     }
@@ -166,15 +162,16 @@ describe("who may", () => {
     expect((await getPlan(staff, "2026-12-24", 1, NOW)).canManage).toBe(false);
   });
 
-  it("switches communications access only by whoever manages users, and follows it at once", async () => {
-    expect(await setCommunicationsAccess(hm, hm.userId, true)).toMatchObject(refused);
-    const cookie = await signIn("avery@example.org");
-    expect((await staffSessionFrom(new Headers({ cookie })))?.communicationsAccess).toBe(true);
+  it("is given only by whoever manages users, and followed at once", async () => {
     await open();
-    expect(await setCommunicationsAccess(admin, lead.userId, false)).toMatchObject({ ok: true, data: { communicationsAccess: false } });
-    // The actor built before the switch is refused inside the transaction.
+    expect(await updateUser(hm, hm.userId, { access: accessFor("hiring_manager", { communicationsLevel: "manage" }) })).toMatchObject(refused);
+    const cookie = await signIn("avery@example.org");
+    const level = async () => (await staffSessionFrom(new Headers({ cookie })))?.communicationsLevel;
+    expect(await level()).toBe("manage");
+    // `lead` is an actor built before the change: refused inside the transaction.
+    expect(await updateUser(admin, lead.userId, { access: accessFor("staff", { communicationsLevel: "view" }) })).toMatchObject({ ok: true, data: { communicationsLevel: "view", communicationsAccess: false } });
     expect(await addItem(lead, input(), NOW)).toMatchObject(refused);
-    expect((await auditEvents()).map((e) => e.action)).toContain("user.communications_access_off");
+    expect(await level()).toBe("view");
   });
 });
 

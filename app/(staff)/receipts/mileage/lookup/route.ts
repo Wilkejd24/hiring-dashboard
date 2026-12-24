@@ -21,8 +21,8 @@ export async function POST(request: Request): Promise<Response> {
     if (!staff) return answer(fail("signed_out", "Sign in again."), 401);
     const actor = actorFromSession(staff);
     const body = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
-    // A closed module answers as a page that isn't there.
-    const found = <T extends { ok: boolean; error?: { code: string } }>(result: T) => answer(result, result.error?.code === "not_found" ? 404 : 200);
+    // Without Receipts it answers as a page that isn't there.
+    const found = <T extends { ok: boolean; error?: { code: string } }>(result: T) => answer(result, ["not_found", "forbidden"].includes(result.error?.code ?? "") ? 404 : 200);
     if (body.kind === "search") return found(await searchForPlaces(actor, { q: body.q, near: body.near, areasOnly: body.areasOnly }));
     if (body.kind === "here") return found(await namePlaceHere(actor, body.point));
     if (body.kind === "route") return found(await routeBetween(actor, body.from, body.to));

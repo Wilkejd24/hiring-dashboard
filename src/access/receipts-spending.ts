@@ -1,7 +1,7 @@
 import { and, eq, gte, isNull, lte, sql } from "drizzle-orm";
 import { churchDate } from "@/src/core/church-date";
 import { user } from "@/src/core/schema";
-import { can, receiptsOpenFor } from "@/src/identity/permissions";
+import { can } from "@/src/identity/permissions";
 import { getActorStateTx } from "@/src/identity/users";
 import type { Tx } from "@/src/platform/db";
 import { listAccounts, listChartYears } from "@/src/receipts/accounts";
@@ -10,7 +10,7 @@ import { effectiveMilesX100, rateForDate, summarizeTrips, type MileageSummary } 
 import { listRates } from "@/src/receipts/rates";
 import { receiptHandInItem, receiptTrip } from "@/src/receipts/schema";
 import { readReceiptSettings } from "@/src/receipts/settings";
-import { periodRange, type SpendingPeriod, MILEAGE, NO_ACCOUNT } from "@/src/receipts/spending";
+import { periodRange, type SpendingDates, type SpendingPeriod, MILEAGE, NO_ACCOUNT } from "@/src/receipts/spending";
 import { withAccess, type Actor } from "./index";
 
 /**
@@ -79,6 +79,9 @@ export type Spending = {
 };
 
 type Range = { from: string; to: string; year: number };
+
+/** `dates` only counts for the period "custom". */
+export type SpendingInput = { period: SpendingPeriod; dates?: SpendingDates; category?: string | null; view?: SpendingView };
 
 /** Every counted part of every saved receipt in the period: a split's amount, or the whole total of one not split. */
 const parts = ({ from, to }: Range) => sql`
@@ -188,8 +191,8 @@ const byNumber = (a: { number: string | null }, b: { number: string | null }) =>
  * the person has spent in, and nothing that stays one's own (mileage, receipts with no account). Everyone with finance
  * access: every category and all trips. Receipts with no account are in nobody's Everyone.
  */
-async function spendingTx(tx: Tx, userId: string, finance: boolean, input: { period: SpendingPeriod; category?: string | null; view?: SpendingView }, now: Date): Promise<Spending> {
-  const range = periodRange(input.period, churchDate(now));
+async function spendingTx(tx: Tx, userId: string, finance: boolean, input: SpendingInput, now: Date): Promise<Spending> {
+  const range = periodRange(input.period, churchDate(now), input.dates);
   const names = await accountNames(tx, range.year);
   const nameOf = (number: string) => names.get(number) ?? "Account";
   // Without finance access the database returns only categories the person has spent in.
@@ -244,14 +247,14 @@ async function spendingTx(tx: Tx, userId: string, finance: boolean, input: { per
  * What the Spending page shows for a period. `category` and `view` come from the address and are trusted for nothing:
  * a category the person may not see is simply not there. Null when the module is closed to the person.
  */
-export async function getSpending(actor: Actor | null, input: { period: SpendingPeriod; category?: string | null; view?: SpendingView }, now: Date = new Date()): Promise<Spending | null> {
+export async function getSpending(actor: Actor | null, input: SpendingInput, now: Date = new Date()): Promise<Spending | null> {
   return withAccess<Spending | null>(
     actor,
     { permission: "receipts.use", action: "receipt_spending.viewed", record: { type: "receipt_spending" } },
     async (tx, a) => {
-      if (!receiptsOpenFor((await readReceiptSettings(tx)).openTo, a)) return null;
+      if (!can(a, "receipts.use")) return null;
       // Read again here: finance access switched off since the request began no longer counts.
-      const finance = can((await getActorStateTx(tx, a.userId)) ?? a.appRole, "receipts.finance");
+      const finance = can((await getActorStateTx(tx, a.userId)) ?? a, "receipts.finance");
       return spendingTx(tx, a.userId, finance, input, now);
     },
   );
@@ -268,7 +271,7 @@ export async function getHomeSpending(actor: Actor | null, now: Date = new Date(
     actor,
     { permission: "receipts.use", action: "receipt_spending.viewed", record: { type: "receipt_spending" } },
     async (tx, a) => {
-      if (!receiptsOpenFor((await readReceiptSettings(tx)).openTo, a)) return null;
+      if (!can(a, "receipts.use")) return null;
       return {
         month: await spendingTx(tx, a.userId, false, { period: "this_month" }, now),
         year: await spendingTx(tx, a.userId, false, { period: "this_year" }, now),

@@ -109,7 +109,7 @@ function Shell({ title, onClose, actions, footer, onKeyDown, children }: { title
       className="m-auto h-dvh max-h-dvh w-screen max-w-full overflow-hidden bg-surface p-0 text-text shadow-pop backdrop:bg-backdrop-pages min-[760px]:h-[calc(100dvh-3rem)] min-[760px]:w-[min(1120px,calc(100%-3rem))] min-[760px]:rounded-(--radius-lg)"
     >
       <div className="flex h-full flex-col">
-        <header className="flex items-center gap-2 border-b border-divider px-4 py-2">
+        <header className="flex items-center gap-2 border-b border-divider px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
           <h2 id={titleId} aria-live="polite" className="min-w-0 flex-1 truncate">
             {title}
           </h2>

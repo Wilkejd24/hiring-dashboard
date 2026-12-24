@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { Check } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { getCalendar, type CalendarView } from "@/src/access/communications-calendar";
-import { addDays, longDay, shortDay, WEEKDAY_NAMES, weekdayOf, weekStart, weekWords } from "@/src/communications/days";
+import { addDays, dayInWeek, longDay, shortDay, WEEKDAY_NAMES, weekdayOf, weekStart, weekWords } from "@/src/communications/days";
 import { placeChip } from "@/src/communications/due";
 import type { PlaceRule } from "@/src/communications/model";
 import { dayWords } from "@/src/communications/next";
 import { Refused } from "../../refused";
 import { SavedMessage } from "../../roles/ui";
+import { AddButton, AddSpot, AddWindow } from "../add-window";
 import { load, one } from "../load";
 import { AskButton } from "../requests/ask-button";
 import { firstName, type PlanRow } from "../week";
@@ -73,7 +74,14 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const columns = [...new Set(used.map((p) => p.columnName))].map((name) => ({ name, places: used.filter((p) => p.columnName === name) }));
   const weeks = plan.weeks.map((monday) => ({ monday, now: monday === thisWeek, rows: plan.rows.filter((r) => weekStart(r.day) === monday), on: happening.filter((h) => weekStart(h.day) === monday) }));
 
-  return (
+  /** Room in a channel that week, on a day still ahead: nothing there yet, or a place of its own with spots left. */
+  const free = (c: (typeof columns)[number], monday: string, rows: PlanRow[]) => {
+    const places = c.places.filter((p) => p.inUse);
+    if (!canManage || places.length === 0 || (places[0]!.weekday === null ? monday < thisWeek : dayInWeek(monday, places[0]!.weekday) < today)) return false;
+    return !rows.some((r) => places.some((p) => p.id === r.placeId)) || (places.length === 1 && open.includes(`${places[0]!.id}:${monday}`));
+  };
+
+  const page = (
     <section className="flex flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
@@ -86,7 +94,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             later={`/communications/calendar?from=${addDays(start, 7 * STEP)}`}
             home={start === thisWeek ? null : "/communications/calendar"}
           />
-          <AskButton />
+          {canManage ? <AddButton /> : <AskButton />}
         </div>
       </header>
 
@@ -133,8 +141,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                         ) : null}
                       </Box>
                     ))}
-                    {/* A place that shares its column would say this every week. */}
-                    {c.places.length === 1 && open.includes(`${c.places[0]!.id}:${monday}`) ? <span className="rounded-md border border-dashed border-border-strong px-2 py-1.5 text-xs font-semibold text-text-muted">Open</span> : null}
+                    {free(c, monday, rows) ? <AddSpot channel={c.name} from={monday} week={weekWords(monday)} /> : null}
                   </div>
                 ))}
               </div>
@@ -175,6 +182,13 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       </div>
       <SavedMessage />
     </section>
+  );
+  return canManage ? (
+    <AddWindow today={today} places={plan.places.filter((p) => p.inUse)} counts={plan.counts} events={plan.eventChoices}>
+      {page}
+    </AddWindow>
+  ) : (
+    page
   );
 }
 

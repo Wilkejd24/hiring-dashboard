@@ -37,7 +37,7 @@ async function signedIn(browser: Browser, email: string, phone: boolean): Promis
   const before = (await emailsTo(email)).length;
   await page.goto("/sign-in");
   await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("status")).toContainText("a sign-in link is on its way");
   await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
   const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
@@ -78,9 +78,8 @@ test("the calendar shows what is happening, what goes out for it, and what has n
     [JAMIE, "Jamie Park", false],
     [STAFF, "Morgan Reed", false],
   ] as const) {
-    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, communications_access) VALUES ($1, $2, $3, true, $5, true, $4) ON CONFLICT (email) DO UPDATE SET app_role = $5`, [uuidv7(), name, email, access, email === LEAD ? "admin" : "staff"]);
+    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, communications_access, onboarding_level, communications_level) VALUES ($1, $2, $3, true, $5, true, $4, CASE $5::app_role WHEN 'staff' THEN 'off' WHEN 'interviewer' THEN 'view' ELSE 'manage' END, CASE WHEN $4 THEN 'manage' ELSE 'view' END) ON CONFLICT (email) DO UPDATE SET app_role = $5`, [uuidv7(), name, email, access, email === LEAD ? "admin" : "staff"]);
   }
-  await pool.query("INSERT INTO communication_settings (id, open_to) VALUES (1, 'everyone')");
   const today = churchDate(new Date());
   const sunday = dayInWeek(weekStart(today), 0);
   await putOnPlan(pool, { title: "Winter retreat", date: addDays(sunday, 5), level: 1, owner: JAMIE });
@@ -143,6 +142,21 @@ test("the calendar shows what is happening, what goes out for it, and what has n
   await card.getByRole("button", { name: /Doesn’t need it\s*: Serve day/ }).click();
   await expect(card).toContainText("1 event has no plan yet");
   await expect(card.getByTestId("left-out").getByRole("button", { name: /Put back\s*: Serve day/ })).toBeVisible();
+
+  // An empty spot starts the Add window with its place and day (story 22.11), and it can be for an event.
+  await grid.getByRole("button", { name: /^Add\s*: Social/ }).last().click();
+  const add = desk.getByTestId("add-window");
+  await expect(add.getByLabel("Social", { exact: true })).toBeChecked();
+  await expect(add.getByLabel("Social day")).toHaveValue(dayInWeek(addDays(weekStart(today), 35), 4));
+  await add.getByLabel("What is it?").fill("Bring a snack");
+  await add.getByRole("button", { name: "Add details, if you want" }).click();
+  await add.getByLabel(/Is it for an event/).selectOption({ index: 1 });
+  await a11y(desk);
+  await shot(desk, "add");
+  await add.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(grid.getByRole("link", { name: /Bring a snack/ })).toHaveCount(1);
+  await pool.query("DELETE FROM communication_item WHERE level IS NULL");
+  await desk.goto("/communications/calendar", { waitUntil: "networkidle" });
 
   // Planning one: the form is filled in.
   await card.getByRole("link", { name: /Plan it\s*: Parent night/ }).click();

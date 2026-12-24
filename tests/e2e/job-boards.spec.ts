@@ -28,7 +28,7 @@ async function signIn(page: Page, email: string) {
   const before = (await emailsTo(email)).length;
   await page.goto("/sign-in");
   await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("status")).toContainText(CONFIRMATION);
   await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
   const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
@@ -72,13 +72,13 @@ test("post to job boards: kit, copy, marks, take-down reminder, access", async (
   const setup = await browser.newPage();
   await setup.goto("/sign-in");
   await setup.getByLabel("Church email address").fill(E2E_ADMIN_EMAIL);
-  await setup.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await setup.getByRole("button", { name: "Email me a code" }).click();
   await expect(setup.getByRole("status")).toContainText(CONFIRMATION);
   await setup.close();
   await expect.poll(async () => (await pool.query(`SELECT 1 FROM "user" WHERE email = $1`, [E2E_ADMIN_EMAIL])).rowCount).toBe(1);
   for (const [email, name, role] of [[HM_EMAIL, "Bo Boards", "hiring_manager"], [INT_EMAIL, "Ivy Interviewer", "interviewer"]]) {
     await pool.query(
-      `INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, $2, $3, true, $4, true) ON CONFLICT (email) DO NOTHING`,
+      `INSERT INTO "user" (id, name, email, email_verified, app_role, active, onboarding_level) VALUES ($1, $2, $3, true, $4, true, CASE $4::app_role WHEN 'staff' THEN 'off' WHEN 'interviewer' THEN 'view' ELSE 'manage' END) ON CONFLICT (email) DO NOTHING`,
       [uuidv7(), name, email, role],
     );
   }

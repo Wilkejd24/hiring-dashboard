@@ -30,7 +30,7 @@ async function signIn(page: Page, email: string) {
   const before = (await emailsTo(email)).length;
   await page.goto("/sign-in");
   await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("status")).toContainText(CONFIRMATION);
   await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
   const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
@@ -48,12 +48,12 @@ test("a Staff person is given a task, sees it on Home and finishes it, on a comp
   const setup = await browser.newPage();
   await setup.goto("/sign-in");
   await setup.getByLabel("Church email address").fill(E2E_ADMIN_EMAIL);
-  await setup.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await setup.getByRole("button", { name: "Email me a code" }).click();
   await expect(setup.getByRole("status")).toContainText(CONFIRMATION);
   await setup.close();
   await expect.poll(async () => (await pool.query(`SELECT 1 FROM "user" WHERE email = $1`, [E2E_ADMIN_EMAIL])).rowCount).toBe(1);
   for (const [email, name, role] of [[HM_EMAIL, "Taylor Moss", "hiring_manager"], [STAFF_EMAIL, "Morgan Reed", "staff"]]) {
-    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, $2, $3, true, $4, true) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, role]);
+    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, onboarding_level) VALUES ($1, $2, $3, true, $4, true, CASE $4::app_role WHEN 'staff' THEN 'off' WHEN 'interviewer' THEN 'view' ELSE 'manage' END) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, role]);
   }
   await pool.end();
 
@@ -92,7 +92,7 @@ test("a Staff person is given a task, sees it on Home and finishes it, on a comp
     await dialog.getByLabel("Title").fill(title);
     await dialog.getByLabel("Details").fill(details);
     await dialog.getByLabel("Who does it").selectOption({ label: "A staff member" });
-    await dialog.getByLabel("Staff member", { exact: true }).selectOption({ label: "Morgan Reed · Staff" });
+    await dialog.getByLabel("Staff member", { exact: true }).selectOption({ label: "Morgan Reed · sees only their tasks" });
     await expect(dialog.getByTestId("staff-owner-note")).toHaveText("Morgan Reed will see Robin Vale’s name, role and start date.");
     await dialog.getByLabel("Due date").fill(startDateIn(days));
   }

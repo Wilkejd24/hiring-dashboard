@@ -79,7 +79,8 @@ export const communicationItem = pgTable(
     id: uuid("id").primaryKey(),
     title: text("title").notNull(),
     audience: text("audience").notNull().default(""),
-    level: smallint("level").notNull(),
+    /** Null for something added straight to the plan (story 22.11): every day of it was chosen by a person. */
+    level: smallint("level"),
     /** Null for something ongoing, which has a start day and a number of weeks instead. */
     eventDate: date("event_date"),
     eventTime: text("event_time"),
@@ -95,7 +96,8 @@ export const communicationItem = pgTable(
       .references(() => user.id),
     /** The church day the places were last filled in: what no longer fitted is told from this day. */
     datedOn: date("dated_on").notNull(),
-    planningCenterEventId: text("planning_center_event_id").unique("communication_item_planning_center_event"),
+    /** The event something added straight to the plan is for, whose day is then its event date. */
+    planningCenterEventId: text("planning_center_event_id"),
     version: integer("version").notNull().default(1),
     ...stamps,
   },
@@ -103,8 +105,9 @@ export const communicationItem = pgTable(
     check("communication_item_level_range", sql`${t.level} between 1 and 5`),
     check(
       "communication_item_when",
-      sql`(${t.eventDate} is not null and ${t.ongoingStart} is null and ${t.ongoingWeeks} is null) or (${t.eventDate} is null and ${t.ongoingStart} is not null and ${t.ongoingWeeks} between 1 and 52)`,
+      sql`(${t.eventDate} is not null and ${t.ongoingStart} is null and ${t.ongoingWeeks} is null) or (${t.eventDate} is null and ${t.ongoingStart} is not null and ${t.ongoingWeeks} between 1 and 52) or (${t.level} is null and ${t.ongoingStart} is null and ${t.ongoingWeeks} is null)`,
     ),
+    index("communication_item_event_idx").on(t.planningCenterEventId),
   ],
 );
 
