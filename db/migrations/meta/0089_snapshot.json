@@ -1,6 +1,6 @@
 {
-  "id": "f1abb9ef-8ade-46ed-a56a-b0107043d4b9",
-  "prevId": "96a7239d-983e-4dc4-a7eb-1eb3f5ead12e",
+  "id": "1b02a622-1ddf-4a04-8b86-117eda48d49c",
+  "prevId": "d76c54fc-defb-4964-9dae-c4a4d4d3de90",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -9662,6 +9662,12 @@
         "report_emails": {
           "name": "report_emails",
           "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "saved_filters": {
+          "name": "saved_filters",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },

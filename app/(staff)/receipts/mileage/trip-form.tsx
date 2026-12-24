@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "@/app/ui/link";
 import { button, input } from "@/app/ui/styles";
 import type { Mileage, TripView } from "@/src/access/receipts-mileage";
@@ -10,9 +10,10 @@ import { formatRate, parseMilesX100, rateForDate, tripCents } from "@/src/receip
 import { formatCents } from "@/src/receipts/money";
 import { PURPOSE_MAX, USUAL_NAME_MAX, recentPlaces, shortPlace, type TripEnd, type TripInput } from "@/src/receipts/trip-model";
 import { ErrorBox } from "../../roles/ui";
-import { addTripAction, changeTripAction, deleteTripAction, repeatTripAction } from "./actions";
+import { dayWords } from "../words";
+import { addTripAction, changeTripAction, deleteTripAction, putBackTripAction, repeatTripAction } from "./actions";
 import { miles as milesText } from "./format";
-import { currentPoint, lookupHere, lookupPlaces, lookupRoute } from "./lookup";
+import { currentPoint, locationAllowed, lookupHere, lookupPlaces, lookupRoute } from "./lookup";
 import { PlaceField, type Shortcut } from "./place-field";
 
 const big = (variant: "primary" | "secondary" | "danger") => `${button({ variant })} min-h-12 w-full text-base`;
@@ -26,8 +27,12 @@ const ROUTE_DOWN = "Couldn’t get the distance. Type the miles.";
 /** Story 19.10: a made-up trip. Nothing is saved, and neither the map service nor the phone's location is asked. */
 export type TripPractice = { start: Omit<TripInput, "date">; back: string; search: typeof lookupPlaces; route: typeof lookupRoute; onSave: () => void };
 
-/** A new trip, or one that is still to hand in. Miles are one way; a round trip doubles them. */
-export function TripForm({ data, trip, practice }: { data: Mileage; trip?: TripView; practice?: TripPractice }) {
+/**
+ * A new trip, or one that may still be changed: not handed in, or handed in with Finance not in use (story 21.12),
+ * when `pdfHref` is where its PDF can be made again. Miles are one way; a round trip doubles them.
+ */
+export function TripForm({ data, trip, practice, pdfHref }: { data: Mileage; trip?: TripView; practice?: TripPractice; pdfHref?: string }) {
+  const handedIn = !!trip && trip.state !== "to_hand_in";
   const start = practice?.start;
   const router = useRouter();
   const [date, setDate] = useState(trip?.date ?? data.today);
@@ -59,6 +64,25 @@ export function TripForm({ data, trip, practice }: { data: Mileage; trip?: TripV
     if (e.lat !== null && e.lon !== null) return { lat: e.lat, lon: e.lon };
     return e.label === "Home" && home ? { lat: home.lat, lon: home.lon } : null;
   };
+
+  // Story 21.12: as in the old app, a new trip looks for where the person is. Only when that asks them nothing.
+  const [spot, setSpot] = useState<TripEnd | null>(null);
+  const looking = !trip && !practice;
+  useEffect(() => {
+    if (!looking) return;
+    let gone = false;
+    void (async () => {
+      if (!(await locationAllowed())) return;
+      const at = await currentPoint();
+      if (gone || "problem" in at) return;
+      here.current = at;
+      const result = await lookupHere(at);
+      if (!gone && result.ok && result.data.label) setSpot({ label: result.data.label, lat: result.data.lat, lon: result.data.lon });
+    })();
+    return () => {
+      gone = true;
+    };
+  }, [looking]);
 
   async function findRoute(a: TripEnd | null, b: TripEnd | null, keep: boolean) {
     const asked = ++routeAsked.current;
@@ -124,6 +148,13 @@ export function TripForm({ data, trip, practice }: { data: Mileage; trip?: TripV
     for (const p of recentPlaces(data.trips, 3)) out.push({ key: `recent-${p.label}`, label: shortPlace(p.label), place: p });
     return out.filter((s) => s.place.label.toLowerCase() !== other?.label.toLowerCase());
   };
+  /** The person's own places, which a search looks through first. */
+  const mine = (other: TripEnd | null): TripEnd[] =>
+    [
+      ...(church ? [{ label: "Church", lat: church.lat, lon: church.lon }] : []),
+      ...(home ? [{ label: "Home", lat: null, lon: null }] : []),
+      ...recentPlaces(data.trips, 50),
+    ].filter((p) => p.label.toLowerCase() !== other?.label.toLowerCase());
   const search = (q: string) => (practice?.search ?? lookupPlaces)(q, here.current);
 
   // What is still in a place's box counts as typed, so nothing the person wrote is dropped on save.
@@ -149,8 +180,9 @@ export function TripForm({ data, trip, practice }: { data: Mileage; trip?: TripV
 
   const oneWay = parseMilesX100(miles);
   const total = oneWay === null ? null : oneWay * (roundTrip ? 2 : 1);
-  const rate = rateForDate(data.rates, date);
-  const cents = total === null ? null : tripCents({ totalMilesX100: total, rate: rate?.rate ?? null });
+  // A handed-in trip keeps the rate it was handed in at, unless it moves to another day.
+  const rate = handedIn && date === trip.date && trip.rate !== null ? trip.rate : (rateForDate(data.rates, date)?.rate ?? null);
+  const cents = total === null ? null : tripCents({ totalMilesX100: total, rate });
   const fields = error?.fields ?? {};
 
   return (
@@ -164,16 +196,31 @@ export function TripForm({ data, trip, practice }: { data: Mileage; trip?: TripV
       </div>
 
       <div className="flex min-h-0 flex-col gap-4 pt-3 max-[759px]:flex-1 max-[759px]:overflow-y-auto max-[759px]:px-4 max-[759px]:pb-4">
+        {handedIn ? (
+          <div className="flex flex-col items-start gap-1 rounded-(--radius) bg-neutral-bg px-3 py-2 text-sm font-semibold text-neutral-text" data-testid="correcting">
+            <p>{trip.handedInDay ? `Handed in ${dayWords(trip.handedInDay)}. ` : "Handed in. "}You can still correct it. A PDF already made or emailed doesn’t change.</p>
+            <div className="flex flex-wrap items-center gap-x-4">
+              {pdfHref ? (
+                <Link href={pdfHref} className="inline-flex min-h-11 items-center underline">
+                  Undo or get the PDF
+                </Link>
+              ) : null}
+              <button type="button" className="min-h-11 underline" disabled={pending} onClick={() => act(() => putBackTripAction(trip.id))}>
+                Put back to not handed in
+              </button>
+            </div>
+          </div>
+        ) : null}
         <div className="flex flex-col gap-1.5">
           <p className="text-sm font-semibold">Route</p>
           <div className="relative rounded-(--radius-lg) border border-border bg-surface shadow-card">
             <div className="relative py-3 pl-11 pr-16">
               {dot("bg-text-muted")}
-              <PlaceField label="From" value={from} onChange={(p) => setEnd("from", p)} onName={nameEnd(setFrom)} error={fields.from} search={search} shortcuts={shortcuts(to)} here={locate} typed onDraft={(t) => (drafts.current.from = t)} />
+              <PlaceField label="From" value={from} onChange={(p) => setEnd("from", p)} onName={nameEnd(setFrom)} error={fields.from} search={search} shortcuts={shortcuts(to)} here={locate} found={spot} mine={mine(to)} typed onDraft={(t) => (drafts.current.from = t)} />
             </div>
             <div className="relative border-t border-divider py-3 pl-11 pr-16">
               {dot("bg-accent")}
-              <PlaceField label="To" value={to} onChange={(p) => setEnd("to", p)} onName={nameEnd(setTo)} error={fields.to} search={search} shortcuts={shortcuts(from)} here={locate} typed onDraft={(t) => (drafts.current.to = t)} />
+              <PlaceField label="To" value={to} onChange={(p) => setEnd("to", p)} onName={nameEnd(setTo)} error={fields.to} search={search} shortcuts={shortcuts(from)} here={locate} found={spot} mine={mine(from)} typed onDraft={(t) => (drafts.current.to = t)} />
             </div>
             <button
               type="button"
@@ -228,7 +275,7 @@ export function TripForm({ data, trip, practice }: { data: Mileage; trip?: TripV
           {total === null || oneWay === null
             ? ""
             : `${roundTrip ? `${milesText(oneWay)} each way, ${milesText(total).replace(/ miles?$/, "")} in all` : milesText(total)} · ${
-                cents === null ? "No mileage rate for this date yet. You can still save the trip." : `${formatCents(Math.round(cents))} at $${formatRate(rate!.rate)} a mile`
+                cents === null ? "No mileage rate for this date yet. You can still save the trip." : `${formatCents(Math.round(cents))} at $${formatRate(rate!)} a mile`
               }`}
         </p>
 
@@ -298,6 +345,7 @@ export function TripForm({ data, trip, practice }: { data: Mileage; trip?: TripV
               <p id="delete-question" className="text-base font-semibold">
                 Delete this trip?
               </p>
+              {handedIn ? <p className="text-sm text-text-muted">It also leaves what you handed in. A PDF already made or emailed doesn’t change.</p> : null}
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" className={big("danger")} disabled={pending} onClick={() => act(() => deleteTripAction(trip.id))}>
                   Delete

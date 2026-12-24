@@ -2,7 +2,7 @@ import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { churchDate } from "../core/church-date";
 import type { Db, Tx } from "../platform/db";
-import { notesFor } from "./hand-in";
+import { closeIfEmptyTx, heldItemTx, lockHandInOfTx, notesFor, putBackTx } from "./hand-in";
 import { isDate, parseMilesX100, rateForDate, tripCents, effectiveMilesX100, type Rate } from "./mileage";
 import type { TripState } from "./model";
 import { isPoint } from "./places";
@@ -149,30 +149,52 @@ export async function addTripTx(tx: Tx, ownerId: string, trip: CleanTrip & { dat
   return id;
 }
 
-/** Locks the owner's trip. "handed" means it can no longer be changed. */
-async function ownTripTx(tx: Tx, ownerId: string, id: string): Promise<"ok" | "handed" | "missing"> {
+/**
+ * Locks the owner's trip, after the hand-in holding it if one does. "handed" means it can't be changed: it is handed
+ * in and `handedToo` is not set (story 21.12: it is set while Finance is not in use).
+ */
+async function ownTripTx(tx: Tx, ownerId: string, id: string, handedToo: boolean) {
+  const handInId = await lockHandInOfTx(tx, ownerId, "trip", id);
   const [row] = await tx
-    .select({ state: receiptTrip.state })
+    .select({ state: receiptTrip.state, date: receiptTrip.date })
     .from(receiptTrip)
     .where(and(eq(receiptTrip.id, id), eq(receiptTrip.ownerId, ownerId)))
     .for("update");
-  return !row ? "missing" : row.state === "to_hand_in" ? "ok" : "handed";
+  const found: "ok" | "handed" | "missing" = !row ? "missing" : row.state === "to_hand_in" || handedToo ? "ok" : "handed";
+  return { found, handInId, handedIn: !!row && row.state !== "to_hand_in", date: row?.date };
 }
 
-export async function changeTripTx(tx: Tx, ownerId: string, id: string, trip: CleanTrip & { date: string }) {
-  const found = await ownTripTx(tx, ownerId, id);
-  if (found === "ok") await tx.update(receiptTrip).set({ date: trip.date, ...columns(trip), updatedAt: new Date() }).where(eq(receiptTrip.id, id));
-  return found;
+/** A handed-in trip keeps the rate it was claimed at; moved to another day, it takes that day's rate, and needs one. */
+export async function changeTripTx(tx: Tx, ownerId: string, id: string, trip: CleanTrip & { date: string }, handedToo = false, rates: Rate[] = []) {
+  const own = await ownTripTx(tx, ownerId, id, handedToo);
+  if (own.found !== "ok") return { ...own, found: own.found };
+  if (own.handedIn && trip.date !== own.date) {
+    const item = await heldItemTx(tx, ownerId, "trip", id);
+    if (item) {
+      const rate = rateForDate(rates, trip.date)?.rate;
+      if (rate === undefined) return { ...own, found: "no_rate" as const };
+      await tx.update(receiptHandInItem).set({ rate }).where(eq(receiptHandInItem.id, item.id));
+    }
+  }
+  await tx.update(receiptTrip).set({ date: trip.date, ...columns(trip), updatedAt: new Date() }).where(eq(receiptTrip.id, id));
+  return own;
 }
 
-export async function deleteTripTx(tx: Tx, ownerId: string, id: string) {
-  const found = await ownTripTx(tx, ownerId, id);
-  if (found === "ok") {
+export async function deleteTripTx(tx: Tx, ownerId: string, id: string, handedToo = false) {
+  const own = await ownTripTx(tx, ownerId, id, handedToo);
+  if (own.found === "ok") {
     // A trip that finance sent back, or the person took back, is still named by that old hand-in's released row.
     await tx.delete(receiptHandInItem).where(and(eq(receiptHandInItem.tripId, id), eq(receiptHandInItem.ownerId, ownerId)));
     await tx.delete(receiptTrip).where(eq(receiptTrip.id, id));
+    if (own.handInId) await closeIfEmptyTx(tx, own.handInId);
   }
-  return found;
+  return own;
+}
+
+export async function putBackTripTx(tx: Tx, ownerId: string, id: string, handedToo: boolean) {
+  const own = await ownTripTx(tx, ownerId, id, handedToo);
+  if (own.found === "ok" && own.handedIn) await putBackTx(tx, ownerId, "trip", id);
+  return own;
 }
 
 export type UsualTrip = CleanTrip & { id: string; name: string };
