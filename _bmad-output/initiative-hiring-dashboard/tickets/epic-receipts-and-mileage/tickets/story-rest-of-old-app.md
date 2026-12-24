@@ -20,4 +20,4 @@ Hiring manager, 2026-12-24: "Regarding receptis: Again i'm going to point you ba
 A receipt name of its own beside the shop (say how the old app used it); who spent what for admins without Finance (Finance is off by choice); a backup download (HQ asks).
 
 ## Limits
-Two PRs, A then B. Migration only through HQ: next free number 0088. Nothing already saved or handed in changes by itself. No paid services.
+Two PRs, A then B. Migration only through HQ: 0088 is given to part A; next free 0089. Nothing already saved or handed in changes by itself. No paid services.
