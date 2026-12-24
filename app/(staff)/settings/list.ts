@@ -49,7 +49,7 @@ export const SETTINGS: readonly Setting[] = [
   { group: "receipts", href: "/settings/receipts/accounts", name: "Accounts", line: "The budget list receipts go under", words: "budget chart of accounts numbers import csv year", permission: "receipts.set_up", value: "accounts" },
   { group: "receipts", href: "/settings/receipts/mileage", name: "Mileage rate", words: "miles irs per mile driving trips reimbursement", permission: "receipts.set_up", value: "mileageRate" },
   { group: "receipts", href: "/settings/receipts/church", name: "Church address", line: "A one-tap place when logging a trip", words: "location map trips start", permission: "receipts.set_up", value: "churchAddress" },
-  { group: "receipts", href: "/settings/receipts/move", name: "Move from the old app", line: "Bring in receipts and trips from the old receipt app", words: "import migrate backup transfer", permission: "receipts.set_up" },
+  { group: "receipts", href: "/settings/receipts/move", name: "Move from the old app", line: "Bring in receipts and trips from the old receipt app", words: "import migrate backup transfer", permission: "receipts.move" },
 
   { group: "communications", href: "/settings/communications/access", name: "Who can use it", words: "open to access everyone admins nobody", permission: "communications.manage", value: "communicationsAccess" },
   { group: "communications", href: "/settings/communications/places", name: "Places", line: "Where things go out, and how many weeks each level gets", words: "channels bulletin social email announcements levels lead time", permission: "communications.manage", value: "places" },

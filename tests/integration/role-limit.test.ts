@@ -10,6 +10,7 @@ import { exportCandidate } from "@/src/access/exports";
 import { confirmImport, openImport, previewImport } from "@/src/access/import";
 import { listInterviewAlerts } from "@/src/access/interview-alerts";
 import { listInterviews, loadScheduleData } from "@/src/access/interviews";
+import { keepInMind, listKeepInMind, removeFromKeepInMind } from "@/src/access/keep-in-mind";
 import { draftMessage, listContacts, listDecisionRecipients, listMessages } from "@/src/access/messages";
 import { moveStage, setRating } from "@/src/access/moves";
 import { getToday, setLater } from "@/src/access/today";
@@ -245,6 +246,19 @@ describe("an applicant who is also in a limited role", () => {
     await refused(() => updateApplicant(outsider, openId, { name: "Renamed", email: "quentin@example.com" }));
     expect(await updateApplicant(outsider, openId, { name: NAME, email: "quentin@example.com", source: "Referral" })).toMatchObject({ ok: true });
     expect(await updateApplicant(lead, openId, { name: "Q. Hidden", email: "quentin@example.com", source: "Referral" })).toMatchObject({ ok: true });
+  });
+
+  it("keeps the keep-in-mind note, and changing the mark, to people who see every application", async () => {
+    const openId = await addCandidateOk(admin, openRoleId, { name: NAME, email: "quentin@example.com" });
+    expect(await keepInMind(lead, applicationId, { note: "Said in the closed search" })).toMatchObject({ ok: true });
+    expect((await getApplication(outsider, openId))!.keptInMind).toEqual({ note: null });
+    expect((await listKeepInMind(outsider)).map((k) => k.note)).toEqual([null]);
+    await refused(() => keepInMind(outsider, openId, { note: "Changed" }));
+    const { personId } = (await listKeepInMind(lead))[0]!;
+    await refused(() => removeFromKeepInMind(outsider, personId));
+    expect((await listKeepInMind(lead)).map((k) => k.note)).toEqual(["Said in the closed search"]);
+    expect((await getApplication(lead, openId))!.keptInMind).toEqual({ note: "Said in the closed search" });
+    expect(await removeFromKeepInMind(lead, personId)).toMatchObject({ ok: true, data: { removed: true } });
   });
 
   it("lets an invited hiring manager answer only their own interview, and no onboarding", async () => {

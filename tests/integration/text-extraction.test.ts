@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { eq, sql } from "drizzle-orm";
+import { strToU8, zipSync } from "fflate";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { v7 as uuidv7 } from "uuid";
 import { POST as sweepRoute, GET as sweepRouteGet } from "@/app/internal/text-sweep/route";
@@ -9,7 +10,7 @@ import { extractDocumentText, sweepPendingText } from "@/src/access/text-extract
 import { signFileLink } from "@/src/core/file-link";
 import { signJobToken, verifyJobToken } from "@/src/core/job-token";
 import { document, documentText, person } from "@/src/core/schema";
-import { capUtf8, extractText, MAX_BODY_BYTES } from "@/src/core/text-extraction";
+import { capUtf8, extractText, MAX_BODY_BYTES, MAX_DOCX_GROWTH_BYTES } from "@/src/core/text-extraction";
 import { claimForExtractionTx, claimSweepBatchTx } from "@/src/hiring/document-text";
 import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
 import { getDb } from "@/src/platform/db";
@@ -94,6 +95,21 @@ async function extractedEvents() {
 }
 
 let store: ReturnType<typeof memoryFileStore>;
+
+describe("the unpacked size of a Word file", () => {
+  const packed = (chars: number) =>
+    zipSync({
+      "[Content_Types].xml": strToU8('<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/></Types>'),
+      "_rels/.rels": strToU8('<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'),
+      "word/document.xml": strToU8(`<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>${"a".repeat(chars)}</w:t></w:r></w:p></w:body></w:document>`),
+    });
+
+  it("is checked before the text is read", async () => {
+    const big = packed(MAX_DOCX_GROWTH_BYTES + 100_000);
+    expect(await extractText(big, DOCX_TYPE, null)).toMatchObject({ status: "not_searchable", errorCode: "parse_failed", retry: false });
+    expect(await extractText(packed(5000), DOCX_TYPE, null)).toMatchObject({ status: "searchable", body: "a".repeat(5000) });
+  });
+});
 
 describe("text extraction (story 2.5, AD-17)", () => {
   beforeEach(async () => {

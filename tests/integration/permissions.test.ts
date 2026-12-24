@@ -34,6 +34,7 @@ const EXPECTED: Record<(typeof appRoles)[number], Permission[]> = {
     "portal.manage",
     "receipts.use",
     "receipts.set_up",
+    "receipts.move",
     "communications.view",
     "communications.manage",
   ],

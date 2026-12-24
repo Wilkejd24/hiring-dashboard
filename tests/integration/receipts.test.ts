@@ -76,6 +76,7 @@ describe("finance access", () => {
       expect(can({ appRole: role, financeAccess: true }, "receipts.finance"), role).toBe(true);
       expect(can({ appRole: role, financeAccess: true }, "receipts.set_up"), role).toBe(true);
       expect(can(role, "receipts.set_up"), role).toBe(role === "admin");
+      expect(can({ appRole: role, financeAccess: true }, "receipts.move"), role).toBe(role === "admin");
     }
     // The switch gives nothing else.
     expect(can({ appRole: "staff", financeAccess: true }, "candidate.view")).toBe(false);

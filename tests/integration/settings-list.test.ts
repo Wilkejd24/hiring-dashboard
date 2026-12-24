@@ -29,7 +29,8 @@ const LEVELS: [string, string[]][] = [
   ["hm@example.org", only("hiring", "onboarding")],
   ["interviewer@example.org", []],
   ["staff@example.org", []],
-  ["finance@example.org", only("receipts")],
+  // Moving from the old app is for admins alone.
+  ["finance@example.org", only("receipts").filter((href) => href !== "/settings/receipts/move")],
   ["comms@example.org", only("communications")],
 ];
 
