@@ -50,10 +50,20 @@ async function signedIn(browser: Browser, email: string, phone: boolean): Promis
 }
 
 const settled = (page: Page) => expect(page.getByTestId("saved-message")).toHaveCount(0, { timeout: 15_000 });
+/** Buttons fade between their colors; what is read or drawn halfway is neither light nor dark. */
+const mode = async (page: Page, colorScheme: "light" | "dark") => {
+  await page.emulateMedia({ colorScheme });
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
+};
 const a11y = async (page: Page) => {
   await expect(page).toHaveTitle(/\S/);
   await settled(page);
   await expectNoSeriousA11yIssues(page);
+  // Again in dark mode, which follows the device (story 19.11).
+  await mode(page, "dark");
+  await expectNoSeriousA11yIssues(page);
+  await mode(page, "light");
 };
 const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 const clear = async (pool: Pool) => {
@@ -98,6 +108,9 @@ test("the lead briefs the design team and follows the work", async ({ browser })
     const height = await page.evaluate(() => Math.max(...[...document.querySelectorAll("main, form, body")].map((e) => e.getBoundingClientRect().height)) + 160);
     await page.setViewportSize({ width, height: Math.ceil(height) });
     await page.screenshot({ path: `${SHOTS}/built-design-${name}.jpg`, type: "jpeg", quality: 80, animations: "disabled" });
+    await mode(page, "dark");
+    await page.screenshot({ path: `${SHOTS}/built-design-${name}-dark.jpg`, type: "jpeg", quality: 80, animations: "disabled" });
+    await mode(page, "light");
     await page.setViewportSize(before);
   };
 
