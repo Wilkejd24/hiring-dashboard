@@ -5,7 +5,7 @@ import { expect, type Page } from "@playwright/test";
  * Epic 11 shared helper: runs axe with the WCAG 2.1 A and AA rule tags and
  * fails on any violation of impact `serious` or `critical`, printing each
  * rule id, its help text and the element targets. What is still easing in
- * (story 19.14, 200ms at most) is checked as it ends up, not half faded.
+ * (story 19.14, 260ms at most) is checked as it ends up, not half faded.
  */
 export async function expectNoSeriousA11yIssues(page: Page, options: { include?: string[]; exclude?: string[] } = {}) {
   await page.evaluate(async () => {

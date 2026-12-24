@@ -404,32 +404,34 @@ imports the package), so the set stays small and consistent. 16px in buttons and
 
 ### Motion
 
+Soft: one press is one quiet change. What was there dissolves into what comes, in place.
 Every time and easing has a name in `globals.css`. Use the names, never a number of your own.
 
 | Name | Value | For |
 |---|---|---|
 | `--motion-quick` | 120ms | hover, words that change color |
-| `--motion-leave` | 140ms | everything that goes |
-| `--motion-enter` | 160ms | a page, a menu |
-| `--motion-move` | 200ms | dialogs, sheets, saved messages, rows that open, the frame's color, the mark in the menu |
-| `--motion-ease` | `cubic-bezier(0.2, 0.7, 0.2, 1)` | everything that moves: quick at first, then settles. Colors and fades use `ease-out` |
+| `--motion-leave` | 180ms | menus, and everything that goes |
+| `--motion-move` | 220ms | dialogs, sheets, saved messages, rows that open |
+| `--motion-page` | 260ms | a page, the menu and the bars |
+| `--motion-ease` | `cubic-bezier(0.4, 0, 0.2, 1)` | all of them: slow to start and slow to stop |
 
 | What | How |
 |---|---|
 | Hover on rows, nav items, buttons | background change |
-| A new page (staff portal) | the menu and top bar stay; the page's blocks fade in and rise 10px, 20ms apart, 200ms in all. Parts that load later just appear |
-| A loading screen | fades away over the page that takes its place. Give it the page's shape, so nothing shifts |
-| Another module | the frame's color eases to the new one, and the mark behind the open page glides there |
-| Menus | fade + 10px rise; fade out |
-| Dialogs | fade + scale from 0.95; a sheet on a phone comes up 90px. Both leave the same way |
-| Saved message | fade + 20px rise; fade out |
+| A new page (staff portal) | the old page stays up until the new one is there, then dissolves into it. Nothing rises or slides |
+| A loading screen | shows only when the wait passes 700ms, and stands still for its first second. Give it the page's shape and width, so nothing shifts |
+| Parts that load later | fade in where they belong |
+| Another page or module in the menu | the menu and the bars dissolve from the old mark and color to the new |
+| Menus | fade + 3px rise; fade out |
+| Dialogs | fade + scale from 0.985; a sheet on a phone comes up 14px. Both leave the same way |
+| Saved message | fade + 6px rise; fade out |
 | Rows that open (`details`) | ease to their height, where the browser can |
 
-- **Nobody waits for motion.** Nothing runs longer than 200ms, delays included. The next page
-  starts loading at the press, and a press while something moves still counts.
-- No bouncing, and no sliding of whole pages.
+- **Nobody waits for motion.** Nothing runs longer than 260ms. The next page starts loading at
+  the press. What dissolves is a picture: the new page under it can be pressed from its first moment.
+- No bouncing, no sliding, nothing that arrives in steps.
 - `app/(staff)/motion.tsx` marks what comes and goes. A page, `Dialog`, `.ui-menu` and
-  `.ui-toast` get this without any work. A block with something fixed to the window in it only fades.
+  `.ui-toast` get this without any work. A picture never asks the server for a file again.
 - Public job pages keep still: only their dialogs and hover changes ease, as before.
 
 All motion is off under `prefers-reduced-motion: reduce`.
