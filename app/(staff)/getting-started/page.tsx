@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ChevronRight, Receipt, Smartphone } from "@/app/ui/icons";
+import { ChevronRight, LOGO, Smartphone } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { startOverAction } from "./actions";
 import { loadGettingStarted } from "./load";
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Getting started" };
 /** One group for the phone and one for each module that has steps. */
 const GROUPS = [
   { module: null, title: "Your phone", Icon: Smartphone, fill: "var(--charcoal-ink)", on: "var(--surface)" },
-  { module: "receipts", title: "Receipts", Icon: Receipt, fill: "var(--mod-receipts-fill)", on: "var(--mod-receipts-on)" },
+  { module: "receipts", title: "Receipts", Icon: LOGO.receipts, fill: "var(--mod-receipts-fill)", on: "var(--mod-receipts-on)" },
 ] as const;
 
 /** Story 19.10: every step, in any order and as often as one likes. Always in the menu under one's name. */
@@ -32,7 +32,7 @@ export default async function GettingStartedPage() {
           <section key={id} aria-labelledby={id} className="overflow-hidden rounded-(--radius-lg) border border-border bg-surface shadow-card" data-testid="step-group">
             <div className="flex items-center gap-3 border-b border-divider px-4 py-3">
               <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-(--radius)" style={{ backgroundColor: fill, color: on }}>
-                <Icon size={18} />
+                <Icon size={20} />
               </span>
               <h2 id={id} className="min-w-0 flex-1">
                 {title}

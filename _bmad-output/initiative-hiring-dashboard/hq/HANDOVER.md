@@ -157,3 +157,5 @@ Quick add in Communications, hiring manager: "i need to be able to add things th
 2026-12-24: story 19.24, a welcome email for a new person ("it did not email them any information on how toaccess the portal"). Own thread. Send the one for the person already added only when the hiring manager presses it on their page.
 
 Asked 2026-12-24: "i'd love if every time you hover over a button on the menu it would change to that moduels color." Story 19.25, with the Module logos thread after #319: a page to try first, only the button under the pointer, a soft color fade.
+
+2026-12-24: motion off (#320) and speed part A (#316) are live. Module logos (#319) go out with steadier tests: `textOf` in `tests/integration/helpers.ts` leaves out random ids and times, which twice stopped a release by looking like a name or an amount. Next: welcome email (#321). Connections in Home's read are not capped, by choice.
