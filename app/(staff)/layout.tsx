@@ -6,6 +6,7 @@ import { receiptsOpenTo } from "./receipts-open";
 import { HeaderMenu } from "./header-menu";
 import { HeaderSearch } from "./header-search";
 import { modulesFor } from "./modules";
+import { SectionColors } from "./section-colors";
 import type { NavItem } from "./nav-items";
 import { SessionKeepAlive } from "./session-keep-alive";
 import { Sidebar } from "./sidebar";
@@ -61,6 +62,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   return (
     // --tabbar-h is the phone tab bar's height plus the home-indicator inset (E10-REQ-0203).
     <div className={`min-h-dvh bg-bg ${tabbed ? "max-[759px]:[--tabbar-h:calc(64px_+_env(safe-area-inset-bottom))]" : "max-[759px]:[--tabbar-h:0px]"}`}>
+      <SectionColors />
       {isLaunchChecked() || !hiring ? null : (
         <div role="note" data-testid="test-data-banner" className="bg-warning-bg px-4 py-2 text-center text-sm font-semibold text-warning-text min-[760px]:px-6">
           <span className="min-[760px]:hidden">Test data only</span>
@@ -71,6 +73,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         <Sidebar items={items} />
         <div className="min-w-0 flex-1">
           <TopBar
+            items={items}
             search={hiring ? <HeaderSearch /> : null}
             menu={<HeaderMenu userId={staff.userId} name={staff.name} roleLabel={appRoleLabel(staff.appRole)} signOut={signOutAction} hiring={hiring} />}
           />
