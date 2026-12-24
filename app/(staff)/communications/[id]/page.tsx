@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Callout } from "@/app/ui/callout";
 import { Chip } from "@/app/ui/chip";
 import Link from "@/app/ui/link";
-import { button } from "@/app/ui/styles";
+import { button, link } from "@/app/ui/styles";
 import { getItem } from "@/src/access/communications";
 import { getDesignCard } from "@/src/access/communications-design";
 import { longDay, monthDay } from "@/src/communications/days";
@@ -42,7 +42,14 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
             {when} · {item.owner} has it
           </p>
           {item.audience ? <p className="text-sm text-text-muted">For {item.audience}</p> : null}
-          {view.askedBy ? <p className="text-sm text-text-muted">{view.askedBy.mine ? "You asked for this" : `Asked for by ${view.askedBy.name}`}</p> : null}
+          {view.askedBy ? (
+            <p className="text-sm text-text-muted">
+              {view.askedBy.mine ? "You asked for this" : `Asked for by ${view.askedBy.name}`} ·{" "}
+              <Link href={`/communications/requests/${view.askedBy.requestId}`} className={link}>
+                See the request
+              </Link>
+            </p>
+          ) : null}
         </div>
         <div className="flex items-center gap-2">
           <Chip>

@@ -66,6 +66,7 @@ import {
   Mic as LucideMic,
   Monitor as LucideMonitor,
   Printer as LucidePrinter,
+  Video as LucideVideo,
   type LucideProps,
   Compass as LucideCompass,
   EllipsisVertical as LucideEllipsisVertical,
@@ -154,3 +155,4 @@ export const Share = make(LucideShare, "Share");
 export const Smartphone = make(LucideSmartphone, "Smartphone");
 export const SquarePlus = make(LucideSquarePlus, "SquarePlus");
 export const ToggleLeft = make(LucideToggleLeft, "ToggleLeft");
+export const Video = make(LucideVideo, "Video");

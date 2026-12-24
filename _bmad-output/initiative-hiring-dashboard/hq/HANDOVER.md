@@ -90,3 +90,16 @@ Asked for 2026-12-24: "we need to build a new walkthrough for the app for new st
 Dark mode (hiring manager, 2026-12-24: "also rehtink light/dark modes. The app looks great in light mode. Not so great in dark."): the app has none; the dark they see comes from outside it. 19.11, own thread, on `claude/dark-mode`: drawings first. Merge it after the screens now being changed.
 
 21.8 (one Spending switch) merged as #300.
+
+Migrations: 0081 Communications thread, 0082 walkthrough (19.10); next free 0083.
+Walkthrough (19.10): the hiring manager chose practice on a made-up receipt, and asked for a short walkthrough in each module the first time it is opened. Look and order still to be agreed in that thread. It builds after #297 is in main.
+#298 (security fixes, Move for admins only) is live.
+
+Merged 2026-12-24: #302 (two regression checks), #299 (21.7 Finance review), #297 (19.7 Settings), main b90bd5d2. 2,282 tests passed on the three together.
+19.9 (leaving step) starts now; it may use migration 0083. Dark mode's look is agreed ("Build this look") and is being built: staff screens only, choice kept in a cookie, no migration. Walkthrough order agreed: Home and Receipts first; each later module gets its own story.
+#301 (22.5, 22.6 Communications) waits for HQ's review. 19.8 (menu numbers) starts after it.
+
+Merged 2026-12-24: #303 (release tests in three parts: one machine hit the 15-minute limit and stopped 4d3d659b; nothing was deployed) and 22.5, 22.6 Communications (#301, migration 0081), which came in through HQ's branch because GitHub saw a conflict that git did not. 19.8 (menu numbers) starts now; Communications' count is `countRequestsForMenu`.
+19.9: Finance also gets a card "Not handed in, from people who have left", since only admins can open Settings > People.
+Communications is open to admins only: someone given a job there who isn't an admin can't see it until it opens to everyone.
+Branch `claude/bmad-hq-portal-ci` was pushed by mistake and can be deleted; its one commit is in main.
