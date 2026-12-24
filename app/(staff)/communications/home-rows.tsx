@@ -3,26 +3,42 @@ import Link from "@/app/ui/link";
 import { button } from "@/app/ui/styles";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { listUnseenAnswers, listWaitingRequests } from "@/src/access/communication-requests";
+import { getToDo, type ToDo } from "@/src/access/communications";
+import { dueWords } from "@/src/communications/due";
 import { REQUEST_STATUS_WORDS } from "@/src/communications/model";
 import { can } from "@/src/identity/permissions";
 import type { StaffSession } from "@/src/identity/session";
 import { moduleAccent } from "../module-colors";
 
 const ANSWERS = 3;
+const DUE = 3;
+
+/** One's own work that is due within two days or late (story 22.2), by day. */
+function ownDue(work: ToDo) {
+  const places = work.places.map((p) => ({ key: p.itemPlaceId, ownerId: p.ownerId, title: p.title, what: p.placeName, due: p.due, day: p.day }));
+  const design = work.design.map((d) => ({ key: `design-${d.itemId}`, ownerId: d.ownerId, title: d.title, what: d.state === "to_send" ? "Send to the design team" : d.state === "with_design" ? "First draft from design" : "Approve the design", due: d.due, day: d.day }));
+  return [...design, ...places].filter((j) => j.ownerId === work.me && j.due.kind !== "later").sort((a, b) => a.day.localeCompare(b.day));
+}
 
 /**
- * Story 22.3: the module's rows in Home's "Needs you": requests waiting, for those who answer them, and answers the
- * signed-in person has not seen. Call it only while the module is open to them. A refusal since then draws nothing.
+ * The module's rows in Home's "Needs you": requests waiting (story 22.3) and one's own due work (story 22.2), for those
+ * with manage access, and answers the signed-in person has not seen. Call it only while the module is open to them. A refusal since then draws nothing.
  */
 export async function communicationRows(staff: StaffSession): Promise<React.ReactElement[]> {
   const actor = actorFromSession(staff);
   try {
-    const [waiting, unseen] = await Promise.all([can(staff, "communications.manage") ? listWaitingRequests(actor) : null, listUnseenAnswers(actor)]);
+    const manages = can(staff, "communications.manage");
+    const [waiting, work, unseen] = await Promise.all([manages ? listWaitingRequests(actor) : null, manages ? getToDo(actor) : null, listUnseenAnswers(actor)]);
     const count = waiting?.requests.length ?? 0;
+    const due = work ? ownDue(work) : [];
     return [
       ...(count > 0
-        ? [<Row key="waiting" title={count === 1 ? "1 request waiting" : `${count} requests waiting`} line="Communications" href="/communications" action="Review" of="requests waiting" />]
+        ? [<Row key="waiting" title={count === 1 ? "1 request waiting" : `${count} requests waiting`} line="Communications" href="/communications/to-do" action="Review" of="requests waiting" />]
         : []),
+      ...due.slice(0, DUE).map((j) => (
+        <Row key={j.key} title={j.title} line={`${j.what} · ${dueWords(j.due, work!.today)} · Communications`} href="/communications/to-do" action="Open" of={`To do for ${j.title}`} />
+      )),
+      ...(due.length > DUE ? [<Row key="more-due" title={`${due.length - DUE} more to do`} line="Communications" href="/communications/to-do" action="Open" of="your other work in To do" />] : []),
       ...unseen.slice(0, ANSWERS).map((r) => (
         <Row key={r.id} title={`${REQUEST_STATUS_WORDS[r.status]}: ${r.what}`} line="Your request · Communications" href="/communications/requests" action="See" of={`the answer about ${r.what}`} />
       )),

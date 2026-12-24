@@ -1,0 +1,1 @@
+ALTER TABLE "communication_settings" ADD COLUMN "design_url" text DEFAULT '' NOT NULL;

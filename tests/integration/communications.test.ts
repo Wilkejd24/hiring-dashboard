@@ -191,9 +191,11 @@ describe("the plan", () => {
     const plan = await getPlan(staff, undefined, 1, NOW);
     expect(plan.weeks).toEqual(["2026-12-21"]);
     const stage = plan.places.find((p) => p.name === "Stage")!;
-    expect(plan.rows.filter((r) => r.placeId === stage.id)).toMatchObject([{ day: "2026-12-27", title: "Alpha course", owner: "Avery Stone", late: false }]);
-    // Thursday: Friday's email is within two days and not ready.
-    expect(plan.rows.find((r) => r.day === "2026-12-25")).toMatchObject({ late: true });
+    expect(plan.rows.filter((r) => r.placeId === stage.id)).toMatchObject([{ day: "2026-12-27", title: "Alpha course", owner: "Avery Stone", due: { kind: "later" } }]);
+    // Thursday: Friday's email is due, not late, until Friday has passed.
+    expect(plan.rows.find((r) => r.day === "2026-12-25")).toMatchObject({ due: { kind: "soon", day: "2026-12-25" } });
+    expect(plan.late).toBe(0);
+    expect((await getPlan(staff, "2026-12-24", 1, new Date("2026-12-26T18:00:00Z"))).late).toBe(1);
   });
 
   it("refuses what cannot be added", async () => {
