@@ -2,22 +2,22 @@
 
 import Link from "@/app/ui/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, BriefcaseBusiness, Calendar, Car, ChartPie, ClipboardCheck, House, Inbox, List, ListChecks, ListTodo, Megaphone, Plus, Receipt, Search, Users } from "@/app/ui/icons";
+import { BookOpen, BriefcaseBusiness, Calendar, Car, ChartPie, ClipboardCheck, House, Inbox, List, ListChecks, Megaphone, Plus, Receipt, Search, Users } from "@/app/ui/icons";
 import { AddReceipt } from "./receipts/add-receipt";
 import { isActive, sectionOf, type NavItem, type NavKey } from "./nav-items";
 import { outerTabs } from "./outer-tabs";
 
-const ICON = { home: House, hiring: Users, today: Inbox, roles: BriefcaseBusiness, onboarding: ClipboardCheck, "new-hires": Users, checklists: List, "good-to-know": BookOpen, receipts: Receipt, mileage: Car, spending: ChartPie, communications: Megaphone, "this-week": ListChecks, "comms-calendar": Calendar, "comms-todo": ListTodo, "my-requests": Inbox } as const;
+const ICON = { home: House, hiring: Users, today: Inbox, roles: BriefcaseBusiness, onboarding: ClipboardCheck, "new-hires": Users, checklists: List, "good-to-know": BookOpen, receipts: Receipt, mileage: Car, spending: ChartPie, communications: Megaphone, "this-week": ListChecks, "comms-calendar": Calendar, "my-requests": Inbox } as const;
 
 /** The pages each module's bar holds, in order. A page not named here stays in the laptop menu only. */
 const PAGES = {
   hiring: ["today", "roles"],
   onboarding: ["new-hires", "checklists", "good-to-know"],
   receipts: ["spending", "mileage"],
-  communications: ["this-week", "comms-calendar", "comms-todo", "my-requests"],
+  communications: ["this-week", "comms-calendar", "my-requests"],
 } as const satisfies Record<string, readonly NavKey[]>;
 
-const SHORT: Partial<Record<NavKey, string>> = { communications: "Comms", "my-requests": "Requests" };
+const SHORT: Partial<Record<NavKey, string>> = { communications: "Comms" };
 
 function barFor(items: NavItem[], section: ReturnType<typeof sectionOf>): NavItem[] {
   const outer = outerTabs(items);

@@ -1,8 +1,8 @@
-import { and, asc, count, desc, eq, isNotNull, isNull, ne, or } from "drizzle-orm";
+import { type SQL, and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, min, ne, or } from "drizzle-orm";
 import { user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
 import type { JobKind } from "./request";
-import { communicationDesignWork, communicationJob, communicationRequest, communicationRequestNote } from "./schema";
+import { communicationDesignWork, communicationItemDate, communicationItemPlace, communicationJob, communicationRequest, communicationRequestNote } from "./schema";
 
 /** The queries behind requests (story 22.3). Who may see what is decided in src/access/communication-requests.ts. */
 
@@ -121,15 +121,39 @@ export async function listJobsOf(tx: Tx, requestId: string): Promise<JobRow[]> {
   return (await tx.select(jobColumns).from(communicationJob).innerJoin(user, eq(user.id, communicationJob.ownerId)).where(eq(communicationJob.requestId, requestId)).orderBy(asc(communicationJob.id))) as JobRow[];
 }
 
-/** Everything still to make, for one person or for all, by its day; those with no day come last. */
-export async function listOpenJobs(tx: Tx, ownerId: string | null): Promise<(JobRow & { what: string })[]> {
-  return (await tx
-    .select({ ...jobColumns, what: communicationRequest.what })
+export type JobOf = JobRow & { what: string; itemId: string | null };
+const jobsWhere = (tx: Tx, where: SQL | undefined) =>
+  tx
+    .select({ ...jobColumns, what: communicationRequest.what, itemId: communicationRequest.itemId })
     .from(communicationJob)
     .innerJoin(user, eq(user.id, communicationJob.ownerId))
     .innerJoin(communicationRequest, eq(communicationRequest.id, communicationJob.requestId))
-    .where(and(isNull(communicationJob.doneOn), ownerId === null ? undefined : eq(communicationJob.ownerId, ownerId)))
-    .orderBy(asc(communicationJob.dueOn), asc(communicationJob.id))) as (JobRow & { what: string })[];
+    .where(where);
+
+/** Everything still to make, for one person or for all, by its day; those with no day come last. */
+export async function listOpenJobs(tx: Tx, ownerId: string | null): Promise<JobOf[]> {
+  return (await jobsWhere(tx, and(isNull(communicationJob.doneOn), ownerId === null ? undefined : eq(communicationJob.ownerId, ownerId))).orderBy(asc(communicationJob.dueOn), asc(communicationJob.id))) as JobOf[];
+}
+
+/** What was finished since a day, the latest first. */
+export async function listDoneSince(tx: Tx, since: string): Promise<JobOf[]> {
+  return (await jobsWhere(tx, gte(communicationJob.doneOn, since)).orderBy(desc(communicationJob.doneOn), desc(communicationJob.id))) as JobOf[];
+}
+
+/** What is being made for each of these requests, and the first day anything about it goes out. */
+export async function listPartsOf(tx: Tx, requests: Pick<RequestRow, "id" | "itemId">[]) {
+  const itemIds = requests.flatMap((r) => r.itemId ?? []);
+  const jobs = requests.length === 0 ? [] : ((await tx.select(jobColumns).from(communicationJob).innerJoin(user, eq(user.id, communicationJob.ownerId)).where(inArray(communicationJob.requestId, requests.map((r) => r.id))).orderBy(asc(communicationJob.id))) as JobRow[]);
+  const days =
+    itemIds.length === 0
+      ? []
+      : await tx
+          .select({ itemId: communicationItemPlace.itemId, first: min(communicationItemDate.day) })
+          .from(communicationItemPlace)
+          .innerJoin(communicationItemDate, eq(communicationItemDate.itemPlaceId, communicationItemPlace.id))
+          .where(inArray(communicationItemPlace.itemId, itemIds))
+          .groupBy(communicationItemPlace.itemId);
+  return new Map(requests.map((r) => [r.id, { jobs: jobs.filter((j) => j.requestId === r.id), firstOut: days.find((d) => d.itemId === r.itemId)?.first ?? null }]));
 }
 
 export async function findJob(tx: Tx, id: string) {

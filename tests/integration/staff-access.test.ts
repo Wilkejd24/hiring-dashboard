@@ -103,7 +103,7 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/communications/[id]/edit/page.tsx": "refused",
   // Story 22.2: design work and To do, for those who change the plan.
   "app/(staff)/communications/requests/[id]/brief/page.tsx": "refused",
-  "app/(staff)/communications/to-do/page.tsx": "refused",
+  "app/(staff)/communications/to-do/page.tsx": { redirect: "/communications/requests" },
   "app/(staff)/communications/requests/page.tsx": "refused",
   "app/(staff)/communications/requests/new/page.tsx": "refused",
   "app/(staff)/communications/requests/[id]/edit/page.tsx": "refused",

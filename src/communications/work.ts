@@ -33,7 +33,7 @@ export async function listDesignJobs(db: Db | Tx, of: { requestIds: string[] } |
   });
 }
 
-export const stepOf = (d: DesignJobNow): DesignStep => ({ state: d.now.state, late: d.now.late, day: d.now.stepDay, facts: d.now.state === "with_design" ? (d.stored?.facts ?? null) : null });
+export const stepOf = (d: DesignJobNow): DesignStep => ({ state: d.now.state, late: d.now.late, day: d.now.stepDay, sentOn: d.stored?.sentOn ?? null, facts: d.now.state === "with_design" ? (d.stored?.facts ?? null) : null });
 
 /** Where the design of each place on these items is, by the place on the item. */
 export async function designByPlace(db: Db | Tx, itemIds: string[], today: string): Promise<Map<string, PlaceDesign>> {

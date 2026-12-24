@@ -4,16 +4,16 @@ import { useEffect, useState } from "react";
 import { Chip } from "@/app/ui/chip";
 import Link from "@/app/ui/link";
 import { button, link } from "@/app/ui/styles";
-import { NEED_LABELS } from "@/src/communications/request";
-import type { MyRequest } from "@/src/access/communication-requests";
-import { longDay } from "@/src/communications/days";
+import { JOB_NAMES, NEED_LABELS } from "@/src/communications/request";
+import type { MyRequestRow } from "@/src/access/communication-requests";
+import { longDay, monthDay } from "@/src/communications/days";
 import { REQUEST_STATUS_WORDS } from "@/src/communications/model";
 import { ErrorBox } from "../../roles/ui";
 import { useSave } from "../use-save";
 import { STATUS_CHIP } from "./status";
 import { markAnswersSeenAction, takeBackRequestAction } from "./actions";
 
-export function MyList({ requests }: { requests: MyRequest[] }) {
+export function MyList({ requests }: { requests: MyRequestRow[] }) {
   // Kept as first shown: marking them seen reads the page again, and "New" should not vanish while it is being read.
   const [fresh] = useState(() => requests.filter((r) => r.unseen).map((r) => ({ id: r.id, stamp: r.stamp })));
   useEffect(() => {
@@ -29,7 +29,7 @@ export function MyList({ requests }: { requests: MyRequest[] }) {
   );
 }
 
-function Request({ request: r, isNew }: { request: MyRequest; isNew: boolean }) {
+function Request({ request: r, isNew }: { request: MyRequestRow; isNew: boolean }) {
   const [confirming, setConfirming] = useState(false);
   const { save, pending, error } = useSave();
   return (
@@ -46,9 +46,24 @@ function Request({ request: r, isNew }: { request: MyRequest; isNew: boolean }) 
         </span>
       </div>
       <p className="m-0 break-words text-sm text-text-muted">
-        For {r.audience} · {r.date ? longDay(r.date) : r.answers.when === "none" ? "Not an event" : "Date not sure yet"} · {r.answers.needs.map((n) => NEED_LABELS[n]).join(", ")}
+        For {r.audience} · {r.date ? longDay(r.date) : r.answers.when === "none" ? "Not an event" : "Date not sure yet"}
+        {r.status === "planned" ? null : ` · ${r.answers.needs.map((n) => NEED_LABELS[n]).join(", ")}`}
       </p>
       {r.note ? <p className="m-0 whitespace-pre-wrap break-words text-sm">{r.note}</p> : null}
+      {r.status === "planned" && (r.jobs.length > 0 || r.firstOut) ? (
+        <ul className="m-0 list-none divide-y divide-divider border-t border-divider p-0 text-sm">
+          {r.jobs.map((j) => (
+            <Part key={j.id} name={JOB_NAMES[j.kind]}>
+              {j.kind === "design" && r.draft ? <Chip variant="warning">Check the draft</Chip> : j.doneOn ? <Chip variant="success">Done</Chip> : <Chip>{j.dueOn ? `By ${monthDay(j.dueOn)}` : "Being made"}</Chip>}
+            </Part>
+          ))}
+          {r.firstOut ? (
+            <Part name="Telling people">
+              <Chip>From {monthDay(r.firstOut)}</Chip>
+            </Part>
+          ) : null}
+        </ul>
+      ) : null}
       {r.status === "declined" ? (
         <p className="m-0 whitespace-pre-wrap break-words rounded-(--radius) bg-surface-subtle px-3 py-2 text-sm">
           <span className="font-semibold">Why: </span>
@@ -58,7 +73,7 @@ function Request({ request: r, isNew }: { request: MyRequest; isNew: boolean }) 
       {r.status === "removed" ? <p className="m-0 text-sm">It was on the plan and has since been removed.</p> : null}
       {r.status === "planned" || r.status === "asked" ? (
         <Link href={`/communications/requests/${r.id}`} className={`${link} inline-flex min-h-11 items-center self-start text-sm`}>
-          {r.status === "asked" ? "Answer the question" : "See where it stands"}<span className="sr-only">: {r.what}</span>
+          {r.status === "asked" ? "Answer the question" : r.draft ? "Check the draft" : "See where it stands"}<span className="sr-only">: {r.what}</span>
         </Link>
       ) : null}
       {r.status === "sent" || r.status === "asked" ? (
@@ -84,6 +99,15 @@ function Request({ request: r, isNew }: { request: MyRequest; isNew: boolean }) 
         )
       ) : null}
       {error ? <ErrorBox>{error.message}</ErrorBox> : null}
+    </li>
+  );
+}
+
+function Part({ name, children }: { name: string; children: React.ReactNode }) {
+  return (
+    <li className="flex items-center justify-between gap-3 py-2">
+      <span className="font-semibold">{name}</span>
+      {children}
     </li>
   );
 }

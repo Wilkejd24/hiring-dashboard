@@ -206,4 +206,4 @@ export function waitsForDesign(place: { placeId: string; icon: PlaceIcon }, brie
 /** What a place shows for its design work, while it is not ready. */
 export type PlaceDesign = { state: DesignState; late: boolean };
 /** What a list shows for a design job. */
-export type DesignStep = PlaceDesign & { day: string | null; facts: Facts | null };
+export type DesignStep = PlaceDesign & { day: string | null; sentOn: string | null; facts: Facts | null };

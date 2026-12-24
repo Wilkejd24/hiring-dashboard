@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Chip } from "@/app/ui/chip";
 import { ExternalLink } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
 import { button, input, link as linkStyle } from "@/app/ui/styles";
 import { monthDay } from "@/src/communications/days";
 import type { ShownJob } from "@/src/access/communication-answers";
@@ -12,24 +11,19 @@ import { useSave } from "../use-save";
 import { removeJobAction, setJobDoneAction } from "./actions";
 import { DesignChip } from "./design-chip";
 
-/** One thing being made: who has it, by when, and for them a way to say it is done. `title` links to its request. */
-export function JobItem({ job, name, title, today, canChange, canRemove = false, showOwner }: { job: ShownJob; name: string; title?: string; today: string; canChange: boolean; canRemove?: boolean; showOwner: boolean }) {
+/** One thing being made: who has it, by when, and for them a way to say it is done. */
+export function JobItem({ job, name, today, canChange, canRemove = false, showOwner }: { job: ShownJob; name: string; today: string; canChange: boolean; canRemove?: boolean; showOwner: boolean }) {
   const [finishing, setFinishing] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [url, setUrl] = useState("");
   const { save, pending, error } = useSave();
   const late = job.doneOn === null && job.dueOn !== null && job.dueOn < today;
-  const of = <span className="sr-only">: {title ? `${name}, ${title}` : name}</span>;
+  const of = <span className="sr-only">: {name}</span>;
   return (
     <li className="flex flex-col gap-2 px-4 py-3" data-testid="job">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="min-w-0 flex-1 basis-40">
-          {title ? (
-            <Link href={`/communications/requests/${job.requestId}`} className="block break-words font-semibold text-text no-underline hover:underline">
-              {title}
-            </Link>
-          ) : null}
-          <span className={title ? "text-sm text-text-muted" : "font-semibold"}>{name}</span>
+          <span className="font-semibold">{name}</span>
           {showOwner ? <span className="text-sm text-text-muted"> · {job.owner}</span> : null}
         </div>
         {job.step && !job.doneOn ? <DesignChip step={job.step} /> : job.doneOn ? <Chip variant="success">Done</Chip> : job.dueOn ? <Chip variant={late ? "warning" : "neutral"}>{late ? `Late, was ${monthDay(job.dueOn)}` : `By ${monthDay(job.dueOn)}`}</Chip> : <Chip>No day set</Chip>}

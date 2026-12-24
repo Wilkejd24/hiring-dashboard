@@ -46,7 +46,7 @@ export async function communicationRows(staff: StaffSession): Promise<React.Reac
     const due = work ? ownDue(work) : [];
     return [
       ...(count > 0
-        ? [<Row key="waiting" title={count === 1 ? "1 request waiting" : `${count} requests waiting`} line="Communications" href="/communications/to-do" action="Review" of="requests waiting" />]
+        ? [<Row key="waiting" title={count === 1 ? "1 request waiting" : `${count} requests waiting`} line="Communications" href="/communications/requests" action="Review" of="requests waiting" />]
         : []),
       ...checks.slice(0, ANSWERS).map((r) => (
         <Row key={`check-${r.id}`} title={`Check the draft: ${r.what}`} line="Are the facts right? · Communications" href={`/communications/requests/${r.id}`} action="Check" of={`the draft for ${r.what}`} />
@@ -55,16 +55,16 @@ export async function communicationRows(staff: StaffSession): Promise<React.Reac
       ...making.jobs.slice(0, JOBS).map((j) => (
         <Row key={`job-${j.id}`} title={`${j.name}: ${j.what}`} line={`${j.step ? stepWords(j.step) : j.dueOn ? (j.dueOn < making.today ? `Late, was ${monthDay(j.dueOn)}` : `By ${monthDay(j.dueOn)}`) : "No day set"} · Communications`} href={`/communications/requests/${j.requestId}`} action="Open" of={`${j.name} for ${j.what}`} />
       )),
-      ...(making.jobs.length > JOBS ? [<Row key="more-jobs" title={`${making.jobs.length - JOBS} more to make`} line="Communications" href="/communications/requests" action="Open" of="everything you have to make" />] : []),
+      ...(making.jobs.length > JOBS ? [<Row key="more-jobs" title={`${making.jobs.length - JOBS} more to make`} line="Communications" href={manages ? "/communications/requests?show=jobs" : "/communications/requests"} action="Open" of="everything you have to make" />] : []),
       ...due.slice(0, DUE).map((j) => (
-        <Row key={j.key} title={j.title} line={`${j.what} · ${dueWords(j.due, work!.today)} · Communications`} href="/communications/to-do" action="Open" of={`To do for ${j.title}`} />
+        <Row key={j.key} title={j.title} line={`${j.what} · ${dueWords(j.due, work!.today)} · Communications`} href="/communications/requests?show=jobs" action="Open" of={`your work on ${j.title}`} />
       )),
-      ...(due.length > DUE ? [<Row key="more-due" title={`${due.length - DUE} more to do`} line="Communications" href="/communications/to-do" action="Open" of="your other work in To do" />] : []),
+      ...(due.length > DUE ? [<Row key="more-due" title={`${due.length - DUE} more to do`} line="Communications" href="/communications/requests?show=jobs" action="Open" of="the rest of your work" />] : []),
       ...unseen.slice(0, ANSWERS).map((r) => (
         <Row key={r.id} title={`${REQUEST_STATUS_WORDS[r.status]}: ${r.what}`} line="Your request · Communications" href={`/communications/requests/${r.id}`} action="See" of={`the answer about ${r.what}`} />
       )),
       ...(unseen.length > ANSWERS
-        ? [<Row key="more" title={`${unseen.length - ANSWERS} more answered`} line="Your requests · Communications" href="/communications/requests" action="See" of="your other answers" />]
+        ? [<Row key="more" title={`${unseen.length - ANSWERS} more answered`} line="Your requests · Communications" href={manages ? "/communications/requests?show=asked" : "/communications/requests"} action="See" of="your other answers" />]
         : []),
     ];
   } catch (error) {

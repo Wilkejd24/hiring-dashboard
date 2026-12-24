@@ -106,3 +106,5 @@ Hiring manager: "these are church staff, they aren't necessarily great at thinki
 Should the person who asked see a draft before it is approved? Hiring manager: "Yes, to check the facts." So the asker is asked only about facts, not taste, and approval stays with communications.
 
 Later the same day the hiring manager asked: "aren't you doubling the work where i have to review things in two places now?" Yes: the design team's own system already has comments, revisions and approval. Decided: "Take approval out". This replaces "I approve every draft" as a step in the portal. The facts check stays, as a button to use when wanted.
+
+Requests list (story 22.8): one list in place of To do and My requests. No approval row, because drafts are reviewed with the design team. The number in the menu belongs on Requests once the menu numbers are in.

@@ -116,9 +116,10 @@ test("the lead briefs the design team and follows the work", async ({ browser })
 
   // The brief, in the asker's words, one copy button each.
   await desk.goto("/communications/to-do", { waitUntil: "networkidle" });
-  await expect(desk.getByTestId("job")).toContainText("Send by");
+  await expect(desk).toHaveURL(/\/communications\/requests$/);
+  await expect(desk.getByTestId("next-row")).toContainText("Send the design");
   await a11y(desk);
-  await desk.getByTestId("job").getByRole("link", { name: "Trivia Night" }).click();
+  await desk.getByTestId("next-row").getByRole("link", { name: "Trivia Night" }).first().click();
   await expect(card.getByTestId("brief-rows")).toContainText("Trivia Night. 5:00 PM. Fellowship hall.");
   await expect(card.getByTestId("brief-rows")).toContainText("1920x1080, 1080x1080 square");
   await expect(card.getByTestId("brief-rows")).toContainText("Not answered yet: Is the text final?");
@@ -230,9 +231,32 @@ test("the lead briefs the design team and follows the work", async ({ browser })
   await expect(desk.getByTestId("item-design").getByRole("link", { name: "Open the design" })).toBeVisible();
   await a11y(desk);
 
+  // The one list: what waits for an answer, what is next, what is with the design team, and what is finished.
+  await pool.query(`INSERT INTO communication_request (id, requested_by, what, audience, on_date, answers) VALUES ($1, $2, 'Sign for the kids hallway', 'Families', $3, $4)`, [uuidv7(), askerId, addDays(sunday, 20), answers]);
+  await desk.goto("/communications/requests", { waitUntil: "networkidle" });
+  await expect(desk.getByTestId("requests-waiting")).toContainText("Sign for the kids hallway");
+  await expect(desk.getByTestId("with-design")).toContainText("Winter retreatSent");
+  await expect(desk.getByTestId("done-this-month")).toContainText("Trivia Night");
+  const next = desk.getByTestId("next-row").filter({ hasText: "Winter retreat" }).first();
+  await expect(next).toContainText("more after this");
+  await expect(desk.getByRole("group", { name: "Show" }).getByRole("link", { name: "Everything" })).toHaveAttribute("aria-current", "page");
+  await a11y(desk);
+  await whole(desk, "list-desktop", 1280);
+  await whole(desk, "list-phone", 390);
+  const before = await next.textContent();
+  await next.getByRole("button", { name: /^Mark ready/ }).click();
+  await expect(desk.getByTestId("next-row").filter({ hasText: before! })).toHaveCount(0);
+  await desk.getByRole("group", { name: "Show" }).getByRole("link", { name: "My jobs" }).click();
+  await expect(desk).toHaveURL(/show=jobs/);
+  await expect(desk.getByTestId("requests-waiting")).toHaveCount(0);
+  await a11y(desk);
+  await desk.getByRole("group", { name: "Show" }).getByRole("link", { name: "I asked for" }).click();
+  await expect(desk.getByTestId("my-request").filter({ hasText: "Winter retreat" })).toContainText("Design");
+  await a11y(desk);
+
   // Every entry of the bar fits on the narrowest phone.
   await desk.setViewportSize({ width: 320, height: 640 });
-  await desk.goto("/communications/to-do", { waitUntil: "networkidle" });
+  await desk.goto("/communications/requests", { waitUntil: "networkidle" });
   expect(await noHorizontalScroll(desk)).toBe(true);
   await a11y(desk);
 

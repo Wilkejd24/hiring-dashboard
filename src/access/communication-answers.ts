@@ -9,7 +9,7 @@ import { addDays, isDay } from "@/src/communications/days";
 import { REASON_MAX, REQUEST_NOTE_MAX, TIME_MAX, type Level, type PlaceRule, type RequestStatus } from "@/src/communications/model";
 import { isActivePerson, listActivePeople, listItemPlaces, listPlaces, listPlanRows } from "@/src/communications/plan";
 import { JOB_KINDS, JOB_NAMES, readAnswers, statusOf, type Answers, type JobKind } from "@/src/communications/request";
-import { askerName, findJob, listJobsOf, listNotes, listOpenJobs, lockRequestTx, readRequest, type JobRow, type RequestRow } from "@/src/communications/request-queries";
+import { askerName, findJob, listDoneSince, listJobsOf, listNotes, listOpenJobs, lockRequestTx, readRequest, type JobRow, type RequestRow } from "@/src/communications/request-queries";
 import { communicationJob, communicationRequest, communicationRequestNote } from "@/src/communications/schema";
 import type { DesignStep } from "@/src/communications/design";
 import { listDesignJobs, stepOf } from "@/src/communications/work";
@@ -240,7 +240,7 @@ export async function setJobDone(actor: Actor | null, jobId: string, input: { do
   });
 }
 
-export type OpenJob = ShownJob & { what: string; name: string };
+export type OpenJob = ShownJob & { what: string; itemId: string | null; name: string };
 export type OpenJobs = { today: string; me: string; jobs: OpenJob[] };
 
 async function openJobs(tx: Tx, a: UserActor, ownerId: string | null, now: Date): Promise<OpenJobs> {
@@ -256,4 +256,13 @@ export async function listMyJobs(actor: Actor | null, now: Date = new Date()): P
 /** Everyone's, for whoever handles requests. */
 export async function listAllJobs(actor: Actor | null, now: Date = new Date()): Promise<OpenJobs> {
   return read<OpenJobs>(actor, MANAGE, "communication_request.jobs_listed", (r) => r.jobs.length, (tx, a) => openJobs(tx, a, null, now));
+}
+
+export type DoneJob = { id: string; requestId: string; what: string; name: string; owner: string; doneOn: string };
+
+/** What was finished this month, for whoever handles requests. */
+export async function listDoneThisMonth(actor: Actor | null, now: Date = new Date()): Promise<DoneJob[]> {
+  return read<DoneJob[]>(actor, MANAGE, "communication_request.done_listed", (r) => r.length, async (tx) =>
+    (await listDoneSince(tx, `${churchDate(now).slice(0, 7)}-01`)).map((j) => ({ id: j.id, requestId: j.requestId, what: j.what, name: JOB_NAMES[j.kind], owner: j.owner, doneOn: j.doneOn! })),
+  );
 }

@@ -1,6 +1,6 @@
 import { settingsGroupOf } from "./settings/list";
 
-export type NavKey = "home" | "hiring" | "today" | "roles" | "reports" | "keep-in-mind" | "onboarding" | "receipts" | "my-receipts" | "mileage" | "spending" | "finance" | "communications" | "this-week" | "comms-calendar" | "comms-todo" | "my-requests" | "new-hires" | "checklists" | "good-to-know" | "hiring-settings" | "receipts-settings" | "comms-settings" | "settings";
+export type NavKey = "home" | "hiring" | "today" | "roles" | "reports" | "keep-in-mind" | "onboarding" | "receipts" | "my-receipts" | "mileage" | "spending" | "finance" | "communications" | "this-week" | "comms-calendar" | "my-requests" | "new-hires" | "checklists" | "good-to-know" | "hiring-settings" | "receipts-settings" | "comms-settings" | "settings";
 /** `also`: sections this entry is marked for besides its own, where their module is not in the menu. */
 export type NavItem = { key: NavKey; href: string; label: string; pages?: NavItem[]; also?: string[] };
 
@@ -35,8 +35,7 @@ export function isActive(item: NavItem, pathname: string): boolean {
   }
   // Story 22.1: an item's own page belongs to the Calendar, as its back link says.
   if (item.key === "this-week") return pathname === "/communications";
-  if (item.key === "comms-todo") return within(pathname, "/communications/to-do");
-  if (item.key === "comms-calendar") return within(pathname, "/communications") && pathname !== "/communications" && !within(pathname, "/communications/to-do") && !within(pathname, "/communications/requests");
+  if (item.key === "comms-calendar") return within(pathname, "/communications") && pathname !== "/communications" && !within(pathname, "/communications/requests");
   if (item.key === "my-requests") return within(pathname, "/communications/requests");
   // Story 21.3: the module's first page and Mileage under it.
   if (item.key === "mileage") return within(pathname, "/receipts/mileage");

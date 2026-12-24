@@ -20,7 +20,7 @@ import {
 import { deleteItem, getAddForm, getItem } from "@/src/access/communications";
 import { setCommunicationsOpenTo } from "@/src/access/communications-settings";
 import { setCommunicationsAccess } from "@/src/access/users";
-import { askTheAsker, getRequest, listAllJobs, listMyJobs, sayYes, setJobDone, settleChange, writeBack, type YesInput } from "@/src/access/communication-answers";
+import { askTheAsker, getRequest, listAllJobs, listDoneThisMonth, listMyJobs, sayYes, setJobDone, settleChange, writeBack, type YesInput } from "@/src/access/communication-answers";
 import type { RequestInput } from "@/src/communications/model";
 import { blankAnswers, type Answers } from "@/src/communications/request";
 import { actorFor, addUser, auditEvents, ownerDb, resetDatabase } from "./helpers";
@@ -152,6 +152,7 @@ describe("only one's own", () => {
       await expect(getRequest(actor, id, NOW)).rejects.toBeInstanceOf(AccessRefusedError);
       await expect(listMyJobs(actor, NOW)).rejects.toBeInstanceOf(AccessRefusedError);
       await expect(listAllJobs(actor, NOW)).rejects.toBeInstanceOf(AccessRefusedError);
+      await expect(listDoneThisMonth(actor, NOW)).rejects.toBeInstanceOf(AccessRefusedError);
       for (const change of [
         () => sendRequest(actor, ask(), NOW),
         () => changeRequest(actor, id, stamp, ask(), NOW),
@@ -428,5 +429,24 @@ describe("things to make", () => {
     expect((await getRequest(sam, id, NOW))!.jobs.find((j) => j.kind === "signup")).toMatchObject({ link, doneOn: "2026-12-24" });
     expect(await setJobDone(lead, job!.id, { done: false, link: "" }, NOW)).toMatchObject({ ok: true });
     expect((await listMyJobs(riley, NOW)).jobs).toHaveLength(1);
+  });
+});
+
+describe("one list (story 22.8)", () => {
+  it("tells the asker what is being made and when it starts going out, and whoever answers what was finished this month", async () => {
+    const bare = await sent(sam, { what: "Coffee hour" });
+    expect(await own(bare)).toMatchObject({ jobs: [], firstOut: null, draft: false });
+    const id = await sent(sam, { answers: ALL });
+    await put(id, { jobs: [{ kind: "design", ownerId: lead.userId, dueOn: "" }, { kind: "signup", ownerId: riley.userId, dueOn: "2027-01-29" }] });
+    const days = (await getRequest(sam, id, NOW))!.places.flatMap((p) => p.days).sort();
+    expect(days.length).toBeGreaterThan(1);
+    expect(await own(id)).toMatchObject({ jobs: [{ kind: "design", doneOn: null }, { kind: "signup", dueOn: "2027-01-29", doneOn: null }], firstOut: days[0] });
+
+    expect(await listDoneThisMonth(lead, NOW)).toEqual([]);
+    const [job] = (await listMyJobs(riley, NOW)).jobs;
+    expect(await setJobDone(riley, job!.id, { done: true, link: "https://signup.example.org/x" }, NOW)).toMatchObject({ ok: true });
+    expect(await listDoneThisMonth(lead, NOW)).toEqual([{ id: job!.id, requestId: id, what: "Trunk or Treat", name: "Sign-up", owner: "Riley Fox", doneOn: "2026-12-24" }]);
+    expect(await listDoneThisMonth(lead, new Date("2027-01-02T18:00:00Z"))).toEqual([]);
+    await expect(listDoneThisMonth(riley, NOW)).rejects.toBeInstanceOf(AccessRefusedError);
   });
 });
