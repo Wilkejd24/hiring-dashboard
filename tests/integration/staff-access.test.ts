@@ -139,6 +139,7 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/settings/onboarding/(list)/page.tsx": "refused",
   "app/(staff)/settings/onboarding/[id]/page.tsx": "refused",
   "app/(staff)/settings/receipts/page.tsx": "refused",
+  "app/(staff)/settings/receipts/move/page.tsx": "refused",
   "app/(staff)/settings/records/page.tsx": "refused",
   "app/(staff)/settings/templates/page.tsx": "refused",
   "app/(staff)/settings/users/(list)/page.tsx": "refused",
@@ -262,6 +263,9 @@ const ROUTES: Record<string, RouteDecision> = {
   "app/(staff)/settings/calendar/connect/route.ts": { method: "POST", status: 403 },
   "app/(staff)/settings/onboarding/files/route.ts": { method: "POST", status: 403 },
   "app/(staff)/settings/onboarding/files/[id]/route.ts": { method: "GET", status: 403 },
+  // Story 21.6: moving from the old receipt app, for admins and finance (receipts-move.test.ts).
+  "app/(staff)/settings/receipts/move/file/route.ts": { method: "POST", status: 403 },
+  "app/(staff)/settings/receipts/move/step/route.ts": { method: "POST", status: 403 },
   "app/applications/[applicationId]/documents/route.ts": { method: "POST", status: 403 },
   "app/imports/[roleId]/route.ts": { method: "POST", status: 403 },
   // A signed five-minute link, checked against the person it was made for: tested below.

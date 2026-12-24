@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "@/app/ui/link";
 import { SegmentedControl } from "@/app/ui/segmented-control";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getReceiptsSetup, type ReceiptsSetup } from "@/src/access/receipts-setup";
@@ -6,7 +7,7 @@ import { churchDate } from "@/src/core/church-date";
 import { requireStaffSession } from "@/src/identity/session";
 import { rateForDate, rateReminder } from "@/src/receipts/mileage";
 import { Refused } from "../../refused";
-import { SavedMessage } from "../../roles/ui";
+import { SavedMessage, textButton } from "../../roles/ui";
 import { Accounts } from "./accounts";
 import { ChurchPlace } from "./church-place";
 import { OpenTo } from "./open-to";
@@ -60,6 +61,9 @@ export default async function ReceiptSettingsPage({ searchParams }: { searchPara
       ) : null}
       {section === "church" ? <ChurchPlace church={data.church} /> : null}
       {section === "open" ? <OpenTo openTo={data.openTo} /> : null}
+      <Link href="/settings/receipts/move" className={`${textButton} -ml-3 self-start`}>
+        Move from the old app
+      </Link>
       <SavedMessage />
     </section>
   );

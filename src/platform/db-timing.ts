@@ -58,6 +58,7 @@ export const STAFF_ROUTES = [
   "/settings/onboarding",
   "/settings/onboarding/[id]",
   "/settings/receipts",
+  "/settings/receipts/move",
   "/settings/records",
   "/settings/templates",
   "/settings/users",
