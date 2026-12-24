@@ -23,7 +23,7 @@ export function Sidebar({ items }: { items: NavItem[] }) {
   return (
     <aside data-frame className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-r border-(--frame-border) bg-(--frame-bg) min-[760px]:flex">
       <Link href="/" className="flex shrink-0 items-center gap-2.5 px-4 py-4 text-(--frame-text) no-underline hover:bg-(--frame-hover) hover:no-underline focus-visible:-outline-offset-2 focus-visible:outline-(--frame-focus)">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-(--radius) bg-white">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-(--radius) bg-(--mark-tile)">
           <ChurchMark />
         </span>
         <span className="flex flex-col leading-tight">

@@ -110,7 +110,7 @@ export function PersonView({
         </div>
       ) : null}
       {status === "cancelled" && view.cancel ? (
-        <p className="m-0 rounded-md border border-l-4 border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_12%,white)] px-3 py-2.5 text-sm" data-testid="onboarding-cancelled">
+        <p className="m-0 rounded-md border border-l-4 border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_12%,var(--tint))] px-3 py-2.5 text-sm" data-testid="onboarding-cancelled">
           <b>Cancelled</b> {formatDay(view.cancel.at)}
           {view.cancel.byName ? ` by ${view.cancel.byName}` : ""}. Reason: {view.cancel.reason}
         </p>

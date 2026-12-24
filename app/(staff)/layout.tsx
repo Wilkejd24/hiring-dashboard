@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { APPEARANCE_COOKIE, appearanceOf } from "@/src/core/appearance";
 import { signOutAction } from "@/src/identity/actions";
 import { can } from "@/src/identity/permissions";
 import { appRoleLabel, isLaunchChecked, requireStaffSession } from "@/src/identity/session";
@@ -21,6 +23,7 @@ export const dynamic = "force-dynamic";
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
   const staff = await requireStaffSession();
+  const appearance = appearanceOf((await cookies()).get(APPEARANCE_COOKIE)?.value);
 
   // Story 19.1: what is shown follows the permissions, never the role's name.
   const hiring = can(staff.appRole, "candidate.view");
@@ -82,7 +85,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   return (
     // --tabbar-h is the phone tab bar's height plus the home-indicator inset (E10-REQ-0203).
     <div className={`min-h-dvh bg-bg ${tabbed ? "max-[759px]:[--tabbar-h:calc(64px_+_env(safe-area-inset-bottom))]" : "max-[759px]:[--tabbar-h:0px]"}`}>
-      <SectionColors menu={items.map((i) => i.key)} />
+      <SectionColors menu={items.map((i) => i.key)} appearance={appearance} />
       {isLaunchChecked() || !hiring ? null : (
         <div role="note" data-testid="test-data-banner" className="bg-warning-bg px-4 py-2 text-center text-sm font-semibold text-warning-text min-[760px]:px-6">
           <span className="min-[760px]:hidden">Test data only</span>
@@ -95,7 +98,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           <TopBar
             items={items}
             search={hiring ? <HeaderSearch /> : null}
-            menu={<HeaderMenu userId={staff.userId} name={staff.name} roleLabel={appRoleLabel(staff.appRole)} signOut={signOutAction} hiring={hiring} />}
+            menu={<HeaderMenu userId={staff.userId} name={staff.name} roleLabel={appRoleLabel(staff.appRole)} signOut={signOutAction} hiring={hiring} appearance={appearance} />}
           />
           <SessionKeepAlive />
           <main className="mx-auto max-w-[1160px] px-4 py-6 max-[759px]:pb-[calc(var(--tabbar-h)+1.5rem)] min-[760px]:px-8 min-[760px]:py-8">{children}</main>

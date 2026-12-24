@@ -668,7 +668,7 @@ function StepReview({
               aria-pressed={c.key === chip}
               onClick={() => onChip(c.key)}
               className={`min-h-[30px] rounded-full border px-3 py-1 text-[13px] font-semibold max-[759px]:min-h-11 ${
-                c.key === chip ? "border-accent bg-accent text-white hover:border-accent-hover hover:bg-accent-hover" : "border-border-strong bg-surface text-text hover:bg-surface-subtle"
+                c.key === chip ? "border-accent bg-accent text-on-accent hover:border-accent-hover hover:bg-accent-hover" : "border-border-strong bg-surface text-text hover:bg-surface-subtle"
               }`}
               data-testid={`chip-${c.key}`}
             >

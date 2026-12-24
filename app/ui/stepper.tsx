@@ -15,7 +15,7 @@ export function Stepper({ stages, current, label = "Stage progress", currentName
             {i > 0 ? <span aria-hidden="true" className={`h-0.5 w-6 shrink-0 max-[759px]:w-auto max-[759px]:min-w-1 max-[759px]:flex-1 max-[759px]:shrink min-[760px]:w-10 ${i <= current ? "bg-accent" : "bg-divider"}`} /> : null}
             <span className="flex items-center gap-2">
               {done ? (
-                <span aria-hidden="true" className="inline-flex size-5 items-center justify-center rounded-full bg-accent text-white">
+                <span aria-hidden="true" className="inline-flex size-5 items-center justify-center rounded-full bg-accent text-on-accent">
                   <Check size={12} strokeWidth={3} />
                 </span>
               ) : isCurrent ? (

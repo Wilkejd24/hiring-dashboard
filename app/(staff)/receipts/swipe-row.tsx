@@ -6,7 +6,7 @@ export type SwipeAction = { label: string; onAct: () => void; tone: "accent" | "
 
 const WIDTH = 96;
 const TONE = {
-  accent: "bg-accent text-white",
+  accent: "bg-accent text-on-accent",
   neutral: "bg-surface-sunken text-text",
   soft: "bg-accent-soft text-accent-soft-text",
   danger: "bg-danger-solid text-white",

@@ -12,7 +12,6 @@ import { requireStaffSession, type StaffSession } from "@/src/identity/session";
 import { communicationsOpenTo } from "../communications-open";
 import { communicationRows } from "../communications/home-rows";
 import { greeting, longDate } from "../greeting";
-import { SECTION_COLORS } from "../module-colors";
 import { modulesFor, type PortalModule } from "../modules";
 import { ReceiptsHome, ReceiptsHomeSkeleton } from "../receipts/home-card";
 import { receiptsOpenTo } from "../receipts-open";
@@ -120,11 +119,10 @@ const TILE_ICON = { hiring: Users, onboarding: ClipboardCheck, receipts: Receipt
 
 function Tile({ module, line }: { module: PortalModule; line: React.ReactNode }) {
   const Icon = TILE_ICON[module.key];
-  const { fill, onFill } = SECTION_COLORS[module.key].frame!;
   return (
     <li className="relative flex gap-4 max-[759px]:items-center rounded-(--radius-lg) border border-border bg-surface p-4 shadow-card hover:bg-surface-subtle" data-testid="home-tile">
       {/* Stories 19.5 and 19.6: the module's own fill, on Home too. */}
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-(--radius)" style={{ backgroundColor: fill, color: onFill }} data-testid="home-tile-icon">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-(--radius)" style={{ backgroundColor: `var(--mod-${module.key}-fill)`, color: `var(--mod-${module.key}-on)` }} data-testid="home-tile-icon">
         <Icon size={20} />
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">

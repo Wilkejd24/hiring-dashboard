@@ -95,7 +95,7 @@ export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) 
           ids="quick"
           trip={tabs.some((t) => t.key === "mileage") ? "/receipts/mileage/new" : undefined}
           ariaLabel="Add a receipt or trip"
-          className="fixed bottom-[calc(18px+env(safe-area-inset-bottom))] left-1/2 z-30 grid size-15 -translate-x-1/2 place-items-center rounded-full border-4 border-surface bg-accent text-white shadow-pop hover:bg-accent-hover min-[760px]:hidden"
+          className="fixed bottom-[calc(18px+env(safe-area-inset-bottom))] left-1/2 z-30 grid size-15 -translate-x-1/2 place-items-center rounded-full border-4 border-surface bg-accent text-on-accent shadow-pop hover:bg-accent-hover min-[760px]:hidden"
           label={<Plus size={26} />}
         />
       ) : null}

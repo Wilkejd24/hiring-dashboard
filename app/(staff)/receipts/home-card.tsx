@@ -6,10 +6,7 @@ import { can } from "@/src/identity/permissions";
 import type { StaffSession } from "@/src/identity/session";
 import { countWords, many, needsWords } from "@/src/receipts/hand-in-model";
 import { formatCents } from "@/src/receipts/money";
-import { SECTION_COLORS } from "../module-colors";
 import { SpendingCard } from "./home-spending";
-
-const { accent, hover } = SECTION_COLORS.receipts;
 
 /** While the reads are on their way: the height of the spending card. */
 export function ReceiptsHomeSkeleton() {
@@ -37,7 +34,7 @@ export async function ReceiptsHome({ staff, now }: { staff: StaffSession; now: D
       {handIn ? (
         <div className="flex min-w-0 flex-col gap-3" data-testid="home-receipts">
           {count ? (
-            <section aria-labelledby="ready-to-hand-in" className="flex flex-1 flex-col rounded-(--radius-lg) p-5 text-white shadow-card" style={{ backgroundColor: accent }}>
+            <section aria-labelledby="ready-to-hand-in" className="flex flex-1 flex-col rounded-(--radius-lg) p-5 shadow-card" style={{ backgroundColor: "var(--mod-receipts-fill)", color: "var(--mod-receipts-on)" }}>
               <h2 id="ready-to-hand-in" className="text-sm font-semibold">
                 Ready to hand in
               </h2>
@@ -45,7 +42,7 @@ export async function ReceiptsHome({ staff, now }: { staff: StaffSession; now: D
               <p className="text-base">{countWords({ receipts, trips: count - receipts })}</p>
               {needsLine ? <p className="mt-3 rounded-(--radius) bg-warning-bg px-3 py-2 text-sm font-semibold text-warning-text">{needsLine}</p> : null}
               <div className="mt-auto pt-4">
-                <Link href="/receipts/hand-in" className="flex min-h-12 w-full items-center justify-center rounded-(--radius) bg-white text-base font-semibold no-underline hover:bg-white/90 hover:no-underline focus-visible:outline-white" style={{ color: hover }}>
+                <Link href="/receipts/hand-in" className="flex min-h-12 w-full items-center justify-center rounded-(--radius) bg-paper text-base font-semibold no-underline hover:bg-paper/90 hover:no-underline focus-visible:outline-paper" style={{ color: "var(--mod-receipts-deep)" }}>
                   Hand in now
                 </Link>
               </div>
