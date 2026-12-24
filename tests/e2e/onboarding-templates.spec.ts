@@ -110,7 +110,7 @@ test("the hiring manager edits the starter template, adds a minors-only task wit
   await dialog.getByRole("button", { name: "Save task" }).click();
   await expect(dialog).toBeHidden();
   await expect(hm.getByTestId("saved-message")).toHaveText("Task saved");
-  expect(await titles(hm)).toContain("Church email and calendar");
+  await expect.poll(() => titles(hm)).toContain("Church email and calendar");
 
   // E08-REQ-19: move it up among the −3 tasks.
   await hm.getByRole("button", { name: "Move Church email and calendar up" }).click();

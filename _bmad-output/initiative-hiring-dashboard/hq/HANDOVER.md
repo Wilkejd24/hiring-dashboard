@@ -18,7 +18,7 @@ These replace the 2026-12-15 decision "hiring plus onboarding only" (PRD OQ-8; t
    4. Staff records and directory, then time off. Later: documents and reminders, yearly check-ins, offboarding.
 
 ## Status, 2026-12-24
-Live: portal home with links and news (19.1 to 19.3), the new hire's page (20.1), Onboarding for staff (20.2), tasks for any staff member (20.3). Being built: check-ins (20.4, migration 0076). Waiting on Google settings: 19.4, Google sign-in.
+Live: portal home with links and news (19.1 to 19.3), the new hire's page (20.1), Onboarding for staff (20.2), tasks for any staff member (20.3). Check-ins (20.4) merged 2026-12-24: onboarding is complete. A hire's private page closes 30 days after the start; the hiring manager was told. Waiting on Google settings: 19.4, Google sign-in.
 Current build order: onboarding, then receipts and mileage, then communications requests, then staff records and directory, then time off. This replaces the order in decision 4 above.
 Known limit: a candidate or committee link already shared works until it expires or is revoked.
 Before merging, also run `tests/integration/e2e-names.test.ts`: browser specs may not share a role title or user name (it stopped the first 20.3 release). The full browser suite shares one database, so some specs fail there and pass alone; rerun a failure alone before calling it a fault.
@@ -53,7 +53,7 @@ One real applicant's name was used in import examples, tests and planning notes.
 - Candidates never see hiring steps or stages, never get copies of their replies. No email goes out unless a person presses Send, except the agreed automatic ones. No AI scoring of people. The AI post writer gets public job text only.
 - No SSN, bank, tax or health data.
 - Real people's data now lives in production. Take care with migrations.
-- Migrations reach production only through CI. HQ gives each builder its number. Last applied: 0075. Next: 0076, `when` 1800200000000. Never edit a merged migration.
+- Migrations reach production only through CI. HQ gives each builder its number. Last merged: 0076. Next: 0077, `when` 1800300000000. Never edit a merged migration.
 - Builders never touch Cloudflare, Neon, Google, Resend, Hover or GitHub settings, and send questions to HQ, never to the hiring manager.
 - Secrets are never pasted in chat or printed; the hiring manager puts them into Cloudflare.
 - The hiring manager likes to see mockups before a new look is built, and short, plain messages.
