@@ -11,7 +11,7 @@ import { openOnboarding } from "./open-onboarding";
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
 const HM_EMAIL = "taylor.tasks.hm@example.org";
 const STAFF_EMAIL = "morgan.tasks@example.org";
-const HIRE_EMAIL = "jordan.tasks.e2e@example.org";
+const HIRE_EMAIL = "robin.tasks.e2e@example.org";
 
 async function emailsTo(address: string): Promise<{ to: string; text: string }[]> {
   try {
@@ -63,7 +63,7 @@ test("a Staff person is given a task, sees it on Home and finishes it, on a comp
   await signIn(hm, HM_EMAIL);
   await hm.goto("/roles");
   await hm.getByRole("button", { name: "+ New role" }).click();
-  await hm.getByTestId("new-role-dialog").getByLabel("Title").fill("Worship Director");
+  await hm.getByTestId("new-role-dialog").getByLabel("Title").fill("Facilities Coordinator");
   await hm.getByTestId("new-role-dialog").getByRole("button", { name: "Create draft" }).click();
   await expect(hm).toHaveURL(/\/setup$/);
   const roleUrl = hm.url().replace(/\/setup$/, "");
@@ -74,10 +74,10 @@ test("a Staff person is given a task, sees it on Home and finishes it, on a comp
   await hm.goto(roleUrl);
   await hm.getByRole("button", { name: "+ Add candidate" }).click();
   const add = hm.getByTestId("add-candidate-dialog");
-  await add.getByLabel("Name").fill("Jordan Ellis");
+  await add.getByLabel("Name").fill("Robin Vale");
   await add.getByLabel("Email address").fill(HIRE_EMAIL);
   await add.getByRole("button", { name: "Add candidate" }).click();
-  await expect(hm.getByRole("heading", { name: "Jordan Ellis", level: 1 })).toBeVisible();
+  await expect(hm.getByRole("heading", { name: "Robin Vale", level: 1 })).toBeVisible();
   await recordHireDialog(hm, { closeRole: false, startDate: startDateIn(12) });
   await hm.getByTestId("decision-prompt").getByRole("button", { name: "Not now" }).click();
   const section = await openOnboarding(hm);
@@ -93,14 +93,14 @@ test("a Staff person is given a task, sees it on Home and finishes it, on a comp
     await dialog.getByLabel("Details").fill(details);
     await dialog.getByLabel("Who does it").selectOption({ label: "A staff member" });
     await dialog.getByLabel("Staff member", { exact: true }).selectOption({ label: "Morgan Reed · Staff" });
-    await expect(dialog.getByTestId("staff-owner-note")).toHaveText("Morgan Reed will see Jordan Ellis’s name, role and start date.");
+    await expect(dialog.getByTestId("staff-owner-note")).toHaveText("Morgan Reed will see Robin Vale’s name, role and start date.");
     await dialog.getByLabel("Due date").fill(startDateIn(days));
   }
   async function save() {
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(dialog).toHaveCount(0);
   }
-  await give("Meet Jordan at the east entrance", 30, "Be there by 8:45.");
+  await give("Meet Robin at the east entrance", 30, "Be there by 8:45.");
   await save();
   await give("Order a name badge", -3, "Name as they like to be called.");
   await save();
@@ -114,7 +114,7 @@ test("a Staff person is given a task, sees it on Home and finishes it, on a comp
     await expect(home.getByTestId("my-task")).toHaveCount(2);
     await expect(home.getByTestId("my-task").first()).toContainText("Order a name badge");
     await expect(home.getByTestId("my-task").first()).toContainText("Late");
-    await expect(home).toContainText("for Jordan Ellis, starts ");
+    await expect(home).toContainText("for Robin Vale, starts ");
     await expect(home).not.toContainText(HIRE_EMAIL);
     await home.getByRole("link", { name: "See all your tasks" }).click();
     await expect(page).toHaveURL(/\/my-tasks$/);
@@ -133,5 +133,5 @@ test("a Staff person is given a task, sees it on Home and finishes it, on a comp
   await expect(page.getByTestId("my-tasks-done")).toContainText("Order a name badge");
   await page.goto(personUrl);
   await expect(page.getByText("You do not have permission to see this page.")).toBeVisible();
-  await expect(page.locator("body")).not.toContainText("Jordan");
+  await expect(page.locator("body")).not.toContainText("Robin");
 });

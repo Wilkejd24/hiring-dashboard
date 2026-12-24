@@ -20,7 +20,7 @@ export function Sidebar({ items }: { items: NavItem[] }) {
         <ChurchMark />
         <span className="flex flex-col leading-tight">
           <span className="text-sm font-semibold">Christ Community</span>
-          <span className="text-xs text-text-muted">Staff portal</span>
+          <span className="text-xs font-semibold text-text-muted">Staff portal</span>
         </span>
       </Link>
       <nav aria-label="Main" className="px-3">
