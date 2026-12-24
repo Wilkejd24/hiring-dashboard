@@ -161,7 +161,8 @@ test("a phone adds a receipt, checks and saves it, also with no connection", asy
   // "More details" opens by itself when something in it wants checking, which is known once it has been read.
   await expect(page.getByText("We read this receipt.", { exact: false })).toBeVisible({ timeout: 20_000 });
   const discard = page.getByRole("button", { name: "Discard" });
-  if (!(await discard.isVisible())) await page.getByText("More details", { exact: false }).click();
+  // Open, not visible: it eases open (story 19.14), and a press in that moment would close it.
+  if (!(await page.locator("details", { has: page.locator("summary", { hasText: "More details" }) }).evaluate((el) => (el as HTMLDetailsElement).open))) await page.getByText("More details", { exact: false }).click();
   await discard.click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page).toHaveURL(/\/receipts$/);
