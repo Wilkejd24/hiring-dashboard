@@ -3,8 +3,10 @@ import Link from "@/app/ui/link";
 import { button } from "@/app/ui/styles";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { listMyJobs } from "@/src/access/communication-answers";
+import { listMyDrafts } from "@/src/access/communications-design";
 import { listUnseenAnswers, listWaitingRequests } from "@/src/access/communication-requests";
 import { getToDo, type ToDo } from "@/src/access/communications";
+import type { DesignStep } from "@/src/communications/design";
 import { monthDay } from "@/src/communications/days";
 import { dueWords } from "@/src/communications/due";
 import { REQUEST_STATUS_WORDS } from "@/src/communications/model";
@@ -19,8 +21,16 @@ const JOBS = 3;
 /** One's own work that is due within two days or late (story 22.2), by day. */
 function ownDue(work: ToDo) {
   const places = work.places.map((p) => ({ key: p.itemPlaceId, ownerId: p.ownerId, title: p.title, what: p.placeName, due: p.due, day: p.day }));
-  const design = work.design.map((d) => ({ key: `design-${d.itemId}`, ownerId: d.ownerId, title: d.title, what: d.state === "to_send" ? "Send to the design team" : d.state === "with_design" ? "First draft from design" : "Approve the design", due: d.due, day: d.day }));
-  return [...design, ...places].filter((j) => j.ownerId === work.me && j.due.kind !== "later").sort((a, b) => a.day.localeCompare(b.day));
+  return places.filter((j) => j.ownerId === work.me && j.due.kind !== "later").sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/** What a design asks of the person who has it. */
+function stepWords(step: DesignStep) {
+  const day = step.day ? monthDay(step.day) : "";
+  if (step.state === "to_send") return day ? (step.late ? `Send it now, was ${day}` : `Send it by ${day}`) : "Send it to the design team";
+  if (step.facts === "wrong") return "The person who asked says something is wrong on the draft";
+  const due = step.late ? `Late from the design team, was ${day}` : `With the design team, due ${day}`;
+  return step.facts === "right" ? `The facts are right · ${due}` : due;
 }
 
 /**
@@ -31,27 +41,30 @@ export async function communicationRows(staff: StaffSession): Promise<React.Reac
   const actor = actorFromSession(staff);
   try {
     const manages = can(staff, "communications.manage");
-    const [waiting, work, unseen, making] = await Promise.all([manages ? listWaitingRequests(actor) : null, manages ? getToDo(actor) : null, listUnseenAnswers(actor), listMyJobs(actor)]);
+    const [waiting, work, unseen, making, checks] = await Promise.all([manages ? listWaitingRequests(actor) : null, manages ? getToDo(actor) : null, listUnseenAnswers(actor), listMyJobs(actor), listMyDrafts(actor)]);
     const count = waiting?.requests.filter((r) => r.turn !== "asker").length ?? 0;
     const due = work ? ownDue(work) : [];
     return [
       ...(count > 0
-        ? [<Row key="waiting" title={count === 1 ? "1 request waiting" : `${count} requests waiting`} line="Communications" href="/communications/to-do" action="Review" of="requests waiting" />]
+        ? [<Row key="waiting" title={count === 1 ? "1 request waiting" : `${count} requests waiting`} line="Communications" href="/communications/requests" action="Review" of="requests waiting" />]
         : []),
+      ...checks.slice(0, ANSWERS).map((r) => (
+        <Row key={`check-${r.id}`} title={`Check the draft: ${r.what}`} line="Are the facts right? · Communications" href={`/communications/requests/${r.id}`} action="Check" of={`the draft for ${r.what}`} />
+      )),
       // Told as soon as they are given: the person may have nothing else in this module (story 22.6).
       ...making.jobs.slice(0, JOBS).map((j) => (
-        <Row key={`job-${j.id}`} title={`${j.name}: ${j.what}`} line={`${j.dueOn ? (j.dueOn < making.today ? `Late, was ${monthDay(j.dueOn)}` : `By ${monthDay(j.dueOn)}`) : "No day set"} · Communications`} href={`/communications/requests/${j.requestId}`} action="Open" of={`${j.name} for ${j.what}`} />
+        <Row key={`job-${j.id}`} title={`${j.name}: ${j.what}`} line={`${j.step ? stepWords(j.step) : j.dueOn ? (j.dueOn < making.today ? `Late, was ${monthDay(j.dueOn)}` : `By ${monthDay(j.dueOn)}`) : "No day set"} · Communications`} href={`/communications/requests/${j.requestId}`} action="Open" of={`${j.name} for ${j.what}`} />
       )),
-      ...(making.jobs.length > JOBS ? [<Row key="more-jobs" title={`${making.jobs.length - JOBS} more to make`} line="Communications" href="/communications/requests" action="Open" of="everything you have to make" />] : []),
+      ...(making.jobs.length > JOBS ? [<Row key="more-jobs" title={`${making.jobs.length - JOBS} more to make`} line="Communications" href={manages ? "/communications/requests?show=jobs" : "/communications/requests"} action="Open" of="everything you have to make" />] : []),
       ...due.slice(0, DUE).map((j) => (
-        <Row key={j.key} title={j.title} line={`${j.what} · ${dueWords(j.due, work!.today)} · Communications`} href="/communications/to-do" action="Open" of={`To do for ${j.title}`} />
+        <Row key={j.key} title={j.title} line={`${j.what} · ${dueWords(j.due, work!.today)} · Communications`} href="/communications/requests?show=jobs" action="Open" of={`your work on ${j.title}`} />
       )),
-      ...(due.length > DUE ? [<Row key="more-due" title={`${due.length - DUE} more to do`} line="Communications" href="/communications/to-do" action="Open" of="your other work in To do" />] : []),
+      ...(due.length > DUE ? [<Row key="more-due" title={`${due.length - DUE} more to do`} line="Communications" href="/communications/requests?show=jobs" action="Open" of="the rest of your work" />] : []),
       ...unseen.slice(0, ANSWERS).map((r) => (
         <Row key={r.id} title={`${REQUEST_STATUS_WORDS[r.status]}: ${r.what}`} line="Your request · Communications" href={`/communications/requests/${r.id}`} action="See" of={`the answer about ${r.what}`} />
       )),
       ...(unseen.length > ANSWERS
-        ? [<Row key="more" title={`${unseen.length - ANSWERS} more answered`} line="Your requests · Communications" href="/communications/requests" action="See" of="your other answers" />]
+        ? [<Row key="more" title={`${unseen.length - ANSWERS} more answered`} line="Your requests · Communications" href={manages ? "/communications/requests?show=asked" : "/communications/requests"} action="See" of="your other answers" />]
         : []),
     ];
   } catch (error) {

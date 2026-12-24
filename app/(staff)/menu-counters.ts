@@ -33,15 +33,7 @@ export const MENU_COUNTERS: Partial<Record<NavKey, Counter>> = {
   "my-receipts": { module: "receipts", needs: "receipts.use", count: (a) => countSentBackForMenu(a, "receipt") },
   mileage: { module: "receipts", needs: "receipts.use", count: (a) => countSentBackForMenu(a, "trip") },
   finance: { module: "receipts", needs: "receipts.finance", count: countWaitingForMenu },
-  // One read for both: those waiting for an answer sit on To do, one's own unseen answers on My requests.
-  "my-requests": {
-    module: "communications",
-    needs: "communications.view",
-    count: async (a) => {
-      const { toAnswer, own } = await countRequestsForMenu(a);
-      return { "comms-todo": toAnswer, "my-requests": own };
-    },
-  },
+  "my-requests": { module: "communications", needs: "communications.view", count: (a) => countRequestsForMenu(a) },
 };
 
 /** How many counts run at once. Each holds one database connection, so this is all a menu read uses at a time. */

@@ -20,7 +20,7 @@ import {
 import { deleteItem, getAddForm, getItem } from "@/src/access/communications";
 import { setCommunicationsOpenTo } from "@/src/access/communications-settings";
 import { setCommunicationsAccess } from "@/src/access/users";
-import { askTheAsker, getRequest, listAllJobs, listMyJobs, sayYes, setJobDone, settleChange, writeBack, type YesInput } from "@/src/access/communication-answers";
+import { askTheAsker, getRequest, listAllJobs, listDoneThisMonth, listMyJobs, sayYes, setJobDone, settleChange, writeBack, type YesInput } from "@/src/access/communication-answers";
 import type { RequestInput } from "@/src/communications/model";
 import { blankAnswers, type Answers } from "@/src/communications/request";
 import { actorFor, addUser, auditEvents, ownerDb, resetDatabase } from "./helpers";
@@ -152,6 +152,7 @@ describe("only one's own", () => {
       await expect(getRequest(actor, id, NOW)).rejects.toBeInstanceOf(AccessRefusedError);
       await expect(listMyJobs(actor, NOW)).rejects.toBeInstanceOf(AccessRefusedError);
       await expect(listAllJobs(actor, NOW)).rejects.toBeInstanceOf(AccessRefusedError);
+      await expect(listDoneThisMonth(actor, NOW)).rejects.toBeInstanceOf(AccessRefusedError);
       for (const change of [
         () => sendRequest(actor, ask(), NOW),
         () => changeRequest(actor, id, stamp, ask(), NOW),
@@ -384,27 +385,35 @@ describe("asking back and changes", () => {
 });
 
 describe("the number in the menu", () => {
-  /** Each person's two numbers: waiting for their answer (To do), and their own news (My requests). */
-  const both = async () => Promise.all([lead, sam, riley].map(async (who) => Object.values(await countRequestsForMenu(who))));
+  /** Each person's number: waiting for their answer, and their own news. */
+  const numbers = async () => Promise.all([lead, sam, riley].map((who) => countRequestsForMenu(who)));
   it("counts whose turn it is, for whoever answers and for the asker, and nobody else", async () => {
-    expect(await both()).toEqual([[0, 0], [0, 0], [0, 0]]);
+    expect(await numbers()).toEqual([0, 0, 0]);
     const id = await sent();
-    expect(await both()).toEqual([[1, 0], [0, 0], [0, 0]]);
+    expect(await numbers()).toEqual([1, 0, 0]);
     expect(await askTheAsker(lead, id, (await own(id)).stamp, "What time?")).toMatchObject({ ok: true });
-    expect(await both()).toEqual([[0, 0], [0, 1], [0, 0]]);
+    expect(await numbers()).toEqual([0, 1, 0]);
     expect(await writeBack(sam, id, (await own(id)).stamp, "At five")).toMatchObject({ ok: true });
-    expect(await both()).toEqual([[1, 0], [0, 0], [0, 0]]);
+    expect(await numbers()).toEqual([1, 0, 0]);
     await put(id);
-    expect(await both()).toEqual([[0, 0], [0, 1], [0, 0]]);
+    expect(await numbers()).toEqual([0, 1, 0]);
     await markAnswersSeen(sam, await listUnseenAnswers(sam));
-    expect(await both()).toEqual([[0, 0], [0, 0], [0, 0]]);
+    expect(await numbers()).toEqual([0, 0, 0]);
+  });
+
+  it("counts a request once, where it is both one's own news and ours to answer", async () => {
+    const mine = await sent(lead, { what: "Lead's own" });
+    expect(await askTheAsker(lead, mine, (await own(mine, lead)).stamp, "What time?")).toMatchObject({ ok: true });
+    expect(await countRequestsForMenu(lead)).toBe((await listUnseenAnswers(lead)).length);
+    await sent();
+    expect(await countRequestsForMenu(lead)).toBe((await listUnseenAnswers(lead)).length + 1);
   });
 
   it("agrees with the lists it stands for, and is refused while closed", async () => {
     await sent();
     await sent(lead, { what: "Lead's own" });
     const waiting = (await listWaitingRequests(lead, NOW)).requests.filter((r) => r.turn !== "asker");
-    expect(await countRequestsForMenu(lead)).toEqual({ toAnswer: waiting.length, own: 0 });
+    expect(await countRequestsForMenu(lead)).toBe(waiting.length);
     await open("admins");
     await expect(countRequestsForMenu(sam)).rejects.toBeInstanceOf(AccessRefusedError);
   });
@@ -429,5 +438,24 @@ describe("things to make", () => {
     expect((await getRequest(sam, id, NOW))!.jobs.find((j) => j.kind === "signup")).toMatchObject({ link, doneOn: "2026-12-24" });
     expect(await setJobDone(lead, job!.id, { done: false, link: "" }, NOW)).toMatchObject({ ok: true });
     expect((await listMyJobs(riley, NOW)).jobs).toHaveLength(1);
+  });
+});
+
+describe("one list (story 22.8)", () => {
+  it("tells the asker what is being made and when it starts going out, and whoever answers what was finished this month", async () => {
+    const bare = await sent(sam, { what: "Coffee hour" });
+    expect(await own(bare)).toMatchObject({ jobs: [], firstOut: null, draft: false });
+    const id = await sent(sam, { answers: ALL });
+    await put(id, { jobs: [{ kind: "design", ownerId: lead.userId, dueOn: "" }, { kind: "signup", ownerId: riley.userId, dueOn: "2027-01-29" }] });
+    const days = (await getRequest(sam, id, NOW))!.places.flatMap((p) => p.days).sort();
+    expect(days.length).toBeGreaterThan(1);
+    expect(await own(id)).toMatchObject({ jobs: [{ kind: "design", doneOn: null }, { kind: "signup", dueOn: "2027-01-29", doneOn: null }], firstOut: days[0] });
+
+    expect(await listDoneThisMonth(lead, NOW)).toEqual([]);
+    const [job] = (await listMyJobs(riley, NOW)).jobs;
+    expect(await setJobDone(riley, job!.id, { done: true, link: "https://signup.example.org/x" }, NOW)).toMatchObject({ ok: true });
+    expect(await listDoneThisMonth(lead, NOW)).toEqual([{ id: job!.id, requestId: id, what: "Trunk or Treat", name: "Sign-up", owner: "Riley Fox", doneOn: "2026-12-24" }]);
+    expect(await listDoneThisMonth(lead, new Date("2027-01-02T18:00:00Z"))).toEqual([]);
+    await expect(listDoneThisMonth(riley, NOW)).rejects.toBeInstanceOf(AccessRefusedError);
   });
 });

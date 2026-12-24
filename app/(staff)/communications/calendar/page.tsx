@@ -32,7 +32,7 @@ function entries(rows: PlanRow[], places: PlaceRule[], today: string): Entry[] {
   return [...byItem.values()].map((all) => {
     const sorted = [...all].sort((a, b) => order.get(a.placeId)! - order.get(b.placeId)!);
     // The most pressing of its places speaks for it: late, then due soon (the earliest day), then to do.
-    const rank = (r: PlanRow) => (r.state === "ready" ? "5" : r.due.kind === "late" || r.design?.late ? "0" : r.due.kind === "soon" ? `1${r.due.day}` : r.design && r.design.state !== "approved" && r.design.state !== "to_send" ? "2" : "3");
+    const rank = (r: PlanRow) => (r.state === "ready" ? "5" : r.due.kind === "late" || r.design?.late ? "0" : r.due.kind === "soon" ? `1${r.due.day}` : r.design && r.design.state === "with_design" ? "2" : "3");
     const open = [...sorted].sort((a, b) => rank(a).localeCompare(rank(b)))[0];
     const chip = placeChip(open.state, open.due, today, open.design);
     return {

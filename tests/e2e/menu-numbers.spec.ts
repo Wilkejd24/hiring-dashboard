@@ -151,10 +151,10 @@ test("the menu shows what waits, on a laptop and a phone", async ({ browser }) =
   await shot(desk, "home-laptop");
 
   // Inside a module the pages show their own, and the module's entry shows none.
-  // A request waiting for an answer is on To do; an answer not read yet is on My requests.
-  await desk.goto("/communications/to-do", { waitUntil: "networkidle" });
-  await expect(main.getByRole("link", { name: "To do, 1 waiting" })).toBeVisible();
-  await expect(main.getByRole("link", { name: "My requests, 1 waiting" })).toBeVisible();
+  // A request waiting for an answer and an answer not read yet are both on Requests (story 22.8).
+  await desk.goto("/communications/requests", { waitUntil: "networkidle" });
+  await expect(main.getByRole("link", { name: "Requests, 2 waiting" })).toBeVisible();
+  await expect(desk.getByRole("link", { name: "I asked for 1 new" })).toBeVisible();
   await expect(main.getByRole("link", { name: "Communications", exact: true })).toBeVisible();
   await expectNoSeriousA11yIssues(desk);
   await shot(desk, "communications-laptop");
@@ -176,7 +176,7 @@ test("the menu shows what waits, on a laptop and a phone", async ({ browser }) =
 
   // Dark mode (story 19.11) follows the device; the numbers are as readable there.
   await desk.emulateMedia({ colorScheme: "dark" });
-  for (const path of ["/", "/today", "/onboarding", "/receipts", "/communications/to-do"]) {
+  for (const path of ["/", "/today", "/onboarding", "/receipts", "/communications/requests"]) {
     await desk.goto(path, { waitUntil: "networkidle" });
     await expect(main.getByTestId("menu-count").first()).toBeVisible();
     // Each number is its entry's two colors swapped, so it is exactly as readable as the words.
@@ -199,9 +199,8 @@ test("the menu shows what waits, on a laptop and a phone", async ({ browser }) =
   await expect(bar.getByRole("link", { name: "Receipts, 3 waiting" })).toBeVisible();
   await expect(bar.getByRole("link", { name: "Comms, 2 waiting" })).toBeVisible();
   await shot(phone, "home-phone");
-  await phone.goto("/communications/to-do", { waitUntil: "networkidle" });
-  await expect(bar.getByRole("link", { name: "To do, 1 waiting" })).toBeVisible();
-  await expect(bar.getByRole("link", { name: "Requests, 1 waiting" })).toBeVisible();
+  await phone.goto("/communications/requests", { waitUntil: "networkidle" });
+  await expect(bar.getByRole("link", { name: "Requests, 2 waiting" })).toBeVisible();
   await shot(phone, "communications-phone");
   await phone.goto("/receipts", { waitUntil: "networkidle" });
   // Finance has no tab, so Receipts carries its number with My receipts'.
@@ -215,8 +214,8 @@ test("the menu shows what waits, on a laptop and a phone", async ({ browser }) =
 
   // Seen is seen: reading the answer takes its number away.
   await phone.goto("/communications/requests", { waitUntil: "networkidle" });
-  await expect(bar.getByRole("link", { name: "Requests", exact: true })).toBeVisible();
-  await expect(bar.getByRole("link", { name: "To do, 1 waiting" })).toBeVisible();
+  await phone.getByRole("link", { name: "I asked for 1 new" }).click();
+  await expect(bar.getByRole("link", { name: "Requests, 1 waiting" })).toBeVisible();
 
   // Moving between pages within a minute asks nothing and keeps the numbers; after a minute it asks once.
   let reads = 0;
