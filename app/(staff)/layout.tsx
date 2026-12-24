@@ -13,6 +13,7 @@ import { UploadSender } from "./receipts/upload-sender";
 import { HeaderMenu } from "./header-menu";
 import { HeaderSearch } from "./header-search";
 import { MenuCountsReader } from "./menu-counts";
+import { PageChangeStatus } from "./page-change-status";
 import { modulesFor } from "./modules";
 import { SectionColors } from "./section-colors";
 import type { NavItem } from "./nav-items";
@@ -113,6 +114,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       {modules.some((m) => m.key === "receipts") ? <UploadSender userId={staff.userId} /> : null}
       {/* Story 19.8: one read of the numbers for both menus. */}
       <MenuCountsReader drawn={{}} />
+      <PageChangeStatus />
       <FileOpener />
     </div>
   );

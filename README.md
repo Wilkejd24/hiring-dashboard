@@ -307,9 +307,9 @@ A link may be asked for 5 times in 15 minutes per email address and 20 times per
 
 ## Sign-in code
 
-The sign-in email holds a 6-digit code and the link (story 19.21, `src/identity/sign-in-code.ts`). They are one request: using either ends both, and asking again ends the one before. Both last 15 minutes.
+The sign-in email holds a 6-digit code and the link (story 19.21, `src/identity/sign-in-code.ts`). They are one request: using either ends both. Asking again in the same browser ends its earlier request; signing in or being turned off ends all of a person's requests. Both last 15 minutes.
 
-- The link's own row in `verification` decides whether the request still stands; a code signs in only if it deletes that row. A second row for the address holds keyed hashes of the code and of the asking browser's cookie, and the wrong tries. The code itself is never stored or logged.
+- The link's own row in `verification` decides whether the request still stands; a code signs in only if it deletes that row. A second row, named by the address and a keyed hash of the asking browser's cookie, holds a keyed hash of the code and the wrong tries. The code itself is never stored or logged.
 - The code works only in the browser that asked (the `sign_in_request` cookie, http-only, 15 minutes). The link works on any device.
 - Five wrong tries end a code. Over a day, 20 wrong codes per email address and 60 refused ones per network address, counted in `intake_attempt`. If the check fails, no code signs in. The link keeps working.
 - An address that is not on staff gets the same page, words and cookie. A refused code is in the access log with its reason (`code_refused`); a sign-in says whether it was by `code` or `link`.

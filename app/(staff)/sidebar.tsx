@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import Link from "@/app/ui/link";
+import { usePageChange } from "@/app/ui/page-change";
 import { StaffIcon } from "@/app/ui/staff-icon";
 import { usePathname } from "next/navigation";
 import { Bookmark, BookOpen, BriefcaseBusiness, Calendar, Car, ChartColumn, ChartPie, ExternalLink, Inbox, List, ListChecks, LOGO, Receipt, Settings, Users, Wallet } from "@/app/ui/icons";
@@ -16,6 +17,11 @@ export const ICON = { ...LOGO, today: Inbox, roles: BriefcaseBusiness, reports: 
 /** Laptop sidebar (E10-REQ-0201). The user menu is rendered by the top bar and pinned to this column's foot. */
 export function Sidebar({ items, jobs }: { items: NavItem[]; jobs: string }) {
   const pathname = usePathname();
+  // Story 19.12: the pressed entry takes its selected look at once. `aria-current` and the colors stay with the page
+  // that is on screen until the new one is.
+  const asked = usePageChange().to?.split(/[?#]/)[0];
+  // Only a press on one of the menu's own entries moves the mark: a link inside the page leaves it where it is.
+  const to = items.some((i) => i.href === asked || i.pages?.some((p) => p.href === asked)) ? asked : undefined;
   const counts = useMenuCounts();
   // Story 19.2: a module's pages show under it while one of them is open.
   const section = sectionOf(pathname);
@@ -38,12 +44,12 @@ export function Sidebar({ items, jobs }: { items: NavItem[]; jobs: string }) {
           {items.map((item) => (
             <li key={item.key}>
               {/* Story 19.8: an open module's pages show their own numbers. */}
-              <Entry item={item} active={item.pages ? false : isActive(item, pathname)} filled={filled} count={item.pages && item.key === section ? 0 : countOf(item, counts)} />
+              <Entry item={item} active={item.pages ? false : isActive(item, pathname)} to={item.pages && item.key === section ? (to === item.href ? "" : to) : to} filled={filled} count={item.pages && item.key === section ? 0 : countOf(item, counts)} />
               {item.pages && item.key === section ? (
                 <ul className="mt-0.5 flex flex-col gap-0.5 pl-4">
                   {item.pages.map((page) => (
                     <li key={page.key}>
-                      <Entry item={page} active={isActive(page, pathname)} filled={filled} count={countOf(page, counts)} />
+                      <Entry item={page} active={isActive(page, pathname)} to={to} filled={filled} count={countOf(page, counts)} />
                     </li>
                   ))}
                 </ul>
@@ -75,19 +81,23 @@ export function Sidebar({ items, jobs }: { items: NavItem[]; jobs: string }) {
 /** Story 19.25: an entry of the white menu takes its module's color under the pointer, or with the keyboard on it. */
 const TINTED = "text-(--frame-text) hover:bg-(--tint) hover:text-(--tint-on) hover:shadow-[inset_0_0_0_1px_var(--nav-edge)] focus-visible:bg-(--tint) focus-visible:text-(--tint-on) focus-visible:shadow-[inset_0_0_0_1px_var(--nav-edge)]";
 
-function Entry({ item, active, filled, count }: { item: NavItem; active: boolean; filled: boolean; count: number }) {
+function Entry({ item, active, to, filled, count }: { item: NavItem; active: boolean; to: string | undefined; filled: boolean; count: number }) {
   const Icon = ICON[item.key];
-  const tint = active || filled ? undefined : moduleTint(item.key);
-  const ink = active || filled ? undefined : moduleAccent(item.key);
+  const pressed = to === item.href;
+  const selected = to ? pressed : active;
+  const tint = selected || filled ? undefined : moduleTint(item.key);
+  const ink = selected || filled ? undefined : moduleAccent(item.key);
   return (
     <Link
       href={item.href}
       data-tint={tint ? "" : undefined}
       style={{ ...tint, ...(ink ? { "--ink": ink } : {}) } as CSSProperties}
       aria-current={active ? "page" : undefined}
+      data-selected={selected || undefined}
+      data-pressed={pressed || undefined}
       aria-label={countLabel(item.label, count)}
       className={`group flex items-center gap-2.5 rounded-(--radius) px-2.5 py-2 text-sm font-semibold no-underline hover:no-underline focus-visible:outline-(--frame-focus) ${
-        active ? "bg-(--pill-bg) text-(--pill-text) hover:bg-(--pill-hover)" : tint ? TINTED : "text-(--frame-text) hover:bg-(--frame-hover)"
+        selected ? "bg-(--pill-bg) text-(--pill-text) hover:bg-(--pill-hover)" : tint ? TINTED : "text-(--frame-text) hover:bg-(--frame-hover)"
       }`}
     >
       {/* Story 19.5: on the white menu a module's icon is in its own color. On a fill it takes the text's. */}
@@ -96,7 +106,7 @@ function Entry({ item, active, filled, count }: { item: NavItem; active: boolean
       </span>
       {item.label}
       {/* The entry's own two colors, swapped: as readable as its words on every fill, light or dark. */}
-      <CountBadge count={count} className={`ml-auto shrink-0 ${active ? "bg-(--pill-text) text-(--pill-bg)" : `bg-(--frame-text) text-(--frame-bg) ${tint ? "group-hover:bg-(--tint-on) group-hover:text-(--tint) group-focus-visible:bg-(--tint-on) group-focus-visible:text-(--tint)" : ""}`}`} />
+      <CountBadge count={count} className={`ml-auto shrink-0 ${selected ? "bg-(--pill-text) text-(--pill-bg)" : `bg-(--frame-text) text-(--frame-bg) ${tint ? "group-hover:bg-(--tint-on) group-hover:text-(--tint) group-focus-visible:bg-(--tint-on) group-focus-visible:text-(--tint)" : ""}`}`} />
     </Link>
   );
 }

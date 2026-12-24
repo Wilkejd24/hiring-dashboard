@@ -22,7 +22,7 @@ On an iPhone, an icon that opens as its own app has its own cookies. The emailed
 
 ## Rules
 
-- The code and the link belong to one request. **Using either ends both.** A new request ends the one before it.
+- The code and the link belong to one request. **Using either ends both.** A new request ends the same browser's earlier one for that address. Signing in, or being turned off, ends all of a person's requests.
 - The code is random from a safe source, stored only as a keyed hash, compared safely, and never logged, not even when refused.
 - It works only in the browser that asked for it. The link has no such limit, as now.
 - A small number of wrong tries ends the code, counted in the database so that several at once can't slip past. Wrong tries are also limited per person and per network address, like the other limits.

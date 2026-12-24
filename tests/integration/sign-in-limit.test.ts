@@ -21,7 +21,7 @@ describe("the sign-in link limit", () => {
     await addUser({ email: EMAIL, appRole: "admin" });
   });
 
-  it("sends five links for one email, then answers the same and does nothing; the newest link still works", async () => {
+  it("sends five links for one email, then answers the same and does nothing; the last link still works and ends the others", async () => {
     for (let i = 0; i < 5; i++) expect(await ask(EMAIL, `203.0.113.${i}`)).toEqual(ANSWER);
     const sent = await readEmails();
     expect(sent).toHaveLength(5);
@@ -31,9 +31,8 @@ describe("the sign-in link limit", () => {
     expect(await auditEvents()).toEqual(before.events);
     expect(await getDb().select().from(verification)).toHaveLength(before.tokens);
     expect(vi.mocked(console.warn).mock.calls).toEqual([["sign_in_link.rate_limited", { limit: "sign_in_email" }]]);
-    // A new request ends the one before it (story 19.21).
-    expect(sessionCookie(await openLink(linkFrom(sent[3])))).toBeNull();
     expect(sessionCookie(await openLink(linkFrom(sent[4])))).not.toBeNull();
+    expect(sessionCookie(await openLink(linkFrom(sent[3])))).toBeNull();
   });
 
   it("counts an unknown address the same way, with no audit row once over", async () => {

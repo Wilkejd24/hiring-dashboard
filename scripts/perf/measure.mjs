@@ -289,6 +289,10 @@ function pagesFor(seed) {
     { name: "Receipts", path: "/receipts", from: "/" },
     { name: "Spending", path: "/receipts/spending", from: "/receipts" },
     { name: "Communications", path: "/communications", from: "/" },
+    { name: "Calendar", path: "/communications/calendar", from: "/communications" },
+    { name: "Requests", path: "/communications/requests", from: "/communications" },
+    { name: "Mileage", path: "/receipts/mileage", from: "/receipts" },
+    ...(seed.receiptId ? [{ name: "Check receipt", path: `/receipts/check/${seed.receiptId}`, from: "/receipts" }] : []),
     { name: "Settings", path: "/settings", from: "/" },
   ];
 }
@@ -390,6 +394,8 @@ async function browse(seed, result) {
     result.homeOnScreen[screen] = Object.fromEntries(names.map((n) => [n, n === "shift" ? Math.max(...runs.map((r) => r.shift)).toFixed(3) : median(runs.map((r) => r[n]))]));
   }
 
+  result.menuClicks = await menuClicks(seed, open, settle);
+
   // Session checks sent by one browser over five full page loads.
   const visitor = await open();
   for (const to of ["/", "/today", "/", "/receipts", "/"]) {
@@ -426,6 +432,74 @@ async function browse(seed, result) {
   };
   await home.context.close();
   await browser.close();
+}
+
+/**
+ * What someone sees between a click and the page: when a loading screen comes and goes, when the server's answer is
+ * all in, and when the page is there (its address, its heading and nothing still loading). Milliseconds from the click,
+ * the median of five browsers. Each goes round the pages twice.
+ */
+async function menuClicks(seed, open, settle) {
+  const names = ["Roles", "Role", "Candidate", "Home", "Communications", "Calendar", "Requests", "Receipts", "Check receipt", "Receipts", "Mileage", "Spending", "Home", "Today", "Settings", "Home"];
+  const pages = { Roles: "/roles", ...Object.fromEntries(pagesFor(seed).map((p) => [p.name, p.path])) };
+  const steps = names.filter((n) => pages[n]).map((n) => ({ name: n, path: pages[n] }));
+  const runs = [];
+  for (let run = 0; run < 5; run++) {
+    const visit = await open();
+    await visit.page.addInitScript(() => {
+      window.__click = (path) => {
+        const found = (window.__marks = {});
+        performance.clearResourceTimings();
+        const start = performance.now();
+        const look = () => {
+          if (window.__marks !== found) return;
+          const at = Math.round(performance.now() - start);
+          const busy = document.querySelector('main [aria-busy="true"]')?.getClientRects().length;
+          if (busy) found.loadingOn ??= at;
+          else if (found.loadingOn !== undefined) found.loadingOff ??= at;
+          const there = location.pathname === path && !busy && document.querySelector("main h1");
+          if (there) found.shown ??= at;
+          // Everything: no stand-in left anywhere in the page, and on Home the list under the tiles.
+          if (there && !document.querySelector("main .animate-pulse") && (path !== "/" || document.querySelector('[data-testid="home-needs-you"]'))) {
+            found.complete = at;
+            const ends = performance.getEntriesByType("resource").filter((e) => e.name.includes("_rsc") && new URL(e.name).pathname === path && e.responseEnd > 0).map((e) => e.responseEnd - start);
+            if (ends.length) found.answered = Math.round(Math.max(...ends));
+            return;
+          }
+          requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      };
+    });
+    await visit.page.goto("/");
+    await settle(visit.page);
+    const marks = [];
+    for (const round of ["first", "again"]) {
+      for (const [i, step] of steps.entries()) {
+        const link = visit.page.locator(`a[href="${step.path}"]:visible`).first();
+        if ((await link.count()) === 0) {
+          // Not on screen from here (a phone would have it behind a tab): go there, and time the next one.
+          await visit.page.goto(step.path);
+          await settle(visit.page);
+          continue;
+        }
+        await visit.page.evaluate((path) => window.__click(path), step.path);
+        await link.click();
+        await visit.page.waitForFunction(() => window.__marks.complete !== undefined, null, { timeout: 10_000 }).catch(() => {});
+        marks.push({ key: `${round} ${i} ${step.name}`, ...(await visit.page.evaluate(() => window.__marks)) });
+        await settle(visit.page);
+      }
+    }
+    runs.push(marks);
+    await visit.context.close();
+  }
+  return Object.fromEntries(
+    runs[0].map(({ key }) => {
+      const same = runs.map((r) => r.find((m) => m.key === key)).filter(Boolean);
+      const of = (field) => (same.some((m) => m[field] === undefined) ? undefined : median(same.map((m) => m[field])));
+      return [key, { loadingOn: of("loadingOn"), loadingOff: of("loadingOff"), answered: of("answered"), shown: of("shown"), complete: of("complete") }];
+    }),
+  );
 }
 
 // ---- cold start ----
@@ -521,6 +595,8 @@ try {
     else console.log(`NOT MEASURED ${page.name} ${page.path}: ${fresh.status}`);
   }
   report.pages["session check"] = { fresh: await measureRequest(`${BASE}/api/auth/get-session`, { cookie: seed.cookie }) };
+  const menu = await measureRequest(`${BASE}/api/menu-counts`, { cookie: seed.cookie });
+  if (menu.status === 200) report.pages["menu read"] = { fresh: menu };
   await browse(seed, report);
   for (const entry of Object.values(report.pages)) {
     if (!entry.clickRequest) continue;
