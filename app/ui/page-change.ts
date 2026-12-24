@@ -9,12 +9,13 @@ import { useSyncExternalStore } from "react";
  *
  * - `to`: the address asked for, from the press on; null when no change is under way.
  * - `waiting`: it has taken longer than `WAITING_AFTER_MS`, so it is worth saying so.
+ * - `offline`: a press was held back because there is no connection; it clears when the connection is back.
  */
-export type PageChange = { to: string | null; waiting: boolean };
+export type PageChange = { to: string | null; waiting: boolean; offline: boolean };
 
 export const WAITING_AFTER_MS = 400;
 
-const still: PageChange = { to: null, waiting: false };
+const still: PageChange = { to: null, waiting: false, offline: false };
 let change = still;
 let owner: object | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -29,8 +30,8 @@ function publish(next: PageChange) {
 export function pageChangeStarted(by: object, to: string) {
   owner = by;
   clearTimeout(timer);
-  timer = setTimeout(() => publish({ to, waiting: true }), WAITING_AFTER_MS);
-  publish({ to, waiting: false });
+  timer = setTimeout(() => publish({ to, waiting: true, offline: false }), WAITING_AFTER_MS);
+  publish({ to, waiting: false, offline: false });
 }
 
 /** Arrived, given up, or gone with the old page. Only the latest press can end the change. */
@@ -39,6 +40,15 @@ export function pageChangeEnded(by: object) {
   owner = null;
   clearTimeout(timer);
   publish(still);
+}
+
+/**
+ * Without a connection Next would leave for the browser's own error page, losing the page on screen. The press is
+ * held back instead and said so.
+ */
+export function pageChangeRefusedOffline() {
+  publish({ ...still, offline: true });
+  window.addEventListener("online", () => publish(still), { once: true });
 }
 
 export function subscribePageChange(listener: () => void) {

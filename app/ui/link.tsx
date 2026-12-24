@@ -2,7 +2,7 @@
 
 import NextLink, { useLinkStatus } from "next/link";
 import { useEffect, useState, type ComponentProps, type MouseEvent, type TouchEvent } from "react";
-import { pageChangeEnded, pageChangeStarted, usePageChange } from "./page-change";
+import { pageChangeEnded, pageChangeRefusedOffline, pageChangeStarted, usePageChange } from "./page-change";
 
 /**
  * `next/link` that prefetches only on intent. Next's default prefetches every link as it scrolls into view, so one
@@ -10,7 +10,7 @@ import { pageChangeEnded, pageChangeStarted, usePageChange } from "./page-change
  * pointer moves onto it or a finger touches it (Next's own "prefetch on hover" pattern). `prefetch={false}` keeps it
  * off for good (a link whose prefetch must not happen at all). Every link in `app/` comes from here (eslint.config.mjs).
  */
-export default function Link({ prefetch, onMouseEnter, onTouchStart, children, ...props }: ComponentProps<typeof NextLink>) {
+export default function Link({ prefetch, onMouseEnter, onTouchStart, onClick, children, ...props }: ComponentProps<typeof NextLink>) {
   const [intent, setIntent] = useState(false);
   return (
     <NextLink
@@ -19,6 +19,15 @@ export default function Link({ prefetch, onMouseEnter, onTouchStart, children, .
       onMouseEnter={(event: MouseEvent<HTMLAnchorElement>) => {
         onMouseEnter?.(event);
         setIntent(true);
+      }}
+      onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+        onClick?.(event);
+        // A new tab or window, or a file, is the browser's own business.
+        const link = event.currentTarget;
+        if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
+        if (navigator.onLine) return;
+        event.preventDefault();
+        pageChangeRefusedOffline();
       }}
       onTouchStart={(event: TouchEvent<HTMLAnchorElement>) => {
         onTouchStart?.(event);

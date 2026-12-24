@@ -8,7 +8,7 @@ import { usePageChange } from "@/app/ui/page-change";
  * The new page's own title is announced by Next when it arrives.
  */
 export function PageChangeStatus() {
-  const { waiting } = usePageChange();
+  const { waiting, offline } = usePageChange();
   useEffect(() => {
     const main = document.querySelector("main");
     if (!waiting || !main) return;
@@ -16,8 +16,18 @@ export function PageChangeStatus() {
     return () => main.removeAttribute("aria-busy");
   }, [waiting]);
   return (
-    <p aria-live="polite" className="sr-only" data-testid="page-change-status">
-      {waiting ? "Loading the page" : ""}
-    </p>
+    <>
+      <p aria-live="polite" className="sr-only" data-testid="page-change-status">
+        {waiting ? "Loading the page" : ""}
+      </p>
+      {/* The box is always there, so that what appears in it is read out. */}
+      <div aria-live="assertive" className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--tabbar-h)+1rem)] z-40 flex justify-center px-4">
+        {offline ? (
+          <p data-testid="offline-notice" className="m-0 rounded-(--radius) bg-warning-bg px-4 py-3 text-sm font-semibold text-warning-text shadow-card">
+            No connection. Try again when you’re back online.
+          </p>
+        ) : null}
+      </div>
+    </>
   );
 }
