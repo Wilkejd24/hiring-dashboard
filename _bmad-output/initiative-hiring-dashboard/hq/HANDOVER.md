@@ -17,6 +17,12 @@ These replace the 2026-12-15 decision "hiring plus onboarding only" (PRD OQ-8; t
    3. **Receipts and mileage** moved in as a module.
    4. Staff records and directory, then time off. Later: documents and reminders, yearly check-ins, offboarding.
 
+## Status, 2026-12-24
+Live: portal home with links and news (19.1 to 19.3), the new hire's page (20.1), Onboarding for staff (20.2), tasks for any staff member (20.3). Being built: check-ins (20.4, migration 0076). Waiting on Google settings: 19.4, Google sign-in.
+Current build order: onboarding, then receipts and mileage, then communications requests, then staff records and directory, then time off. This replaces the order in decision 4 above.
+Known limit: a candidate or committee link already shared works until it expires or is revoked.
+Before merging, also run `tests/integration/e2e-names.test.ts`: browser specs may not share a role title or user name (it stopped the first 20.3 release). The full browser suite shares one database, so some specs fail there and pass alone; rerun a failure alone before calling it a fault.
+
 ## Portal home: what was proposed
 - Home with module tiles, plus one "Needs you today" list across modules (`ux-portal-2026-12/home.jpg`). Do not show modules that are not built.
 - Links chosen by job; requests (communications, facilities, IT, purchases) behind one "I need something" button; resources; people; pinned news. Link to the tools in use; build our own only where nothing works well.
