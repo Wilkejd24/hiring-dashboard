@@ -108,7 +108,7 @@ test("a phone adds a receipt, checks and saves it, also with no connection", asy
   await expect(page.getByRole("heading", { name: "Receipts", level: 1 })).toBeVisible();
   await a11y(page);
 
-  await page.getByRole("button", { name: "Receipt", exact: true }).click();
+  await page.getByRole("button", { name: "Add a receipt or trip" }).click();
   await expect(page.getByTestId("add-receipt-dialog")).toBeVisible();
   await shot(page, "adding-phone");
   await page.getByTestId("receipt-camera").setInputFiles(await draw(browser, 1, "jpeg"));
@@ -127,12 +127,12 @@ test("a phone adds a receipt, checks and saves it, also with no connection", asy
   await expect(page).toHaveURL(/\/receipts$/);
   await expect(page.getByTestId("saved-message")).toHaveText("Receipt saved");
   await expect(page.getByTestId("receipt-row")).toContainText(["5420 Office supplies"]);
-  await expect(page.getByTestId("ready-total")).toHaveText("$42.10");
+  await expect(page.getByTestId("list-total")).toHaveText("1 receipt · $42.10");
 
   // No signal: the photo waits on the phone, even with the page closed, and goes up later.
   const second = await draw(browser, 2, "jpeg");
   await context.setOffline(true);
-  await page.getByRole("button", { name: "Receipt", exact: true }).click();
+  await page.getByRole("button", { name: "Add a receipt or trip" }).click();
   await page.getByTestId("receipt-camera").setInputFiles(second);
   await expect(page.getByTestId("add-receipt-dialog")).toContainText("saved on this phone");
   await page.getByRole("button", { name: "OK" }).click();
@@ -142,12 +142,13 @@ test("a phone adds a receipt, checks and saves it, also with no connection", asy
   await context.setOffline(false);
   page = await context.newPage();
   await page.goto("/receipts");
-  await expect(page.getByRole("heading", { name: "Needs checking" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("needs review")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "Waiting for you" })).toBeVisible();
   await expect(page.getByTestId("waiting-upload")).toHaveCount(0);
   await expect(page.getByTestId("receipt-row")).toHaveCount(2);
 
   // The same file again: said, with the earlier one to look at, and both can be kept.
-  await page.getByRole("button", { name: "Receipt", exact: true }).click();
+  await page.getByRole("button", { name: "Add a receipt or trip" }).click();
   await page.getByTestId("receipt-files").setInputFiles(second);
   await expect(page).toHaveURL(/\/receipts\/check\//);
   await expect(page.getByTestId("same-file")).toBeVisible();
@@ -161,6 +162,25 @@ test("a phone adds a receipt, checks and saves it, also with no connection", asy
   await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Mileage" })).toBeVisible();
   await a11y(page);
   await shot(page, "my-receipts-phone");
+
+  // A row's state opens its actions: paid with is changed there, and Delete asks first.
+  await page.getByRole("button", { name: /More for Paper Lantern/ }).click();
+  const sheet = page.getByTestId("receipt-sheet");
+  await a11y(page);
+  await shot(page, "sheet-phone");
+  await sheet.getByRole("button", { name: "My own money" }).click();
+  await expect(sheet.getByRole("button", { name: "My own money" })).toHaveAttribute("aria-pressed", "true");
+  await sheet.getByRole("button", { name: "Delete" }).click();
+  await expect(sheet).toContainText("Delete this receipt?");
+  await sheet.getByRole("button", { name: "Keep" }).click();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByText("Pay me back")).toBeVisible();
+  await page.getByRole("button", { name: "Filters" }).click();
+  await page.getByTestId("filter-sheet").getByLabel("Paid with").selectOption("church_card");
+  await page.getByRole("button", { name: "Show" }).click();
+  await expect(page.getByText("No receipts match these filters")).toBeVisible();
+  await page.getByRole("button", { name: "Filters (1)" }).click();
+  await page.getByRole("button", { name: "Clear filters" }).click();
 
   // A laptop: a PDF's pages are drawn in the browser.
   const desktop = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: SHOTS ? 2 : 1 });

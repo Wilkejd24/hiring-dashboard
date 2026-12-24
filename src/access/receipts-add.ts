@@ -86,6 +86,9 @@ export type ReceiptListRow = {
   draft: boolean;
   paidBy: PaidBy;
   reading: ReadingState;
+  purpose: string;
+  /** The first picture of a receipt still to be checked, when it has a small one. */
+  thumbFileId: string | null;
   accounts: { number: string; name: string }[];
 };
 
@@ -105,7 +108,17 @@ export async function listReceiptRows(actor: Actor | null): Promise<ReceiptListR
             .where(inArray(receiptSplit.receiptId, ids))
             .orderBy(asc(receiptSplit.position))
         : [];
+      const drafts = rows.filter((r) => r.draft).map((r) => r.id);
+      const thumbs = drafts.length
+        ? await tx
+            .select({ receiptId: receiptFile.receiptId, id: receiptFile.id })
+            .from(receiptFile)
+            .where(and(inArray(receiptFile.receiptId, drafts), sql`${receiptFile.thumbnailKey} is not null`))
+            .orderBy(asc(receiptFile.position))
+        : [];
       return rows.map((r) => ({
+        purpose: r.purpose,
+        thumbFileId: thumbs.find((t) => t.receiptId === r.id)?.id ?? null,
         id: r.id,
         vendor: r.vendor,
         date: r.date,
@@ -626,6 +639,19 @@ export async function deleteReceipt(actor: Actor | null, id: string): Promise<Ac
   if (!done.ok) return done;
   await removeStored(done.keys ?? []);
   return ok(done.data);
+}
+
+/** "Church card" or "My own money", changed from the list, on the same terms as saving: one's own, not handed in. */
+export async function setReceiptPaidBy(actor: Actor | null, id: string, paidBy: PaidBy): Promise<ActionResult<{ id: string }>> {
+  if (paidBy !== "own" && paidBy !== "church_card") return fail("invalid_input", "Choose how it was paid.");
+  const done = await own<ActionResult<{ id: string }>>(actor, "receipt.paid_by_changed", id, async (tx, a) => {
+    const row = await ownReceiptTx(tx, a, id, true);
+    if (!row) return null;
+    if (row.state !== "to_hand_in") return fail("handed_in", "This receipt has been handed in, so it cannot be changed.");
+    await tx.update(receipt).set({ paidBy, updatedAt: new Date() }).where(eq(receipt.id, id));
+    return ok({ id });
+  });
+  return done ?? fail("not_found", "This receipt was not found.");
 }
 
 // --- Files --------------------------------------------------------------------

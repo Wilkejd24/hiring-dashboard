@@ -1,118 +1,202 @@
 "use client";
 
-import { useState } from "react";
-import { Chip } from "@/app/ui/chip";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import { Card } from "@/app/ui/card";
-import { EmptyState } from "@/app/ui/empty-state";
-import { Receipt } from "@/app/ui/icons";
+import { Chip } from "@/app/ui/chip";
+import { ChevronRight, Receipt } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { SegmentedControl } from "@/app/ui/segmented-control";
-import { input, select } from "@/app/ui/styles";
+import { button, input, select } from "@/app/ui/styles";
 import type { ReceiptListRow } from "@/src/access/receipts-add";
+import type { ActionResult } from "@/src/core/result";
 import { formatCents } from "@/src/receipts/money";
+import type { PaidBy } from "@/src/receipts/model";
+import { Dialog, ErrorBox, announceSaved } from "../../roles/ui";
+import { SwipeRow } from "../swipe-row";
+import { WaitingUploads } from "../waiting-uploads";
 import { dayWords } from "../words";
+import { deleteReceiptAction, setReceiptPaidByAction } from "./check/[id]/actions";
 
-/** My receipts: what needs checking, then to hand in, handed in and paid back, with search and a year (story 21.2). */
+/**
+ * My receipts (story 21.2), in the old app's order: the tabs, search and filters, what is waiting for the person, then
+ * the rows, each with its amount and state, swiped or tapped for more.
+ */
 
 type Tab = "to_hand_in" | "handed_in" | "paid_back";
+type Filters = { year: string; paidBy: "" | PaidBy; account: string; noAccount: boolean };
 
-const stateWords = (r: ReceiptListRow) =>
-  r.draft ? "Needs checking" : r.state === "to_hand_in" ? "To hand in" : r.state === "handed_in" ? "Handed in" : r.state === "paid_back" ? "Paid back" : "Done";
+const NO_FILTERS: Filters = { year: "", paidBy: "", account: "", noAccount: false };
 
+const tabOf = (r: ReceiptListRow): Tab => (r.state === "to_hand_in" ? "to_hand_in" : r.state === "handed_in" ? "handed_in" : "paid_back");
+const stateWords = (r: ReceiptListRow) => (r.state === "to_hand_in" ? "Not handed in" : r.state === "handed_in" ? "Handed in" : r.state === "paid_back" ? "Paid back" : "Done");
 const accountWords = (r: ReceiptListRow) =>
   r.accounts.length === 0 ? null : r.accounts.length === 1 ? `${r.accounts[0]!.number} ${r.accounts[0]!.name}` : `Split: ${r.accounts.map((a) => a.number).join(", ")}`;
+const titleOf = (r: ReceiptListRow) => r.vendor || "Untitled";
+const subOf = (r: ReceiptListRow) => [dayWords(r.date), accountWords(r)].filter(Boolean).join(" · ");
+const sum = (rows: ReceiptListRow[]) => rows.reduce((total, r) => total + (r.totalCents ?? 0), 0);
+const many = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+const amount = (cents: number | null) => (cents === null ? "No total" : formatCents(cents));
 
-function Row({ row }: { row: ReceiptListRow }) {
-  const account = accountWords(row);
+function Draft({ row }: { row: ReceiptListRow }) {
   return (
     <li data-testid="receipt-row">
-      <Link href={`/receipts/check/${row.id}`} className="flex items-center gap-3 px-4 py-3 text-text no-underline hover:bg-surface-subtle hover:no-underline">
-        <Receipt size={20} className="shrink-0 text-text-muted" />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold">{row.vendor || (row.reading === "pending" ? "Being read" : "New receipt")}</span>
-          <span className="block text-[13px] text-text-muted">
-            {dayWords(row.date)}
-            {account ? ` · ${account}` : ""}
+      <Link href={`/receipts/check/${row.id}`} className="flex min-h-16 items-center gap-3 px-4 py-3 text-text no-underline hover:bg-surface-subtle hover:no-underline">
+        {row.thumbFileId ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={`/receipts/files/${row.thumbFileId}?v=thumbnail`} alt="" className="size-12 shrink-0 rounded-(--radius) border border-border object-cover" />
+        ) : (
+          <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-(--radius) bg-surface-sunken text-text-muted">
+            <Receipt size={20} />
           </span>
-          <span className="mt-1 flex flex-wrap items-center gap-1.5">
-            <Chip variant={row.draft ? "warning" : row.state === "to_hand_in" ? "neutral" : "success"}>{stateWords(row)}</Chip>
-            {!row.draft && !account ? <Chip variant="warning">Choose account</Chip> : null}
+        )}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-base font-semibold">{row.vendor || (row.reading === "pending" ? "Being read" : "New receipt")}</span>
+          <span className="block text-[13px] text-text-muted">
+            {dayWords(row.date)} · {amount(row.totalCents)} · needs review
           </span>
         </span>
-        <span className="shrink-0 text-sm font-semibold tabular-nums">{formatCents(row.totalCents)}</span>
+        <span className="inline-flex shrink-0 items-center gap-0.5 text-sm font-semibold text-accent">
+          Review
+          <ChevronRight size={16} />
+        </span>
       </Link>
     </li>
   );
 }
 
-const sum = (rows: ReceiptListRow[]) => rows.reduce((total, r) => total + (r.totalCents ?? 0), 0);
-const many = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
-
-/** What can be handed in: checked, not yet handed in, and filed under an account. Story 21.4 adds the button. */
-function Ready({ rows, waiting }: { rows: ReceiptListRow[]; waiting: number }) {
-  const own = rows.filter((r) => r.paidBy === "own");
-  const church = rows.filter((r) => r.paidBy === "church_card");
+function Row({ row, onMore, onPaidBy, onDelete }: { row: ReceiptListRow; onMore: () => void; onPaidBy: () => void; onDelete: () => void }) {
+  const open = row.state === "to_hand_in";
   return (
-    <Card title="Ready to hand in">
-      <p className="text-2xl font-semibold tabular-nums" data-testid="ready-total">
-        {formatCents(sum(rows))}
-      </p>
-      <p className="text-[13px] font-semibold text-text-muted">{many(rows.length, "receipt")}</p>
-      <dl className="mt-3 flex flex-col gap-1 text-sm">
-        <div className="flex justify-between gap-3">
-          <dt>Pay me back</dt>
-          <dd className="font-semibold tabular-nums">{formatCents(sum(own))}</dd>
+    <li data-testid="receipt-row">
+      <SwipeRow
+        right={
+          open
+            ? [
+                { label: row.paidBy === "own" ? "Church card" : "My own money", tone: "soft", onAct: onPaidBy },
+                { label: "Delete", tone: "danger", onAct: onDelete },
+              ]
+            : []
+        }
+      >
+        <div className="flex min-h-16 items-center gap-2 pr-3 hover:bg-surface-subtle">
+          <Link href={`/receipts/check/${row.id}`} className="flex min-w-0 flex-1 flex-col justify-center self-stretch py-3 pl-4 text-text no-underline hover:no-underline">
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate text-base font-semibold">{titleOf(row)}</span>
+              {row.paidBy === "own" ? <span className="shrink-0 rounded-(--radius) bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent-soft-text">Pay me back</span> : null}
+            </span>
+            <span className="block truncate text-[13px] text-text-muted">{subOf(row)}</span>
+            {row.accounts.length === 0 ? (
+              <span className="mt-1">
+                <Chip variant="warning">Needs account</Chip>
+              </span>
+            ) : null}
+          </Link>
+          <div className="flex shrink-0 flex-col items-end py-1">
+            <span className="text-base font-semibold tabular-nums">{amount(row.totalCents)}</span>
+            <button type="button" aria-haspopup="dialog" aria-label={`${stateWords(row)}. More for ${titleOf(row)}`} onClick={onMore} className="inline-flex min-h-11 items-center">
+              <Chip variant={open ? "neutral" : "success"}>{stateWords(row)} ▾</Chip>
+            </button>
+          </div>
         </div>
-        <div className="flex justify-between gap-3">
-          <dt>Church card</dt>
-          <dd className="font-semibold tabular-nums">{formatCents(sum(church))}</dd>
-        </div>
-      </dl>
-      {waiting ? (
-        <p className="mt-3 rounded-(--radius) bg-warning-bg px-3 py-2 text-[13px] font-semibold text-warning-text">
-          {waiting === 1 ? "1 receipt still needs an account. It stays here until you choose one." : `${waiting} receipts still need an account. They stay here until you choose one.`}
-        </p>
-      ) : null}
-    </Card>
+      </SwipeRow>
+    </li>
   );
 }
 
-export function ReceiptList({ rows }: { rows: ReceiptListRow[] }) {
-  const [tab, setTab] = useState<Tab>("to_hand_in");
-  const [query, setQuery] = useState("");
-  const [year, setYear] = useState("");
-  const years = [...new Set(rows.flatMap((r) => (r.date ? [r.date.slice(0, 4)] : [])))].sort().reverse();
-  const q = query.trim().toLowerCase();
-  const shown = rows.filter(
-    (r) =>
-      (!year || r.date?.startsWith(year)) &&
-      (!q || [r.vendor, accountWords(r) ?? "", ...r.accounts.map((a) => a.name), formatCents(r.totalCents), dayWords(r.date)].join(" ").toLowerCase().includes(q)),
-  );
-  const toCheck = shown.filter((r) => r.draft);
-  const saved = shown.filter((r) => !r.draft);
-  const inTab: Record<Tab, ReceiptListRow[]> = {
-    to_hand_in: saved.filter((r) => r.state === "to_hand_in"),
-    handed_in: saved.filter((r) => r.state === "handed_in"),
-    paid_back: saved.filter((r) => r.state === "paid_back" || r.state === "done"),
-  };
-  // The card counts everything waiting, whatever is searched for.
-  const waiting = rows.filter((r) => !r.draft && r.state === "to_hand_in");
-  const ready = waiting.filter((r) => r.accounts.length > 0);
+const big = (variant: "primary" | "secondary" | "danger") => `${button({ variant })} min-h-12 w-full text-base`;
+const choice = (on: boolean) =>
+  `inline-flex min-h-11 items-center rounded-(--radius) border px-3.5 text-sm ${on ? "border-text bg-text font-semibold text-surface" : "border-border bg-surface text-text hover:bg-surface-sunken"}`;
 
-  if (!rows.length) {
-    return (
-      <Card bodyClassName="p-0">
-        <EmptyState icon={<Receipt size={20} />} title="No receipts yet" hint="Add a photo or a file of a receipt to start." />
-      </Card>
-    );
+/** Every action of a row, so nothing is swipe-only: paid with, open, delete. */
+function MoreSheet({ row, step, onStep, onClose, onDone }: { row: ReceiptListRow; step: "more" | "delete"; onStep: (s: "more" | "delete") => void; onClose: () => void; onDone: () => void }) {
+  const [error, setError] = useState("");
+  const [pending, startTransition] = useTransition();
+  const open = row.state === "to_hand_in";
+
+  function act(run: () => Promise<ActionResult<unknown>>, done: string, after?: () => void) {
+    setError("");
+    startTransition(async () => {
+      const result = await run().catch(() => null);
+      if (!result) return setError("Couldn’t save the change. Check your connection and try again.");
+      if (!result.ok) return setError(result.error.message);
+      announceSaved(done);
+      after?.();
+      onDone();
+    });
   }
-  const none = q || year ? "Nothing matches." : tab === "to_hand_in" ? "Nothing to hand in." : tab === "handed_in" ? "Nothing handed in." : "Nothing paid back yet.";
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex gap-2">
-        <input type="search" aria-label="Search receipts" placeholder="Search" className={input} value={query} onChange={(e) => setQuery(e.target.value)} />
-        <div className="w-36 shrink-0">
-          <select aria-label="Year" className={select} value={year} onChange={(e) => setYear(e.target.value)}>
+    <Dialog open onClose={onClose} title={`${titleOf(row)} · ${amount(row.totalCents)}`} testId="receipt-sheet">
+      <div className="flex flex-col gap-3">
+        <p className="text-sm text-text-muted">{subOf(row)}</p>
+        {error ? <ErrorBox>{error}</ErrorBox> : null}
+        {step === "delete" ? (
+          <>
+            <p className="text-base font-semibold">Delete this receipt? Its photos are deleted too.</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" className={big("danger")} disabled={pending} onClick={() => act(() => deleteReceiptAction(row.id), "Deleted", onClose)}>
+                Delete
+              </button>
+              <button type="button" className={big("secondary")} disabled={pending} onClick={() => onStep("more")}>
+                Keep
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            {open ? (
+              <div>
+                <p id="sheet-paid" className="mb-1.5 text-sm font-semibold">
+                  Paid with
+                </p>
+                <div role="group" aria-labelledby="sheet-paid" className="flex flex-wrap gap-2">
+                  {(
+                    [
+                      ["church_card", "Church card"],
+                      ["own", "My own money"],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={row.paidBy === key}
+                      className={choice(row.paidBy === key)}
+                      disabled={pending}
+                      onClick={() => row.paidBy !== key && act(() => setReceiptPaidByAction(row.id, key), "Saved")}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            <Link href={`/receipts/check/${row.id}`} className={big("secondary")}>
+              Open receipt
+            </Link>
+            {open ? (
+              <button type="button" className={big("secondary")} onClick={() => onStep("delete")}>
+                Delete
+              </button>
+            ) : null}
+            <button type="button" className={`${button({ variant: "ghost" })} min-h-11 w-full`} onClick={onClose}>
+              Close
+            </button>
+          </>
+        )}
+      </div>
+    </Dialog>
+  );
+}
+
+function FilterSheet({ value, years, accounts, onApply, onClose }: { value: Filters; years: string[]; accounts: [string, string][]; onApply: (f: Filters) => void; onClose: () => void }) {
+  const [draft, setDraft] = useState(value);
+  return (
+    <Dialog open onClose={onClose} title="Filters" testId="filter-sheet">
+      <div className="flex flex-col gap-3">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
+          Year
+          <select className={select} value={draft.year} onChange={(e) => setDraft({ ...draft, year: e.target.value })}>
             <option value="">All years</option>
             {years.map((y) => (
               <option key={y} value={y}>
@@ -120,52 +204,140 @@ export function ReceiptList({ rows }: { rows: ReceiptListRow[] }) {
               </option>
             ))}
           </select>
-        </div>
+        </label>
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
+          Account
+          <select className={select} value={draft.account} onChange={(e) => setDraft({ ...draft, account: e.target.value })}>
+            <option value="">All accounts</option>
+            {accounts.map(([number, name]) => (
+              <option key={number} value={number}>
+                {number} {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
+          Paid with
+          <select className={select} value={draft.paidBy} onChange={(e) => setDraft({ ...draft, paidBy: e.target.value as Filters["paidBy"] })}>
+            <option value="">Either</option>
+            <option value="church_card">Church card</option>
+            <option value="own">My own money</option>
+          </select>
+        </label>
+        <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+          <input type="checkbox" className="size-5 accent-accent" checked={draft.noAccount} onChange={(e) => setDraft({ ...draft, noAccount: e.target.checked })} />
+          Only with no account
+        </label>
+        <button type="button" className={big("primary")} onClick={() => onApply(draft)}>
+          Show
+        </button>
+        <button type="button" className={big("secondary")} onClick={() => onApply(NO_FILTERS)}>
+          Clear filters
+        </button>
       </div>
-      {toCheck.length ? (
-        <section aria-labelledby="check-heading" className="flex flex-col gap-2">
-          <h2 id="check-heading">Needs checking</h2>
-          <Card bodyClassName="p-0">
-            <ul className="divide-y divide-divider">
-              {toCheck.map((r) => (
-                <Row key={r.id} row={r} />
-              ))}
-            </ul>
-          </Card>
-        </section>
+    </Dialog>
+  );
+}
+
+export function ReceiptList({ rows, userId }: { rows: ReceiptListRow[]; userId: string }) {
+  const router = useRouter();
+  const [tab, setTab] = useState<Tab>("to_hand_in");
+  const [query, setQuery] = useState("");
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const [filtering, setFiltering] = useState(false);
+  const [sheet, setSheet] = useState<{ id: string; step: "more" | "delete" } | null>(null);
+  const [error, setError] = useState("");
+
+  const years = [...new Set(rows.flatMap((r) => (r.date ? [r.date.slice(0, 4)] : [])))].sort().reverse();
+  const accounts = [...new Map(rows.flatMap((r) => r.accounts.map((a) => [a.number, a.name] as const)))].sort(([a], [b]) => a.localeCompare(b, "en-US", { numeric: true }));
+  const q = query.trim().toLowerCase();
+  const active = [filters.year, filters.account, filters.paidBy, filters.noAccount].filter(Boolean).length;
+  const narrowed = q !== "" || active > 0;
+  const shown = rows.filter(
+    (r) =>
+      (!filters.year || r.date?.startsWith(filters.year)) &&
+      (!filters.account || r.accounts.some((a) => a.number === filters.account)) &&
+      (!filters.paidBy || r.paidBy === filters.paidBy) &&
+      (!filters.noAccount || r.accounts.length === 0) &&
+      (!q || [r.vendor, r.purpose, accountWords(r) ?? "", ...r.accounts.map((a) => a.name), amount(r.totalCents), dayWords(r.date)].join(" ").toLowerCase().includes(q)),
+  );
+  const saved = shown.filter((r) => !r.draft);
+  const list = saved.filter((r) => tabOf(r) === tab);
+  // What still needs checking has no date, account or state to filter by: only the plain first tab shows it, as before.
+  const drafts = tab === "to_hand_in" && !narrowed ? rows.filter((r) => r.draft) : [];
+  const toHandIn = rows.filter((r) => !r.draft && r.state === "to_hand_in").length;
+  const current = sheet ? rows.find((r) => r.id === sheet.id) : undefined;
+
+  async function flip(r: ReceiptListRow) {
+    setError("");
+    const result = await setReceiptPaidByAction(r.id, r.paidBy === "own" ? "church_card" : "own").catch(() => null);
+    if (!result?.ok) return setError(result?.error.message ?? "Couldn’t save the change. Check your connection and try again.");
+    router.refresh();
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <SegmentedControl
+          label="Status"
+          selected={tab}
+          onSelect={(key) => setTab(key as Tab)}
+          segments={[
+            { key: "to_hand_in", label: toHandIn ? `To hand in · ${toHandIn}` : "To hand in" },
+            { key: "handed_in", label: "Handed in" },
+            { key: "paid_back", label: "Paid back" },
+          ]}
+        />
+      </div>
+      <div className="flex gap-2">
+        <input type="search" aria-label="Search receipts" placeholder="Search vendor, notes…" className={`${input} min-h-12`} value={query} onChange={(e) => setQuery(e.target.value)} />
+        <button type="button" aria-haspopup="dialog" className={`${button({ variant: "secondary" })} min-h-12 shrink-0`} onClick={() => setFiltering(true)}>
+          Filters{active ? ` (${active})` : ""}
+        </button>
+      </div>
+      {list.length ? (
+        <p className="text-sm text-text-muted" data-testid="list-total">
+          <span className="font-semibold text-text">{list.length}</span> {list.length === 1 ? "receipt" : "receipts"} · <span className="font-semibold text-text">{formatCents(sum(list))}</span>
+        </p>
       ) : null}
-      <div className="grid items-start gap-4 min-[1000px]:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="flex min-w-0 flex-col gap-2">
-          <div>
-            <SegmentedControl
-              label="Which receipts"
-              selected={tab}
-              onSelect={(key) => setTab(key as Tab)}
-              segments={[
-                { key: "to_hand_in", label: `To hand in · ${inTab.to_hand_in.length}` },
-                { key: "handed_in", label: "Handed in" },
-                { key: "paid_back", label: "Paid back" },
-              ]}
-            />
+      {error ? <ErrorBox>{error}</ErrorBox> : null}
+
+      <WaitingUploads userId={userId} show={tab === "to_hand_in" && !narrowed} drafts={drafts.length ? drafts.map((r) => <Draft key={r.id} row={r} />) : null} />
+
+      {list.length ? (
+        <Card className="overflow-hidden" bodyClassName="p-0">
+          <ul className="divide-y divide-divider">
+            {list.map((r) => (
+              <Row key={r.id} row={r} onMore={() => setSheet({ id: r.id, step: "more" })} onPaidBy={() => void flip(r)} onDelete={() => setSheet({ id: r.id, step: "delete" })} />
+            ))}
+          </ul>
+        </Card>
+      ) : drafts.length ? null : (
+        <Card>
+          <div className="py-4 text-center">
+            <p className="text-base font-semibold">
+              {narrowed ? "No receipts match these filters" : tab === "handed_in" ? "Nothing handed in and waiting" : tab === "paid_back" ? "Nothing paid back yet" : "Nothing to hand in"}
+            </p>
+            <p className="mt-1 text-sm text-text-muted">{narrowed ? "Try removing a filter or a word." : "Tap the add button to snap a photo of a receipt. We’ll fill in the details."}</p>
           </div>
-          <Card bodyClassName="p-0">
-            {inTab[tab].length ? (
-              <ul className="divide-y divide-divider">
-                {inTab[tab].map((r) => (
-                  <Row key={r.id} row={r} />
-                ))}
-              </ul>
-            ) : (
-              <p className="px-4 py-6 text-center text-sm text-text-muted">{none}</p>
-            )}
-          </Card>
-        </div>
-        {ready.length || waiting.length ? (
-          <div className="max-[999px]:order-first">
-            <Ready rows={ready} waiting={waiting.length - ready.length} />
-          </div>
-        ) : null}
-      </div>
+        </Card>
+      )}
+
+      {filtering ? (
+        <FilterSheet
+          value={filters}
+          years={years}
+          accounts={accounts}
+          onClose={() => setFiltering(false)}
+          onApply={(f) => {
+            setFilters(f);
+            setFiltering(false);
+          }}
+        />
+      ) : null}
+      {current && sheet ? (
+        <MoreSheet row={current} step={sheet.step} onStep={(step) => setSheet({ id: sheet.id, step })} onClose={() => setSheet(null)} onDone={() => router.refresh()} />
+      ) : null}
     </div>
   );
 }

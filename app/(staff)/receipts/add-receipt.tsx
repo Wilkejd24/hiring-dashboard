@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
-import { Camera, Plus, Upload } from "@/app/ui/icons";
+import { Camera, Car, Upload } from "@/app/ui/icons";
+import Link from "@/app/ui/link";
 import { RECEIPT_ACCEPT, RECEIPT_MAX_FILES } from "@/src/receipts/model";
 import { Dialog, ErrorBox, primaryButton, secondaryButton } from "../roles/ui";
 import { keep, refusalOf, requestReading, send, type Waiting } from "./queue";
@@ -12,7 +13,22 @@ import { keep, refusalOf, requestReading, send, type Waiting } from "./queue";
  * the person says which. One receipt goes to its check page once it is up; without a connection the photo waits on
  * the phone (`waiting-uploads.tsx`). With `receiptId`, the files are more pages of that receipt.
  */
-export function AddReceipt({ userId, receiptId, label, className }: { userId: string; receiptId?: string; label: ReactNode; className: string }) {
+export function AddReceipt({
+  userId,
+  receiptId,
+  label,
+  ariaLabel,
+  className,
+  trip,
+}: {
+  userId: string;
+  receiptId?: string;
+  label: ReactNode;
+  ariaLabel?: string;
+  className: string;
+  /** Where "Log a trip" goes; the choice is left out without it. */
+  trip?: string;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [several, setSeveral] = useState<File[] | null>(null);
@@ -77,12 +93,12 @@ export function AddReceipt({ userId, receiptId, label, className }: { userId: st
 
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)}>
+      <button type="button" className={className} aria-label={ariaLabel} onClick={() => setOpen(true)}>
         {label}
       </button>
       <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" data-testid="receipt-camera" onChange={(e) => void chosen(e.currentTarget)} />
       <input ref={picker} type="file" accept={RECEIPT_ACCEPT} multiple className="hidden" data-testid="receipt-files" onChange={(e) => void chosen(e.currentTarget)} />
-      <Dialog open={open} onClose={() => !busy && close()} title={receiptId ? "Add another photo or page" : "Add a receipt"} testId="add-receipt-dialog">
+      <Dialog open={open} onClose={() => !busy && close()} title={receiptId ? "Add another photo or page" : "Add"} testId="add-receipt-dialog">
         <div className="flex flex-col gap-3">
           {problems.length ? (
             <ErrorBox>
@@ -114,14 +130,13 @@ export function AddReceipt({ userId, receiptId, label, className }: { userId: st
             </>
           ) : (
             <>
-              <button type="button" className={`${primaryButton} min-h-12`} onClick={() => camera.current?.click()}>
-                <Camera size={18} />
-                Take a photo
-              </button>
-              <button type="button" className={`${secondaryButton} min-h-12`} onClick={() => picker.current?.click()}>
-                {receiptId ? <Plus size={18} /> : <Upload size={18} />}
-                Choose a file or photo
-              </button>
+              <Choice icon={<Camera size={20} />} tone="bg-accent text-white" title="Take a photo of a receipt" sub="Opens the camera" onClick={() => camera.current?.click()} />
+              {trip ? (
+                <Link href={trip} className={choice}>
+                  <ChoiceBody icon={<Car size={20} />} tone="bg-text text-surface" title="Log a trip" sub="Miles you drove for ministry" />
+                </Link>
+              ) : null}
+              <Choice icon={<Upload size={20} />} tone="bg-surface-sunken text-text" title="Choose a file or photo" sub="PDF, emailed receipt, or your library" onClick={() => picker.current?.click()} />
               <p className="text-[13px] text-text-muted">JPEG, PNG, HEIC or PDF, up to 25 MB each.</p>
             </>
           )}
@@ -133,5 +148,30 @@ export function AddReceipt({ userId, receiptId, label, className }: { userId: st
         </div>
       </Dialog>
     </>
+  );
+}
+
+const choice =
+  "flex min-h-16 w-full items-center gap-4 rounded-(--radius-lg) border border-border bg-surface p-3 text-left text-base font-semibold text-text no-underline hover:bg-surface-subtle hover:no-underline";
+
+function ChoiceBody({ icon, tone, title, sub }: { icon: ReactNode; tone: string; title: string; sub: string }) {
+  return (
+    <>
+      <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-(--radius) ${tone}`}>
+        {icon}
+      </span>
+      <span>
+        {title}
+        <span className="block text-[13px] font-normal text-text-muted">{sub}</span>
+      </span>
+    </>
+  );
+}
+
+function Choice({ onClick, ...body }: { icon: ReactNode; tone: string; title: string; sub: string; onClick: () => void }) {
+  return (
+    <button type="button" className={choice} onClick={onClick}>
+      <ChoiceBody {...body} />
+    </button>
   );
 }

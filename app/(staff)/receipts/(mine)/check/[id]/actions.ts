@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { deleteReceipt, saveReceipt, type SaveReceiptInput } from "@/src/access/receipts-add";
+import { deleteReceipt, saveReceipt, setReceiptPaidBy, type SaveReceiptInput } from "@/src/access/receipts-add";
+import type { PaidBy } from "@/src/receipts/model";
 import { errorFields } from "@/src/core/log";
 import { fail, type ActionResult } from "@/src/core/result";
 import { requireStaffSession } from "@/src/identity/session";
@@ -28,4 +29,8 @@ export async function saveReceiptAction(id: string, input: SaveReceiptInput) {
 
 export async function deleteReceiptAction(id: string) {
   return run((actor) => deleteReceipt(actor, id));
+}
+
+export async function setReceiptPaidByAction(id: string, paidBy: PaidBy) {
+  return run((actor) => setReceiptPaidBy(actor, id, paidBy));
 }

@@ -8,7 +8,7 @@ import { POST as readRoute } from "@/app/(staff)/receipts/read/route";
 import { GET as fileRoute } from "@/app/(staff)/receipts/files/[fileId]/route";
 import { POST as uploadRoute } from "@/app/(staff)/receipts/upload/route";
 import type { UserActor } from "@/src/access";
-import { addReceiptFile, deleteReceipt, getReceiptFile, getReceiptView, listReceiptRows, readReceipt, saveReceipt, type SaveReceiptInput } from "@/src/access/receipts-add";
+import { addReceiptFile, deleteReceipt, getReceiptFile, getReceiptView, listReceiptRows, readReceipt, saveReceipt, setReceiptPaidBy, type SaveReceiptInput } from "@/src/access/receipts-add";
 import { addAccount, addChartYear, setReceiptsOpenTo } from "@/src/access/receipts-setup";
 import { setFinanceAccess } from "@/src/access/users";
 import {
@@ -165,6 +165,7 @@ describe("another person, finance without a hand-in, and a closed module", () =>
       expect(await listReceiptRows(actor)).toEqual([]);
       expect(await saveReceipt(actor, one.receiptId, form())).toMatchObject({ ok: false, error: { code: "not_found" } });
       expect(await deleteReceipt(actor, one.receiptId)).toMatchObject({ ok: false, error: { code: "not_found" } });
+      expect(await setReceiptPaidBy(actor, one.receiptId, "own")).toMatchObject({ ok: false, error: { code: "not_found" } });
       expect(await readReceipt(actor, one.receiptId)).toBeNull();
       for (const variant of ["original", "readable", "thumbnail"] as const) expect(await getReceiptFile(actor, one.fileId, variant)).toBeNull();
       expect((await add(actor, { receiptId: one.receiptId, append: true })).result).toMatchObject({ ok: false, error: { code: "not_found" } });
@@ -183,10 +184,19 @@ describe("another person, finance without a hand-in, and a closed module", () =>
     expect(await listReceiptRows(staff)).toBeNull();
     expect(await saveReceipt(staff, one.receiptId, form())).toMatchObject({ ok: false, error: { code: "not_found" } });
     expect(await deleteReceipt(staff, one.receiptId)).toMatchObject({ ok: false, error: { code: "not_found" } });
+    expect(await setReceiptPaidBy(staff, one.receiptId, "own")).toMatchObject({ ok: false, error: { code: "not_found" } });
     expect(await readReceipt(staff, one.receiptId)).toBeNull();
     expect(await getReceiptFile(staff, one.fileId, "original")).toBeNull();
     expect((await add(staff)).result).toMatchObject({ ok: false, error: { code: "not_found" } });
     expect(await rowOf(one.receiptId)).toBeDefined();
+  });
+
+  it("changes how one's own receipt was paid from the list, and nothing else", async () => {
+    const one = await added();
+    expect(await setReceiptPaidBy(staff, one.receiptId, "own")).toMatchObject({ ok: true });
+    expect(await rowOf(one.receiptId)).toMatchObject({ paidBy: "own", draft: true, state: "to_hand_in" });
+    expect((await listReceiptRows(staff))![0]).toMatchObject({ paidBy: "own", thumbFileId: one.fileId });
+    expect(await setReceiptPaidBy(staff, one.receiptId, "cash" as never)).toMatchObject({ ok: false, error: { code: "invalid_input" } });
   });
 
   it("puts no vendor, amount, card digits or file name in the audit log", async () => {
@@ -421,6 +431,7 @@ describe("deleting", () => {
     await ownerDb().update(receipt).set({ state: "handed_in" }).where(eq(receipt.id, one.receiptId));
     expect(await deleteReceipt(staff, one.receiptId)).toMatchObject({ ok: false, error: { code: "handed_in" } });
     expect(await saveReceipt(staff, one.receiptId, form())).toMatchObject({ ok: false, error: { code: "handed_in" } });
+    expect(await setReceiptPaidBy(staff, one.receiptId, "own")).toMatchObject({ ok: false, error: { code: "handed_in" } });
     expect((await add(staff, { receiptId: one.receiptId, append: true })).result).toMatchObject({ ok: false, error: { code: "handed_in" } });
     await ownerDb().update(receipt).set({ state: "to_hand_in" }).where(eq(receipt.id, one.receiptId));
     vi.spyOn(console, "error").mockImplementation(() => undefined);

@@ -481,6 +481,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
   [`${APP}/receipts/(mine)/check/[id]/actions.ts`]: {
     saveReceiptAction: () => [X(), { vendor: "Made by staff", date: "2027-01-01", total: "1.00", tax: "", tip: "", paymentMethod: "", cardLast4: "", purpose: "", paidBy: "own", splits: [], suggestedAccountId: null }],
     deleteReceiptAction: () => [X()],
+    setReceiptPaidByAction: () => [X(), "own"],
   },
   [`${APP}/settings/receipts/actions.ts`]: {
     setReceiptsOpenToAction: () => ["everyone"],
