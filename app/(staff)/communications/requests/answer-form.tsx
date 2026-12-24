@@ -41,7 +41,7 @@ export function AnswerForm({ view }: { view: RequestView }) {
     when: answers.when === "none" ? "ongoing" : "event",
     date: answers.when === "none" ? (answers.text.tellFrom ?? today) : "",
     weeks: "4",
-    jobs: JOB_KINDS.filter((k) => answers.needs.includes(k)).map((kind) => ({ kind, ownerId: view.me, dueOn: readyBy(kind, answers, date, today) ?? "" })),
+    jobs: JOB_KINDS.filter((k) => answers.needs.includes(k)).map((kind) => ({ kind, ownerId: view.me, dueOn: readyBy(kind, answers, date, today, view.deadlines) ?? "" })),
     line: "",
   }));
   const [other, setOther] = useState<"ask" | "decline" | null>(null);

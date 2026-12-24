@@ -1,4 +1,5 @@
 import { addDays, isDay, weekdayOf } from "./days";
+import { type DeadlineKind, type Deadlines, type Season } from "./deadlines";
 import type { RequestState, RequestStatus } from "./model";
 
 /**
@@ -156,15 +157,14 @@ export function told(need: Need, answers: Answers, dayWords: (day: string) => st
   });
 }
 
-/* How early to ask. The design team's own time plus one week to answer and approve; without them, one week. */
+/* How early to ask, by the church's own times (deadlines.ts). */
 
-const DESIGN_WEEKS: Record<string, number> = { event: 2, series: 3, shirts: 2, booklet: 5, big: 6 };
-const VIDEO_WEEKS: Record<string, number> = { short: 3, long: 5 };
+const DESIGN_KINDS: Record<string, DeadlineKind> = { event: "event", series: "series", shirts: "shirts", booklet: "booklet", big: "big" };
 
-export function weeksFor(need: Need, answers: Answers): number {
-  if (need === "design") return DESIGN_WEEKS[answers.text.size ?? "event"] ?? 2;
-  if (need === "video") return VIDEO_WEEKS[answers.text.videoKind ?? "short"] ?? 3;
-  return 1;
+export function weeksFor(need: Need, answers: Answers, { weeks }: Deadlines): number {
+  if (need === "design") return weeks[DESIGN_KINDS[answers.text.size ?? "event"] ?? "event"];
+  if (need === "video") return weeks[answers.text.videoKind === "long" ? "long" : "short"];
+  return need === "signup" ? weeks.signup : weeks.tell;
 }
 
 /** Easter Sunday (the usual Gregorian reckoning). */
@@ -177,52 +177,52 @@ export function easter(year: number): string {
   return `${year}-${String(Math.floor(n / 31)).padStart(2, "0")}-${String((n % 31) + 1).padStart(2, "0")}`;
 }
 
-/** The design team's busy seasons, which take one more week. */
-function busy(from: string, to: string): string | null {
+/** The design team's busy seasons, which take one more week unless Settings says not. */
+function busy(from: string, to: string, counted: Deadlines["seasons"]): string | null {
   for (const year of [Number(from.slice(0, 4)), Number(to.slice(0, 4))]) {
-    const seasons: [string, string, string][] = [
-      ["the holidays", `${year}-12-15`, `${year + 1}-01-01`],
-      ["the holidays", `${year - 1}-12-15`, `${year}-01-01`],
-      ["Easter", addDays(easter(year), -14), easter(year)],
-      ["back to school", `${year}-08-10`, `${year}-08-31`],
+    const seasons: [Season, string, string, string][] = [
+      ["christmas", "the holidays", `${year}-12-15`, `${year + 1}-01-01`],
+      ["christmas", "the holidays", `${year - 1}-12-15`, `${year}-01-01`],
+      ["easter", "Easter", addDays(easter(year), -14), easter(year)],
+      ["school", "back to school", `${year}-08-10`, `${year}-08-31`],
     ];
-    for (const [name, start, end] of seasons) if (start <= to && end >= from) return name;
+    for (const [season, name, start, end] of seasons) if (counted[season] && start <= to && end >= from) return name;
   }
   return null;
 }
 
-/** The day telling starts: the one asked for, or three weeks before, and never sooner than a week from now if that fits. */
-export function tellFrom(answers: Answers, onDate: string | null, today: string): string | null {
+/** The day telling starts: the one asked for, or three weeks before, and never sooner than the time telling takes if that fits. */
+export function tellFrom(answers: Answers, onDate: string | null, today: string, deadlines: Deadlines): string | null {
   if (answers.text.tellFrom) return answers.text.tellFrom;
   if (!onDate) return null;
-  const usual = addDays(onDate, -21), soonest = addDays(today, 7);
+  const usual = addDays(onDate, -21), soonest = addDays(today, deadlines.weeks.tell * 7);
   return usual >= soonest ? usual : soonest <= onDate ? soonest : onDate;
 }
 
 /** The day a need has to be there, or null when nothing says. */
-export function neededOn(need: Need, answers: Answers, onDate: string | null, today: string): string | null {
+export function neededOn(need: Need, answers: Answers, onDate: string | null, today: string, deadlines: Deadlines): string | null {
   const own = need === "design" ? answers.text.designBy : need === "video" ? answers.text.videoBy : need === "other" ? answers.text.otherBy : undefined;
   if (own && answers.when !== "date") return own;
   // Something is made for the telling when there is any, and for the day itself when there is not.
-  return answers.needs.includes("tell") ? (tellFrom(answers, onDate, today) ?? onDate) : onDate;
+  return answers.needs.includes("tell") ? (tellFrom(answers, onDate, today, deadlines) ?? onDate) : onDate;
 }
 
 export type Notice = { weeks: number; needed: string; safe: string; season: string | null; late: boolean };
 
 /** Whether there is time enough, and a safer day when there is not. It never stops anyone. */
-export function noticeFor(need: Need, answers: Answers, onDate: string | null, today: string): Notice | null {
-  const needed = neededOn(need, answers, onDate, today);
+export function noticeFor(need: Need, answers: Answers, onDate: string | null, today: string, deadlines: Deadlines): Notice | null {
+  const needed = neededOn(need, answers, onDate, today, deadlines);
   if (!needed || need === "other") return null;
-  const weeks = weeksFor(need, answers);
+  const weeks = weeksFor(need, answers, deadlines);
   const usual = addDays(today, weeks * 7);
-  const season = need === "design" || need === "video" ? busy(today, usual) : null;
+  const season = need === "design" || need === "video" ? busy(today, usual, deadlines.seasons) : null;
   const safe = season ? addDays(usual, 7) : usual;
   return { weeks, needed, safe, season, late: needed < safe };
 }
 
 /** The day to have something made by: a working day a few days before it is needed, and never a day gone by. */
-export function readyBy(kind: JobKind, answers: Answers, onDate: string | null, today: string): string | null {
-  const needed = neededOn(kind, answers, onDate, today);
+export function readyBy(kind: JobKind, answers: Answers, onDate: string | null, today: string, deadlines: Deadlines): string | null {
+  const needed = neededOn(kind, answers, onDate, today, deadlines);
   if (!needed) return null;
   const early = answers.when === "date" || answers.needs.includes("tell") ? addDays(needed, kind === "signup" ? -2 : -4) : needed;
   const weekend = { 0: 2, 6: 1 }[weekdayOf(early)] ?? 0;

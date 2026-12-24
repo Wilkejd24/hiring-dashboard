@@ -6,9 +6,10 @@ import { fail, ok, type ActionResult } from "@/src/core/result";
 import { can, type Permission } from "@/src/identity/permissions";
 import type { Tx } from "@/src/platform/db";
 import { addDays, isDay } from "@/src/communications/days";
-import { ANSWER_WORKDAYS, AUDIENCE_MAX, REASON_MAX, REQUEST_NOTE_MAX, WHAT_MAX, type RequestInput, type RequestStatus } from "@/src/communications/model";
+import { AUDIENCE_MAX, REASON_MAX, REQUEST_NOTE_MAX, WHAT_MAX, type RequestInput, type RequestStatus } from "@/src/communications/model";
 import { addWorkdays } from "@/src/communications/design";
-import { isActivePerson, listActivePeople } from "@/src/communications/plan";
+import { isActivePerson, listActivePeople, readChurchDeadlines } from "@/src/communications/plan";
+import { readDeadlines, type Deadlines } from "@/src/communications/deadlines";
 import { cleanAnswers, noticeFor, readAnswers, statusOf, type Answers, type JobKind } from "@/src/communications/request";
 import { countRequestNews, listDraftsToCheck, listNewRequests, listPartsOf, listRequestsOf, listUnseenOf, lockRequestTx, type RequestRow } from "@/src/communications/request-queries";
 import { findEvent, linkEventTx } from "@/src/communications/planning-center";
@@ -117,7 +118,7 @@ export type AskEvent = { id: string; name: string; date: string; time: string; p
 
 /** What the Ask screen needs, with the Planning Center event it starts from; `request` is the person's own unanswered one being changed. */
 export async function getAskForm(actor: Actor | null, id: string | null = null, now: Date = new Date(), eventId: string | null = null) {
-  return read<{ today: string; request: MyRequest | null; event: AskEvent | null; me: string; people: { id: string; name: string }[] }>(
+  return read<{ today: string; request: MyRequest | null; event: AskEvent | null; deadlines: Deadlines; me: string; people: { id: string; name: string }[] }>(
     actor,
     VIEW,
     "communication_request.form_opened",
@@ -129,8 +130,10 @@ export async function getAskForm(actor: Actor | null, id: string | null = null, 
       const e = eventId === null ? null : await findEvent(tx, eventId);
       // What is not published there is for whoever handles requests alone.
       const event = e && e.onDate >= today && (e.listed || can(a, MANAGE)) ? { id: e.id, name: e.name, date: e.onDate, time: e.time, place: e.place } : null;
+      // One being changed keeps the deadlines it was sent under.
+      const deadlines = found ? readDeadlines(found.deadlines) : await readChurchDeadlines(tx);
       // Whoever handles requests may write one down for someone else.
-      return { today, event, request: found ? mine(found) : null, me: a.userId, people: can(a, MANAGE) ? await listActivePeople(tx) : [] };
+      return { today, event, deadlines, request: found ? mine(found) : null, me: a.userId, people: can(a, MANAGE) ? await listActivePeople(tx) : [] };
     },
   );
 }
@@ -167,7 +170,7 @@ export async function listWaitingRequests(actor: Actor | null, now: Date = new D
           answers,
           turn: r.state !== "new" ? "changed" : r.waitingOn === "asker" ? "asker" : "answer",
           answerBy: answerBy(r),
-          short: answers.needs.some((n) => noticeFor(n, answers, r.onDate, asked)?.late),
+          short: answers.needs.some((n) => noticeFor(n, answers, r.onDate, asked, readDeadlines(r.deadlines))?.late),
         };
       });
       // Theirs to answer sinks under ours.
@@ -176,8 +179,8 @@ export async function listWaitingRequests(actor: Actor | null, now: Date = new D
   );
 }
 
-/** The church's promise: an answer within three business days. */
-export const answerBy = (r: Pick<RequestRow, "createdAt">) => addWorkdays(churchDate(r.createdAt), ANSWER_WORKDAYS);
+/** The church's promise when it was sent: an answer within so many working days. */
+export const answerBy = (r: Pick<RequestRow, "createdAt" | "deadlines">) => addWorkdays(churchDate(r.createdAt), readDeadlines(r.deadlines).answerDays);
 
 /** One change to a request. `run` throws Refusal to leave everything as it was. */
 export async function change(actor: Actor | null, permission: Permission, action: string, run: (tx: Tx, actor: UserActor) => Promise<string>): Promise<ActionResult<{ id: string }>> {
@@ -227,7 +230,7 @@ export async function sendRequest(actor: Actor | null, input: RequestInput, now:
     const at = new Date();
     const askedBy = text(input?.askedBy) || a.userId;
     if (askedBy !== a.userId && !(can(a, MANAGE) && isId(askedBy) && (await isActivePerson(tx, askedBy)))) throw new Refusal("invalid_input", "Check the highlighted fields.", { askedBy: "Choose who asked." });
-    await tx.insert(communicationRequest).values({ id, requestedBy: askedBy, ...clean(input, churchDate(now), null), createdAt: at, updatedAt: at });
+    await tx.insert(communicationRequest).values({ id, requestedBy: askedBy, ...clean(input, churchDate(now), null), deadlines: await readChurchDeadlines(tx), createdAt: at, updatedAt: at });
     if (typeof input?.eventId === "string" && input.eventId) await linkEventTx(tx, input.eventId, id);
     return id;
   });

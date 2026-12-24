@@ -14,11 +14,12 @@ export default async function AskPage({ searchParams }: { searchParams: Promise<
   const asked = one((await searchParams).event) ?? null;
   const found = await load((actor) => getAskForm(actor, null, undefined, asked));
   if (!found) return <Refused />;
-  const { today, me, people, event } = found.data;
+  const { today, deadlines, me, people, event } = found.data;
   const blank = blankAnswers();
   return (
     <AskForm
       today={today}
+      deadlines={deadlines}
       people={people}
       event={event}
       start={{ what: event?.name ?? "", audience: "", when: "date", date: event?.date ?? "", note: "", answers: event ? { ...blank, needs: ["tell"], time: event.time, place: event.place } : blank, askedBy: me, eventId: event?.id }}

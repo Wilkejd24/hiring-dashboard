@@ -81,8 +81,6 @@ export type EventChoice = { id: string; name: string; day: string };
 export const WHAT_MAX = TITLE_MAX;
 export const REQUEST_NOTE_MAX = 1000;
 export const REASON_MAX = 500;
-/** An answer comes within this many business days. */
-export const ANSWER_WORKDAYS = 3;
 
 export type RequestInput = {
   what: string;
