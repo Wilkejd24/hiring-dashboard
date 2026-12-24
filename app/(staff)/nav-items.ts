@@ -4,13 +4,13 @@ export type NavItem = { key: NavKey; href: string; label: string; pages?: NavIte
 /** Whether the current path belongs to a nav item's section (E10-REQ-0204). */
 const within = (p: string, base: string) => p === base || p.startsWith(`${base}/`);
 
-/** Story 19.2: the portal home, Settings, Onboarding (story 20.2), and everything else, which is Hiring. */
+/** Story 19.2: the portal home (with one's own tasks, story 20.3), Settings, Onboarding (story 20.2), and everything else, which is Hiring. */
 export function sectionOf(pathname: string): "home" | "settings" | "onboarding" | "hiring" {
-  return pathname === "/" ? "home" : within(pathname, "/settings") ? "settings" : within(pathname, "/onboarding") ? "onboarding" : "hiring";
+  return pathname === "/" || within(pathname, "/my-tasks") ? "home" : within(pathname, "/settings") ? "settings" : within(pathname, "/onboarding") ? "onboarding" : "hiring";
 }
 
 export function isActive(item: NavItem, pathname: string): boolean {
-  if (item.key === "home") return pathname === "/";
+  if (item.key === "home") return sectionOf(pathname) === "home";
   if (item.key === "hiring" || item.key === "onboarding") return sectionOf(pathname) === item.key;
   if (item.key === "new-hires") return within(pathname, "/onboarding");
   // Checklists and Good to know are Settings pages: the Settings entry is the one marked there.

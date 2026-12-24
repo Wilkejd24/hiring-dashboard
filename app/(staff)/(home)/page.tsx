@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { readPortal } from "@/src/access/portal";
+import { listMyTasks } from "@/src/access/my-tasks";
 import { listNewHires, type NewHires } from "@/src/access/onboarding-staff";
 import { getToday, type TodayData } from "@/src/access/today";
 import Link from "@/app/ui/link";
@@ -12,6 +13,7 @@ import { modulesFor, type PortalModule } from "../modules";
 import { Refused } from "../refused";
 import { HomeListSkeleton } from "../skeletons";
 import { NeedsYou } from "../today/needs-you-list";
+import { HomeTasks } from "./my-tasks";
 import { ButtonTile, Notice, Resources } from "./portal";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +26,7 @@ type Read = Promise<TodayData | null>;
  * Today read, made once and shared by the tile and the list; someone with no module causes no hiring read at all.
  * Story 19.3: the notice and links, read once, for everyone signed in. A section with nothing in it is not drawn.
  * Story 20.2: the Onboarding tile's counts are the New hires list's own read.
+ * Story 20.3: someone who cannot open Onboarding sees the tasks given to them; for everyone else they are in Today.
  */
 export default async function Home() {
   const staff = await requireStaffSession();
@@ -34,7 +37,10 @@ export default async function Home() {
   read?.catch(() => {});
   const hires = modules.some((m) => m.key === "onboarding") ? readNewHires(staff, now) : null;
   hires?.catch(() => {});
-  const { links, notice } = await readPortal(actorFromSession(staff), now);
+  const [{ links, notice }, tasks] = await Promise.all([
+    readPortal(actorFromSession(staff), now),
+    can(staff.appRole, "candidate.view") ? null : listMyTasks(actorFromSession(staff), now),
+  ]);
   const buttons = links.filter((l) => l.place === "button");
   const tiles = modules.length + buttons.length;
   return (
@@ -55,7 +61,7 @@ export default async function Home() {
           ))}
         </ul>
       ) : null}
-      {modules.length === 0 && links.length === 0 && !notice ? <p className="m-0 text-base">Nothing needs you right now.</p> : null}
+      {tasks ? <HomeTasks tasks={tasks} alone={modules.length === 0 && links.length === 0 && !notice} /> : null}
       {read ? (
         <Suspense fallback={<HomeListSkeleton />}>
           <List read={read} />

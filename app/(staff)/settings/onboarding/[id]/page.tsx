@@ -109,7 +109,7 @@ function toFormValues(t: TemplateTaskItem): TaskFormValues {
 function TaskSummary({ task }: { task: TemplateTaskItem }) {
   const who =
     task.assigneeKind === "user"
-      ? `${task.assigneeName ?? "A staff member"}${task.assigneeActive === false ? " (no longer active)" : task.assigneeNoAccess ? " (no hiring access)" : ""}`
+      ? `${task.assigneeName ?? "A staff member"}${task.assigneeActive === false ? " (no longer active)" : task.assigneeStaff ? " · Staff" : ""}`
       : ASSIGNEE_LABELS[task.assigneeKind];
   const needsFile = task.hireTaskKind === "acknowledge" && !task.file;
   return (

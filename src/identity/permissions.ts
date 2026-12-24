@@ -68,7 +68,9 @@ const HIRING_MANAGER: readonly Permission[] = [
  * hiring manager's decision of 2026-12-15) + every hiring manager permission;
  * hiring manager = all hiring work; interviewer = view candidates, search them
  * (story 2.5, E02-REQ-37, 43) + write own notes; staff (story 19.1) = nothing of
- * hiring at all, so everyone at the church can sign in.
+ * hiring at all, so everyone at the church can sign in. An onboarding task
+ * given to them is the one thing they see (story 20.3, src/access/my-tasks.ts),
+ * and it needs no permission.
  */
 export const ROLE_PERMISSIONS: Readonly<Record<AppRole, readonly Permission[]>> = {
   admin: ["user.manage", "access_log.read", "record.export_all", "candidate.delete", "document.erase", "portal.manage", ...HIRING_MANAGER],
@@ -102,7 +104,7 @@ export const APP_ROLE_SUMMARIES: Record<AppRole, string> = {
   admin: "All of hiring, plus users, the access log and full export.",
   hiring_manager: "All of hiring: roles, candidates, messages and reports.",
   interviewer: "Roles and candidates, to read and add their own notes.",
-  staff: "The home page only. Nothing about hiring.",
+  staff: "The home page and onboarding tasks given to them. Nothing else about hiring.",
 };
 
 export function appRoleLabel(role: AppRole): string {

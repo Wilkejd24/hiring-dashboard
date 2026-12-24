@@ -11,6 +11,7 @@ import {
   type FormState,
 } from "../roles/actions";
 import { TaskFileField } from "../roles/[roleId]/applications/[applicationId]/task-file-field";
+import { StaffNote } from "./staff-note";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton } from "../roles/ui";
 
 /** The onboarding dialogs (stories 8.4): start, add or edit a task, and a required reason or note. */
@@ -62,7 +63,7 @@ function Actions({ onClose, pending, verb, disabled = false }: { onClose: () => 
 }
 
 /** E08-REQ-22, 23: pick a template; tasks that don't fit the role are left out. */
-export function StartDialog({ open, onClose, applicationId, templates, firstName }: { open: boolean; onClose: () => void; applicationId: string; templates: { id: string; name: string }[]; firstName: string }) {
+export function StartDialog({ open, onClose, applicationId, templates, firstName, hireName }: { hireName: string; open: boolean; onClose: () => void; applicationId: string; templates: { id: string; name: string; staffOwners: string[] }[]; firstName: string }) {
   const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
   const { error, pending, run, fields } = useSubmit("Onboarding started", onClose);
   return (
@@ -89,6 +90,7 @@ export function StartDialog({ open, onClose, applicationId, templates, firstName
               ))}
             </select>
             <FieldError id="onboarding-template-error" message={fields.templateId} />
+            {templates.find((t) => t.id === templateId)?.staffOwners.map((name) => <StaffNote key={name} name={name} hire={hireName} />)}
             <p className="mt-2 text-sm text-text-muted">
               Copies the template&apos;s tasks onto {firstName}&apos;s checklist, each due on the start date plus its days. Tasks that don&apos;t apply to this role are left out, and a role that works with minors always gets a background check task. Changing the
               template later doesn&apos;t change this checklist.
@@ -112,13 +114,15 @@ export function TaskDialog({
   task,
   staff,
   startDate,
+  hireName,
 }: {
   open: boolean;
   onClose: () => void;
   applicationId: string;
   task: TaskView | null;
-  staff: { id: string; name: string }[];
+  staff: { id: string; name: string; isStaff: boolean }[];
   startDate: string;
+  hireName: string;
 }) {
   const [form, setForm] = useState<ChecklistTaskForm>(
     task
@@ -172,10 +176,12 @@ export function TaskDialog({
               {staff.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.name}
+                  {u.isStaff ? " · Staff" : ""}
                 </option>
               ))}
             </select>
             <FieldError id="task-assigneeUserId-error" message={fields.assigneeUserId} />
+            <StaffNote name={staff.find((u) => u.id === form.assigneeUserId && u.isStaff)?.name} hire={hireName} />
           </>
         ) : null}
         {form.assigneeKind === "new_hire" ? (

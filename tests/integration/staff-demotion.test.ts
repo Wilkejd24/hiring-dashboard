@@ -8,7 +8,7 @@ import { getInterviewTemplates, saveInterviewTemplate } from "@/src/access/inter
 import { bookInterview, loadScheduleData } from "@/src/access/interviews";
 import { recordHire } from "@/src/access/moves";
 import { writeNote } from "@/src/access/notes";
-import { addOnboardingTask, getOnboarding, saveWelcomeDetails, startOnboarding } from "@/src/access/onboarding";
+import { getOnboarding, saveWelcomeDetails, startOnboarding } from "@/src/access/onboarding";
 import { listAssignableUsers, updateOnboardingTask } from "@/src/access/onboarding-templates";
 import { getRole } from "@/src/access/roles";
 import { saveRoleTeam } from "@/src/access/role-team";
@@ -18,7 +18,7 @@ import { updateUser } from "@/src/access/users";
 import { STARTER_TEMPLATE_ID, STARTER_TASKS } from "@/src/hiring/onboarding-template-model";
 import { sendMessage, sendMessageNow } from "@/src/access/messages";
 import { user } from "@/src/core/schema";
-import { calendarConnection, onboardingTemplateTask } from "@/src/hiring/schema";
+import { calendarConnection } from "@/src/hiring/schema";
 import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
 import { getDb } from "@/src/platform/db";
 import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
@@ -70,7 +70,7 @@ const booking = (interviewerIds: string[]) => ({
 });
 
 describe("pickers, for Staff and for someone demoted after being added", () => {
-  it("offers neither, and refuses both on save; either may still be a first-day contact", async () => {
+  it("offers neither and refuses both on save, except for an onboarding task and as the first-day contact", async () => {
     const w = await world();
     const none = [w.drew.id, w.sol.id];
     const starterTask = STARTER_TASKS[0].id;
@@ -103,20 +103,18 @@ describe("pickers, for Staff and for someone demoted after being added", () => {
     for (const [id, name] of [[w.drew.id, w.drew.name], [w.sol.id, w.sol.name]]) {
       expect(await writeNote(w.hm, w.sam, { body: `@${name} look`, mentions: [id] })).toMatchObject({ ok: false });
     }
-    // Onboarding task owners.
-    expect(await offered((await listAssignableUsers(w.hm)).map((u) => u.id))).toEqual([]);
-    for (const id of none) expect(await updateOnboardingTask(w.hm, starterTask, task(id))).toMatchObject({ ok: false });
+    // Onboarding tasks are the exception (story 20.3): both may own one, marked as having no part in hiring.
+    const assignable = await listAssignableUsers(w.hm);
+    for (const id of none) expect(assignable).toContainEqual(expect.objectContaining({ id, isStaff: true }));
 
-    // The template still names Drew: the hire's copy goes to the hiring manager instead.
-    const [kept] = await getDb().select().from(onboardingTemplateTask).where(eq(onboardingTemplateTask.id, starterTask));
-    expect(kept.assigneeUserId).toBe(w.drew.id);
+    // The template still names Drew, and the hire's copy stays theirs.
     expect(await recordHire(w.hm, w.sam, { reason: "Vote", startDate: HIRE_START })).toMatchObject({ ok: true });
     expect(await startOnboarding(w.hm, w.sam, { templateId: STARTER_TEMPLATE_ID })).toMatchObject({ ok: true });
     const view = (await getOnboarding(w.hm, w.sam))!;
-    expect(view.tasks.find((t) => t.title === "Order a key")).toMatchObject({ assigneeKind: "hiring_manager", assigneeUserId: null });
-    expect(await offered(view.staff.map((s) => s.id))).toEqual([]);
+    expect(view.tasks.find((t) => t.title === "Order a key")).toMatchObject({ assigneeKind: "user", assigneeUserId: w.drew.id });
     for (const id of none) {
-      expect(await addOnboardingTask(w.hm, w.sam, { title: "More", details: "", assigneeKind: "user", assigneeUserId: id, hireTaskKind: null, dueDate: HIRE_START })).toMatchObject({ ok: false });
+      expect(view.staff).toContainEqual(expect.objectContaining({ id, isStaff: true }));
+      expect(await updateOnboardingTask(w.hm, starterTask, task(id))).toMatchObject({ ok: true });
     }
 
     // The first-day contact may be anyone active.
