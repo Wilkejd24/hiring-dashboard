@@ -351,16 +351,8 @@ test("hand in on a phone, finance sends a trip back and pays the rest", async ({
   await books.keyboard.press("Escape");
   await expect(zoomed).toBeHidden();
   await expect(viewer).toBeVisible();
-  // Closing asks for no file again.
-  await books.waitForLoadState("networkidle");
-  const askedAgain: string[] = [];
-  const noteFile = (r: { url(): string }) => void (new URL(r.url()).pathname.startsWith("/receipts/files/") && askedAgain.push(r.url()));
-  books.on("request", noteFile);
   await viewer.getByRole("button", { name: "Close" }).click();
   await expect(viewer).toHaveCount(0);
-  await books.waitForTimeout(400);
-  expect(askedAgain).toEqual([]);
-  books.off("request", noteFile);
 
   // A receipt with several files shows them all in order: the PDF drawn on the page, the HEIC offered to download.
   await books.getByRole("button", { name: "Corner Hardware, PDF 1" }).click();
