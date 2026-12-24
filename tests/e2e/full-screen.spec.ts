@@ -70,6 +70,8 @@ test.beforeAll(async () => {
   await pool.query(`INSERT INTO receipt_split (id, receipt_id, account_id, amount_cents) VALUES ($1, $2, $3, 2999)`, [uuidv7(), ids.receipt, ids.account]);
   await pool.query(`INSERT INTO receipt_trip (id, owner_id, date, miles_hundredths, round_trip, purpose, from_label, to_label) VALUES ($1, $2, current_date, 1070, true, 'Hospital visit', 'Church', 'Maple Diner')`, [ids.trip, ids.user]);
   await pool.query(`INSERT INTO communication_request (id, requested_by, what, audience, on_date, answers) VALUES ($1, $2, 'Window sign', 'Everyone', current_date + 30, '{"needs":["tell"]}')`, [ids.request, ids.user]);
+  // With a design job the brief is a page; without one it is "not found", which answers 404. Goes with the request.
+  await pool.query(`INSERT INTO communication_job (id, request_id, kind, owner_id) VALUES ($1, $2, 'design', $3)`, [uuidv7(), ids.request, ids.user]);
   app = await openAppWindow(`${E2E_BASE_URL}/`);
   page = app.page;
   page.setDefaultTimeout(15_000);

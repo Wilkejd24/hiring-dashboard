@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getToday, type TodayData } from "@/src/access/today";
 import { churchDate } from "@/src/core/church-date";
@@ -7,7 +6,6 @@ import { requireStaffSession } from "@/src/identity/session";
 import type { StaffSession } from "@/src/identity/session";
 import { greeting, longDate } from "../greeting";
 import { Refused } from "../refused";
-import { TodaySkeleton } from "../skeletons";
 import { TodayView } from "./today-view";
 
 export const dynamic = "force-dynamic";
@@ -19,11 +17,8 @@ export const dynamic = "force-dynamic";
 export default async function TodayPage() {
   const staff = await requireStaffSession();
   if (!can(staff, "candidate.view")) return <Refused />;
-  return (
-    <Suspense fallback={<TodaySkeleton />}>
-      <TodayScreen staff={staff} />
-    </Suspense>
-  );
+  // Story 19.12: no stand-in. The page before stays up until this one is ready.
+  return <TodayScreen staff={staff} />;
 }
 
 /** "1 interview today, 3 people waiting on you". */
