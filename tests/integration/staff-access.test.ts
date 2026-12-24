@@ -102,6 +102,10 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/receipts/mileage/[id]/page.tsx": "closed",
   "app/(staff)/receipts/mileage/places/page.tsx": "closed",
   "app/(staff)/receipts/spending/page.tsx": "closed",
+  // Story 21.4: handing in, and finance's pages, which do not exist without finance access either.
+  "app/(staff)/receipts/hand-in/page.tsx": "closed",
+  "app/(staff)/receipts/finance/page.tsx": "closed",
+  "app/(staff)/receipts/finance/[id]/page.tsx": "closed",
   "app/(staff)/reports/page.tsx": "refused",
   "app/(staff)/roles/page.tsx": "refused",
   "app/(staff)/roles/[roleId]/page.tsx": "refused",
@@ -236,6 +240,10 @@ const ROUTES: Record<string, RouteDecision> = {
   "app/(staff)/receipts/files/[fileId]/route.ts": { method: "GET", status: 404 },
   "app/(staff)/receipts/read/route.ts": { method: "POST", status: 404 },
   "app/(staff)/receipts/upload/route.ts": { method: "POST", status: 404 },
+  // Story 21.4: the PDF and spreadsheet, and handed-in files for finance (receipts-hand-in.test.ts opens them).
+  "app/(staff)/receipts/export/route.ts": { method: "GET", status: 404 },
+  "app/(staff)/receipts/finance/export/route.ts": { method: "GET", status: 404 },
+  "app/(staff)/receipts/finance/files/[fileId]/route.ts": { method: "GET", status: 404 },
   "app/(staff)/roles/[roleId]/boards/write/route.ts": { method: "POST", status: 200, body: { mode: "auto" } },
   "app/(staff)/settings/calendar/callback/route.ts": { method: "GET", status: 303, location: "/settings/calendar" },
   "app/(staff)/settings/calendar/connect/route.ts": { method: "POST", status: 403 },
@@ -484,6 +492,16 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     deleteReceiptAction: () => [X()],
     setReceiptPaidByAction: () => [X(), "own"],
   },
+  [`${APP}/receipts/hand-in/actions.ts`]: {
+    handInAction: () => [{ receiptIds: [X()], tripIds: [], totalCents: 1 }],
+    takeBackAction: () => [X()],
+    setReceiptAccountAction: () => [X(), X()],
+  },
+  [`${APP}/receipts/finance/actions.ts`]: {
+    markPaidBackAction: () => [X()],
+    undoPaidBackAction: () => [X()],
+    sendBackAction: () => [X(), X(), "x"],
+  },
   [`${APP}/settings/receipts/actions.ts`]: {
     setReceiptsOpenToAction: () => ["everyone"],
     addAccountAction: () => [{ year: 2027, number: "1000", name: "x", group: "" }],
@@ -521,7 +539,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
 };
 
 /** Actions of the receipt module: Staff may use receipts, so while it is closed they answer "not found", not "refused". */
-const CLOSED_MODULE = new Set([`${APP}/receipts/(mine)/check/[id]/actions.ts`]);
+const CLOSED_MODULE = new Set([`${APP}/receipts/(mine)/check/[id]/actions.ts`, `${APP}/receipts/hand-in/actions.ts`]);
 
 describe("server actions, as Staff", () => {
   const found = [...files("app"), ...files("src")].filter((f) => /\.tsx?$/.test(f) && /^\s*["']use server["']/m.test(readFileSync(path.join(root, f), "utf8")));
