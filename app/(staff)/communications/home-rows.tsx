@@ -35,15 +35,19 @@ function stepWords(step: DesignStep) {
 
 /**
  * The module's rows in Home's "Needs you": requests waiting (story 22.3) and one's own due work (story 22.2), for those
- * with manage access, and answers the signed-in person has not seen. Call it only while the module is open to them. A refusal since then draws nothing.
+ * with manage access, and answers the signed-in person has not seen. Someone without the module gets the jobs
+ * they were given and nothing else (story 19.22). A refusal since then draws nothing.
  */
 export async function communicationRows(staff: StaffSession): Promise<React.ReactElement[]> {
   const actor = actorFromSession(staff);
   try {
-    const manages = can(staff, "communications.manage");
-    const [waiting, work, unseen, making, checks] = await Promise.all([manages ? listWaitingRequests(actor) : null, manages ? getToDo(actor) : null, listUnseenAnswers(actor), listMyJobs(actor), listMyDrafts(actor)]);
+    const open = can(staff, "communications.view");
+    const manages = open && can(staff, "communications.manage");
+    const [waiting, work, unseen, making, checks] = await Promise.all([manages ? listWaitingRequests(actor) : null, manages ? getToDo(actor) : null, open ? listUnseenAnswers(actor) : [], listMyJobs(actor), open ? listMyDrafts(actor) : []]);
     const count = waiting?.requests.filter((r) => r.turn !== "asker").length ?? 0;
     const due = work ? ownDue(work) : [];
+    // Without the module there is no other page that lists them.
+    const shown = open ? JOBS : making.jobs.length;
     return [
       ...(count > 0
         ? [<Row key="waiting" title={count === 1 ? "1 request waiting" : `${count} requests waiting`} line="Communications" href="/communications/requests" action="Review" of="requests waiting" />]
@@ -52,10 +56,10 @@ export async function communicationRows(staff: StaffSession): Promise<React.Reac
         <Row key={`check-${r.id}`} title={`Check the draft: ${r.what}`} line="Are the facts right? · Communications" href={`/communications/requests/${r.id}`} action="Check" of={`the draft for ${r.what}`} />
       )),
       // Told as soon as they are given: the person may have nothing else in this module (story 22.6).
-      ...making.jobs.slice(0, JOBS).map((j) => (
+      ...making.jobs.slice(0, shown).map((j) => (
         <Row key={`job-${j.id}`} title={`${j.name}: ${j.what}`} line={`${j.step ? stepWords(j.step) : j.dueOn ? (j.dueOn < making.today ? `Late, was ${monthDay(j.dueOn)}` : `By ${monthDay(j.dueOn)}`) : "No day set"} · Communications`} href={`/communications/requests/${j.requestId}`} action="Open" of={`${j.name} for ${j.what}`} />
       )),
-      ...(making.jobs.length > JOBS ? [<Row key="more-jobs" title={`${making.jobs.length - JOBS} more to make`} line="Communications" href={manages ? "/communications/requests?show=jobs" : "/communications/requests"} action="Open" of="everything you have to make" />] : []),
+      ...(making.jobs.length > shown ? [<Row key="more-jobs" title={`${making.jobs.length - shown} more to make`} line="Communications" href={manages ? "/communications/requests?show=jobs" : "/communications/requests"} action="Open" of="everything you have to make" />] : []),
       ...due.slice(0, DUE).map((j) => (
         <Row key={j.key} title={j.title} line={`${j.what} · ${dueWords(j.due, work!.today)} · Communications`} href="/communications" action="Open" of={`your work on ${j.title}`} />
       )),

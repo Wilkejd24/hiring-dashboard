@@ -339,7 +339,7 @@ function TaskDialog({ users, templateId, taskId, values, templateUpdatedAt: open
               {users.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.name}
-                  {u.isStaff ? " · Staff" : ""}
+                  {u.isStaff ? " · sees only their tasks" : ""}
                 </option>
               ))}
               {form.assigneeUserId && !users.some((u) => u.id === form.assigneeUserId) ? <option value={form.assigneeUserId}>A staff member who is no longer active</option> : null}

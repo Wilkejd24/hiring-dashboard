@@ -100,7 +100,7 @@ export async function exportSystem(actor: Actor | null, now: Date = new Date()):
   const readCandidate = (personId: string) =>
     getDb().transaction(async (tx) => {
       const state = await getActorStateTx(tx, allowed.userId);
-      if (!state?.active || !can(state.appRole, "record.export_all")) throw new ExportPermissionLostError();
+      if (!state?.active || !can(state, "record.export_all")) throw new ExportPermissionLostError();
       return candidateRecordTx(tx, personId);
     });
   const meta = { exportedAt: now, exportedBy: { id: allowed.userId, name: allowed.name } };

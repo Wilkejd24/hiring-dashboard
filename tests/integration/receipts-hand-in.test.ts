@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GET as financeExport } from "@/app/(staff)/receipts/finance/export/route";
 import { GET as financeFile } from "@/app/(staff)/receipts/finance/files/[fileId]/route";
 import { GET as myExport } from "@/app/(staff)/receipts/export/route";
-import type { UserActor } from "@/src/access";
+import { AccessRefusedError, type UserActor } from "@/src/access";
 import { addReceiptFile, deleteReceipt, getReceiptView, listReceiptRows, saveReceipt, setReceiptPaidBy, type SaveReceiptInput } from "@/src/access/receipts-add";
 import {
   countWaiting,
@@ -28,13 +28,12 @@ import {
   undoPaidBack,
 } from "@/src/access/receipts-hand-in";
 import { addTrip, changeTrip, deleteTrip, getMileage } from "@/src/access/receipts-mileage";
-import { addAccount, addChartYear, saveMileageRate, setReceiptsOpenTo } from "@/src/access/receipts-setup";
-import { setFinanceAccess } from "@/src/access/users";
+import { addAccount, addChartYear, saveMileageRate } from "@/src/access/receipts-setup";
 import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
 import { buildPacket } from "@/src/receipts/packet";
 import { receipt, receiptHandIn, receiptHandInItem, receiptTrip } from "@/src/receipts/schema";
 import { sheetRows, toCsv, toXlsx } from "@/src/receipts/spreadsheet";
-import { actorFor, addUser, auditEvents, nonIdDetails, ownerDb, resetDatabase, signIn } from "./helpers";
+import { actorFor, addUser, auditEvents, giveReceiptsTo, nonIdDetails, ownerDb, resetDatabase, setFinance, signIn } from "./helpers";
 
 const ORIGIN = new URL(process.env.BETTER_AUTH_URL ?? "http://localhost:3000").origin;
 
@@ -49,7 +48,7 @@ const unwrap = <T>(result: { ok: true; data: T } | { ok: false; error: { message
 
 async function financePerson(email: string, name: string) {
   const row = await addUser({ email, name, appRole: "staff" });
-  await setFinanceAccess(admin, row.id, true);
+  await setFinance(row.id, true);
   return actorFor({ ...row, financeAccess: true });
 }
 
@@ -62,7 +61,7 @@ beforeEach(async () => {
   other = actorFor(await addUser({ email: "lee@example.org", name: "Lee Other", appRole: "staff" }));
   finance = await financePerson("fin@example.org", "Fin Money");
   finance2 = await financePerson("ivy@example.org", "Ivy Ledger");
-  unwrap(await setReceiptsOpenTo(admin, "everyone"));
+  await giveReceiptsTo("everyone");
   unwrap(await addChartYear(admin, { year: 2026, copyFrom: null }));
   account = unwrap(await addAccount(admin, { year: 2026, number: "5120", name: "Office supplies", group: "" })).accountId;
   unwrap(await saveMileageRate(admin, null, { rate: "0.70", from: "2026-01-01", to: "" }));
@@ -289,7 +288,7 @@ describe("taking back, paying back and sending back", () => {
     unwrap(await markPaidBack(finance2, h.id));
     expect(await undoPaidBack(finance, h.id)).toMatchObject({ ok: false, error: { code: "own" } });
     unwrap(await undoPaidBack(finance2, h.id));
-    await setFinanceAccess(admin, finance2.userId, false);
+    await setFinance(finance2.userId, false);
     expect((await financeOf()).alone).toBe(true);
     unwrap(await markPaidBack(finance, h.id));
     const events = await auditEvents();
@@ -322,7 +321,7 @@ describe("who sees what", () => {
       }
     }
     expect(await tripRow(things.trip)).toMatchObject({ state: "handed_in" });
-    await setFinanceAccess(admin, finance.userId, false);
+    await setFinance(finance.userId, false);
     await expect(getFinance({ ...finance, financeAccess: false })).rejects.toThrow();
   });
 
@@ -351,13 +350,13 @@ describe("who sees what", () => {
     expect(await getMyExport(other, { handInId: id })).toBeNull();
   });
 
-  it("answers as if there were nothing when the module is closed", async () => {
+  it("is refused without the module, and nothing changes", async () => {
     const things = await ready();
-    unwrap(await setReceiptsOpenTo(admin, "nobody"));
-    expect(await getHandInSummary(staff)).toBeNull();
-    expect(await getHandInScreen(staff)).toBeNull();
-    expect(await getMyExport(staff, { all: true })).toBeNull();
-    expect(await handIn(staff, things.all)).toMatchObject({ ok: false });
+    await giveReceiptsTo("nobody");
+    await expect(getHandInSummary(staff)).rejects.toBeInstanceOf(AccessRefusedError);
+    await expect(getHandInScreen(staff)).rejects.toBeInstanceOf(AccessRefusedError);
+    await expect(getMyExport(staff, { all: true })).rejects.toBeInstanceOf(AccessRefusedError);
+    await expect(handIn(staff, things.all)).rejects.toBeInstanceOf(AccessRefusedError);
     expect(await tripRow(things.trip)).toMatchObject({ state: "to_hand_in" });
   });
 

@@ -4,10 +4,8 @@ import { APPEARANCE_COOKIE, appearanceOf } from "@/src/core/appearance";
 import { staffAppMetadata } from "@/app/ui/staff-icon";
 import { signOutAction } from "@/src/identity/actions";
 import { can } from "@/src/identity/permissions";
-import { appRoleLabel, isLaunchChecked, requireStaffSession } from "@/src/identity/session";
-import { communicationsOpenTo } from "./communications-open";
+import { isLaunchChecked, requireStaffSession } from "@/src/identity/session";
 import { settingsFor, type SettingsGroupKey } from "./settings/list";
-import { receiptsOpenTo } from "./receipts-open";
 import { financePage, receiptPages } from "./receipts/menu";
 import { HeaderMenu } from "./header-menu";
 import { HeaderSearch } from "./header-search";
@@ -30,7 +28,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const appearance = appearanceOf((await cookies()).get(APPEARANCE_COOKIE)?.value);
 
   // Story 19.1: what is shown follows the permissions, never the role's name.
-  const hiring = can(staff.appRole, "candidate.view");
+  const hiring = can(staff, "candidate.view");
 
   // Story 19.2: Home, then each module the viewer may use with its pages under it, then Settings, for anyone with a
   // setting (E07-REQ-100, 104). Story 19.7: a module's menu ends with its own settings, for those who have one.
@@ -43,7 +41,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const hiringPages: NavItem[] = [
     { key: "today", href: "/today", label: "Today" },
     { key: "roles", href: "/roles", label: "Roles" },
-    ...(can(staff.appRole, "candidate.manage")
+    ...(can(staff, "candidate.manage")
       ? [
           { key: "reports" as const, href: "/reports", label: "Reports" },
           { key: "keep-in-mind" as const, href: "/keep-in-mind", label: "Keep in mind" },
@@ -54,7 +52,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   // Story 20.2: Checklists and Good to know are the Settings pages that exist, for those who keep them.
   const onboardingPages: NavItem[] = [
     { key: "new-hires", href: "/onboarding", label: "New hires" },
-    ...(can(staff.appRole, "onboarding.manage")
+    ...(can(staff, "onboarding.manage")
       ? [
           { key: "checklists" as const, href: "/settings/onboarding", label: "Checklists" },
           { key: "good-to-know" as const, href: "/settings/onboarding/good-to-know", label: "Good to know" },
@@ -71,10 +69,8 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   // Story 21.4: Finance is in the Receipts menu only for someone with finance access.
   const receiptsPages = [...receiptPages, ...(can(staff, "receipts.finance") ? [financePage] : []), ...settingsEntry("receipts", "receipts-settings", "Receipts settings")];
   const pagesOf = { hiring: hiringPages, onboarding: onboardingPages, receipts: receiptsPages, communications: communicationPages };
-  // Both "open to" rows are read at once.
-  const [receipts, communications] = await Promise.all([receiptsOpenTo(), communicationsOpenTo()]);
-  const modules = modulesFor(staff, receipts, communications);
-  // A module still closed has no menu entry, so its settings mark Settings.
+  const modules = modulesFor(staff);
+  // A module someone sets up without having it (finance access brings the receipt settings) has no menu entry, so its settings mark Settings.
   const closed = [...new Set(settings.map((s) => s.group))].filter((g) => g !== "portal" && !modules.some((m) => m.key === g));
   const items: NavItem[] = [
     { key: "home", href: "/", label: "Home" },
@@ -100,7 +96,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           <TopBar
             items={items}
             search={hiring ? <HeaderSearch /> : null}
-            menu={<HeaderMenu userId={staff.userId} name={staff.name} roleLabel={appRoleLabel(staff.appRole)} signOut={signOutAction} hiring={hiring} appearance={appearance} />}
+            menu={<HeaderMenu userId={staff.userId} name={staff.name} line={can(staff, "user.manage") ? "Portal admin" : staff.email} signOut={signOutAction} hiring={hiring} appearance={appearance} />}
           />
           <SessionKeepAlive />
           <main className="mx-auto max-w-[1160px] has-[[data-practice]]:max-w-none px-4 py-6 max-[759px]:pb-[calc(var(--tabbar-h)+1.5rem)] min-[760px]:px-8 min-[760px]:py-8">{children}</main>

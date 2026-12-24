@@ -6,11 +6,10 @@ import { getRequest, listAllJobs, listMyJobs, sayYes, setJobDone } from "@/src/a
 import { countRequestsForMenu, listMyRequests, listUnseenAnswers, markAnswersSeen, sendRequest } from "@/src/access/communication-requests";
 import { addItem, CHANGED, deleteItem, getAddForm, getItem, getPlan, getToDo, markReady } from "@/src/access/communications";
 import { addDesignToItem, addJob, askForFacts, checkFacts, getBrief, getItemDesign, listMyDrafts, markSent, removeJob, saveBrief } from "@/src/access/communications-design";
-import { getDesignSite, setCommunicationsOpenTo, setDesignUrl } from "@/src/access/communications-settings";
-import { setCommunicationsAccess } from "@/src/access/users";
+import { getDesignSite, setDesignUrl } from "@/src/access/communications-settings";
 import type { ItemInput } from "@/src/communications/model";
 import { blankAnswers } from "@/src/communications/request";
-import { actorFor, addUser, auditEvents, ownerDb, resetDatabase } from "./helpers";
+import { actorFor, addUser, auditEvents, giveCommunicationsTo, ownerDb, resetDatabase, setCommunicationsManager } from "./helpers";
 
 vi.mock("next/headers", () => ({
   headers: async () => new Headers(),
@@ -32,10 +31,9 @@ beforeEach(async () => {
   maker = actorFor(await addUser({ email: "riley@example.org", name: "Riley Fox", appRole: "staff" }));
   other = actorFor(await addUser({ email: "taylor@example.org", name: "Taylor Moss", appRole: "staff" }));
   const avery = await addUser({ email: "avery@example.org", name: "Avery Stone", appRole: "staff" });
-  const on = await setCommunicationsAccess(admin, avery.id, true);
-  if (!on.ok) throw new Error(on.error.message);
+  await setCommunicationsManager(avery.id, true);
   lead = actorFor({ ...avery, communicationsAccess: true });
-  expect(await setCommunicationsOpenTo(admin, "everyone")).toMatchObject({ ok: true });
+  await giveCommunicationsTo("everyone");
 });
 
 /** Sam's request with a design, answered yes. */
@@ -103,12 +101,21 @@ describe("who may", () => {
     // The one with the job works on it, but does not add or remove.
     for (const run of changes(maker).slice(4)) expect(await run()).toMatchObject(refused("forbidden"));
     await expect(getItemDesign(maker, item, NOW)).rejects.toBeInstanceOf(AccessRefusedError);
-    expect(await setCommunicationsOpenTo(admin, "nobody")).toMatchObject(OK);
-    for (const who of [admin, lead, maker, sam]) {
+    await giveCommunicationsTo("nobody");
+    for (const who of [admin, lead, sam]) {
       for (const run of [...changes(who), () => checkFacts(who, d.jobId, d.version, { right: true, note: "" }, NOW)]) expect(await run()).toMatchObject(refused("forbidden"));
       for (const read of [() => getBrief(who, id, NOW), () => getItemDesign(who, item, NOW), () => listMyDrafts(who)]) await expect(read()).rejects.toBeInstanceOf(AccessRefusedError);
     }
+    // Whoever has the job sees the rest of nothing (story 19.22)...
+    for (const run of changes(maker).slice(4)) expect(await run()).toMatchObject(refused("forbidden"));
+    for (const read of [() => getItemDesign(maker, item, NOW), () => listMyDrafts(maker)]) await expect(read()).rejects.toBeInstanceOf(AccessRefusedError);
     expect(await snapshot()).toEqual(before);
+    // ...and still does the job, with no way from it into the plan.
+    expect((await listMyJobs(maker, NOW)).jobs).toHaveLength(1);
+    expect(await getRequest(maker, id, NOW)).toMatchObject({ open: false, canManage: false, itemId: null, places: [] });
+    expect(await getBrief(maker, id, NOW)).not.toBeNull();
+    for (const run of changes(maker).slice(0, 1)) expect(await run()).toMatchObject(OK);
+    expect(await setJobDone(maker, d.jobId, { done: true, link: "" }, NOW)).toMatchObject(OK);
   });
 
   it("records no words from the brief, the draft or what was said about it", async () => {

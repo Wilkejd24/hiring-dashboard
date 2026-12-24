@@ -7,10 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as readRoute } from "@/app/(staff)/receipts/read/route";
 import { GET as fileRoute } from "@/app/(staff)/receipts/files/[fileId]/route";
 import { POST as uploadRoute } from "@/app/(staff)/receipts/upload/route";
-import type { UserActor } from "@/src/access";
+import { AccessRefusedError, type UserActor } from "@/src/access";
 import { addReceiptFile, deleteReceipt, getReceiptFile, getReceiptView, listReceiptRows, readReceipt, saveReceipt, setReceiptPaidBy, type SaveReceiptInput } from "@/src/access/receipts-add";
-import { addAccount, addChartYear, setReceiptsOpenTo } from "@/src/access/receipts-setup";
-import { setFinanceAccess } from "@/src/access/users";
+import { addAccount, addChartYear } from "@/src/access/receipts-setup";
 import {
   AiReceiptError,
   anthropicReceiptService,
@@ -25,7 +24,7 @@ import { RECEIPT_FILE_MAX_BYTES, RECEIPT_MAX_FILES } from "@/src/receipts/model"
 import { draftFromReading, totalsDifference } from "@/src/receipts/reading";
 import { receipt, receiptAccountChoice, receiptReading, receiptSplit } from "@/src/receipts/schema";
 import { suggestAccounts, type Choice } from "@/src/receipts/suggest";
-import { actorFor, addUser, auditEvents, ownerDb, resetDatabase, signIn } from "./helpers";
+import { actorFor, addUser, auditEvents, giveReceiptsTo, type OpenTo, ownerDb, resetDatabase, setFinance, signIn } from "./helpers";
 
 const ORIGIN = new URL(process.env.BETTER_AUTH_URL ?? "http://localhost:3000").origin;
 
@@ -52,7 +51,7 @@ beforeEach(async () => {
   staff = actorFor(await addUser({ email: "sam@example.org", name: "Sam Staff", appRole: "staff" }));
   other = actorFor(await addUser({ email: "lee@example.org", name: "Lee Other", appRole: "staff" }));
   const money = await addUser({ email: "fin@example.org", name: "Fin Money", appRole: "staff" });
-  await setFinanceAccess(admin, money.id, true);
+  await setFinance(money.id, true);
   finance = actorFor({ ...money, financeAccess: true });
   await open("everyone");
 });
@@ -62,7 +61,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const open = async (to: string) => expect(await setReceiptsOpenTo(admin, to)).toMatchObject({ ok: true });
+const open = (to: OpenTo) => giveReceiptsTo(to);
 
 /** A made-up "photo": a JPEG's first bytes and some filler. */
 const jpeg = (seed = 1, size = 64) => {
@@ -177,18 +176,20 @@ describe("another person, finance without a hand-in, and a closed module", () =>
     expect((await getReceiptView(staff, one.receiptId))!.files).toHaveLength(1);
   });
 
-  it("closed, the module answers the owner as if there were nothing", async () => {
+  it("without the module, refuses the owner on every read and change, and keeps what they made", async () => {
     const one = await added();
     await open("nobody");
-    expect(await getReceiptView(staff, one.receiptId)).toBeNull();
-    expect(await listReceiptRows(staff)).toBeNull();
-    expect(await saveReceipt(staff, one.receiptId, form())).toMatchObject({ ok: false, error: { code: "not_found" } });
-    expect(await deleteReceipt(staff, one.receiptId)).toMatchObject({ ok: false, error: { code: "not_found" } });
-    expect(await setReceiptPaidBy(staff, one.receiptId, "own")).toMatchObject({ ok: false, error: { code: "not_found" } });
-    expect(await readReceipt(staff, one.receiptId)).toBeNull();
-    expect(await getReceiptFile(staff, one.fileId, "original")).toBeNull();
-    expect((await add(staff)).result).toMatchObject({ ok: false, error: { code: "not_found" } });
+    await expect(getReceiptView(staff, one.receiptId)).rejects.toBeInstanceOf(AccessRefusedError);
+    await expect(listReceiptRows(staff)).rejects.toBeInstanceOf(AccessRefusedError);
+    await expect(saveReceipt(staff, one.receiptId, form())).rejects.toBeInstanceOf(AccessRefusedError);
+    await expect(deleteReceipt(staff, one.receiptId)).rejects.toBeInstanceOf(AccessRefusedError);
+    await expect(setReceiptPaidBy(staff, one.receiptId, "own")).rejects.toBeInstanceOf(AccessRefusedError);
+    await expect(readReceipt(staff, one.receiptId)).rejects.toBeInstanceOf(AccessRefusedError);
+    await expect(getReceiptFile(staff, one.fileId, "original")).rejects.toBeInstanceOf(AccessRefusedError);
+    await expect(add(staff)).rejects.toBeInstanceOf(AccessRefusedError);
     expect(await rowOf(one.receiptId)).toBeDefined();
+    await open("everyone");
+    expect(await getReceiptView(staff, one.receiptId)).not.toBeNull();
   });
 
   it("changes how one's own receipt was paid from the list, and nothing else", async () => {

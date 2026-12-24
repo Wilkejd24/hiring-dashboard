@@ -1,8 +1,9 @@
-import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, countDistinct, eq, gte, inArray, lte, or, sql, type SQL } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { user } from "@/src/core/schema";
+import { whoCan } from "@/src/identity/who-can";
 import type { Db, Tx } from "@/src/platform/db";
-import type { ItemPlaceState, Level, PlaceIcon, PlaceRule, CommunicationsOpenTo } from "./model";
+import type { ItemPlaceState, Level, PlaceIcon, PlaceRule } from "./model";
 import type { Merge } from "./dates";
 import { communicationItem, communicationItemDate, communicationItemPlace, communicationLevel, communicationPlace, communicationSettings } from "./schema";
 
@@ -10,12 +11,6 @@ import { communicationItem, communicationItemDate, communicationItemPlace, commu
  * Reading and writing the plan. No permission is checked here: callers reach these through
  * `src/access/communications*.ts`. Changes to an item take its row lock first, so two people take turns.
  */
-
-/** With no row yet: closed to everyone. */
-export async function readOpenTo(db: Db | Tx): Promise<CommunicationsOpenTo> {
-  const [row] = await db.select({ openTo: communicationSettings.openTo }).from(communicationSettings).where(eq(communicationSettings.id, 1));
-  return (row?.openTo ?? "nobody") as CommunicationsOpenTo;
-}
 
 /** The design team's own form, "" until someone sets it. */
 export async function readDesignUrl(db: Db | Tx): Promise<string> {
@@ -25,14 +20,6 @@ export async function readDesignUrl(db: Db | Tx): Promise<string> {
 
 export async function saveDesignUrlTx(tx: Tx, designUrl: string, updatedBy: string) {
   const set = { designUrl, updatedBy, updatedAt: new Date() };
-  await tx
-    .insert(communicationSettings)
-    .values({ id: 1, ...set })
-    .onConflictDoUpdate({ target: communicationSettings.id, set });
-}
-
-export async function saveOpenToTx(tx: Tx, openTo: CommunicationsOpenTo, updatedBy: string) {
-  const set = { openTo, updatedBy, updatedAt: new Date() };
   await tx
     .insert(communicationSettings)
     .values({ id: 1, ...set })
@@ -58,17 +45,16 @@ export async function listPlaces(db: Db | Tx): Promise<PlaceRule[]> {
   }));
 }
 
-export async function listActivePeople(db: Db | Tx): Promise<{ id: string; name: string }[]> {
-  return db.select({ id: user.id, name: user.name }).from(user).where(eq(user.active, true)).orderBy(asc(user.name), asc(user.id));
-}
+const people = (db: Db | Tx, which?: SQL) => db.select({ id: user.id, name: user.name }).from(user).where(and(eq(user.active, true), which)).orderBy(asc(user.name), asc(user.id));
 
-export async function isActivePerson(tx: Tx, id: string): Promise<boolean> {
-  const [row] = await tx
-    .select({ id: user.id })
-    .from(user)
-    .where(and(eq(user.id, id), eq(user.active, true)));
-  return row !== undefined;
-}
+/** Everyone active: who may be given a job, or have asked for something. */
+export const listActivePeople = (db: Db | Tx) => people(db);
+export const isActivePerson = async (tx: Tx, id: string) => (await people(tx, eq(user.id, id))).length > 0;
+export const activeName = async (tx: Tx, id: string) => (await people(tx, eq(user.id, id)))[0]?.name;
+
+/** Who may have something on the plan: they need to see it (story 19.22). */
+export const listPlanPeople = (db: Db | Tx) => people(db, whoCan("communications.view"));
+export const isPlanPerson = async (tx: Tx, id: string) => (await people(tx, and(eq(user.id, id), whoCan("communications.view")))).length > 0;
 
 /** One day of one item in one place, with everything a list draws. */
 export type PlanRow = {
@@ -123,6 +109,17 @@ export async function nextDays(db: Db | Tx, itemPlaceIds: string[], today: strin
     .where(and(inArray(communicationItemDate.itemPlaceId, itemPlaceIds), gte(communicationItemDate.day, today)))
     .groupBy(communicationItemDate.itemPlaceId);
   return new Map(rows.map((r) => [r.id, r.day]));
+}
+
+/** How many things ahead on the plan this person has, as a whole or in one place. */
+export async function planItemsAheadOf(db: Db | Tx, userId: string, today: string): Promise<number> {
+  const [row] = await db
+    .select({ n: countDistinct(communicationItem.id) })
+    .from(communicationItem)
+    .innerJoin(communicationItemPlace, eq(communicationItemPlace.itemId, communicationItem.id))
+    .innerJoin(communicationItemDate, eq(communicationItemDate.itemPlaceId, communicationItemPlace.id))
+    .where(and(gte(communicationItemDate.day, today), or(eq(communicationItem.ownerId, userId), eq(communicationItemPlace.ownerId, userId))));
+  return row!.n;
 }
 
 export async function anyItem(db: Db | Tx): Promise<boolean> {

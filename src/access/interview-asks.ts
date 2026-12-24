@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { can } from "@/src/identity/permissions";
+import { accessColumns } from "@/src/identity/who-can";
 import { isRecordAllowed } from "./role-limit";
 import { staffBaseUrl } from "@/src/core/addresses";
 import { user } from "@/src/core/schema";
@@ -40,9 +41,9 @@ export type Ask = {
 export async function whoMaySeeTx(tx: Tx, applicationId: string, staff: StaffChoice[]): Promise<StaffChoice[]> {
   const allowed: StaffChoice[] = [];
   for (const person of staff) {
-    const [row] = await tx.select({ appRole: user.appRole }).from(user).where(eq(user.id, person.id));
-    const viewer = { userId: person.id, appRole: row.appRole };
-    if (can(viewer.appRole, "candidate.view") && await isRecordAllowed(tx, viewer, { permission: "candidate.view", action: "application.viewed", record: { type: "application", id: applicationId } })) allowed.push(person);
+    const [row] = await tx.select(accessColumns).from(user).where(eq(user.id, person.id));
+    const viewer = { userId: person.id, ...row };
+    if (can(viewer, "candidate.view") && await isRecordAllowed(tx, viewer, { permission: "candidate.view", action: "application.viewed", record: { type: "application", id: applicationId } })) allowed.push(person);
   }
   return allowed;
 }

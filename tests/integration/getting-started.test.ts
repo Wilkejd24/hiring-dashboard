@@ -12,7 +12,7 @@ import { modulesFor } from "@/app/(staff)/modules";
 import type { UserActor } from "@/src/access";
 import { clearProgress, readProgress, saveProgress } from "@/src/access/getting-started";
 import { stepKeys } from "@/src/core/getting-started-model";
-import { actorFor, addUser, auditEvents, ownerDb, resetDatabase, signIn } from "./helpers";
+import { actorFor, addUser, auditEvents, giveReceiptsTo, type OpenTo, ownerDb, resetDatabase, signIn } from "./helpers";
 
 const request = vi.hoisted(() => ({ cookie: "" }));
 vi.mock("next/headers", () => ({
@@ -31,13 +31,13 @@ beforeEach(async () => {
   riley = actorFor(await addUser({ email: "riley@example.org", name: "Riley Harper", appRole: "staff" }));
 });
 
-const openReceipts = (to: string) => ownerDb().execute(sql`INSERT INTO receipt_settings (id, open_to) VALUES (1, ${to}) ON CONFLICT (id) DO UPDATE SET open_to = ${to}`);
+const openReceipts = (to: OpenTo) => giveReceiptsTo(to);
 async function html(page: Promise<React.ReactNode>): Promise<string> {
   const stream = await renderToReadableStream(await page);
   await stream.allReady;
   return (await new Response(stream).text()).replaceAll("<!-- -->", "");
 }
-const keys = (who: Parameters<typeof modulesFor>[0], open: Parameters<typeof modulesFor>[1]) => stepsFor(modulesFor(who, open)).map((s) => s.key);
+const keys = (who: Parameters<typeof modulesFor>[0]) => stepsFor(modulesFor(who)).map((s) => s.key);
 
 describe("the steps", () => {
   it("has one entry for each key, and each leads to its own page", () => {
@@ -47,9 +47,9 @@ describe("the steps", () => {
 
   it("gives each person the steps of what they can use", () => {
     const staff = { appRole: "staff" as const };
-    expect(keys(staff, "everyone")).toEqual(["phone", "receipt", "trip", "hand-in"]);
-    expect(keys(staff, "nobody")).toEqual(["phone"]);
-    expect(keys({ ...staff, financeAccess: true }, "everyone")).toEqual(["phone", "receipt", "trip", "hand-in"]);
+    expect(keys({ ...staff, receiptsLevel: "own" })).toEqual(["phone", "receipt", "trip", "hand-in"]);
+    expect(keys(staff)).toEqual(["phone"]);
+    expect(keys({ ...staff, receiptsLevel: "own", financeAccess: true })).toEqual(["phone", "receipt", "trip", "hand-in"]);
   });
 
   it("offers the next one in order, passes over what is skipped, then says all set once", () => {

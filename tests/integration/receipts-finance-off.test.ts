@@ -16,15 +16,14 @@ import SpendingPage from "@/app/(staff)/receipts/spending/page";
 import MileageRatePage from "@/app/(staff)/settings/receipts/mileage/page";
 import type { UserActor } from "@/src/access";
 import { saveProgress } from "@/src/access/getting-started";
-import { financeInUseTx, getReceiptsNow } from "@/src/access/receipts-finance";
+import { financeInUse, financeInUseTx } from "@/src/access/receipts-finance";
 import { getMyExport, handIn, markPaidBack, takeBack } from "@/src/access/receipts-hand-in";
 import { getHomeSpending } from "@/src/access/receipts-spending";
-import { addAccount, addChartYear, saveMileageRate, setReceiptsOpenTo } from "@/src/access/receipts-setup";
-import { setFinanceAccess } from "@/src/access/users";
+import { addAccount, addChartYear, saveMileageRate } from "@/src/access/receipts-setup";
 import { user } from "@/src/core/schema";
 import { receipt, receiptSplit, receiptTrip } from "@/src/receipts/schema";
 import { sheetRows } from "@/src/receipts/spreadsheet";
-import { actorFor, addUser, ownerDb, resetDatabase, signIn } from "./helpers";
+import { actorFor, addUser, giveReceiptsTo, ownerDb, resetDatabase, setFinance, signIn } from "./helpers";
 
 const request = vi.hoisted(() => ({ cookie: "" }));
 vi.mock("next/headers", () => ({
@@ -57,9 +56,9 @@ beforeEach(async () => {
   admin = actorFor(await addUser({ email: "admin@example.org", name: "Ada Admin", appRole: "admin" }));
   sam = actorFor(await addUser({ email: "sam@example.org", name: "Sam Staff", appRole: "staff" }));
   const money = await addUser({ email: "fin@example.org", name: "Fin Money", appRole: "staff" });
-  unwrap(await setFinanceAccess(admin, money.id, true));
+  await setFinance(money.id, true);
   fin = actorFor({ ...money, financeAccess: true });
-  unwrap(await setReceiptsOpenTo(admin, "everyone"));
+  await giveReceiptsTo("everyone");
   unwrap(await addChartYear(admin, { year: Number(today.slice(0, 4)), copyFrom: null }));
   account = unwrap(await addAccount(admin, { year: Number(today.slice(0, 4)), number: "5120", name: "Office supplies", group: "" })).accountId;
   unwrap(await saveMileageRate(admin, null, { rate: "0.70", from: "2020-01-01", to: "" }));
@@ -111,13 +110,11 @@ const rows = async () => ({
 describe("whether Finance is in use", () => {
   it("is so only while someone active has finance access", async () => {
     expect(await financeInUseTx(ownerDb())).toBe(true);
-    expect(await getReceiptsNow()).toEqual({ openTo: "everyone", financeInUse: true });
+    expect(await financeInUse()).toBe(true);
     await ownerDb().update(user).set({ active: false }).where(eq(user.id, fin.userId));
     expect(await financeInUseTx(ownerDb())).toBe(false);
     await ownerDb().update(user).set({ active: true, financeAccess: false }).where(eq(user.id, fin.userId));
-    expect(await getReceiptsNow()).toEqual({ openTo: "everyone", financeInUse: false });
-    await ownerDb().execute(sql`DELETE FROM receipt_settings`);
-    expect(await getReceiptsNow()).toEqual({ openTo: "nobody", financeInUse: false });
+    expect(await financeInUse()).toBe(false);
   });
 });
 
@@ -132,7 +129,7 @@ describe("the pages", () => {
     expect(withFinance.trip).toContain("Paid back");
     expect(withFinance.mileage).toContain("Paid back");
 
-    unwrap(await setFinanceAccess(admin, fin.userId, false));
+    await setFinance(fin.userId, false);
     const without = await pages();
     for (const [name, page] of Object.entries(without)) expect(page, name).not.toMatch(FORBIDDEN);
     expect(without.receipts).toContain("Handed in");
@@ -142,7 +139,7 @@ describe("the pages", () => {
     expect(without.gettingStarted).toContain("So they’re all in one place");
     expect(await rows()).toEqual(before);
 
-    unwrap(await setFinanceAccess(admin, fin.userId, true));
+    await setFinance(fin.userId, true);
     const again = await pages();
     expect(again.home).toContain("waiting to be paid back to you");
     expect(again.trip).toContain("Paid back");
@@ -151,7 +148,7 @@ describe("the pages", () => {
   it("drop the words from the mileage rate's line and from one's own downloads", async () => {
     request.cookie = await signIn("admin@example.org");
     expect(await html(MileageRatePage())).toContain("is paid back at");
-    unwrap(await setFinanceAccess(admin, fin.userId, false));
+    await setFinance(fin.userId, false);
     request.cookie = await signIn("admin@example.org");
     expect(await html(MileageRatePage())).not.toMatch(FORBIDDEN);
 
@@ -165,7 +162,7 @@ describe("the pages", () => {
 
   it("count a finished hand-in's money once in Spending, as before", async () => {
     const before = await getHomeSpending(sam);
-    unwrap(await setFinanceAccess(admin, fin.userId, false));
+    await setFinance(fin.userId, false);
     expect((await getHomeSpending(sam))!.year.totalCents).toBe(before!.year.totalCents);
     expect(before!.year.totalCents).toBe(4210 + 1000 + 2999 + 700);
   });
@@ -177,7 +174,7 @@ describe("the pages", () => {
       return result.ok ? "" : result.error.message;
     };
     expect(await worked()).toBe("Finance has already worked on this, so it can't be undone.");
-    unwrap(await setFinanceAccess(admin, fin.userId, false));
+    await setFinance(fin.userId, false);
     expect(await worked()).toBe("This has already been worked on, so it can't be undone.");
   });
 });

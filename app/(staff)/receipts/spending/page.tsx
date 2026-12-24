@@ -7,11 +7,10 @@ import { SegmentedControl } from "@/app/ui/segmented-control";
 import { actorFromSession } from "@/src/access";
 import { getSpending } from "@/src/access/receipts-spending";
 import { churchDate } from "@/src/core/church-date";
-import { receiptsOpenFor } from "@/src/identity/permissions";
+import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { formatCents } from "@/src/receipts/money";
 import { MILEAGE, NO_ACCOUNT, periodLabels, periodName, periodRange, spendingPeriods, toPeriod } from "@/src/receipts/spending";
-import { receiptsOpenTo } from "../../receipts-open";
 import { tripCount } from "../mileage/format";
 import { chip } from "./chip";
 import { swatch } from "./colors";
@@ -68,7 +67,7 @@ function LineRow({ line, color, open, children }: { line: Line; color: string | 
 /** Stories 21.5 and 21.8: spending by account, Mine or Everyone, laid out as the old receipt app's Spending screen. */
 export default async function SpendingPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const staff = await requireStaffSession();
-  if (!receiptsOpenFor(await receiptsOpenTo(), staff)) notFound();
+  if (!can(staff, "receipts.use")) notFound();
   const params = await searchParams;
   const period = toPeriod(one(params.period));
   const category = one(params.category);

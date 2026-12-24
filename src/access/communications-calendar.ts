@@ -11,7 +11,7 @@ import { isKeyUsable, open, seal } from "@/src/platform/secret-box";
 import { addDays, weekStart } from "@/src/communications/days";
 import { ASK_DAYS, claimCheck, COPY_DAYS, eventsOf, keepEventsTx, listEvents, listHappenings, readConnection, type FoundEvent, type Happening } from "@/src/communications/planning-center";
 import { planningCenterConnection, planningCenterEvent } from "@/src/communications/schema";
-import { assertOpenTx, getPlan, Refusal, type Plan } from "./communications";
+import { assertOpen, getPlan, Refusal, type Plan } from "./communications";
 import { runAfterResponse } from "@/src/http/after-response";
 import { assertAccess, isAccessRefused, withAccess, type Actor } from "./index";
 
@@ -60,7 +60,7 @@ export async function getCalendar(actor: Actor | null, from: string | undefined,
     actor,
     { permission: VIEW, action: "communication_calendar.viewed", record: { type: "communication_plan" }, details: (r) => ({ count: r.happening.length }) },
     async (tx, a) => {
-      await assertOpenTx(tx, a);
+      assertOpen(a);
       const manage = can(a, MANAGE);
       const { today } = plan;
       const start = plan.weeks[0]!;
@@ -112,7 +112,7 @@ export async function skipEvent(actor: Actor | null, id: unknown, skip: boolean)
   try {
     return ok(
       await withAccess<{ id: string }>(actor, { permission: MANAGE, action: skip ? "planning_center_event.skipped" : "planning_center_event.put_back", record: { type: "planning_center_event" } }, async (tx, a) => {
-        await assertOpenTx(tx, a);
+        assertOpen(a);
         const [row] = typeof id === "string" ? await tx.update(planningCenterEvent).set({ skippedAt: skip ? new Date() : null }).where(eq(planningCenterEvent.id, id)).returning({ id: planningCenterEvent.id }) : [];
         if (!row) throw new Refusal("not_found", "This event isn’t in Planning Center any more. Reload the page.");
         return row;

@@ -385,7 +385,8 @@ function todayLines<A extends { roleId: string; name: string; stage: StageLabel;
  * `todayLines`. Its statements take their turn on one connection.
  */
 async function countTodayTx(tx: Tx, a: UserActor, read: ReadTogether, now: Date): Promise<number> {
-  const manages = can(a.appRole, "candidate.manage");
+  const manages = can(a, "candidate.manage");
+  const runsOnboarding = manages && can(a, "onboarding.manage");
   const scope = await roleScopeTx(tx, a);
   const sees = (x: { roleId: string; applicationId?: string | null }) => canSee(scope, x.roleId, x.applicationId);
   const roles = (await listRoleStatesTx(tx)).filter((r) => r.status !== "draft" && canSee(scope, r.id));
@@ -396,12 +397,12 @@ async function countTodayTx(tx: Tx, a: UserActor, read: ReadTogether, now: Date)
     (on) => (manages ? votesByApplicationTx(on, roleIds) : new Map<string, CurrentVotes>()),
     (on) => myInterviewAsksTx(on, a.userId, now),
     (on) => myScorecardAsksTx(on, a.userId, now),
-    (on) => (can(a.appRole, "note.write_own") ? notesToWriteTx(on, a.userId, now, { interviewOnly: true }) : []),
+    (on) => (can(a, "note.write_own") ? notesToWriteTx(on, a.userId, now, { interviewOnly: true }) : []),
     (on) => unseenMentionsTx(on, a.userId),
     (on) => (manages ? interviewAlertsTx(on) : null),
-    (on) => (manages ? onboardingNeedsYouTx(on, a.userId, today) : []),
-    (on) => (manages ? unreadQuickWordsTx(on) : []),
-    (on) => (can(a.appRole, "role.manage") ? jobPostsNeedsYouTx(on, today) : []),
+    (on) => (runsOnboarding ? onboardingNeedsYouTx(on, a.userId, today) : []),
+    (on) => (runsOnboarding ? unreadQuickWordsTx(on) : []),
+    (on) => (can(a, "role.manage") ? jobPostsNeedsYouTx(on, today) : []),
     (on) => laterRecordsTx(on, a.userId, now),
     (on) => interviewsThisWeekTx(on, a.userId, manages, now, new Date(now.getTime() - DAY_MS)),
   );
@@ -425,9 +426,10 @@ async function countTodayTx(tx: Tx, a: UserActor, read: ReadTogether, now: Date)
 
 async function todayTx(tx: Tx, a: UserActor, read: ReadTogether, now: Date): Promise<TodayData> {
   // What does not depend on anything else is read at once (`read`).
-  const manages = can(a.appRole, "candidate.manage");
-  const sends = can(a.appRole, "message.send");
-  const moves = can(a.appRole, "application.move");
+  const manages = can(a, "candidate.manage");
+  const runsOnboarding = manages && can(a, "onboarding.manage");
+  const sends = can(a, "message.send");
+  const moves = can(a, "application.move");
   const scope = await roleScopeTx(tx, a);
   const sees = (x: { roleId: string; applicationId?: string | null }) => canSee(scope, x.roleId, x.applicationId);
   const roles = (await listRolesTx(tx)).filter((r) => r.status !== "draft" && canSee(scope, r.id));
@@ -441,12 +443,12 @@ async function todayTx(tx: Tx, a: UserActor, read: ReadTogether, now: Date): Pro
     (on) => (manages ? votesByApplicationTx(on, roleIds) : new Map<string, CurrentVotes>()),
     (on) => myInterviewAsksTx(on, a.userId, now),
     (on) => myScorecardAsksTx(on, a.userId, now),
-    (on) => (can(a.appRole, "note.write_own") ? notesToWriteTx(on, a.userId, now, { interviewOnly: true }) : []),
+    (on) => (can(a, "note.write_own") ? notesToWriteTx(on, a.userId, now, { interviewOnly: true }) : []),
     (on) => unseenMentionsTx(on, a.userId),
     (on) => (manages ? interviewAlertsTx(on) : null),
-    (on) => (manages ? onboardingNeedsYouTx(on, a.userId, today) : []),
-    (on) => (manages ? unreadQuickWordsTx(on) : []),
-    (on) => (can(a.appRole, "role.manage") ? jobPostsNeedsYouTx(on, today) : []),
+    (on) => (runsOnboarding ? onboardingNeedsYouTx(on, a.userId, today) : []),
+    (on) => (runsOnboarding ? unreadQuickWordsTx(on) : []),
+    (on) => (can(a, "role.manage") ? jobPostsNeedsYouTx(on, today) : []),
     (on) => (manages ? notForwardedTx(on, now) : 0),
     (on) => laterRecordsTx(on, a.userId, now),
     (on) => interviewsThisWeekTx(on, a.userId, manages, now, new Date(now.getTime() - DAY_MS)),
@@ -567,7 +569,7 @@ export async function getTodayContact(actor: Actor | null, applicationId: string
     async (tx, a) => {
       const app = await getApplicationTx(tx, applicationId);
       if (!app || (await archiveStateTx(tx, app.person.id))) return null;
-      const contact = can(a.appRole, "candidate.manage");
+      const contact = can(a, "candidate.manage");
       return {
         name: app.person.name,
         email: contact ? (app.person.email ?? "") : "",

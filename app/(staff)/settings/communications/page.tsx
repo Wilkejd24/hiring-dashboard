@@ -14,5 +14,5 @@ export default async function CommunicationsSettingsPage() {
     if (isAccessRefused(error)) return <Refused />;
     throw error;
   }
-  redirect("/settings/communications/access");
+  redirect("/settings/communications/places");
 }

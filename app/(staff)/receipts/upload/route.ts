@@ -1,10 +1,9 @@
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { addReceiptFile } from "@/src/access/receipts-add";
-import { getReceiptsOpenTo } from "@/src/access/receipts-setup";
 import { errorFields } from "@/src/core/log";
 import { fail, type ActionResult } from "@/src/core/result";
 import { isSameOrigin } from "@/src/http/same-origin";
-import { receiptsOpenFor } from "@/src/identity/permissions";
+import { can } from "@/src/identity/permissions";
 import { staffSessionFrom } from "@/src/identity/session";
 import { RECEIPT_FILE_MAX_BYTES, RECEIPT_READABLE_MAX_BYTES, RECEIPT_THUMBNAIL_MAX_BYTES, RECEIPT_TOO_LARGE } from "@/src/receipts/model";
 
@@ -25,7 +24,7 @@ export async function POST(request: Request) {
   if (!isSameOrigin(request)) return json(fail("forbidden", "That upload did not come from this app."), 403);
   const session = await staffSessionFrom(request.headers);
   if (!session) return json(fail("signed_out", "Sign in again to upload."), 401);
-  if (!receiptsOpenFor(await getReceiptsOpenTo(), session)) return notFound();
+  if (!can(session, "receipts.use")) return notFound();
   const length = Number(request.headers.get("content-length") ?? "");
   if (!Number.isFinite(length) || length <= 0) return json(fail("invalid", "The upload was empty."), 411);
   if (length > MAX_BODY) return json(fail("too_large", RECEIPT_TOO_LARGE), 413);

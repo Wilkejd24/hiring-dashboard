@@ -11,7 +11,7 @@ import { formatDayTime } from "../../../../format";
  * opening the details is recorded as `onboarding.details.viewed` (ids only). Everyone else gets nothing here and
  * sees only that a task is Done on the onboarding page. Details are never put in a URL, a title or an attribute.
  */
-export async function OnboardingSubmissions({ actor, applicationId, documentsHref }: { actor: Actor; applicationId: string; documentsHref: string }) {
+export async function OnboardingSubmissions({ actor, applicationId, documentsHref }: { actor: Actor; applicationId: string; documentsHref: string | null }) {
   let submissions: Awaited<ReturnType<typeof getSubmissions>>;
   try {
     submissions = await getSubmissions(actor, applicationId);
@@ -58,7 +58,12 @@ export async function OnboardingSubmissions({ actor, applicationId, documentsHre
       ) : null}
       {submissions.uploads.length > 0 ? (
         <p className="mt-3" data-testid="submitted-uploads">
-          Uploaded: {submissions.uploads.map((u) => u.fileName).join(", ")}. <Link href={documentsHref} className="underline underline-offset-4">See their documents</Link>.
+          Uploaded: {submissions.uploads.map((u) => u.fileName).join(", ")}.{" "}
+          {documentsHref ? (
+            <>
+              <Link href={documentsHref} className="underline underline-offset-4">See their documents</Link>.
+            </>
+          ) : null}
         </p>
       ) : null}
     </Card>

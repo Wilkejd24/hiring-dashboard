@@ -18,8 +18,7 @@ import {
   takeBackMove,
   verifyMovedFiles,
 } from "@/src/access/receipts-move";
-import { addAccount, addChartYear, setReceiptsOpenTo } from "@/src/access/receipts-setup";
-import { setFinanceAccess } from "@/src/access/users";
+import { addAccount, addChartYear } from "@/src/access/receipts-setup";
 import { storageDeletion } from "@/src/hiring/schema";
 import { getDb } from "@/src/platform/db";
 import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
@@ -39,7 +38,7 @@ import {
   receiptUsualTrip,
 } from "@/src/receipts/schema";
 import { HEIC, jpeg, OLD, oldBackup, PDF, storyTables } from "../fixtures/old-backup";
-import { actorFor, addUser, auditEvents, resetDatabase } from "./helpers";
+import { actorFor, addUser, auditEvents, giveReceiptsTo, resetDatabase, setFinance } from "./helpers";
 
 let admin: UserActor, sam: UserActor, lee: UserActor, finance: UserActor, staff: UserActor;
 let files: ReturnType<typeof memoryFileStore>;
@@ -57,7 +56,7 @@ beforeEach(async () => {
   sam = actorFor(await addUser({ email: OLD.sam.email, name: OLD.sam.name, appRole: "staff" }));
   staff = actorFor(await addUser({ email: "other@example.org", name: "Otto Other", appRole: "staff" }));
   const money = await addUser({ email: "fin@example.org", name: "Fin Money", appRole: "staff" });
-  await setFinanceAccess(admin, money.id, true);
+  await setFinance(money.id, true);
   finance = actorFor({ ...money, financeAccess: true });
 });
 afterEach(() => setFileStoreForTests(null));
@@ -270,7 +269,7 @@ describe("moving", () => {
     await addLee();
     const backup = await open();
     await move(backup, [[OLD.sam.id, sam]]);
-    unwrap(await setReceiptsOpenTo(admin, "everyone"));
+    await giveReceiptsTo("everyone");
     unwrap(await deleteReceipt(sam, (await receiptsByOld()).get("r-new")!.id));
     const [again] = await move(backup, [[OLD.sam.id, sam]]);
     expect(again).toMatchObject({ receipts: 0 });
@@ -363,7 +362,7 @@ describe("taking it back", () => {
   it("keeps what somebody changed or handed in since, with its file and account", async () => {
     const backup = await open();
     await move(backup, [[OLD.sam.id, sam]]);
-    unwrap(await setReceiptsOpenTo(admin, "admins"));
+    await giveReceiptsTo("admins");
     await getDb().update(receipt).set({ vendor: "Changed here", updatedAt: new Date() }).where(eq(receipt.oldId, "r-in-own"));
     // Sam hands in what was waiting.
     const open_ = (await receiptsByOld()).get("r-new")!;
@@ -383,8 +382,8 @@ describe("taking it back", () => {
   it("is refused once receipts is open to everyone", async () => {
     const backup = await open();
     await move(backup, [[OLD.sam.id, sam]]);
-    unwrap(await setReceiptsOpenTo(admin, "everyone"));
-    expect((await getMovePage(admin)).openToEveryone).toBe(true);
+    await giveReceiptsTo("everyone");
+    expect((await getMovePage(admin)).othersUse).toBe(true);
     expect(await takeBackMove(admin)).toMatchObject({ ok: false, error: { code: "open" } });
     expect((await snapshot()).receipts).toHaveLength(6);
   });
@@ -393,7 +392,7 @@ describe("taking it back", () => {
     await portalChart();
     const backup = await open();
     await move(backup, [[OLD.sam.id, sam]]);
-    unwrap(await setReceiptsOpenTo(admin, "everyone"));
+    await giveReceiptsTo("everyone");
     const toHandIn = (await receiptsByOld()).get("r-new")!;
     unwrap(await handIn(sam, { receiptIds: [toHandIn.id], tripIds: [], totalCents: 4210 }));
     expect((await receiptsByOld()).get("r-new")!.state).toBe("handed_in");

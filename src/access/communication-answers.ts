@@ -15,17 +15,18 @@ import type { DesignStep } from "@/src/communications/design";
 import { listDesignJobs, stepOf } from "@/src/communications/work";
 import { after, answerBy, answerTx, change, hasNews, lockWaitingTx, read, REQUEST_CHANGED, REQUEST_GONE, stampOf } from "./communication-requests";
 import { readDesignTx, type DesignView } from "./communications-design";
-import { cleanItem, invalid, putOnPlanTx, Refusal } from "./communications";
-import type { Actor, UserActor } from "./index";
+import { cleanItem, handles, invalid, putOnPlanTx, Refusal } from "./communications";
+import { withAccess, type Actor, type UserActor } from "./index";
 
 /**
  * Story 22.6: one request, its answer, and what is being made for it. The asker, whoever handles requests and whoever
- * has a job on it may read it; to anyone else it isn't there. Answering needs `communications.manage`. A job is marked
+ * has a job on it (with the module or without, story 19.22) may read it; to anyone else it isn't there. Answering needs `communications.manage`. A job is marked
  * done by its owner or by whoever handles requests. Events hold ids and counts only. Nothing is emailed.
  */
 
 const VIEW: Permission = "communications.view";
 const MANAGE: Permission = "communications.manage";
+const OWN_JOB: Permission = "communications.own_job";
 const LINK_MAX = 500;
 
 const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
@@ -64,6 +65,8 @@ export type RequestView = {
   jobs: ShownJob[];
   /** Story 22.7: the design job up close. */
   design: DesignView | null;
+  /** The module is open to them; without it they are here for a job given to them. */
+  open: boolean;
   itemId: string | null;
   places: { id: string; name: string; days: string[] }[];
   /** What answering needs; null once answered, and for anyone who may not. */
@@ -72,12 +75,14 @@ export type RequestView = {
 
 /** One request, or null when there is none the person may read. */
 export async function getRequest(actor: Actor | null, id: string, now: Date = new Date()): Promise<RequestView | null> {
-  return read<RequestView | null>(actor, VIEW, "communication_request.viewed", (r) => (r ? 1 : 0), async (tx, a) => {
+  return read<RequestView | null>(actor, OWN_JOB, "communication_request.viewed", (r) => (r ? 1 : 0), async (tx, a) => {
     const row = isId(id) ? await readRequest(tx, id) : null;
     if (!row) return null;
     const jobs = await listJobsOf(tx, id);
-    const canManage = can(a, MANAGE);
-    const mine = row.requestedBy === a.userId;
+    const open = can(a, VIEW);
+    const canManage = handles(a);
+    // Without the module there is only the job (story 19.22).
+    const mine = open && row.requestedBy === a.userId;
     if (!mine && !canManage && !jobs.some((j) => j.ownerId === a.userId)) return null;
     const today = churchDate(now);
     const rules = await listPlaces(tx);
@@ -108,8 +113,9 @@ export async function getRequest(actor: Actor | null, id: string, now: Date = ne
       notes: mine || canManage ? (await listNotes(tx, id)).map((n) => ({ id: n.id, by: n.by, mine: n.byId === a.userId, body: n.body, day: churchDate(n.at) })) : [],
       jobs: await withSteps(tx, jobs, today),
       design: await readDesignTx(tx, a, row, jobs.find((j) => j.kind === "design")?.ownerId, today),
-      itemId: row.itemId,
-      places: itemPlaces.map((p) => ({ id: p.id, name: rules.find((r) => r.id === p.placeId)?.name ?? "", days: p.days.map((d) => d.day) })),
+      open,
+      itemId: open ? row.itemId : null,
+      places: (open ? itemPlaces : []).map((p) => ({ id: p.id, name: rules.find((r) => r.id === p.placeId)?.name ?? "", days: p.days.map((d) => d.day) })),
       answering: answering ? { places: rules.filter((p) => p.inUse && p.weekday !== null), people: await listActivePeople(tx), taken } : null,
     };
   });
@@ -227,10 +233,10 @@ export async function settleChange(actor: Actor | null, id: string, stamp: strin
 
 /** Marks a job done, or not done after all. The asker is told when there is a link to use. */
 export async function setJobDone(actor: Actor | null, jobId: string, input: { done: boolean; link: string }, now: Date = new Date()) {
-  return change(actor, VIEW, "communication_request.job_changed", async (tx, a) => {
+  return change(actor, OWN_JOB, "communication_request.job_changed", async (tx, a) => {
     const found = isId(jobId) ? await findJob(tx, jobId) : null;
     const row = found ? await lockRequestTx(tx, found.requestId) : null;
-    if (!found || !row || (found.ownerId !== a.userId && !can(a, MANAGE))) throw new Refusal("not_found", "This isn't there any more.");
+    if (!found || !row || (found.ownerId !== a.userId && !handles(a))) throw new Refusal("not_found", "This isn't there any more.");
     const link = input?.done ? text(input.link) : "";
     if (link && (link.length > LINK_MAX || !/^https?:\/\/[^\s]+\.[^\s]+$/i.test(link))) throw invalid({ link: "Paste the whole link, starting with https://" });
     if (input?.done && !link && found.kind === "signup") throw invalid({ link: "Paste the link people sign up with." });
@@ -250,7 +256,16 @@ async function openJobs(tx: Tx, a: UserActor, ownerId: string | null, now: Date)
 
 /** What the signed-in person has to make. */
 export async function listMyJobs(actor: Actor | null, now: Date = new Date()): Promise<OpenJobs> {
-  return read<OpenJobs>(actor, VIEW, "communication_request.own_jobs_listed", (r) => r.jobs.length, (tx, a) => openJobs(tx, a, a.userId, now));
+  const found = await withAccess<OpenJobs | null>(
+    actor,
+    { permission: OWN_JOB, action: "communication_request.own_jobs_listed", record: { type: "communication_request" }, details: (r) => ({ count: r.jobs.length }) },
+    async (tx, a) => {
+      const jobs = await openJobs(tx, a, a.userId, now);
+      // Home asks for everyone. Without the module, nothing to make is nothing read.
+      return jobs.jobs.length || can(a, VIEW) ? jobs : null;
+    },
+  );
+  return found ?? { today: churchDate(now), me: actor?.kind === "user" ? actor.userId : "", jobs: [] };
 }
 
 /** Everyone's, for whoever handles requests. */

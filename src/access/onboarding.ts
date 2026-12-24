@@ -130,8 +130,8 @@ export async function changeStartDate(
  * templates and staff the dialogs need. No event of its own: the profile's `application.viewed` covers the view.
  */
 export async function getOnboarding(actor: Actor | null, applicationId: string): Promise<OnboardingView | null> {
-  const a = await assertAccess(actor, { permission: "candidate.view", action: "application.viewed", record: { type: "application", id: applicationId } });
-  const manage = a.kind === "user" && can(a.appRole, "onboarding.manage");
+  const a = await assertAccess(actor, { permission: "onboarding.view", action: "application.viewed", record: { type: "application", id: applicationId } });
+  const manage = a.kind === "user" && can(a, "onboarding.manage");
   return getDb().transaction((tx) => getOnboardingViewTx(tx, applicationId, manage));
 }
 
@@ -184,7 +184,7 @@ async function change<R, I, T>(
         const applicationId = await opts.applicationId(tx);
         if (!applicationId) return null;
         await assertNotArchivedTx(tx, applicationId);
-        return opts.run(tx, parsed.data, a.userId, can(a.appRole, "onboarding.manage"));
+        return opts.run(tx, parsed.data, a.userId, can(a, "onboarding.manage"));
       },
     );
     return done ? ok(opts.result(done)) : fail("not_found", ONBOARDING_NOT_FOUND);
@@ -265,7 +265,7 @@ export function skipOnboardingTask(actor: Actor | null, taskId: string, input: u
  */
 export function completeOnboardingTask(actor: Actor | null, taskId: string, input: unknown): Promise<ActionResult<{ taskId: string }>> {
   return change(actor, {
-    permission: "candidate.view",
+    permission: "onboarding.view",
     action: "onboarding.task.updated",
     record: { type: "onboarding_task", id: taskId },
     schema: doneTaskSchema,

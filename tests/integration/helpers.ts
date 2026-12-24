@@ -1,8 +1,9 @@
 import { readFile, rm } from "node:fs/promises";
-import { asc, sql } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { actorFromSession, type UserActor } from "@/src/access";
 import { v7 as uuidv7 } from "uuid";
 import { auditEvent, user, type AppRole } from "@/src/core/schema";
+import type { FullAccess } from "@/src/identity/permissions";
 import { handleAuthRequest } from "@/src/identity/auth-routes";
 import { messageTemplate } from "@/src/comms/schema";
 import { STARTER_TEMPLATES } from "@/src/comms/starter-templates";
@@ -27,6 +28,9 @@ export function ownerDb(): Db {
 }
 
 export async function resetDatabase() {
+  openTo.receipts = "nobody";
+  openTo.communications = "nobody";
+  held.clear();
   await ownerDb().execute(
     sql`TRUNCATE TABLE "receipt_settings", "receipt_chart_year", "receipt_account", "receipt", "receipt_split", "receipt_line_item", "receipt_file", "receipt_reading", "receipt_trip", "receipt_usual_trip", "receipt_mileage_rate", "receipt_hand_in", "receipt_hand_in_item", "receipt_account_choice", "receipt_person", "portal_link", "portal_notice", "inbound_email", "storage_deletion", "purge_run", "legal_hold", "safeguard_check", "share_link_viewer", "share_link_application", "share_link", "assessment_result", "step_submission", "candidate_step", "application_form_answer", "applicant_link", "intake_attempt", "logged_contact", "message", "message_template", "onboarding_template_task", "onboarding_template", "company_file", "document_text", "application_document", "document", "candidate_writeup", "committee_feedback", "application_vote", "note", "application_history", "application", "role_setup_version", "role", "person", "audit_event", "session", "account", "verification", "user" CASCADE`,
   );
@@ -64,15 +68,72 @@ export async function readEmails(): Promise<CapturedEmail[]> {
   }
 }
 
-export async function addUser(fields: { email: string; name?: string; appRole?: AppRole; active?: boolean }) {
+/**
+ * What each module was open to before story 19.22, kept as a way for a test to say who has what. A person's levels follow
+ * from it exactly as migration 0087 worked them out.
+ */
+export type OpenTo = "nobody" | "admins" | "everyone";
+const openTo: Record<"receipts" | "communications", OpenTo> = { receipts: "nobody", communications: "nobody" };
+
+export function levelsFor(appRole: AppRole, communicationsAccess = false): Levels {
+  const admin = appRole === "admin";
+  const opened = (to: OpenTo) => to === "everyone" || (to === "admins" && admin);
+  return {
+    onboardingLevel: admin || appRole === "hiring_manager" ? "manage" : appRole === "interviewer" ? "view" : "off",
+    receiptsLevel: !opened(openTo.receipts) ? "off" : admin ? "setup" : "own",
+    communicationsLevel: !opened(openTo.communications) ? "off" : admin || communicationsAccess ? "manage" : "view",
+  };
+}
+type Levels = Pick<FullAccess, "onboardingLevel" | "receiptsLevel" | "communicationsLevel">;
+
+/** A whole access as `createUser` and `updateUser` take it. */
+export const accessFor = (appRole: AppRole, more: Partial<FullAccess> = {}): FullAccess => ({ appRole, ...levelsFor(appRole), financeAccess: false, ...more });
+
+/** The actors a test holds. A page builds one on every request, so a fixture that changes access brings them up to date. */
+const held = new Map<string, UserActor[]>();
+
+async function setLevels(only?: string) {
+  const rows = await getDb().select().from(user);
+  for (const row of rows.filter((r) => !only || r.id === only)) {
+    const levels = levelsFor(row.appRole, row.communicationsAccess);
+    await getDb().update(user).set(levels).where(eq(user.id, row.id));
+    for (const actor of held.get(row.id) ?? []) Object.assign(actor, levels, { financeAccess: row.financeAccess, communicationsAccess: row.communicationsAccess });
+  }
+}
+
+/** Gives Receipts to nobody, the admins or everyone, now and for whoever is added later. */
+export async function giveReceiptsTo(to: OpenTo) {
+  openTo.receipts = to;
+  await setLevels();
+}
+export async function giveCommunicationsTo(to: OpenTo) {
+  openTo.communications = to;
+  await setLevels();
+}
+export async function setFinance(userId: string, financeAccess: boolean) {
+  await getDb().update(user).set({ financeAccess }).where(eq(user.id, userId));
+  await setLevels(userId);
+}
+/** Manage in Communications, or back to what everyone has. */
+export async function setCommunicationsManager(userId: string, communicationsAccess: boolean) {
+  await getDb().update(user).set({ communicationsAccess }).where(eq(user.id, userId));
+  await setLevels(userId);
+}
+
+export async function addUser(fields: { email: string; name?: string; appRole?: AppRole; active?: boolean } & Partial<Levels>) {
   const now = new Date();
+  const appRole = fields.appRole ?? "hiring_manager";
+  const levels = levelsFor(appRole);
   const [row] = await getDb()
     .insert(user)
     .values({
       id: uuidv7(),
       email: fields.email,
       name: fields.name ?? "Test User",
-      appRole: fields.appRole ?? "hiring_manager",
+      appRole,
+      onboardingLevel: fields.onboardingLevel ?? levels.onboardingLevel,
+      receiptsLevel: fields.receiptsLevel ?? levels.receiptsLevel,
+      communicationsLevel: fields.communicationsLevel ?? levels.communicationsLevel,
       active: fields.active ?? true,
       emailVerified: true,
       createdAt: now,
@@ -130,8 +191,21 @@ export async function signIn(email: string) {
 }
 
 /** The actor a staff page would build for this user row. */
-export function actorFor(row: { id: string; name: string; email: string; appRole: AppRole; financeAccess?: boolean; communicationsAccess?: boolean }): UserActor {
-  return actorFromSession({ userId: row.id, name: row.name, email: row.email, appRole: row.appRole, financeAccess: row.financeAccess ?? false, communicationsAccess: row.communicationsAccess ?? false });
+export function actorFor(row: { id: string; name: string; email: string; appRole: AppRole; financeAccess?: boolean; communicationsAccess?: boolean } & Partial<Levels>): UserActor {
+  const levels = levelsFor(row.appRole, row.communicationsAccess);
+  const actor = actorFromSession({
+    userId: row.id,
+    name: row.name,
+    email: row.email,
+    appRole: row.appRole,
+    onboardingLevel: row.onboardingLevel ?? levels.onboardingLevel,
+    receiptsLevel: row.receiptsLevel ?? levels.receiptsLevel,
+    communicationsLevel: row.communicationsLevel ?? levels.communicationsLevel,
+    financeAccess: row.financeAccess ?? false,
+    communicationsAccess: row.communicationsAccess ?? false,
+  });
+  held.set(row.id, [...(held.get(row.id) ?? []), actor]);
+  return actor;
 }
 
 /** All audit events, oldest first. */

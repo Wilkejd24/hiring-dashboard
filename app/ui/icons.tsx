@@ -74,6 +74,7 @@ import {
   Smartphone as LucideSmartphone,
   SquarePlus as LucideSquarePlus,
   ToggleLeft as LucideToggleLeft,
+  X as LucideX,
 } from "lucide-react";
 
 export type IconProps = Omit<LucideProps, "ref">;
@@ -156,3 +157,4 @@ export const Smartphone = make(LucideSmartphone, "Smartphone");
 export const SquarePlus = make(LucideSquarePlus, "SquarePlus");
 export const ToggleLeft = make(LucideToggleLeft, "ToggleLeft");
 export const Video = make(LucideVideo, "Video");
+export const X = make(LucideX, "X");
