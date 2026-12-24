@@ -165,4 +165,16 @@ describe("the number beside Today", () => {
     await agree(ivy);
     await agree(admin);
   });
+
+  it("equals Home's for a manager on one limited role's team and not the other's, and an interviewer asked into one", async () => {
+    const { role, other } = await everything();
+    expect(await saveRoleTeam(admin, role, { leadId: admin.userId, memberIds: [hm.userId], limited: true })).toMatchObject({ ok: true });
+    expect(await saveRoleTeam(admin, other, { leadId: admin.userId, memberIds: [], limited: true })).toMatchObject({ ok: true });
+    const full = await agree(hm);
+    expect(full.newByRole.map((r) => r.roleId)).toEqual([role]);
+    // Ivy is on neither team: what is left is what they were asked into.
+    expect((await agree(ivy)).waiting.length).toBeGreaterThan(0);
+    await agree(admin);
+    for (const who of [admin, hm, ivy]) await agree(who, ahead(21 * DAY));
+  });
 });

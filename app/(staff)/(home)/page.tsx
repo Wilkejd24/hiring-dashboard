@@ -19,6 +19,8 @@ import { readReceiptsHome, ReceiptsHome, ReceiptsHomeSkeleton } from "../receipt
 import { financeInUse } from "../receipts-open";
 import { Refused } from "../refused";
 import { HomeListSkeleton } from "../skeletons";
+import { needsYouTotal } from "@/src/hiring/needs-you-total";
+import { TodayNumber } from "../menu-counts";
 import { NeedsYou } from "../today/needs-you-list";
 import { HomeTasks } from "./my-tasks";
 import { ButtonTile, Notice, Resources } from "./portal";
@@ -132,6 +134,7 @@ async function Needs({ modules, finance, reads, now }: { modules: PortalModule[]
       const listed = extra || data.today.length + data.waiting.length + data.newByRole.length > 0;
       list = (
         <>
+          <TodayNumber count={needsYouTotal(data)} drawn={{}} />
           <NeedsYou today={data.today} waiting={data.waiting} newByRole={data.newByRole} rateDue={rateDue} others={others} />
           {tasks ? <HomeTasks tasks={tasks} alone={false} beside headed={!listed} /> : null}
         </>
