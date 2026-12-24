@@ -1,5 +1,5 @@
-import { appBaseUrl } from "@/src/comms/interview-emails";
 import { messageEmail } from "@/src/comms/email-body";
+import { staffBaseUrl } from "@/src/core/addresses";
 import { errorFields } from "@/src/core/log";
 import { markMentionsSeenTx, mentionEmailFactsTx, unseenMentionsTx, type MentionItem } from "@/src/hiring/mentions";
 import { applicationIdSchema } from "@/src/hiring/candidates";
@@ -28,7 +28,7 @@ export function sendMentionEmailsLater(noteId: string, userIds: string[]): void 
  */
 export async function sendMentionEmails(noteId: string, userIds: readonly string[]): Promise<void> {
   try {
-    const base = appBaseUrl();
+    const base = staffBaseUrl();
     if (!base) {
       console.error("mention_email.failed", { noteId, missing: "BETTER_AUTH_URL" });
       return;

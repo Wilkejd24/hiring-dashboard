@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { publicHref } from "@/src/core/addresses";
 import { getStaffSession } from "@/src/identity/session";
 import { safeNext, SIGN_IN_LINK_REFUSED } from "@/src/identity/sign-in";
 import Link from "@/app/ui/link";
@@ -38,7 +39,7 @@ export default async function SignInPage({
         {/* Applicants who type the bare address land here. */}
         <p className="border-t border-divider pt-4 text-center text-sm text-text-muted">
           Looking for a job?{" "}
-          <Link href="/jobs" className="inline-flex items-center font-semibold text-accent underline underline-offset-4 max-[759px]:min-h-11">
+          <Link href={publicHref("/jobs")} className="inline-flex items-center font-semibold text-accent underline underline-offset-4 max-[759px]:min-h-11">
             See open positions
           </Link>
         </p>
