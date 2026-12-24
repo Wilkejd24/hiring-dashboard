@@ -1,11 +1,10 @@
 import Link from "@/app/ui/link";
 
 /** A titled card of rows: every part of the Requests list looks the same. */
-export function List({ title, testId, empty, note, children }: { title: string; testId: string; empty?: string; note?: React.ReactNode; children: React.ReactNode }) {
+export function List({ title, testId, empty, children }: { title: string; testId: string; empty?: string; children: React.ReactNode }) {
   return (
     <section aria-label={title} className="flex flex-col gap-2" data-testid={testId}>
       <h2 className="m-0 text-base">{title}</h2>
-      {note}
       {empty ? <p className="m-0 text-sm text-text-muted">{empty}</p> : <ul className="m-0 list-none divide-y divide-divider rounded-(--radius-lg) border border-border bg-surface p-0 shadow-card">{children}</ul>}
     </section>
   );

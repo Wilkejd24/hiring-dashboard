@@ -114,7 +114,8 @@ Hiring manager: "Build the calendar", as drawn (`calendar-1-weeks.jpg`, `calenda
 
 Next, from the hiring manager: "We'll want ot reveiw the this week tab. It's confusing." Draw it before building.
 
-## This week, drawn 2026-12-24 (waiting for a yes)
+## This week, 2026-12-24
+Hiring manager: "Build both". Built as story 22.10.
 Drawings: `week-1-by-channel.jpg`, `week-2-requests.jpg`.
 - Hiring manager, on a first drawing sorted by day: "I'd like things organized by communciation channel. makes it easier to see exactly what is going where."
 - What seems to confuse today: seven boxes in columns, with email and slides each split over several; and Requests has the same "Mark ready" list.
