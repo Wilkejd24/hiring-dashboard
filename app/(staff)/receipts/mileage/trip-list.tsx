@@ -43,7 +43,7 @@ function DateTile({ date, today }: { date: string; today: string }) {
   );
 }
 
-export function TripList({ trips, today, financeInUse, report = null, children }: { trips: TripView[]; today: string; financeInUse: boolean; report?: ReportSetup | null; children?: React.ReactNode }) {
+export function TripList({ trips, today, financeInUse, report = null, below, children }: { trips: TripView[]; today: string; financeInUse: boolean; report?: ReportSetup | null; below: React.ReactNode; children?: React.ReactNode }) {
   const router = useRouter();
   const toHandIn = trips.filter((t) => t.state === "to_hand_in");
   const monthNow = { period: "this_month" as TripPeriod, custom: tripRange("this_month", today, { from: "", to: "" }) };
@@ -178,6 +178,8 @@ export function TripList({ trips, today, financeInUse, report = null, children }
         </section>
       )}
 
+      {/* The bar comes last: the room it keeps free is under everything else. */}
+      {below}
       {report && toHandIn.length > 0 ? (
         <Bar words={`${tripCount(toHandIn.length)} to hand in · ${formatCents(summarizeTrips(toHandIn.map((t) => ({ totalMilesX100: t.totalMiles, rate: t.rate }))).cents)}`} needs={needsWords({ check: 0, account: 0, rate: toHandIn.filter((t) => t.rate === null).length })}>
           <button

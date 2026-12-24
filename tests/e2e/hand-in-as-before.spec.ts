@@ -193,6 +193,8 @@ for (const [size, options, email] of SIZES) {
     await expect(sheet).toContainText("2 trips will be marked handed in. You can undo this.");
     await shot(page, `make-report-${size}`);
     await sheet.getByRole("button", { name: "Close" }).click();
+    // The bar leaves the end of the page free.
+    await page.getByRole("link", { name: "My places" }).click({ trial: true, timeout: 5000 });
 
     // The spreadsheets mark nothing; the bar opens the same sheet.
     await page.locator("[data-hand-in-bar]").getByRole("button", { name: "Make report" }).click();

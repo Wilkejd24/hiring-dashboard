@@ -54,13 +54,20 @@ export default async function MileagePage({ searchParams }: { searchParams: Prom
       {data.rates.length === 0 ? (
         <p className="rounded-(--radius) bg-warning-bg px-3 py-2 text-sm font-semibold text-warning-text">No mileage rate yet. Trips save; dollars show once it’s set.</p>
       ) : null}
-      <TripList trips={data.trips} today={data.today} financeInUse={together} report={report}>
+      <TripList
+        trips={data.trips}
+        today={data.today}
+        financeInUse={together}
+        report={report}
+        below={
+          <Link href="/receipts/mileage/places" className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-accent">
+            <MapPin size={16} />
+            My places
+          </Link>
+        }
+      >
         {data.usual.length > 0 ? <UsualTrips usual={data.usual} /> : null}
       </TripList>
-      <Link href="/receipts/mileage/places" className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-accent">
-        <MapPin size={16} />
-        My places
-      </Link>
       {together ? <HandInBar /> : null}
       <SavedMessage />
     </section>
