@@ -21,10 +21,13 @@ export function SettingsFrame({ settings, children }: { settings: Pick<Setting, 
   const title = `${SETTINGS_GROUPS.find((g) => g.key === key)!.title} settings`;
   return (
     <div data-pages className="flex flex-col gap-4">
-      <Link href="/settings" className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-accent no-underline hover:underline">
-        <ChevronLeft size={16} />
-        All settings
-      </Link>
+      {/* One person's page and Add people lead back to People themselves. */}
+      {pathname.startsWith("/settings/users/") ? null : (
+        <Link href="/settings" className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-accent no-underline hover:underline">
+          <ChevronLeft size={16} />
+          All settings
+        </Link>
+      )}
       {mine.length === 0 ? (
         children
       ) : (

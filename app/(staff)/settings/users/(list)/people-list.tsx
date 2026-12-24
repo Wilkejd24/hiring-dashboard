@@ -32,7 +32,7 @@ export function PeopleList({ people }: { people: ListedPerson[] }) {
       {inactive.length ? (
         // Someone looked for by name is shown, not folded away.
         <details key={words ? "found" : "all"} open={!!words} className="group" data-testid="inactive-people">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-text-muted [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-text-muted hover:text-text [&::-webkit-details-marker]:hidden">
             <ChevronRight size={16} className="group-open:rotate-90" />
             {inactive.length === 1 ? "1 inactive person" : `${inactive.length} inactive people`}
           </summary>

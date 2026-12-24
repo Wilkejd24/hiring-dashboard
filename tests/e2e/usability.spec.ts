@@ -433,7 +433,7 @@ test("compact header: one row under 760px, menu and search buttons, Escape close
   expect((await gear.boundingBox())!.width).toBeGreaterThanOrEqual(44);
   expect((await gear.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await sections.getByRole("link", { name: "Home" }).click();
-  await expect(sections.getByRole("link")).toHaveText(["Home", "Hiring", "Onboarding"]);
+  await expect(sections.getByRole("link")).toHaveText(["Home", "Hiring", "Onboarding", "Receipts", "Comms"]);
   await expect(page.getByRole("button", { name: "Search candidates" })).toHaveCount(0);
   await sections.getByRole("link", { name: "Hiring" }).click();
   await expect(page).toHaveURL(/\/today$/);

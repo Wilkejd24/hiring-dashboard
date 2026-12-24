@@ -92,7 +92,7 @@ test("an admin moves a backup of the old app, compares, and takes it back", asyn
   const pool = new Pool({ connectionString: E2E_DATABASE_URL });
   await clear(pool);
   const addUser = (name: string, email: string, role: string) =>
-    pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, onboarding_level, receipts_level) VALUES ($1, $2, $3, true, $4, true, CASE $4 WHEN 'staff' THEN 'off' WHEN 'interviewer' THEN 'view' ELSE 'manage' END, CASE $4 WHEN 'admin' THEN 'setup' ELSE 'own' END) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, role]);
+    pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, onboarding_level, receipts_level) VALUES ($1, $2, $3, true, $4, true, CASE $4::app_role WHEN 'staff' THEN 'off' WHEN 'interviewer' THEN 'view' ELSE 'manage' END, CASE $4::app_role WHEN 'admin' THEN 'setup' ELSE 'own' END) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, role]);
   await addUser("Morgan Mover", EMAIL, "admin");
   await addUser(OLD.sam.name, OLD.sam.email, "staff");
 

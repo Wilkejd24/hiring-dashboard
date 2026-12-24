@@ -42,6 +42,8 @@ export function AccessForm({ id, firstName, access: stored, isSelf }: { id: stri
     const result = await updateUserAction(id, { access }).catch(() => null);
     setInHands(null);
     if (!result?.ok) return setError(result?.error.message ?? FAILED);
+    // As stored: Finance goes off with Receipts.
+    setAccess(settledAccess(access));
     const words = savedWords(result.data);
     announceSaved("Saved");
     setNote(words === "Saved." ? "" : words);

@@ -57,7 +57,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
       )}
 
       <h2>What {firstName} can use</h2>
-      <AccessForm key={JSON.stringify(access)} id={u.id} firstName={firstName} access={access} isSelf={isSelf} />
+      <AccessForm id={u.id} firstName={firstName} access={access} isSelf={isSelf} />
 
       <Fold title="Name and history" line="Change the name, or see changes to this person">
         <NameForm key={u.name} id={u.id} name={u.name} />
@@ -86,7 +86,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
 function Fold({ title, line, children }: { title: string; line: string; children: React.ReactNode }) {
   return (
     <details className="group rounded-(--radius-lg) border border-border bg-surface shadow-card">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 max-[759px]:px-4 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-(--radius-lg) px-5 py-4 hover:bg-surface-subtle max-[759px]:px-4 [&::-webkit-details-marker]:hidden">
         <span className="flex flex-col">
           <span className="font-semibold">{title}</span>
           <span className="text-[13px] text-text-muted">{line}</span>

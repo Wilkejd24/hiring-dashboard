@@ -88,7 +88,7 @@ test("website kit: embed page, framing headers, Settings > Website and copy", as
     [HM_EMAIL, "Kit Manager", "hiring_manager"],
     [IVY_EMAIL, "Kit Interviewer", "interviewer"],
   ]) {
-    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, onboarding_level) VALUES ($1, $2, $3, true, $4, true, CASE $4 WHEN 'staff' THEN 'off' WHEN 'interviewer' THEN 'view' ELSE 'manage' END) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, role]);
+    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, onboarding_level) VALUES ($1, $2, $3, true, $4, true, CASE $4::app_role WHEN 'staff' THEN 'off' WHEN 'interviewer' THEN 'view' ELSE 'manage' END) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, role]);
   }
 
   const hmContext = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });

@@ -158,3 +158,13 @@ verify = "Open a staff page and a job page: their tab icons differ. Add the port
 after = [10, 11]
 risk = "low"
 size = "S"
+
+[[entry]]
+id = 22
+type = "story"
+title = "Access by person and module"
+description = "Each person's page in Settings, People says how far they may go in each module; the one app role and the two Who can use it settings go away."
+verify = "Everyone sees exactly what they saw before. Turn a module off for a test person: what is still in their hands is shown first, and the module is gone from their next page. Add three people from a pasted list. The last admin can't be turned off."
+after = [10]
+risk = "high"
+size = "L"

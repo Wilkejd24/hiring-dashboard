@@ -78,7 +78,7 @@ test("the calendar shows what is happening, what goes out for it, and what has n
     [JAMIE, "Jamie Park", false],
     [STAFF, "Morgan Reed", false],
   ] as const) {
-    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, communications_access, onboarding_level, communications_level) VALUES ($1, $2, $3, true, $5, true, $4, CASE $5 WHEN 'staff' THEN 'off' WHEN 'interviewer' THEN 'view' ELSE 'manage' END, CASE WHEN $4 THEN 'manage' ELSE 'view' END) ON CONFLICT (email) DO UPDATE SET app_role = $5`, [uuidv7(), name, email, access, email === LEAD ? "admin" : "staff"]);
+    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, communications_access, onboarding_level, communications_level) VALUES ($1, $2, $3, true, $5, true, $4, CASE $5::app_role WHEN 'staff' THEN 'off' WHEN 'interviewer' THEN 'view' ELSE 'manage' END, CASE WHEN $4 THEN 'manage' ELSE 'view' END) ON CONFLICT (email) DO UPDATE SET app_role = $5`, [uuidv7(), name, email, access, email === LEAD ? "admin" : "staff"]);
   }
   const today = churchDate(new Date());
   const sunday = dayInWeek(weekStart(today), 0);

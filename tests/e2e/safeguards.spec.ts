@@ -55,7 +55,7 @@ async function addUser(email: string, name: string, appRole: string) {
   const pool = new Pool({ connectionString: E2E_DATABASE_URL });
   try {
     await pool.query(
-      `INSERT INTO "user" (id, name, email, email_verified, app_role, active, onboarding_level) VALUES ($1, $2, $3, true, $4, true, CASE $4 WHEN 'staff' THEN 'off' WHEN 'interviewer' THEN 'view' ELSE 'manage' END)
+      `INSERT INTO "user" (id, name, email, email_verified, app_role, active, onboarding_level) VALUES ($1, $2, $3, true, $4, true, CASE $4::app_role WHEN 'staff' THEN 'off' WHEN 'interviewer' THEN 'view' ELSE 'manage' END)
        ON CONFLICT (email) DO NOTHING`,
       [uuidv7(), name, email, appRole],
     );
