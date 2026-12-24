@@ -1,0 +1,12 @@
+# Walkthrough for staff: drawings, 2026-12-24
+
+Status: shown to the hiring manager, **not yet approved**. Nothing here is to be built before they agree, nor before Settings (#297) is in main.
+
+The screens are the live app with made-up data; the card, the practice bar and the step pages are drawn on top.
+
+1. `walkthrough-1-home.jpg`: a "Getting started" card on Home, one next step at a time.
+2. `walkthrough-2-practice.jpg`: practice with a made-up receipt and trip on the real screens. Nothing is saved.
+3. `walkthrough-3-rest.jpg`: phone home screen and signing in, hand in, all steps, and where to find it again.
+4. `walkthrough-4-laptop-and-choice.jpg`: practice on a laptop, and the other way: no practice, guidance on the first real receipt.
+
+Open: practice or the first real receipt. To check on a real iPhone: whether an icon opened as a web app stays signed out after the emailed link opens in Safari, and the exact words of the Share menu. The "about 5 minutes" is a guess until timed. The Communications step waits for its new form.
