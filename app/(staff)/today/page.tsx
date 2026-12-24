@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function TodayPage() {
   const staff = await requireStaffSession();
-  if (!can(staff.appRole, "candidate.view")) return <Refused />;
+  if (!can(staff, "candidate.view")) return <Refused />;
   return (
     <Suspense fallback={<TodaySkeleton />}>
       <TodayScreen staff={staff} />

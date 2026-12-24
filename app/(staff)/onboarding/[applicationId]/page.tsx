@@ -30,21 +30,22 @@ export default async function NewHirePage({ params }: { params: Promise<{ applic
   }
   if (!hire) return <NoSuchHire />;
   const writes = !hire.invitedOnly && !hire.archived;
-  const sends = writes && can(staff.appRole, "message.send") && Boolean(hire.email);
+  const sends = writes && can(staff, "message.send") && Boolean(hire.email);
   const templates = sends ? await listMessageTemplates(actor) : [];
-  const profile = `/roles/${hire.roleId}/applications/${hire.applicationId}`;
+  // Only for someone who may open it (story 19.22): onboarding alone does not bring the candidate.
+  const profile = can(staff, "candidate.view") ? `/roles/${hire.roleId}/applications/${hire.applicationId}` : null;
   return (
     <>
       <PersonView
         hire={hire}
         userId={staff.userId}
-        canManage={writes && can(staff.appRole, "onboarding.manage")}
+        canManage={writes && can(staff, "onboarding.manage")}
         canTickOwn={writes}
         canSend={sends}
         templates={templates}
         profileHref={profile}
       >
-        {hire.invitedOnly ? null : <OnboardingSubmissions actor={actor} applicationId={hire.applicationId} documentsHref={`${profile}?tab=application`} />}
+        {hire.invitedOnly ? null : <OnboardingSubmissions actor={actor} applicationId={hire.applicationId} documentsHref={profile && `${profile}?tab=application`} />}
       </PersonView>
       <SavedMessage />
     </>

@@ -1,17 +1,27 @@
-import { appRoles, type AppRole } from "@/src/core/app-roles";
-import type { CommunicationsOpenTo } from "@/src/communications/model";
-import type { ReceiptsOpenTo } from "@/src/receipts/model";
+import {
+  appRoles,
+  communicationsLevels,
+  onboardingLevels,
+  receiptsLevels,
+  type AppRole,
+  type CommunicationsLevel,
+  type OnboardingLevel,
+  type ReceiptsLevel,
+} from "@/src/core/app-roles";
 
-export { appRoles, type AppRole };
+export { appRoles, type AppRole, type CommunicationsLevel, type OnboardingLevel, type ReceiptsLevel };
 
 /**
- * Every permission the app checks. Later epics add rows here and to
- * ROLE_PERMISSIONS; nowhere else decides who may do what.
+ * Every permission the app checks. Later epics add rows here and to the tables
+ * below; nowhere else decides who may do what. Code asks for a permission, never
+ * for a role or a level by name (story 19.22).
  */
 export const permissions = [
   "user.manage",
   "access_log.read",
   "role.manage",
+  // Every role, a limited one too (Epic 16 story 2). Admins only.
+  "role.view_all",
   "candidate.view",
   "candidate.manage",
   "document.manage",
@@ -23,6 +33,8 @@ export const permissions = [
   "writeup.manage",
   "share_link.manage",
   "message.send",
+  // Correct a contact someone else logged. Admins only.
+  "contact.correct_any",
   "record.manage",
   "committee_feedback.manage",
   "vote.record",
@@ -33,25 +45,29 @@ export const permissions = [
   "candidate.delete",
   // Erase a removed document for good: the file, its text and its name. Admins only.
   "document.erase",
-  // Epic 8, story 8.3: keep the onboarding checklist templates (Settings → Onboarding). Not interviewers.
+  // Story 19.22: see new hires and how they are getting on.
+  "onboarding.view",
+  // Epic 8, story 8.3: run onboarding and keep its checklists (Settings → Onboarding).
   "onboarding.manage",
   // Story 19.3: keep the links and the pinned notice on the portal home (Settings → Home page). Admins only;
   // everyone signed in reads them.
   "portal.manage",
-  // Story 21.1, receipts and mileage. One's own receipts and trips: every active person.
+  // Story 21.1, receipts and mileage. One's own receipts and trips.
   "receipts.use",
   // Everything handed in, and marking it paid back. Only finance access brings it: no role does, admin included.
   "receipts.finance",
-  // The chart of accounts, mileage rates and who the module is open to (Settings → Receipts).
+  // The chart of accounts and mileage rates (Settings → Receipts).
   "receipts.set_up",
   // Moving from the old receipt app (Settings → Receipts → Move from the old app). Admins only: finance access does not bring it.
   "receipts.move",
-  // Story 22.1, communications. See the plan: every active person.
+  // Story 22.1, communications. See the plan and ask for things.
   "communications.view",
-  // Change it, and its settings: admins, and anyone with communications access.
+  // Change it, answer requests, and its settings.
   "communications.manage",
-  // Story 22.9: the Planning Center key (Settings → Communications). Admins only: communications access does not bring it.
+  // Story 22.9: the Planning Center key (Settings → Communications). Admins only.
   "communications.connect",
+  // Story 19.22: see and do a job someone gave to this person. Everyone, with or without the module.
+  "communications.own_job",
 ] as const;
 export type Permission = (typeof permissions)[number];
 
@@ -73,92 +89,128 @@ const HIRING_MANAGER: readonly Permission[] = [
   "vote.record",
   "candidate_step.manage",
   "candidate.archive",
-  "onboarding.manage",
-  "receipts.use",
-  "communications.view",
 ];
 
 /**
- * The approved permission table (Notes, 2026-12-13):
- * admin = manage users + read the access log + export the whole system
- * (story 6.9, decision 2026-12-15) + keep the portal home's links and notice
- * (story 19.3) + delete an applicant permanently (story 6.11,
- * hiring manager's decision of 2026-12-15) + every hiring manager permission;
- * hiring manager = all hiring work; interviewer = view candidates, search them
- * (story 2.5, E02-REQ-37, 43) + write own notes; staff (story 19.1) = nothing of
- * hiring at all, so everyone at the church can sign in. An onboarding task
- * given to them is the one thing they see (story 20.3, src/access/my-tasks.ts),
- * and it needs no permission.
+ * Hiring's level and "Portal admin", both kept in `app_role`. Hiring manager = all hiring work; interviewer = view and
+ * search candidates and write own notes; staff = no hiring. Admin = all of hiring and onboarding, setting up every
+ * module, and what only an admin does: people, Home, the access log, exports, deleting for good, moving from the old
+ * receipt app and connecting Planning Center. Finance is never part of it.
+ *
+ * An admin has every module (each save stores the top levels). Seeing Receipts and Communications still follows their
+ * stored level: the change to levels gave nobody a module that was open to nobody.
  */
 export const ROLE_PERMISSIONS: Readonly<Record<AppRole, readonly Permission[]>> = {
-  admin: ["user.manage", "access_log.read", "record.export_all", "candidate.delete", "document.erase", "portal.manage", "receipts.set_up", "receipts.move", "communications.manage", "communications.connect", ...HIRING_MANAGER],
+  admin: [
+    "user.manage",
+    "access_log.read",
+    "record.export_all",
+    "candidate.delete",
+    "document.erase",
+    "portal.manage",
+    "role.view_all",
+    "contact.correct_any",
+    "onboarding.view",
+    "onboarding.manage",
+    "receipts.set_up",
+    "receipts.move",
+    "communications.manage",
+    "communications.connect",
+    ...HIRING_MANAGER,
+  ],
   hiring_manager: HIRING_MANAGER,
-  interviewer: ["candidate.view", "note.write_own", "candidate.search", "receipts.use", "communications.view"],
-  staff: ["receipts.use", "communications.view"],
+  interviewer: ["candidate.view", "note.write_own", "candidate.search"],
+  staff: [],
 };
 
-/** What a person's finance access adds to their role (story 21.1). */
+/** What each level of the other modules brings (story 19.22). */
+export const LEVEL_PERMISSIONS: {
+  readonly onboardingLevel: Readonly<Record<OnboardingLevel, readonly Permission[]>>;
+  readonly receiptsLevel: Readonly<Record<ReceiptsLevel, readonly Permission[]>>;
+  readonly communicationsLevel: Readonly<Record<CommunicationsLevel, readonly Permission[]>>;
+} = {
+  onboardingLevel: { off: [], view: ["onboarding.view"], manage: ["onboarding.view", "onboarding.manage"] },
+  receiptsLevel: { off: [], own: ["receipts.use"], setup: ["receipts.use", "receipts.set_up"] },
+  communicationsLevel: { off: [], view: ["communications.view"], manage: ["communications.view", "communications.manage"] },
+};
+
+/** What finance access adds, whatever else a person has (story 21.1). */
 export const FINANCE_PERMISSIONS: readonly Permission[] = ["receipts.finance", "receipts.set_up"];
 
-/** What a person's communications access adds to their role (story 22.1). */
+/**
+ * What the older communications switch still gives (story 22.1). Saving someone's access sets it from their level, so it
+ * only matters for a person not saved since levels came, who could set Communications up while it was open to nobody.
+ */
 export const COMMUNICATIONS_PERMISSIONS: readonly Permission[] = ["communications.manage"];
 
-/**
- * Who is asked about: a role, or a person, whose finance and communications access count too. A bare role has neither,
- * so a check that passes only the role can only say no to what a switch gives.
- */
-export type Who = AppRole | { appRole: AppRole; financeAccess?: boolean; communicationsAccess?: boolean };
+/** What everyone who can sign in may do. */
+export const EVERYONE_PERMISSIONS: readonly Permission[] = ["communications.own_job"];
+
+/** What one person may do is decided from these. Anything left out, or not a level there is, counts as off. */
+export type Access = {
+  appRole: AppRole;
+  onboardingLevel?: OnboardingLevel;
+  receiptsLevel?: ReceiptsLevel;
+  communicationsLevel?: CommunicationsLevel;
+  financeAccess?: boolean;
+  communicationsAccess?: boolean;
+};
+/** Always the person, never a bare role: a role alone says nothing about their modules. */
+export type Who = Access;
+
+const has = <K extends string>(table: Readonly<Record<K, readonly Permission[]>>, key: K | null | undefined, permission: Permission) =>
+  typeof key === "string" && Object.hasOwn(table, key) && table[key].includes(permission);
 
 export function can(who: Who | null | undefined, permission: Permission): boolean {
-  if (!who) return false;
-  const role = typeof who === "string" ? who : who.appRole;
-  const rolePermissions = ROLE_PERMISSIONS[role];
-  if (!rolePermissions) return false;
-  if (rolePermissions.includes(permission)) return true;
-  if (typeof who === "string") return false;
-  return (who.financeAccess === true && FINANCE_PERMISSIONS.includes(permission)) || (who.communicationsAccess === true && COMMUNICATIONS_PERMISSIONS.includes(permission));
-}
-
-/** Whether the receipt module's tile, menu entry and pages exist for this person (Settings → Receipts, "Open to"). */
-export function receiptsOpenFor(openTo: ReceiptsOpenTo, who: Who): boolean {
-  if (!can(who, "receipts.use")) return false;
-  if (openTo === "everyone") return true;
-  return openTo === "admins" && (typeof who === "string" ? who : who.appRole) === "admin";
+  if (!who || !Object.hasOwn(ROLE_PERMISSIONS, who.appRole)) return false;
+  return (
+    has(ROLE_PERMISSIONS, who.appRole, permission) ||
+    has(LEVEL_PERMISSIONS.onboardingLevel, who.onboardingLevel, permission) ||
+    has(LEVEL_PERMISSIONS.receiptsLevel, who.receiptsLevel, permission) ||
+    has(LEVEL_PERMISSIONS.communicationsLevel, who.communicationsLevel, permission) ||
+    (who.financeAccess === true && FINANCE_PERMISSIONS.includes(permission)) ||
+    (who.communicationsAccess === true && COMMUNICATIONS_PERMISSIONS.includes(permission)) ||
+    EVERYONE_PERMISSIONS.includes(permission)
+  );
 }
 
 /**
- * Whether Communications exists for this person (Settings → Communications, "Open to"). Whoever may change it gets in
- * as soon as it is open to at least admins.
+ * Someone in a limited role only because they were invited to interview (Epic 16 story 2): they read that candidate and
+ * write their own note, whatever they may do elsewhere.
  */
-export function communicationsOpenFor(openTo: CommunicationsOpenTo, who: Who): boolean {
-  if (!can(who, "communications.view")) return false;
-  if (openTo === "everyone") return true;
-  return openTo === "admins" && can(who, "communications.manage");
-}
+export const asInvited = (who: Who): Who => ({ appRole: "interviewer", onboardingLevel: can(who, "onboarding.view") ? "view" : "off" });
 
-/**
- * The app roles that may view candidates. Only these people may be picked for
- * hiring work and emailed about roles or candidates: queries that choose people
- * filter on this list as well as `user.active`, and it is read when sending, so
- * an old row naming someone who lost access reaches nobody (story 19.1).
- */
-export const CANDIDATE_VIEWERS: AppRole[] = appRoles.filter((role) => can(role, "candidate.view"));
+/** Of a new hire, this person sees only the tasks given to them (story 20.3). */
+export const seesOnlyTasks = (who: Who): boolean => !can(who, "candidate.view") && !can(who, "onboarding.view");
 
-const APP_ROLE_LABELS: Record<AppRole, string> = {
-  admin: "Admin",
-  hiring_manager: "Hiring manager",
-  interviewer: "Interviewer",
-  staff: "Staff",
+/** What someone's access is set to: every part, so that nothing is ever left as it happened to be. */
+export type FullAccess = {
+  appRole: AppRole;
+  onboardingLevel: OnboardingLevel;
+  receiptsLevel: ReceiptsLevel;
+  communicationsLevel: CommunicationsLevel;
+  financeAccess: boolean;
 };
 
-/** What each app role can see, in one line, for whoever is choosing one (Settings → Users). */
-export const APP_ROLE_SUMMARIES: Record<AppRole, string> = {
-  admin: "All of hiring, plus users, the access log and full export.",
-  hiring_manager: "All of hiring: roles, candidates, messages and reports.",
-  interviewer: "Roles and candidates, to read and add their own notes.",
-  staff: "The home page and onboarding tasks given to them. Nothing else about hiring.",
-};
+/** Hiring as people set it; `admin` is the separate "Portal admin" switch. */
+export const hiringLevels = ["staff", "interviewer", "hiring_manager"] as const;
+export type HiringLevel = (typeof hiringLevels)[number];
 
-export function appRoleLabel(role: AppRole): string {
-  return APP_ROLE_LABELS[role] ?? role;
+/** Every module at the top, as an admin has it. Finance is kept as given. */
+export const adminAccess = (financeAccess: boolean): FullAccess => ({ appRole: "admin", onboardingLevel: "manage", receiptsLevel: "setup", communicationsLevel: "manage", financeAccess });
+
+/** What someone new starts with: their own receipts, and Communications to view and ask. */
+export const NEW_PERSON_ACCESS: FullAccess = { appRole: "staff", onboardingLevel: "off", receiptsLevel: "own", communicationsLevel: "view", financeAccess: false };
+
+/** Access as it is stored: an admin has every module, and finance goes with Receipts. */
+export function settledAccess(access: FullAccess): FullAccess {
+  if (access.appRole === "admin") return adminAccess(access.financeAccess);
+  return { ...access, financeAccess: access.financeAccess && access.receiptsLevel !== "off" };
 }
+
+/** Whether `to` gives anything `from` does not. */
+export const raises = (from: Who, to: FullAccess): boolean =>
+  // An admin's modules are theirs by being an admin, whatever is stored.
+  permissions.some((p) => can({ ...to, communicationsAccess: false }, p) && !can(from.appRole === "admin" ? { ...from, ...adminAccess(from.financeAccess === true) } : from, p));
+
+export { communicationsLevels, onboardingLevels, receiptsLevels };

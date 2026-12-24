@@ -1,6 +1,7 @@
-import { and, asc, eq, inArray, notInArray, or, sql } from "drizzle-orm";
-import { person, user, type AppRole } from "@/src/core/schema";
-import { CANDIDATE_VIEWERS } from "@/src/identity/permissions";
+import { and, asc, eq, not, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { person, user } from "@/src/core/schema";
+import type { Access } from "@/src/identity/permissions";
+import { accessColumns, whoCan } from "@/src/identity/who-can";
 import type { Tx } from "@/src/platform/db";
 import * as schema from "./schema";
 
@@ -11,7 +12,7 @@ import * as schema from "./schema";
  * limited-role rule.
  */
 
-export type AlertRecipient = { userId: string; email: string; appRole: AppRole; alerts: boolean };
+export type AlertRecipient = { userId: string; email: string; alerts: boolean } & Access;
 
 export type NewApplicant = {
   applicationId: string;
@@ -27,7 +28,7 @@ export type NewApplicant = {
   admins: AlertRecipient[];
 };
 
-const recipient = { userId: user.id, email: user.email, appRole: user.appRole, alerts: user.applicantAlerts };
+const recipient = { userId: user.id, email: user.email, ...accessColumns, alerts: user.applicantAlerts };
 
 export async function newApplicantTx(tx: Tx, applicationId: string): Promise<NewApplicant | null> {
   const [app] = await tx
@@ -38,14 +39,14 @@ export async function newApplicantTx(tx: Tx, applicationId: string): Promise<New
     .where(eq(schema.application.id, applicationId));
   if (!app) return null;
   // Who may still be emailed about candidates, decided now (story 19.1): a lead who lost access counts as no lead.
-  const current = and(eq(user.active, true), inArray(user.appRole, CANDIDATE_VIEWERS));
+  const current = and(eq(user.active, true), whoCan("candidate.view"));
   const [lead] = app.leadId ? await tx.select(recipient).from(user).where(and(eq(user.id, app.leadId), current)) : [];
   const members = await tx
     .select(recipient)
     .from(schema.roleTeamMember)
     .innerJoin(user, eq(user.id, schema.roleTeamMember.userId))
     .where(and(eq(schema.roleTeamMember.roleId, app.roleId), eq(schema.roleTeamMember.newApplicantAlerts, true), current));
-  const byRole = (appRole: AppRole) => tx.select(recipient).from(user).where(and(eq(user.appRole, appRole), eq(user.active, true))).orderBy(asc(user.id));
+  const whoIs = (which: SQL | undefined) => tx.select(recipient).from(user).where(and(which, eq(user.active, true))).orderBy(asc(user.id));
   return {
     applicationId,
     roleId: app.roleId,
@@ -53,8 +54,8 @@ export async function newApplicantTx(tx: Tx, applicationId: string): Promise<New
     name: app.name,
     team: [...(lead ? [lead] : []), ...members],
     hasLead: Boolean(lead),
-    hiringManagers: lead ? [] : await byRole("hiring_manager"),
-    admins: lead ? [] : await byRole("admin"),
+    hiringManagers: lead ? [] : await whoIs(and(whoCan("candidate.manage"), not(whoCan("role.view_all")))),
+    admins: lead ? [] : await whoIs(whoCan("role.view_all")),
   };
 }
 

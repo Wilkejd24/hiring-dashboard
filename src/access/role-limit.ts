@@ -1,9 +1,10 @@
 import { and, asc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { message, loggedContact, messageReply } from "@/src/comms/schema";
 import { NotPermittedError } from "@/src/core/errors";
-import { person, user, type AppRole } from "@/src/core/schema";
+import { person, user } from "@/src/core/schema";
 import * as s from "@/src/hiring/schema";
-import { CANDIDATE_VIEWERS, type Permission } from "@/src/identity/permissions";
+import { can, type Access, type Permission } from "@/src/identity/permissions";
+import { whoCan } from "@/src/identity/who-can";
 import type { DbOrTx } from "@/src/core/audit";
 
 /**
@@ -22,7 +23,7 @@ export const LIMITED_RULE = "limited_role";
 /** Names no role and no candidate. */
 export const LIMITED_MESSAGE = "Only this role's hiring team and admins can see that.";
 
-export type Viewer = { userId: string; appRole: AppRole };
+export type Viewer = { userId: string } & Access;
 
 export type RoleScope = {
   /** Limited roles the viewer is not on. Empty for admins. */
@@ -34,12 +35,12 @@ export type RoleScope = {
 export const OPEN_SCOPE: RoleScope = { hiddenRoleIds: new Set(), invitedApplicationIds: new Set() };
 
 /** What an invitation to interview allows on that one candidate. */
-const INVITEE_PERMISSIONS: ReadonlySet<Permission> = new Set(["candidate.view", "candidate.search", "note.write_own"]);
+const INVITEE_PERMISSIONS: ReadonlySet<Permission> = new Set(["candidate.view", "candidate.search", "note.write_own", "onboarding.view"]);
 /** Answering one's own interview invitation (only for an interview the viewer is on). */
 const INVITEE_ACTIONS: ReadonlySet<string> = new Set(["interview.confirmed", "interview.time_answered"]);
 
 export async function roleScopeTx(db: DbOrTx, viewer: Viewer): Promise<RoleScope> {
-  if (viewer.appRole === "admin") return OPEN_SCOPE;
+  if (can(viewer, "role.view_all")) return OPEN_SCOPE;
   const hidden = await db
     .select({ id: s.role.id })
     .from(s.role)
@@ -70,10 +71,10 @@ export async function staffWhoSeeRoleTx(db: DbOrTx, roleId: string): Promise<{ u
     .where(
       and(
         eq(user.active, true),
-        inArray(user.appRole, CANDIDATE_VIEWERS),
+        whoCan("candidate.view"),
         or(
           eq(s.role.limitedToTeam, false),
-          eq(user.appRole, "admin"),
+          whoCan("role.view_all"),
           eq(user.id, s.role.hiringLeadId),
           sql`exists (select 1 from ${s.roleTeamMember} where ${s.roleTeamMember.roleId} = ${s.role.id} and ${s.roleTeamMember.userId} = ${user.id})`,
         ),
@@ -145,7 +146,7 @@ export async function isRecordAllowed(
   request: { permission: Permission; action: string; record: { type: string; id?: unknown } },
 ): Promise<boolean> {
   const { type, id } = request.record;
-  if (viewer.appRole === "admin" || typeof id !== "string" || !LIMITED_RECORD_TYPES.has(type) || !UUID.test(id)) return true;
+  if (can(viewer, "role.view_all") || typeof id !== "string" || !LIMITED_RECORD_TYPES.has(type) || !UUID.test(id)) return true;
   const scope = await roleScopeTx(db, viewer);
   if (scope.hiddenRoleIds.size === 0) return true;
   const targets = await TARGETS[type](db, id);

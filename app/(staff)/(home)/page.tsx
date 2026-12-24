@@ -10,14 +10,13 @@ import { LOGO } from "@/app/ui/icons";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession, type StaffSession } from "@/src/identity/session";
 import { readProgress } from "@/src/access/getting-started";
-import { communicationsOpenTo } from "../communications-open";
 import { communicationRows } from "../communications/home-rows";
 import { GettingStartedCard } from "../getting-started/card";
 import { stepsFor } from "../getting-started/steps";
 import { greeting, longDate } from "../greeting";
 import { modulesFor, type PortalModule } from "../modules";
 import { readReceiptsHome, ReceiptsHome, ReceiptsHomeSkeleton } from "../receipts/home-card";
-import { financeInUse, receiptsOpenTo } from "../receipts-open";
+import { financeInUse } from "../receipts-open";
 import { Refused } from "../refused";
 import { HomeListSkeleton } from "../skeletons";
 import { NeedsYou } from "../today/needs-you-list";
@@ -36,7 +35,7 @@ type Read = Promise<TodayData | null>;
  * list; someone with no module causes no hiring read at all.
  * Story 19.3: the notice and links, read once, for everyone signed in. A section with nothing in it is not drawn.
  * Story 20.2: the Onboarding tile's counts are the New hires list's own read.
- * Story 20.3: someone who does not manage hiring sees the tasks given to them; for a manager they are in Today.
+ * Story 20.3: someone who does not manage hiring and onboarding sees the tasks given to them; for a manager they are in Today.
  * Story 20.4: that includes an interviewer, whose tasks join their own "Needs you today" under one heading.
  * Story 19.10: "Getting started", until it is hidden or done.
  * Story 22.3: requests waiting and unseen answers are rows of the same list.
@@ -44,18 +43,18 @@ type Read = Promise<TodayData | null>;
 export default async function Home() {
   // The layout has asked for all three already (each is read once a request).
   const staff = await requireStaffSession();
-  const modules = modulesFor(staff, ...(await Promise.all([receiptsOpenTo(), communicationsOpenTo()])));
-  // Story 21.10: already read, with who Receipts is open to.
+  const modules = modulesFor(staff);
   const finance = await financeInUse();
   const now = new Date();
   const has = (key: PortalModule["key"]) => modules.some((m) => m.key === key);
   const today = has("hiring") ? started(readToday(staff, now)) : null;
   const hires = has("onboarding") ? started(readNewHires(staff, now)) : null;
   const portal = started(readPortal(actorFromSession(staff), now));
-  const tasks = can(staff.appRole, "candidate.manage") ? null : started(listMyTasks(actorFromSession(staff), now));
-  // Story 21.1: for those who set up receipts, once the module is open to everyone.
+  const tasks = can(staff, "candidate.manage") && can(staff, "onboarding.manage") ? null : started(listMyTasks(actorFromSession(staff), now));
+  // Story 21.1: for those who set up receipts, once more than the admins have them.
   const rateDue = started(isRateCheckDue(actorFromSession(staff), now));
-  const others = has("communications") ? started(communicationRows(staff)) : null;
+  // With or without Communications: a job given to them is theirs to do (story 19.22).
+  const others = started(communicationRows(staff));
   const progress = started(readProgress(actorFromSession(staff)));
   // Receipts is drawn last, so it is read after these: started with them it would take connections Today reads beside.
   const receipts = has("receipts") ? started(Promise.allSettled([portal, tasks, rateDue, others, progress]).then(() => readReceiptsHome(staff, now))) : null;
@@ -206,7 +205,7 @@ function Tile({ module, line }: { module: PortalModule; line: React.ReactNode })
 
 /** Counts for those who manage hiring, a plain line for everyone else who takes part in it. */
 function HiringLine({ staff, read }: { staff: StaffSession; read: Read }) {
-  if (!can(staff.appRole, "candidate.manage")) return "Candidates and your interviews";
+  if (!can(staff, "candidate.manage")) return "Candidates and your interviews";
   return (
     <Suspense fallback={<span className="my-0.5 block h-4 w-40 animate-pulse rounded bg-surface-sunken" />}>
       <HiringCounts read={read} />

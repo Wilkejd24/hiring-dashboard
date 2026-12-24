@@ -2,6 +2,8 @@ import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import * as z from "zod";
 import { v7 as uuidv7 } from "uuid";
 import { churchDate } from "@/src/core/church-date";
+import { seesOnlyTasks } from "@/src/identity/permissions";
+import { accessColumns, whoSeesOnlyTasks } from "@/src/identity/who-can";
 import type { Tx } from "@/src/platform/db";
 import { applicationIdSchema } from "./candidates";
 import { HiringInputError } from "./errors";
@@ -663,7 +665,7 @@ export async function getOnboardingViewTx(tx: Tx, applicationId: string, forMana
     ? await tx
         .select({ templateId: schema.onboardingTemplateTask.templateId, onlyIfMinors: schema.onboardingTemplateTask.onlyIfMinors, name: user.name, worksWithMinors: schema.role.worksWithMinors })
         .from(schema.onboardingTemplateTask)
-        .innerJoin(user, and(eq(user.id, schema.onboardingTemplateTask.assigneeUserId), eq(user.appRole, "staff"), eq(user.active, true)))
+        .innerJoin(user, and(eq(user.id, schema.onboardingTemplateTask.assigneeUserId), whoSeesOnlyTasks(), eq(user.active, true)))
         .innerJoin(schema.application, eq(schema.application.id, applicationId))
         .innerJoin(schema.role, eq(schema.role.id, schema.application.roleId))
         .where(inArray(schema.onboardingTemplateTask.templateId, active.map((t) => t.id)))
@@ -675,10 +677,10 @@ export async function getOnboardingViewTx(tx: Tx, applicationId: string, forMana
   }));
   const everyone =
     forManager && ob.status !== "cancelled"
-      ? await tx.select({ id: user.id, name: user.name, appRole: user.appRole }).from(user).where(eq(user.active, true)).orderBy(asc(user.name))
+      ? await tx.select({ id: user.id, name: user.name, ...accessColumns }).from(user).where(eq(user.active, true)).orderBy(asc(user.name))
       : [];
   const contacts = everyone.map(({ id, name }) => ({ id, name }));
-  const staff = everyone.map(({ id, name, appRole }) => ({ id, name, isStaff: appRole === "staff" }));
+  const staff = everyone.map((p) => ({ id: p.id, name: p.name, isStaff: seesOnlyTasks(p) }));
   return {
     onboardingId: ob.id,
     welcome: {

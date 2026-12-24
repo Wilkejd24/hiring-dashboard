@@ -51,7 +51,7 @@ export async function otherRoleOptions(actor: Actor | null, applicationId: strin
         .filter((r) => (r.status === "open" || r.status === "on_hold") && r.id !== source.roleId && canSee(scope, r.id))
         .map((r) => ({ id: r.id, title: r.title, applicationId: source.inRoles[r.id] ?? null }));
       const { ended, files, answers, notes, roleId } = source;
-      return { roleId, ended, files, answers, notes, roles, canEnd: !ended && can(user.appRole, "application.move") };
+      return { roleId, ended, files, answers, notes, roles, canEnd: !ended && can(user, "application.move") };
     });
     return options ? ok(options) : fail("not_found", APPLICATION_NOT_FOUND);
   } catch (error) {

@@ -230,8 +230,8 @@ export async function openTaskFile(token: string | null | undefined, taskId: str
  * recorded as `onboarding.details.viewed` with ids only.
  */
 export async function getSubmissions(actor: Actor | null, applicationId: string): Promise<Submissions | null> {
-  const a = await assertAccess(actor, { permission: "candidate.view", action: "application.viewed", record: { type: "application", id: applicationId } });
-  if (a.kind !== "user" || !can(a.appRole, "onboarding.manage")) return null;
+  const a = await assertAccess(actor, { permission: "onboarding.view", action: "application.viewed", record: { type: "application", id: applicationId } });
+  if (a.kind !== "user" || !can(a, "onboarding.manage")) return null;
   return withAccess<Submissions | null>(
     actor,
     {

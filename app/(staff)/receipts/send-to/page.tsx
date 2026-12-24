@@ -3,11 +3,11 @@ import { notFound } from "next/navigation";
 import Link from "@/app/ui/link";
 import { actorFromSession } from "@/src/access";
 import { getReportEmails } from "@/src/access/receipts-report";
-import { receiptsOpenFor } from "@/src/identity/permissions";
+import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { emailsWords } from "@/src/receipts/report-emails";
 import { SavedMessage } from "../../roles/ui";
-import { financeInUse, receiptsOpenTo } from "../../receipts-open";
+import { financeInUse } from "../../receipts-open";
 import { setMyReportEmailsAction } from "../hand-in/actions";
 import { ReportEmailsForm } from "./form";
 
@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Send reports to" };
 /** Story 21.11: one's own addresses for "Email it". Without any, the church's are used, as they are at the time. */
 export default async function SendToPage({ searchParams }: { searchParams: Promise<{ back?: string }> }) {
   const staff = await requireStaffSession();
-  if (!receiptsOpenFor(await receiptsOpenTo(), staff) || (await financeInUse())) notFound();
+  if (!can(staff, "receipts.use") || (await financeInUse())) notFound();
   const emails = await getReportEmails(actorFromSession(staff));
   if (!emails) notFound();
   const back = (await searchParams).back === "mileage" ? "/receipts/mileage" : "/receipts/hand-in";

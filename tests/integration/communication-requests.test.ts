@@ -18,12 +18,10 @@ import {
   takeBackRequest,
 } from "@/src/access/communication-requests";
 import { deleteItem, getAddForm, getItem } from "@/src/access/communications";
-import { setCommunicationsOpenTo } from "@/src/access/communications-settings";
-import { setCommunicationsAccess } from "@/src/access/users";
 import { askTheAsker, getRequest, listAllJobs, listDoneThisMonth, listMyJobs, sayYes, setJobDone, settleChange, writeBack, type YesInput } from "@/src/access/communication-answers";
 import type { RequestInput } from "@/src/communications/model";
 import { blankAnswers, type Answers } from "@/src/communications/request";
-import { actorFor, addUser, auditEvents, ownerDb, resetDatabase } from "./helpers";
+import { actorFor, addUser, auditEvents, giveCommunicationsTo, type OpenTo, ownerDb, resetDatabase, setCommunicationsManager } from "./helpers";
 
 /** A Thursday in church time. */
 const NOW = new Date("2026-12-24T18:00:00Z");
@@ -37,8 +35,7 @@ beforeEach(async () => {
   sam = actorFor(await addUser({ email: "sam@example.org", name: "Sam Staff", appRole: "staff" }));
   riley = actorFor(await addUser({ email: "riley@example.org", name: "Riley Fox", appRole: "interviewer" }));
   const avery = await addUser({ email: "avery@example.org", name: "Avery Stone", appRole: "staff" });
-  const on = await setCommunicationsAccess(admin, avery.id, true);
-  if (!on.ok) throw new Error(on.error.message);
+  await setCommunicationsManager(avery.id, true);
   lead = actorFor({ ...avery, communicationsAccess: true });
   await open();
   // Two places level 4 uses, and one it does not.
@@ -46,8 +43,8 @@ beforeEach(async () => {
   PLACES = places.filter((p) => ["Friday email, coming up", "Lobby slides"].includes(p.name)).map((p) => p.id);
 });
 
-async function open(to = "everyone") {
-  expect(await setCommunicationsOpenTo(admin, to)).toMatchObject({ ok: true });
+async function open(to: OpenTo = "everyone") {
+  await giveCommunicationsTo(to);
 }
 const TELL: Answers = { ...blankAnswers(), needs: ["tell"], time: "5:00 PM", place: "Parking lot", text: { why: "Free candy", action: "Bring a friend" } };
 const ALL: Answers = {
@@ -150,7 +147,8 @@ describe("only one's own", () => {
       await expect(getAskForm(actor, id, NOW)).rejects.toBeInstanceOf(AccessRefusedError);
       await expect(listWaitingRequests(actor, NOW)).rejects.toBeInstanceOf(AccessRefusedError);
       await expect(getRequest(actor, id, NOW)).rejects.toBeInstanceOf(AccessRefusedError);
-      await expect(listMyJobs(actor, NOW)).rejects.toBeInstanceOf(AccessRefusedError);
+      if (actor) expect((await listMyJobs(actor, NOW)).jobs).toEqual([]);
+      else await expect(listMyJobs(actor, NOW)).rejects.toBeInstanceOf(AccessRefusedError);
       await expect(listAllJobs(actor, NOW)).rejects.toBeInstanceOf(AccessRefusedError);
       await expect(listDoneThisMonth(actor, NOW)).rejects.toBeInstanceOf(AccessRefusedError);
       for (const change of [

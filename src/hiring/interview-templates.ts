@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { user } from "@/src/core/schema";
-import { CANDIDATE_VIEWERS } from "@/src/identity/permissions";
+import { whoCan } from "@/src/identity/who-can";
 import type { Tx } from "@/src/platform/db";
 import type { InterviewTemplate, InterviewTemplateInput } from "./interview-template-model";
 import type { InterviewTypeId } from "./scheduling-settings";
@@ -21,7 +21,7 @@ export async function listInterviewTemplatesTx(tx: Tx): Promise<InterviewTemplat
   const people = await tx
     .select({ templateId: schema.interviewTemplateInterviewer.templateId, userId: schema.interviewTemplateInterviewer.userId })
     .from(schema.interviewTemplateInterviewer)
-    .innerJoin(user, and(eq(user.id, schema.interviewTemplateInterviewer.userId), eq(user.active, true), inArray(user.appRole, CANDIDATE_VIEWERS)))
+    .innerJoin(user, and(eq(user.id, schema.interviewTemplateInterviewer.userId), eq(user.active, true), whoCan("candidate.view")))
     .orderBy(asc(user.name), asc(user.id));
   return rows.map((r) => ({
     id: r.id,
@@ -38,7 +38,7 @@ export async function listInterviewTemplatesTx(tx: Tx): Promise<InterviewTemplat
 /** Creates (`id` null) or replaces a template. Null when the id is unknown; "interviewers" when one isn't active staff. */
 export async function saveInterviewTemplateTx(tx: Tx, id: string | null, input: InterviewTemplateInput, userId: string): Promise<{ templateId: string; interviewerCount: number } | "interviewers" | null> {
   if (input.interviewerIds.length) {
-    const active = await tx.select({ id: user.id }).from(user).where(and(inArray(user.id, input.interviewerIds), eq(user.active, true), inArray(user.appRole, CANDIDATE_VIEWERS)));
+    const active = await tx.select({ id: user.id }).from(user).where(and(inArray(user.id, input.interviewerIds), eq(user.active, true), whoCan("candidate.view")));
     if (active.length !== input.interviewerIds.length) return "interviewers";
   }
   const values = { name: input.name, typeId: input.typeId, lengthMinutes: input.lengthMinutes, place: input.place, interviewerNote: input.interviewerNote, scorecardItems: input.scorecardItems, updatedBy: userId, updatedAt: new Date() };

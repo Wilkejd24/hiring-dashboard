@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, customType, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import { appRoles, type AppRole } from "./app-roles";
+import { appRoles, communicationsLevels, onboardingLevels, receiptsLevels, type AppRole, type CommunicationsLevel, type OnboardingLevel, type ReceiptsLevel } from "./app-roles";
 import { documentMediaTypes, MAX_DOCUMENT_BYTES, type DocumentMediaType } from "./document-types";
 import { progressStates, type ProgressItem, type ProgressState } from "./getting-started-model";
 import { portalPlaces, type PortalIcon, type PortalPlace } from "./portal-model";
@@ -12,6 +12,7 @@ import { portalPlaces, type PortalIcon, type PortalPlace } from "./portal-model"
 export { appRoles, type AppRole };
 export const appRole = pgEnum("app_role", appRoles);
 
+const oneOf = (values: readonly string[]) => sql.raw(values.map((v) => `'${v}'`).join(", "));
 const utc = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
 /** A staff user. Keyed to email (AD-2) so Google sign-in can attach later. */
@@ -32,11 +33,19 @@ export const user = pgTable("user", {
    * (src/identity/permissions.ts).
    */
   financeAccess: boolean("finance_access").notNull().default(false),
-  /** Story 22.1: may change the communications plan (admins may without it). */
+  /** Story 22.1: may change the communications plan. Since story 19.22 every save sets it from the level below. */
   communicationsAccess: boolean("communications_access").notNull().default(false),
+  /** Story 19.22: how far this person may go in each module; hiring's level is `app_role`. Off unless someone sets it. */
+  onboardingLevel: text("onboarding_level").$type<OnboardingLevel>().notNull().default("off"),
+  receiptsLevel: text("receipts_level").$type<ReceiptsLevel>().notNull().default("off"),
+  communicationsLevel: text("communications_level").$type<CommunicationsLevel>().notNull().default("off"),
   createdAt: utc("created_at").notNull().defaultNow(),
   updatedAt: utc("updated_at").notNull().defaultNow(),
-});
+}, (t) => [
+  check("user_onboarding_level_allowed", sql`${t.onboardingLevel} in (${oneOf(onboardingLevels)})`),
+  check("user_receipts_level_allowed", sql`${t.receiptsLevel} in (${oneOf(receiptsLevels)})`),
+  check("user_communications_level_allowed", sql`${t.communicationsLevel} in (${oneOf(communicationsLevels)})`),
+]);
 
 export const session = pgTable(
   "session",

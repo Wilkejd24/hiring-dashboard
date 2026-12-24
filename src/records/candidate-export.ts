@@ -163,8 +163,11 @@ export type CandidateRecord = {
 
 const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map((r) => [r.id, r]));
 
-/** Reads everything of one candidate in `tx`. Null when the person does not exist. */
-export async function candidateRecordTx(tx: Tx, personId: string): Promise<CandidateRecord | null> {
+/**
+ * Reads everything of one candidate in `tx`. Null when the person does not exist. Without `withOnboarding` the
+ * onboarding part, with the new hire's own details, is not read, and the record says so (story 19.22).
+ */
+export async function candidateRecordTx(tx: Tx, personId: string, { withOnboarding }: { withOnboarding: boolean }): Promise<CandidateRecord | null> {
   const [p] = await tx.select().from(person).where(eq(person.id, personId));
   if (!p) return null;
   const apps = await tx.select().from(application).where(eq(application.personId, personId)).orderBy(asc(application.createdAt), asc(application.id));
@@ -197,12 +200,12 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
         .orderBy(asc(shareLinkApplication.addedAt))
     : none<{ pick: typeof shareLinkApplication.$inferSelect; label: string }>());
   const checks = await (forApps ? tx.select().from(safeguardCheck).where(inArray(safeguardCheck.applicationId, appIds)).orderBy(asc(safeguardCheck.item)) : none<typeof safeguardCheck.$inferSelect>());
-  const onboardings = await (forApps ? tx.select().from(onboarding).where(inArray(onboarding.applicationId, appIds)).orderBy(asc(onboarding.createdAt)) : none<typeof onboarding.$inferSelect>());
+  const onboardings = await (forApps && withOnboarding ? tx.select().from(onboarding).where(inArray(onboarding.applicationId, appIds)).orderBy(asc(onboarding.createdAt)) : none<typeof onboarding.$inferSelect>());
   const onboardingIds = onboardings.map((o) => o.id);
   const onboardingTasks = await (onboardingIds.length
     ? tx.select().from(onboardingTask).where(inArray(onboardingTask.onboardingId, onboardingIds)).orderBy(asc(onboardingTask.dueDate), asc(onboardingTask.position))
     : none<typeof onboardingTask.$inferSelect>());
-  // Story 8.6 (AD-E8-4): the new hire's sealed details are opened for the export (INV-7); an admin or hiring manager only.
+  // Story 8.6 (AD-E8-4): the new hire's sealed details are opened for the export (INV-7); whoever manages onboarding only.
   const detailRows = await (onboardingIds.length ? tx.select().from(newHireDetails).where(inArray(newHireDetails.onboardingId, onboardingIds)) : none<typeof newHireDetails.$inferSelect>());
   // Story 20.4: the hire's own answers.
   const answers = await (onboardingIds.length ? tx.select().from(onboardingAnswer).where(inArray(onboardingAnswer.onboardingId, onboardingIds)).orderBy(asc(onboardingAnswer.answeredAt)) : none<typeof onboardingAnswer.$inferSelect>());
@@ -323,6 +326,7 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
             }
           : null;
       })(),
+      ...(withOnboarding ? {} : { onboardingNote: "Left out: whoever downloaded this doesn't manage onboarding." }),
       committeeFeedback: of(feedback, a.id).map((x) => ser(committeeFeedback, x, ["applicationId"])),
       votes: of(votes, a.id).map((x) => ser(applicationVote, x, ["applicationId"])),
       messages: of(messages, a.id).map((x) => ({

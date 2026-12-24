@@ -5,6 +5,7 @@ import { recordAuditEvent } from "@/src/core/audit";
 import { errorFields } from "@/src/core/log";
 import { document, person, user } from "@/src/core/schema";
 import { can } from "@/src/identity/permissions";
+import { accessColumns } from "@/src/identity/who-can";
 import { applicationIdSchema } from "@/src/hiring/candidates";
 import { HiringInputError } from "@/src/hiring/errors";
 import { appendHistoryTx } from "@/src/hiring/history";
@@ -240,8 +241,8 @@ export type MessageSender = { userId: string };
  */
 async function replyToNowTx(tx: Tx, replyTo: string | null): Promise<string | null> {
   if (!replyTo) return null;
-  const [owner] = await tx.select({ appRole: user.appRole }).from(user).where(eq(user.email, replyTo));
-  if (!owner || can(owner.appRole, "candidate.view")) return replyTo;
+  const [owner] = await tx.select(accessColumns).from(user).where(eq(user.email, replyTo));
+  if (!owner || can(owner, "candidate.view")) return replyTo;
   return process.env.EMAIL_REPLY_TO?.trim() || null;
 }
 

@@ -31,7 +31,7 @@ export async function todayDialogAction(applicationId: string): Promise<ActionRe
   try {
     const contact = await getTodayContact(who, applicationId);
     if (!contact) return fail("not_found", "This candidate isn't available.");
-    const templates = can(staff.appRole, "message.send") ? await listMessageTemplates(who) : [];
+    const templates = can(staff, "message.send") ? await listMessageTemplates(who) : [];
     return ok({ ...contact, templates });
   } catch (error) {
     if (isAccessRefused(error)) return fail("forbidden", "You do not have permission to do that.");

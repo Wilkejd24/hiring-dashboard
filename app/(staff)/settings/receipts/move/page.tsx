@@ -28,7 +28,7 @@ export default async function MovePageRoute() {
           Bring the receipts, trips and files from the old receipt app into the portal. The old app is not changed. You check everything before anything is moved.
         </p>
       </div>
-      <Move people={data.people} openToEveryone={data.openToEveryone} counts={data.counts} financeInUse={await financeInUse()} />
+      <Move people={data.people} othersUse={data.othersUse} counts={data.counts} financeInUse={await financeInUse()} />
     </section>
   );
 }

@@ -49,7 +49,8 @@ export function PersonView({
   /** May send this person a message (`message.send` and an email address). */
   canSend: boolean;
   templates: TemplateOption[];
-  profileHref: string;
+  /** Null for someone without Hiring. */
+  profileHref: string | null;
   /** What the new hire has sent in, for those who may see it. */
   children?: React.ReactNode;
 }) {
@@ -88,7 +89,7 @@ export function PersonView({
 
   const menu: MoreItem[] = [];
   if (canManage) menu.push({ kind: "action", id: "date", label: "Change start date…", onSelect: () => setDialog({ kind: "date" }), testId: "more-start-date" });
-  menu.push({ kind: "link", id: "profile", label: "Open candidate profile", href: profileHref, testId: "more-profile" });
+  if (profileHref) menu.push({ kind: "link", id: "profile", label: "Open candidate profile", href: profileHref, testId: "more-profile" });
   const danger: MoreItem[] = canManage && active ? [{ kind: "action", id: "cancel", label: "Cancel onboarding…", onSelect: () => setDialog({ kind: "cancel" }), testId: "onboarding-cancel" }] : [];
 
   const opened = hire.openedPageAt;
@@ -156,10 +157,16 @@ export function PersonView({
           {canManage && !view.hasEmail && status !== "cancelled" ? (
             <p className="m-0 w-full text-sm text-text-muted">
               No email address, so the welcome can&apos;t be sent.{" "}
-              <Link href={`${profileHref}?open=edit`} className="underline underline-offset-4">
-                Add one on their profile
-              </Link>
-              .
+              {profileHref ? (
+                <>
+                  <Link href={`${profileHref}?open=edit`} className="underline underline-offset-4">
+                    Add one on their profile
+                  </Link>
+                  .
+                </>
+              ) : (
+                "Ask someone with Hiring to add one."
+              )}
             </p>
           ) : null}
         </div>
