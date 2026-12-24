@@ -4,7 +4,7 @@ import * as z from "zod";
 import { CHURCH_TIME_ZONE, churchDate } from "@/src/core/church-date";
 import type { Db, Tx } from "@/src/platform/db";
 import { addDays } from "./days";
-import { WHAT_MAX } from "./model";
+import { WHAT_MAX, type EventChoice } from "./model";
 import { LINE_MAX } from "./request";
 import { communicationItem, communicationRequest, planningCenterConnection, planningCenterEvent } from "./schema";
 
@@ -94,7 +94,15 @@ export async function keepEventsTx(tx: Tx, events: FoundEvent[], today: string) 
       .update(planningCenterEvent)
       .set({ name: e.name, place: e.place, listed: e.listed, ...day, ...(again ? { skippedAt: null, requestId: null } : {}), updatedAt: at })
       .where(eq(planningCenterEvent.id, e.id));
+    // What was added for the last run is not a plan for the new one, and keeps the day it had.
+    if (again) await tx.update(communicationItem).set({ planningCenterEventId: null }).where(eq(communicationItem.planningCenterEventId, e.id));
   }
+  // Something added for an event (story 22.11) follows it to its new day.
+  await tx
+    .update(communicationItem)
+    .set({ eventDate: sql`${planningCenterEvent.onDate}` })
+    .from(planningCenterEvent)
+    .where(and(eq(communicationItem.planningCenterEventId, planningCenterEvent.id), sql`${communicationItem.eventDate} is distinct from ${planningCenterEvent.onDate}`));
   // Taken off the calendar there, routine and over, or long past.
   const kept = events.map((e) => e.id);
   await tx.delete(planningCenterEvent).where(and(gte(planningCenterEvent.onDate, today), kept.length > 0 ? notInArray(planningCenterEvent.id, kept) : undefined));
@@ -107,15 +115,26 @@ export type EventRow = typeof planningCenterEvent.$inferSelect & { planned: bool
 export async function listEvents(db: Db | Tx, from: string, to: string): Promise<EventRow[]> {
   // The columns are written out: inside the subqueries both tables need their names.
   const onPlan = sql`exists (select 1 from "communication_item" i where lower(i."title") = lower("planning_center_event"."name") and i."event_date" = "planning_center_event"."on_date")`;
+  // Something added straight to the plan for it (story 22.11).
+  const added = sql`exists (select 1 from "communication_item" a where a."planning_center_event_id" = "planning_center_event"."id")`;
   const requested = sql`exists (select 1 from "communication_request" r where lower(r."what") = lower("planning_center_event"."name") and r."on_date" = "planning_center_event"."on_date")`;
   const asked = alias(communicationRequest, "asked");
   const rows = await db
-    .select({ event: planningCenterEvent, itemId: asked.itemId, planned: sql<boolean>`(${planningCenterEvent.requestId} is not null or ${onPlan} or ${requested})` })
+    .select({ event: planningCenterEvent, itemId: asked.itemId, planned: sql<boolean>`(${planningCenterEvent.requestId} is not null or ${onPlan} or ${added} or ${requested})` })
     .from(planningCenterEvent)
     .leftJoin(asked, eq(asked.id, planningCenterEvent.requestId))
     .where(and(gte(planningCenterEvent.onDate, from), sql`${planningCenterEvent.onDate} <= ${to}`))
     .orderBy(asc(planningCenterEvent.onDate), asc(planningCenterEvent.name), asc(planningCenterEvent.id));
   return rows.map((r) => ({ ...r.event, itemId: r.itemId, planned: r.planned }));
+}
+
+/** Published events ahead, for saying what something on the plan is for. */
+export async function listEventChoices(db: Db | Tx, today: string): Promise<EventChoice[]> {
+  return db
+    .select({ id: planningCenterEvent.id, name: planningCenterEvent.name, day: planningCenterEvent.onDate })
+    .from(planningCenterEvent)
+    .where(and(eq(planningCenterEvent.listed, true), gte(planningCenterEvent.onDate, today)))
+    .orderBy(asc(planningCenterEvent.onDate), asc(planningCenterEvent.name), asc(planningCenterEvent.id));
 }
 
 export async function findEvent(db: Db | Tx, id: string) {
@@ -145,9 +164,9 @@ export async function claimCheck(db: Db | Tx, before: Date, now: Date) {
 
 export type Happening = { key: string; href: string | null; title: string; day: string; state: "on" | "waiting" | "unplanned" };
 
-/** What the plan and the requests say is happening from `from` to `to`. `userId`: only that person's own requests. */
+/** What the plan and the requests say is happening from `from` to `to`; something added for an event is not one itself. `userId`: only that person's own requests. */
 export async function listHappenings(db: Db | Tx, from: string, to: string, userId: string | null): Promise<Happening[]> {
-  const items = await db.select({ id: communicationItem.id, title: communicationItem.title, day: communicationItem.eventDate }).from(communicationItem).where(and(gte(communicationItem.eventDate, from), sql`${communicationItem.eventDate} <= ${to}`));
+  const items = await db.select({ id: communicationItem.id, title: communicationItem.title, day: communicationItem.eventDate }).from(communicationItem).where(and(isNull(communicationItem.planningCenterEventId), gte(communicationItem.eventDate, from), sql`${communicationItem.eventDate} <= ${to}`));
   const requests = await db
     .select({ id: communicationRequest.id, title: communicationRequest.what, day: communicationRequest.onDate, state: communicationRequest.state })
     .from(communicationRequest)

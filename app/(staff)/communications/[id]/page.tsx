@@ -27,7 +27,8 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   const view = found.data;
   const design = view.canManage ? await load((actor) => getItemDesign(actor, id)) : null;
   const { item, canManage, missed } = view;
-  const when = item.eventDate ? [longDay(item.eventDate), item.eventTime].filter(Boolean).join(", ") : `Ongoing from ${monthDay(item.ongoingStart!)}, ${item.ongoingWeeks === 1 ? "1 week" : `${item.ongoingWeeks} weeks`}`;
+  const direct = item.level === null;
+  const when = view.event ? `For ${view.event.name}, ${longDay(view.event.day)}` : direct ? (item.eventDate ? `For ${longDay(item.eventDate)}` : "") : item.eventDate ? [longDay(item.eventDate), item.eventTime].filter(Boolean).join(", ") : `Ongoing from ${monthDay(item.ongoingStart!)}, ${item.ongoingWeeks === 1 ? "1 week" : `${item.ongoingWeeks} weeks`}`;
 
   return (
     <section className={`mx-auto flex w-full flex-col gap-4 ${canManage ? "max-w-[1100px]" : "max-w-[860px]"}`}>
@@ -38,7 +39,8 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="break-words">{item.title}</h1>
           <p className="text-sm text-text-muted">
-            {when} · {item.owner} has it
+            {when ? `${when} · ` : ""}
+            {item.owner} has it
           </p>
           {item.audience ? <p className="text-sm text-text-muted">For {item.audience}</p> : null}
           {view.askedBy ? (
@@ -51,9 +53,11 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
           ) : null}
         </div>
         <div className="flex items-center gap-2">
-          <Chip>
-            Level {item.level} · {LEVEL_NAMES[item.level as Level].name}
-          </Chip>
+          {direct ? null : (
+            <Chip>
+              Level {item.level} · {LEVEL_NAMES[item.level as Level].name}
+            </Chip>
+          )}
           {canManage ? (
             <Link href={`/communications/${item.id}/edit`} className={button({ variant: "secondary" })}>
               Edit
@@ -73,14 +77,14 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
         <div className="flex min-w-0 flex-col gap-4">
           <h2 className="m-0">Where it’s going</h2>
           <Places view={view} />
-          {canManage ? <p className="text-sm text-text-muted">Level {item.level} suggested these places and dates. Change anything that doesn’t fit.</p> : null}
+          {canManage && !direct ? <p className="text-sm text-text-muted">Level {item.level} suggested these places and dates. Change anything that doesn’t fit.</p> : null}
         </div>
         {canManage && design ? <DesignLink itemId={item.id} design={design.data} /> : null}
       </div>
 
       {canManage && item.notes ? (
         <div className="rounded-(--radius-lg) border border-border bg-surface px-4 py-3 shadow-card" data-testid="item-notes">
-          <h2 className="m-0 text-base">Notes</h2>
+          <h2 className="m-0 text-base">{direct ? "What it should say" : "Notes"}</h2>
           <p className="mt-1 whitespace-pre-wrap text-sm">{item.notes}</p>
         </div>
       ) : null}

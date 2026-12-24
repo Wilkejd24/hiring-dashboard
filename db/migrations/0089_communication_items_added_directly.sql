@@ -1,0 +1,5 @@
+ALTER TABLE "communication_item" DROP CONSTRAINT "communication_item_planning_center_event";--> statement-breakpoint
+ALTER TABLE "communication_item" DROP CONSTRAINT "communication_item_when";--> statement-breakpoint
+ALTER TABLE "communication_item" ALTER COLUMN "level" DROP NOT NULL;--> statement-breakpoint
+CREATE INDEX "communication_item_event_idx" ON "communication_item" USING btree ("planning_center_event_id");--> statement-breakpoint
+ALTER TABLE "communication_item" ADD CONSTRAINT "communication_item_when" CHECK (("communication_item"."event_date" is not null and "communication_item"."ongoing_start" is null and "communication_item"."ongoing_weeks" is null) or ("communication_item"."event_date" is null and "communication_item"."ongoing_start" is not null and "communication_item"."ongoing_weeks" between 1 and 52) or ("communication_item"."level" is null and "communication_item"."ongoing_start" is null and "communication_item"."ongoing_weeks" is null));

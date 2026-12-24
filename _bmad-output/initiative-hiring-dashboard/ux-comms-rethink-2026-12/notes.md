@@ -123,3 +123,12 @@ Drawings: `week-1-by-channel.jpg`, `week-2-requests.jpg`.
 - Order: channels with something late first, then by the next day still ahead; the same inside a channel. A channel that has gone out and is ready moves to the bottom, above the empty ones. Staff see only what is still to come.
 - Drawn: each channel once, down the page, with its day (on each line when it has several), what goes in it and exactly where. Late is marked on its line and counted at the top. An empty channel says "Nothing this week". Lobby and pre-service slides share a line, and one press marks both ready. Too many in a place is said in words.
 - Things to mark ready leave Requests, which keeps new requests and things to make.
+
+## Adding without a request, 2026-12-24
+Agreed: "Build the Add window". Built as story 22.11.
+Hiring manager, through HQ: "i need to be able to add things that need to be communciated without haveing to go through the full rewuqest process."
+Drawings: `add-1-window.jpg`, `add-2-calendar.jpg`.
+- Only for people who handle requests. What it is and where it goes; each place starts on its next day with room. Details stay folded away.
+- Add takes the place of New request on This week and the Calendar for them. New request stays on Requests, and the window links to the form. Staff see no change.
+- Nothing is made in Requests: an item on the plan needs no request behind it. "This needs design" on the item already starts one when it is wanted.
+- To build it: an item must be able to have no level and no event day (both are required today), which needs a migration.

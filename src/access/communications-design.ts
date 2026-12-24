@@ -18,7 +18,7 @@ import {
 } from "@/src/communications/design";
 import { REQUEST_NOTE_MAX } from "@/src/communications/model";
 import { readDesignUrl, readItem } from "@/src/communications/plan";
-import { blankAnswers, JOB_KINDS, type JobKind } from "@/src/communications/request";
+import { blankAnswers, JOB_KINDS, LINES_MAX, type JobKind } from "@/src/communications/request";
 import { findJob, listDraftsToCheck, lockRequestTx, requestForItem, type RequestRow } from "@/src/communications/request-queries";
 import { communicationDesignWork, communicationJob, communicationRequest } from "@/src/communications/schema";
 import { listDesignJobs, stepOf, type DesignJobNow } from "@/src/communications/work";
@@ -272,7 +272,7 @@ export async function addDesignToItem(actor: Actor | null, itemId: string, now: 
     let requestId = (await requestForItem(tx, itemId))?.id;
     if (!requestId) {
       requestId = uuidv7();
-      const answers = { ...blankAnswers(), needs: ["tell", "design"], when: item.eventDate ? "date" : "none", time: item.eventTime ?? "" };
+      const answers = { ...blankAnswers(), needs: ["tell", "design"], when: item.eventDate ? "date" : "none", time: item.eventTime ?? "", text: item.level === null && item.notes ? { words: item.notes.slice(0, LINES_MAX) } : {} };
       await tx.insert(communicationRequest).values({ id: requestId, requestedBy: a.userId, what: item.title, audience: item.audience, onDate: item.eventDate, state: "accepted", itemId, handledBy: a.userId, answers, answerSeenAt: now });
     }
     await tx.insert(communicationJob).values({ id: uuidv7(), requestId, kind: "design", ownerId: a.userId }).onConflictDoNothing();

@@ -49,7 +49,8 @@ export const WEEKS_MAX = 52;
 
 export type ItemInput = {
   title: string;
-  level: number;
+  /** Null for something added straight to the plan, which has no days of its own to fill. */
+  level: number | null;
   when: "event" | "ongoing";
   eventDate: string;
   eventTime: string;
@@ -58,7 +59,22 @@ export type ItemInput = {
   ownerId: string;
   audience: string;
   notes: string;
+  /** For something added straight to the plan: the event it is for, or "". */
+  eventId?: string;
 };
+
+/** Story 22.11: something put straight on the plan by the people who handle it. */
+export type AddInput = {
+  title: string;
+  places: { placeId: string; days: string[] }[];
+  /** What it should say. */
+  notes: string;
+  audience: string;
+  eventId: string;
+};
+
+/** An event something can be for. */
+export type EventChoice = { id: string; name: string; day: string };
 
 /* Story 22.3: a staff member asking for something. */
 
