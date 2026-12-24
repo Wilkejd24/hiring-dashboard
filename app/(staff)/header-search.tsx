@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Search } from "@/app/ui/icons";
-import { iconButton } from "@/app/ui/styles";
 
 /**
  * E02-UX-90 and E07-REQ-96/98. From 760px the search box sits inline in the
@@ -42,7 +41,7 @@ export function HeaderSearch() {
         aria-controls="header-search-form"
         data-testid="header-search-button"
         onClick={() => setOpen((v) => !v)}
-        className={`${iconButton()} h-11 w-11 min-[760px]:hidden`}
+        className="flex size-11 shrink-0 items-center justify-center rounded-(--radius) text-(--frame-text) hover:bg-(--frame-hover) focus-visible:outline-(--frame-focus) min-[760px]:hidden"
       >
         <Search size={18} />
       </button>

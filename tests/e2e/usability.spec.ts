@@ -381,15 +381,15 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
   }
   expect(problems).toEqual([]);
 
-  // REQ-05: Tab to a link and to a button shows the 2px --brand ring, 2px offset.
+  // REQ-05: Tab to a link and to a button shows the 2px --brand ring, 2px offset. The filled menu has its own (19.6).
   await admin.goto("/roles");
   await expect(admin.getByRole("button", { name: "+ New role" })).toBeVisible();
   const focused: Record<string, { outline: string; offset: string }> = {};
-  for (let i = 0; i < 40 && !(focused.A && focused.BUTTON); i++) {
+  for (let i = 0; i < 60 && !(focused.A && focused.BUTTON); i++) {
     await admin.keyboard.press("Tab");
     const now = await admin.evaluate(() => {
       const el = document.activeElement as HTMLElement | null;
-      if (!el || !el.matches(":focus-visible")) return null;
+      if (!el || !el.matches(":focus-visible") || !el.closest("main")) return null;
       const s = getComputedStyle(el);
       return { tag: el.tagName, outline: `${s.outlineWidth} ${s.outlineStyle} ${s.outlineColor}`, offset: s.outlineOffset };
     });
@@ -424,11 +424,16 @@ test("compact header: one row under 760px, menu and search buttons, Escape close
   expect((await header.boundingBox())!.height).toBeLessThanOrEqual(64);
   await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
   // E10-REQ-0203: navigation is the bottom tab bar on a phone.
-  // Story 19.2: inside Hiring its pages are the tabs; Home has Home, the modules (story 20.2) and Settings.
+  // Story 19.2: inside Hiring its pages are the tabs; Home has Home and the modules (story 20.2). Settings is the gear
+  // in the top bar (story 19.6).
   const sections = page.getByRole("navigation", { name: "Sections" });
-  await expect(sections.getByRole("link")).toHaveText(["Home", "Today", "Roles", "Search", "Settings"]);
+  await expect(sections.getByRole("link")).toHaveText(["Home", "Today", "Roles", "Search"]);
+  const gear = header.getByRole("link", { name: "Settings" });
+  await expect(gear).toBeVisible();
+  expect((await gear.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+  expect((await gear.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await sections.getByRole("link", { name: "Home" }).click();
-  await expect(sections.getByRole("link")).toHaveText(["Home", "Hiring", "Onboarding", "Settings"]);
+  await expect(sections.getByRole("link")).toHaveText(["Home", "Hiring", "Onboarding"]);
   await expect(page.getByRole("button", { name: "Search candidates" })).toHaveCount(0);
   await sections.getByRole("link", { name: "Hiring" }).click();
   await expect(page).toHaveURL(/\/today$/);

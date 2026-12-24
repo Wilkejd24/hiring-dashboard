@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { PORTAL_GROUND, RECEIPTS_GROUND, SECTION_COLORS, moduleAccent, sectionCss, type Section } from "@/app/(staff)/module-colors";
+import { PORTAL_GROUND, RECEIPTS_GROUND, SECTION_COLORS, frameVars, moduleAccent, sectionCss, type Section } from "@/app/(staff)/module-colors";
 import { MODULES } from "@/app/(staff)/modules";
 import { sectionOf } from "@/app/(staff)/nav-items";
 
@@ -43,6 +43,47 @@ describe("module colors", () => {
       [c.accent, "#F5F4F2"],
     ] as const;
     for (const [fg, bg] of pairs) expect(contrast(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("every module fills the frame, and Home and Settings do not (story 19.6)", () => {
+    for (const key of moduleKeys) expect(SECTION_COLORS[key].frame, key).not.toBeNull();
+    expect(SECTION_COLORS.home.frame).toBeNull();
+    expect(SECTION_COLORS.settings.frame).toBeNull();
+    expect(new Set(moduleKeys.map((k) => SECTION_COLORS[k].frame!.fill)).size).toBe(moduleKeys.length);
+  });
+
+  it.each(Object.keys(SECTION_COLORS) as Section[])("%s: everything on the frame reads", (key) => {
+    const v = frameVars(key);
+    // Text: at rest and under a pointer, the muted line, the open entry's pill, the initials' circle.
+    const text = [
+      [v["frame-text"], v["frame-bg"]],
+      [v["frame-text"], v["frame-hover"]],
+      [v["frame-muted"], v["frame-bg"]],
+      [v["pill-text"], v["pill-bg"]],
+      [v["pill-text"], v["pill-hover"]],
+    ] as const;
+    for (const [fg, bg] of text) expect(contrast(fg!, bg!), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    // Focus ring and icons, including the phone bar's pill.
+    const marks = [
+      [v["frame-focus"], v["frame-bg"]],
+      [v["tab-pill-text"], v["tab-pill-bg"]],
+    ] as const;
+    for (const [fg, bg] of marks) expect(contrast(fg!, bg!), `${fg} on ${bg}`).toBeGreaterThanOrEqual(3);
+  });
+
+  it("the fills are the approved ones", () => {
+    expect(moduleKeys.map((k) => [k, SECTION_COLORS[k].frame!.fill, SECTION_COLORS[k].frame!.onFill])).toEqual(
+      expect.arrayContaining([
+        ["hiring", "#3F6663", "#FFFFFF"],
+        ["receipts", "#A65A31", "#FFFFFF"],
+        ["communications", "#5F483D", "#FFFFFF"],
+        ["onboarding", "#CCB587", "#302F2E"],
+      ]),
+    );
+    expect(sectionCss("onboarding")).toContain("--frame-bg:#CCB587;");
+    // Buttons and links on white keep the deepened wheat.
+    expect(sectionCss("onboarding")).toContain("--accent:#80632A;");
+    expect(sectionCss("home")).toContain("--frame-bg:#FFFFFF;");
   });
 
   it("a page takes its section's color, wherever it lives", () => {
