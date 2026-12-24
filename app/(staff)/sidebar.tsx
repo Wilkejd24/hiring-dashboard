@@ -1,12 +1,13 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import Link from "@/app/ui/link";
 import { StaffIcon } from "@/app/ui/staff-icon";
 import { usePathname } from "next/navigation";
 import { Bookmark, BookOpen, BriefcaseBusiness, Calendar, Car, ChartColumn, ChartPie, ExternalLink, Inbox, List, ListChecks, LOGO, Receipt, Settings, Users, Wallet } from "@/app/ui/icons";
 import { countLabel, countOf } from "./menu-count";
 import { CountBadge, useMenuCounts } from "./menu-counts";
-import { frameSection, moduleAccent, SECTION_COLORS } from "./module-colors";
+import { frameSection, moduleAccent, moduleTint, SECTION_COLORS } from "./module-colors";
 import { isActive, sectionOf, type NavItem } from "./nav-items";
 
 /** Home, Settings and the modules have a logo; a page inside a module has a line icon (story 19.23). */
@@ -71,24 +72,31 @@ export function Sidebar({ items }: { items: NavItem[] }) {
   );
 }
 
+/** Story 19.25: an entry of the white menu takes its module's color under the pointer, or with the keyboard on it. */
+const TINTED = "text-(--frame-text) hover:bg-(--tint) hover:text-(--tint-on) hover:shadow-[inset_0_0_0_1px_var(--nav-edge)] focus-visible:bg-(--tint) focus-visible:text-(--tint-on) focus-visible:shadow-[inset_0_0_0_1px_var(--nav-edge)]";
+
 function Entry({ item, active, filled, count }: { item: NavItem; active: boolean; filled: boolean; count: number }) {
   const Icon = ICON[item.key];
+  const tint = active || filled ? undefined : moduleTint(item.key);
+  const ink = active || filled ? undefined : moduleAccent(item.key);
   return (
     <Link
       href={item.href}
+      data-tint={tint ? "" : undefined}
+      style={{ ...tint, ...(ink ? { "--ink": ink } : {}) } as CSSProperties}
       aria-current={active ? "page" : undefined}
       aria-label={countLabel(item.label, count)}
-      className={`flex items-center gap-2.5 rounded-(--radius) px-2.5 py-2 text-sm font-semibold no-underline hover:no-underline focus-visible:outline-(--frame-focus) ${
-        active ? "bg-(--pill-bg) text-(--pill-text) hover:bg-(--pill-hover)" : "text-(--frame-text) hover:bg-(--frame-hover)"
+      className={`group flex items-center gap-2.5 rounded-(--radius) px-2.5 py-2 text-sm font-semibold no-underline hover:no-underline focus-visible:outline-(--frame-focus) ${
+        active ? "bg-(--pill-bg) text-(--pill-text) hover:bg-(--pill-hover)" : tint ? TINTED : "text-(--frame-text) hover:bg-(--frame-hover)"
       }`}
     >
       {/* Story 19.5: on the white menu a module's icon is in its own color. On a fill it takes the text's. */}
-      <span className="flex w-5 shrink-0 justify-center" style={{ color: active || filled ? undefined : moduleAccent(item.key) }}>
+      <span className={`flex w-5 shrink-0 justify-center ${ink ? "text-(--ink) group-hover:text-inherit group-focus-visible:text-inherit" : ""}`}>
         <Icon size={item.key in LOGO ? 20 : 18} />
       </span>
       {item.label}
       {/* The entry's own two colors, swapped: as readable as its words on every fill, light or dark. */}
-      <CountBadge count={count} className={`ml-auto shrink-0 ${active ? "bg-(--pill-text) text-(--pill-bg)" : "bg-(--frame-text) text-(--frame-bg)"}`} />
+      <CountBadge count={count} className={`ml-auto shrink-0 ${active ? "bg-(--pill-text) text-(--pill-bg)" : `bg-(--frame-text) text-(--frame-bg) ${tint ? "group-hover:bg-(--tint-on) group-hover:text-(--tint) group-focus-visible:bg-(--tint-on) group-focus-visible:text-(--tint)" : ""}`}`} />
     </Link>
   );
 }

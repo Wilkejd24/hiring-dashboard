@@ -174,3 +174,7 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-24: #328 (smaller photos) live. Gentle motion: its thread reports the hiring manager answered "Sure" to the softer version's recording. Order: speed round 4's stand-in change first, then motion fitted to it; shown again before release if it looks different. Tell that thread when the speed change is on main.
 
 2026-12-24: 19.22 (#329, migration 0087) read by HQ and approved; full tests running. On release: ask the hiring manager to change nobody's access while it goes live; afterwards compare levels with roles (counts), then remove Home's old Communications request button. Nobody can turn on Finance for themselves after it: another portal admin does.
+
+2026-12-24: 19.22 merged (#331, 0087). An admin had turned Finance on for one person in Settings; the hiring manager said "Turn Finance off", done with a log entry. Menu hover is 19.25 (#330, "Home only"), next to release. 22.11 (the Add window, agreed) is building with migration 0089; 0088 is held by 21.12 A and must reach main first. Softer motion: "Still right"; waits for the speed branch.
+
+2026-12-24: 19.22 is live, 0087 applied; everyone's levels match what they had (checked by counts). Home's old Communications request button removed with a log entry.
