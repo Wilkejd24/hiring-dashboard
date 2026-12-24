@@ -7,25 +7,6 @@ function Block({ className }: { className: string }) {
   return <div className={`animate-pulse rounded bg-surface-sunken ${className}`} />;
 }
 
-/** The candidate profile: name, stage, the tab bar, then a few blocks. */
-export function ProfileSkeleton() {
-  return (
-    <section className="flex flex-col gap-4" aria-busy="true" aria-label="Loading candidate" data-testid="page-loading">
-      <Block className="h-4 w-40" />
-      <Block className="h-9 w-72" />
-      <Block className="h-4 w-56" />
-      <Block className="h-8 w-80" />
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="flex flex-col gap-2">
-          <Block className="h-5 w-32" />
-          <Block className="h-4 w-full" />
-          <Block className="h-4 w-5/6" />
-        </div>
-      ))}
-    </section>
-  );
-}
-
 const panel = "rounded-(--radius-lg) border border-border bg-surface shadow-card";
 
 /** A card of rows, as the lists on Today, Reports, Keep in mind and Settings are drawn. */
@@ -53,15 +34,6 @@ function GreetingBlocks() {
       <Block className="h-7 w-72 max-w-full" />
       <Block className="h-5 w-56" />
     </div>
-  );
-}
-
-/** Home while it is on its way: the greeting and date. */
-export function HomeSkeleton() {
-  return (
-    <section className="flex flex-col gap-7 min-[760px]:px-2" aria-busy="true" aria-label="Loading Home" data-testid="page-loading">
-      <GreetingBlocks />
-    </section>
   );
 }
 
