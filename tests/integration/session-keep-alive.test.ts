@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { msUntilSessionSlides, SESSION_TTL_SECONDS } from "@/src/identity/session-times";
+import { keepSessionDue, msUntilSessionSlides, SESSION_DUE_KEY, SESSION_TTL_SECONDS, storedSessionDue } from "@/src/identity/session-times";
 
 /** Perf: the keep-alive waits exactly as long as the auth route would have done nothing (E01-REQ-06). */
 const NOW = new Date("2026-12-22T18:00:00Z");
@@ -16,5 +16,29 @@ describe("msUntilSessionSlides", () => {
       expect(msUntilSessionSlides(answer, NOW.toUTCString())).toBe(0);
     }
     expect(msUntilSessionSlides(slidAgo(0), null)).toBe(0);
+  });
+});
+
+describe("the due time kept in the browser", () => {
+  const now = NOW.getTime();
+  const storage = (value: string | null = null) => {
+    const kept = new Map(value === null ? [] : [[SESSION_DUE_KEY, value]]);
+    return () => ({ getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
+  };
+
+  it("is read back until it passes", () => {
+    const store = storage();
+    keepSessionDue(store, now + 40 * 60_000);
+    expect(storedSessionDue(store, now)).toBe(now + 40 * 60_000);
+    expect(storedSessionDue(store, now + 40 * 60_000)).toBe(0);
+  });
+
+  it("asks when there is none, it can't be read, it is more than an hour off, or there is no storage", () => {
+    for (const value of [null, "", "soon", String(now - 1), String(now + 61 * 60_000)]) expect(storedSessionDue(storage(value), now)).toBe(0);
+    const none = () => {
+      throw new Error("blocked");
+    };
+    expect(storedSessionDue(none, now)).toBe(0);
+    expect(() => keepSessionDue(none, now)).not.toThrow();
   });
 });

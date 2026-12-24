@@ -358,6 +358,46 @@ async function browse(seed, result) {
     await click.context.close();
   }
 
+  // When each part of Home is on screen, and how far things move after they are drawn (layout shift; 0 is none).
+  result.homeOnScreen = {};
+  for (const [screen, viewport] of Object.entries({ desktop: { width: 1280, height: 900 }, phone: { width: 390, height: 844 } })) {
+    const runs = [];
+    for (let i = 0; i < 5; i++) {
+      const visit = await open();
+      await visit.page.setViewportSize(viewport);
+      await visit.page.addInitScript(() => {
+        const marks = { greeting: '[data-testid="today-greeting"]', tiles: '[data-testid="home-modules"]', needsYou: '[data-testid="home-needs-you"]', receipts: '[data-testid="home-spending"]', links: '[data-testid="home-guides"]' };
+        const seen = (window.__seen = {});
+        window.__shift = 0;
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) if (!entry.hadRecentInput) window.__shift += entry.value;
+        }).observe({ type: "layout-shift", buffered: true });
+        const look = () => {
+          for (const [name, selector] of Object.entries(marks)) {
+            if (!(name in seen) && document.querySelector(selector)?.getClientRects().length) seen[name] = performance.now();
+          }
+          requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      });
+      await visit.page.goto("/");
+      await settle(visit.page);
+      runs.push(await visit.page.evaluate(() => ({ ...window.__seen, shift: window.__shift })));
+      await visit.context.close();
+    }
+    const names = Object.keys(runs[0]);
+    result.homeOnScreen[screen] = Object.fromEntries(names.map((n) => [n, n === "shift" ? Math.max(...runs.map((r) => r.shift)).toFixed(3) : median(runs.map((r) => r[n]))]));
+  }
+
+  // Session checks sent by one browser over five full page loads.
+  const visitor = await open();
+  for (const to of ["/", "/today", "/", "/receipts", "/"]) {
+    await visitor.page.goto(to);
+    await settle(visitor.page);
+  }
+  result.sessionChecksInFiveLoads = visitor.seen.filter((r) => r.url().endsWith("/api/auth/get-session")).length;
+  await visitor.context.close();
+
   // What pointing at every link of Home costs.
   const home = await open();
   await home.page.goto("/");
@@ -502,7 +542,7 @@ console.log(`\nWritten ${file}`);
 for (const [name, p] of Object.entries(report.pages)) {
   console.log(
     name.padEnd(16),
-    `fresh ${p.fresh.statements} stmts ${p.fresh.ms} ms (CPU ${p.fresh.cpuMs})`,
+    `fresh ${p.fresh.statements} stmts, ${p.fresh.connections} conns, ${p.fresh.ms} ms (CPU ${p.fresh.cpuMs})`,
     p.clicked ? `| clicked ${p.clicked.statements} stmts ${p.clicked.ms} ms (CPU ${p.clicked.cpuMs})` : "",
     p.browserFresh ? `| script ${p.browserFresh.scriptKB} kB, style ${p.browserFresh.styleKB} kB` : "",
   );
@@ -510,6 +550,8 @@ for (const [name, p] of Object.entries(report.pages)) {
 console.log("bundle", report.bundle.uploadKiB, "KiB, gzip", report.bundle.gzipKiB);
 console.log("hover Home", JSON.stringify(report.hoverHome));
 if (report.prefetch) console.log("one prefetch", `${report.prefetch.statements} stmts, ${report.prefetch.ms} ms (CPU ${report.prefetch.cpuMs}), ${report.prefetch.kB} kB`);
+console.log("Home on screen", JSON.stringify(report.homeOnScreen));
+console.log("session checks in 5 loads", report.sessionChecksInFiveLoads);
 console.log("Home arrives", JSON.stringify(report.homeArrives));
 for (const [name, c] of Object.entries(report.cold)) console.log("cold", name.padEnd(14), `first ${c.firstMs} ms (CPU ${c.firstCpuMs}), warm ${c.warmMs} ms (CPU ${c.warmCpuMs})`);
 process.exit(0);
