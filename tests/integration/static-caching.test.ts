@@ -24,6 +24,7 @@ describe("public/_headers", () => {
       ["/church-logo.png", "Cache-Control: public, max-age=86400"],
       ["/favicon.ico", "Cache-Control: public, max-age=86400"],
       ["/icon.svg", "Cache-Control: public, max-age=86400"],
+      ["/staff-app/*", "Cache-Control: public, max-age=86400"],
     ]);
   });
 });

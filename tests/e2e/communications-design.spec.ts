@@ -6,6 +6,7 @@ import { addDays, dayInWeek, weekStart } from "../../src/communications/days";
 import { churchDate } from "../../src/core/church-date";
 import { E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 import { expectNoSeriousA11yIssues } from "./axe";
+import { putOnPlan } from "./on-the-plan";
 
 /**
  * Story 22.7: the lead works through a request's design: copies the brief and sends it, asks the asker to check
@@ -212,14 +213,8 @@ test("the lead briefs the design team and follows the work", async ({ browser })
   await expect(video).toHaveCount(0);
 
   // Something already on the plan: its design starts a request, and its places say where the design is.
-  await desk.goto("/communications/add", { waitUntil: "networkidle" });
-  await desk.getByLabel("What is it?").fill("Winter retreat");
-  await desk.getByLabel("Date", { exact: true }).fill(addDays(sunday, 40));
-  await desk.locator("input[name=level]").nth(2).check();
-  await desk.getByRole("button", { name: "Add it" }).click();
-  await expect(desk).toHaveURL(/added=1/);
-  const item = desk.url().replace(/\?.*/, "");
-  await desk.waitForLoadState("networkidle");
+  const item = `/communications/${await putOnPlan(pool, { title: "Winter retreat", date: addDays(sunday, 40), level: 3, owner: LEAD })}`;
+  await desk.goto(item, { waitUntil: "networkidle" });
   await desk.getByTestId("item-design").getByRole("button", { name: "This needs design" }).click();
   await expect(desk).toHaveURL(/communications\/requests\//);
   await expect(desk.getByRole("heading", { level: 1, name: "Winter retreat" })).toBeVisible();
