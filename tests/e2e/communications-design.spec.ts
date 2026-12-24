@@ -211,7 +211,7 @@ test("the lead briefs the design team and follows the work", async ({ browser })
   await phone.setViewportSize({ width: 320, height: 640 });
   await phone.goto("/communications/to-do");
   const bar = phone.getByRole("navigation", { name: "Sections" }).getByRole("link");
-  await expect(bar).toHaveText(["Home", "This week", "Calendar", "To do", "Requests", "Settings"]);
+  await expect(bar).toHaveText(["Home", "This week", "Calendar", "To do", "Requests"]);
   for (const link of await bar.all()) expect(await link.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   expect(await noHorizontalScroll(phone)).toBe(true);
   await shot(phone, "to-do-320");

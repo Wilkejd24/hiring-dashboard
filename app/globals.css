@@ -163,6 +163,8 @@
     input, select, textarea { font-size: 1rem; }
   }
   :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  /* Story 19.6: the frame changes color with the module at once, never through a blend of two. */
+  [data-frame] :is(a, button) { transition: none; }
 
   /* DESIGN.md "Motion": hover transitions 120ms, all motion off for reduced motion. */
   a, button, summary, [role="button"], [role="menuitem"], input, select, textarea { transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out; }

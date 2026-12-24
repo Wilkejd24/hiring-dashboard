@@ -12,9 +12,9 @@ import { requireStaffSession, type StaffSession } from "@/src/identity/session";
 import { communicationsOpenTo } from "../communications-open";
 import { communicationRows } from "../communications/home-rows";
 import { greeting, longDate } from "../greeting";
-import { moduleAccent } from "../module-colors";
+import { SECTION_COLORS } from "../module-colors";
 import { modulesFor, type PortalModule } from "../modules";
-import { ReceiptsHomeCard } from "../receipts/home-card";
+import { ReceiptsHome, ReceiptsHomeSkeleton } from "../receipts/home-card";
 import { receiptsOpenTo } from "../receipts-open";
 import { Refused } from "../refused";
 import { HomeListSkeleton } from "../skeletons";
@@ -63,7 +63,6 @@ export default async function Home() {
         <p className="text-sm text-text-muted">{longDate.format(now)}</p>
       </header>
       {notice ? <Notice notice={notice} /> : null}
-      {modules.some((m) => m.key === "receipts") ? <ReceiptsHomeCard staff={staff} /> : null}
       {tiles > 0 ? (
         // One tile alone keeps its own width; two or more share the row.
         <ul className={`m-0 grid list-none grid-cols-1 gap-3 p-0 min-[760px]:gap-4 ${tiles > 1 ? "min-[760px]:grid-cols-[repeat(auto-fit,minmax(260px,1fr))]" : "min-[760px]:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]"}`} data-testid="home-modules">
@@ -87,6 +86,12 @@ export default async function Home() {
         </>
       ) : extra ? (
         <NeedsYou today={[]} waiting={[]} newByRole={[]} rateDue={rateDue} others={others} />
+      ) : null}
+      {/* Story 19.6: under "Needs you today", above Guides. */}
+      {modules.some((m) => m.key === "receipts") ? (
+        <Suspense fallback={<ReceiptsHomeSkeleton />}>
+          <ReceiptsHome staff={staff} now={now} />
+        </Suspense>
       ) : null}
       <Resources links={links} />
     </section>
@@ -115,10 +120,11 @@ const TILE_ICON = { hiring: Users, onboarding: ClipboardCheck, receipts: Receipt
 
 function Tile({ module, line }: { module: PortalModule; line: React.ReactNode }) {
   const Icon = TILE_ICON[module.key];
+  const { fill, onFill } = SECTION_COLORS[module.key].frame!;
   return (
     <li className="relative flex gap-4 max-[759px]:items-center rounded-(--radius-lg) border border-border bg-surface p-4 shadow-card hover:bg-surface-subtle" data-testid="home-tile">
-      {/* Story 19.5: the module's own color, on Home too. */}
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-(--radius) text-white" style={{ backgroundColor: moduleAccent(module.key) }}>
+      {/* Stories 19.5 and 19.6: the module's own fill, on Home too. */}
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-(--radius)" style={{ backgroundColor: fill, color: onFill }} data-testid="home-tile-icon">
         <Icon size={20} />
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">

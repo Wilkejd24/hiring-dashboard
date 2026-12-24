@@ -225,6 +225,17 @@ test("hand in on a phone, finance sends a trip back and pays the rest", async ({
   await signIn(books, FINANCE);
   await books.goto("/");
   await expect(books.getByTestId("home-receipts")).toContainText("1 hand-in waiting for finance");
+
+  // Story 19.6: on a phone Finance leaves the bottom bar and is a row at the top of My receipts.
+  const pocket = await browser.newContext({ ...phone, storageState: await desk.storageState() });
+  const small = await pocket.newPage();
+  await small.goto("/receipts");
+  await expect(small.getByRole("navigation", { name: "Sections" }).getByRole("link")).toHaveText(["Home", "Receipts", "Spending", "Mileage"]);
+  await expect(small.getByTestId("finance-link")).toContainText("1 hand-in waiting");
+  await a11y(small);
+  await small.getByTestId("finance-link").click();
+  await expect(small).toHaveURL(/\/receipts\/finance$/);
+  await pocket.close();
   await books.goto("/receipts/finance");
   const row = books.getByTestId("finance-row");
   await expect(row).toHaveCount(1);
