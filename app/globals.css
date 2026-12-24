@@ -113,7 +113,10 @@
   --porcelain-fill: var(--ccc-porcelain);
   --alabaster-fill: var(--ccc-alabaster);
   --alabaster-edge: var(--ccc-alabaster);
+  --backdrop-pages: rgba(36, 34, 31, 0.6);
   --backdrop-viewer: rgba(48, 47, 46, 0.55);
+  --set-head-fill: #302F2E;
+  --set-head-on: #FFFFFF;
   --knob: #FFFFFF;
   --mod-receipts-link: #8F4D2A;
   --chart-1: #945733;
@@ -200,6 +203,7 @@
   --color-clay-ink: var(--clay-ink);
   --color-wheat-ink: var(--wheat-ink);
   --color-backdrop: var(--backdrop);
+  --color-backdrop-pages: var(--backdrop-pages);
   --color-backdrop-viewer: var(--backdrop-viewer);
 
   --radius-sm: var(--radius-sm);

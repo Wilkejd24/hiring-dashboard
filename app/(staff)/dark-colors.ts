@@ -117,6 +117,7 @@ export function darkRules(section: Section, frameOf: Section = section): string 
     "shadow-card": "0 1px 2px rgba(0,0,0,.28)",
     "shadow-pop": "0 10px 30px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.35)",
     backdrop: "rgba(10,7,5,.66)",
+    "backdrop-pages": "rgba(10,7,5,.72)",
     "backdrop-viewer": "rgba(10,7,5,.72)",
     accent: page.button,
     "accent-hover": page.hover,
@@ -140,6 +141,8 @@ export function darkRules(section: Section, frameOf: Section = section): string 
     "tab-pill-text": filled ? frame.onFill : ON_CREAM,
     // Terracotta reads on the dark cards, not on a module's color.
     "mark-tile": filled ? CREAM : "transparent",
+    "set-head-fill": "#4A423D",
+    "set-head-on": CREAM,
     knob: "#26201C",
     "mod-receipts-link": DARK_MODULES.receipts.ink,
     "chart-other": DARK_CHART_OTHER,

@@ -70,6 +70,12 @@ export const PORTAL_GROUND: typeof RECEIPTS_GROUND = {
   "shadow-card": "0 1px 2px rgba(36, 34, 31, 0.04), 0 1px 1px rgba(36, 34, 31, 0.02)",
 };
 
+/**
+ * Story 19.7: the frame is filled only for a module that is in the viewer's menu. A closed module's settings page keeps
+ * the white frame, with its own accent in the page.
+ */
+export const frameSection = (section: Section, menu: readonly string[]): Section => (menu.includes(section) ? section : "settings");
+
 /** `share` of one color over another, as a hex value. */
 const mix = (top: string, under: string, share: number) =>
   `#${[1, 3, 5].map((i) => Math.round(parseInt(top.slice(i, i + 2), 16) * share + parseInt(under.slice(i, i + 2), 16) * (1 - share)).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
@@ -124,10 +130,10 @@ const moduleVars = (): Record<string, string> =>
  * The portal's own variables for one section. Set on the root element, so the page body, portals, dialogs and toasts
  * all have them; `html:root` outranks the defaults in `globals.css`, which public pages keep.
  */
-export function sectionCss(section: Section): string {
+export function sectionCss(section: Section, frameOf: Section = section): string {
   const c = SECTION_COLORS[section];
   const ground = section === "receipts" ? `html:root{${vars(RECEIPTS_GROUND)}}html:root [data-frame]{${vars(PORTAL_GROUND)}}` : "";
   // On a fill the initials in the top bar sit on a white circle.
-  const initials = c.frame ? `html:root [data-frame]{${vars(Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`avatar-${n}-bg`, "#FFFFFF"])))}}` : "";
-  return `${ground}${initials}html:root{${vars(moduleVars())};${vars(frameVars(section))};--accent:${c.accent};--accent-hover:${c.hover};--accent-soft:${c.soft};--accent-soft-text:${c.softText};--brand:${c.accent};--callout-bg:color-mix(in srgb, ${c.soft} 50%, white);--callout-border:color-mix(in srgb, ${c.accent} 22%, white)}`;
+  const initials = SECTION_COLORS[frameOf].frame ? `html:root [data-frame]{${vars(Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`avatar-${n}-bg`, "#FFFFFF"])))}}` : "";
+  return `${ground}${initials}html:root{${vars(moduleVars())};${vars(frameVars(frameOf))};--accent:${c.accent};--accent-hover:${c.hover};--accent-soft:${c.soft};--accent-soft-text:${c.softText};--brand:${c.accent};--callout-bg:color-mix(in srgb, ${c.soft} 50%, white);--callout-border:color-mix(in srgb, ${c.accent} 22%, white)}`;
 }

@@ -4,12 +4,12 @@ import { Chip } from "@/app/ui/chip";
 import { EmptyState } from "@/app/ui/empty-state";
 import { Inbox } from "@/app/ui/icons";
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getGoodToKnow, listOnboardingTemplates, type TemplateSummary } from "@/src/access/onboarding-templates";
+import { listOnboardingTemplates, type TemplateSummary } from "@/src/access/onboarding-templates";
 import { requireStaffSession } from "@/src/identity/session";
 import { Refused } from "../../../refused";
 import { SavedMessage } from "../../../roles/ui";
 import { NewTemplateButton, RetireRestoreButton } from "../template-controls";
-import { GoodToKnowForm } from "../good-to-know/form";
+import { OldGoodToKnowAnchor } from "../old-anchor";
 
 export const dynamic = "force-dynamic";
 
@@ -24,10 +24,8 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export default async function OnboardingTemplatesPage() {
   const actor = actorFromSession(await requireStaffSession());
   let templates: TemplateSummary[];
-  let goodToKnow: Awaited<ReturnType<typeof getGoodToKnow>>;
   try {
     templates = await listOnboardingTemplates(actor);
-    goodToKnow = await getGoodToKnow(actor);
   } catch (error) {
     if (isAccessRefused(error)) return <Refused />;
     throw error;
@@ -39,7 +37,7 @@ export default async function OnboardingTemplatesPage() {
     <section className="flex flex-col gap-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <h1>Onboarding</h1>
+          <h2 className="m-0">Checklists</h2>
           <p className="max-w-[60ch] text-base">
             Checklists for a new staff member. When you start onboarding for someone hired, they get a copy of a template. Changing a template never changes a checklist already started.
           </p>
@@ -51,7 +49,7 @@ export default async function OnboardingTemplatesPage() {
       {retired.length > 0 ? (
         <TemplateList title="Retired" testId="retired-onboarding-templates" templates={retired} note="Not offered when starting onboarding. Restore one to offer it again." />
       ) : null}
-      <GoodToKnowForm key={goodToKnow.updatedAt ?? "new"} items={goodToKnow.items} updatedAt={goodToKnow.updatedAt} />
+      <OldGoodToKnowAnchor />
       <SavedMessage />
     </section>
   );
@@ -60,9 +58,9 @@ export default async function OnboardingTemplatesPage() {
 function TemplateList({ title, testId, templates, empty, note }: { title: string; testId: string; templates: TemplateSummary[]; empty?: string; note?: string }) {
   return (
     <div className="flex flex-col gap-3" data-testid={testId}>
-      <h2 id={`${testId}-heading`} tabIndex={-1}>
+      <h3 id={`${testId}-heading`} tabIndex={-1} className="m-0">
         {title}
-      </h2>
+      </h3>
       {note ? <p className="text-sm text-text-muted">{note}</p> : null}
       {templates.length === 0 ? (
         <div className="rounded-(--radius-lg) border border-border bg-surface shadow-card">

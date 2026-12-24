@@ -1,0 +1,31 @@
+import type { Metadata } from "next";
+import { actorFromSession, isAccessRefused } from "@/src/access";
+import { getDesignSite } from "@/src/access/communications-settings";
+import { requireStaffSession } from "@/src/identity/session";
+import { Refused } from "../../../refused";
+import { SavedMessage } from "../../../roles/ui";
+import { SettingHeading } from "../../setting-heading";
+import { DesignSite } from "../design-site";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Design site · Settings" };
+
+/** Story 22.2: the design team’s form. `communications.manage` only. */
+export default async function DesignSitePage() {
+  const actor = actorFromSession(await requireStaffSession());
+  let data: string;
+  try {
+    data = await getDesignSite(actor);
+  } catch (error) {
+    if (isAccessRefused(error)) return <Refused />;
+    throw error;
+  }
+  return (
+    <section className="flex flex-col gap-4">
+      <SettingHeading name="Design site">Where the design team takes requests.</SettingHeading>
+      <DesignSite url={data} />
+      <SavedMessage />
+    </section>
+  );
+}

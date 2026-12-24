@@ -230,7 +230,7 @@ The table lives in `app/(staff)/module-colors.ts`.
 | Hiring | Seafoam, deepened | `#3F6663` / white | `#3F6663` | `#34544F` | `#E4ECEB` | `#34544F` |
 | Onboarding | Wheat | `#CCB587` / `#302F2E` | `#80632A` | `#6B5222` | `#F6EFDD` | `#6B5222` |
 | Communications | Espresso | `#5F483D` / white | `#5F483D` | `#4B3830` | `#EFE7E2` | `#5F483D` |
-| Home, Settings, account | Charcoal | none (white) | `#302F2E` | `#454443` | `#EFEDEA` | `#302F2E` |
+| Home, the Settings page, portal settings, account | Charcoal | none (white) | `#302F2E` | `#454443` | `#EFEDEA` | `#302F2E` |
 
 - A page's section (`sectionOf` in `nav-items.ts`) sets the variables on the root element, so
   dialogs, menus and toasts have them too. `--brand` is the accent.
@@ -239,7 +239,9 @@ The table lives in `app/(staff)/module-colors.ts`.
   frame use `--frame-*`; popups opened from it use the ordinary variables and stay white.
 - The open page is a white pill with the accent as its text (laptop). In the phone's bottom
   bar, which stays white, its icon sits on a pill in the fill.
-- Home, Settings and one's own tasks keep the white frame; the open entry is a filled
+- A module's settings pages are inside the module, so its frame is filled there too, unless the module is not in the
+  person's menu (then the white frame). The phone's gear is marked on every settings page.
+- Home, the Settings page, portal settings and one's own tasks keep the white frame; the open entry is a filled
   charcoal pill, and module icons keep their accent there.
 - It also shows in primary buttons, links, the chosen tab, and the module's tile on Home
   (the fill, so Onboarding's is Wheat with a charcoal icon).
@@ -557,8 +559,8 @@ Added 2026-12-22 after the hiring manager's phone review. Desktop is unaffected;
   shown (Activity covers it).
 - **Needs you on a profile:** one row per item, the chip on the left and its action as
   text on the right. No full-width or stacked buttons.
-- **Nothing scrolls sideways to be found.** Settings tabs wrap onto more lines; label
-  and value lists stack.
+- **Nothing scrolls sideways to be found.** A module's list of settings wraps onto more
+  lines; label and value lists stack.
 - Tap targets stay at least 44px.
 
 ## Screens (layout rules)
@@ -567,8 +569,19 @@ Added 2026-12-22 after the hiring manager's phone review. Desktop is unaffected;
   Content max width 1160px, page padding 32px (16px on phone).
 - **Page header:** breadcrumbs (13px muted, `ChevronRight` separators) when nested,
   title (`--text-title`) with status chips beside it, one muted line of facts under it,
-  actions on the right (primary last). Settings: one title per page; the tabs are the
-  page's sections, so no "Settings" eyebrow above them.
+  actions on the right (primary last). Settings pages: see below.
+- **Settings** (`/settings`): every setting the person may open, and nothing they may not,
+  grouped People and portal, Hiring, Onboarding, Receipts, Communications. A group heading
+  is filled with its module's color, with the module's icon and name. A row is the name, a
+  plain line where the name is not enough, the current value ("Not set" in the warning
+  color) and a chevron. Two columns on a laptop, one on a phone. "Find a setting" filters
+  by name, line and everyday words; Enter opens the only match.
+- **A setting's page:** "‹ All settings" first. A module's settings belong to the module
+  (its color, its menu, whose last entry is "Hiring settings", "Receipts settings" or
+  "Communications settings"), under one title with a short list of the module's settings:
+  beside the content on a laptop (900px and wider), wrapped above it on a phone. One page
+  per setting, never tabs. Onboarding's two settings are already in its menu, so it gets
+  no extra entry.
 - **Needs you:** greeting line (600 `--accent-soft-text`: "Good morning, Hannah"),
   title "Needs you", a muted line "9 candidates across 3 roles". Order: an interview
   today as a slim line, stat tiles (a tile at 0 is not shown), one card per role

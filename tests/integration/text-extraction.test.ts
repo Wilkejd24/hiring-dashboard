@@ -107,6 +107,10 @@ describe("the unpacked size of a Word file", () => {
   it("is checked before the text is read", async () => {
     const big = packed(MAX_DOCX_GROWTH_BYTES + 100_000);
     expect(await extractText(big, DOCX_TYPE, null)).toMatchObject({ status: "not_searchable", errorCode: "parse_failed", retry: false });
+    // Measured, not taken from the size the file lists.
+    const view = new DataView(big.buffer, big.byteOffset, big.byteLength);
+    for (let i = 0; i + 46 < big.length; i++) if (view.getUint32(i, true) === 0x02014b50) view.setUint32(i + 24, 10, true);
+    expect(await extractText(big, DOCX_TYPE, null)).toMatchObject({ status: "not_searchable", errorCode: "parse_failed", retry: false });
     expect(await extractText(packed(5000), DOCX_TYPE, null)).toMatchObject({ status: "searchable", body: "a".repeat(5000) });
   });
 });

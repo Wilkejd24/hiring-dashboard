@@ -14,7 +14,7 @@ async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Prom
   try {
     const result = await call(actor);
     if (result.ok) {
-      revalidatePath("/settings/communications");
+      revalidatePath("/settings/communications", "layout");
       // The menu, Home and the module's pages follow these.
       revalidatePath("/", "layout");
     }

@@ -295,7 +295,7 @@ test("Welcome details, Send welcome, and the new hire reads the welcome page on 
   await expect(editor.getByTestId("welcome-summary")).toContainText("Arrive 8:30 AM");
 
   // Story 20.1: Good to know, in Settings, and "See their page" before anything is sent.
-  await hm.goto("/settings/onboarding");
+  await hm.goto("/settings/onboarding/good-to-know");
   const know = hm.getByTestId("good-to-know");
   await know.getByRole("button", { name: "Add a question" }).click();
   await know.getByLabel("Question 1").fill("Where to park and which door");

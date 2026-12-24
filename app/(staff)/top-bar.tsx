@@ -16,12 +16,14 @@ import { ICON } from "./sidebar";
  * the sidebar's foot), so it takes no room.
  */
 export function TopBar({ items, search, menu }: { items: NavItem[]; search: ReactNode; menu: ReactNode }) {
-  const section = sectionOf(usePathname());
+  const pathname = usePathname();
+  const section = sectionOf(pathname);
   const shown = section === "home" ? null : search;
   const current = SECTION_COLORS[section].frame ? items.find((i) => i.key === section) : undefined;
   const Icon = current ? ICON[current.key] : null;
   const hasSettings = items.some((i) => i.key === "settings");
-  const onSettings = section === "settings";
+  // Story 19.7: a module's settings pages belong to their module, and the gear is still marked on them.
+  const onSettings = pathname === "/settings" || pathname.startsWith("/settings/");
   return (
     <header
       data-frame

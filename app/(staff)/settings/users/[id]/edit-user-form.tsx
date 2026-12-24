@@ -66,7 +66,7 @@ export function EditUserForm({ id, name, appRole }: { id: string; name: string; 
 export function ActiveForm({ id, active, isSelf }: { id: string; active: boolean; isSelf: boolean }) {
   const [state, formAction, pending] = useActionState<UserFormState, FormData>(setUserActiveAction, null);
   const error = state && !state.ok ? state.error.message : null;
-  const label = active ? (isSelf ? "Deactivate my account" : "Deactivate user") : "Reactivate user";
+  const label = active ? (isSelf ? "Deactivate my account" : "Deactivate person") : "Reactivate person";
 
   return (
     <form action={formAction} className="flex flex-col gap-3">

@@ -1,0 +1,76 @@
+import type { SettingValueKey } from "@/src/access/settings-values";
+import { can, type Permission, type Who } from "@/src/identity/permissions";
+
+/**
+ * Story 19.7: every setting, the one table. It draws the Settings page and its search, each module's list of settings
+ * and the menu entries, and says which section a settings page belongs to. A row's `permission` is the one its page
+ * checks, so nothing is listed that its page would refuse; the pages and actions still check it themselves.
+ */
+export type SettingsGroupKey = "portal" | "hiring" | "onboarding" | "receipts" | "communications";
+
+export type SettingsGroup = { key: SettingsGroupKey; title: string };
+
+export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
+  { key: "portal", title: "People and portal" },
+  { key: "hiring", title: "Hiring" },
+  { key: "onboarding", title: "Onboarding" },
+  { key: "receipts", title: "Receipts" },
+  { key: "communications", title: "Communications" },
+];
+
+export type Setting = {
+  group: SettingsGroupKey;
+  href: string;
+  name: string;
+  /** One plain line, where the name is not enough. */
+  line?: string;
+  /** Other words people look for it by. */
+  words?: string;
+  permission: Permission;
+  /** What the row shows on the right, where there is something to show. */
+  value?: SettingValueKey;
+};
+
+export const SETTINGS: readonly Setting[] = [
+  { group: "portal", href: "/settings/users", name: "People", line: "Who can sign in and what each person can do", words: "users staff invite add email accounts login roles access finance deactivate", permission: "user.manage", value: "people" },
+  { group: "portal", href: "/settings/home", name: "Home page", line: "Links, guides and the notice everyone sees", words: "portal quick links resources announcement pinned notice news", permission: "portal.manage" },
+  { group: "portal", href: "/settings/access-log", name: "Access log", line: "Who signed in, looked at or changed what", words: "audit history activity security events", permission: "access_log.read" },
+
+  { group: "hiring", href: "/settings/templates", name: "Message templates", line: "Emails to candidates, yours and the automatic ones", words: "email wording letters welcome reminder acknowledgment decline", permission: "message.send", value: "messageTemplates" },
+  { group: "hiring", href: "/settings/interviews", name: "Interview templates", line: "The kind, length and who interviews", words: "interviews setup interviewers schedule", permission: "role.manage", value: "interviewTemplates" },
+  { group: "hiring", href: "/settings/calendar", name: "Calendar", line: "Google Calendar and interview times", words: "google availability hours scheduling connect", permission: "role.manage", value: "calendar" },
+  { group: "hiring", href: "/settings/website", name: "Job listings page", line: "Links and the job list to put on the church website", words: "website embed careers jobs snippet button", permission: "role.manage" },
+  { group: "hiring", href: "/settings/records", name: "Records and holds", line: "How long applicant records are kept, and legal holds", words: "retention purge delete legal hold export candidates", permission: "record.manage" },
+
+  { group: "onboarding", href: "/settings/onboarding", name: "Checklists", line: "Tasks for each new hire", words: "templates new staff tasks files", permission: "onboarding.manage", value: "checklists" },
+  { group: "onboarding", href: "/settings/onboarding/good-to-know", name: "Good to know", line: "What every new hire can read", words: "questions answers faq welcome", permission: "onboarding.manage" },
+
+  { group: "receipts", href: "/settings/receipts/access", name: "Who can use it", words: "open to access everyone admins nobody", permission: "receipts.set_up", value: "receiptsAccess" },
+  { group: "receipts", href: "/settings/receipts/accounts", name: "Accounts", line: "The budget list receipts go under", words: "budget chart of accounts numbers import csv year", permission: "receipts.set_up", value: "accounts" },
+  { group: "receipts", href: "/settings/receipts/mileage", name: "Mileage rate", words: "miles irs per mile driving trips reimbursement", permission: "receipts.set_up", value: "mileageRate" },
+  { group: "receipts", href: "/settings/receipts/church", name: "Church address", line: "A one-tap place when logging a trip", words: "location map trips start", permission: "receipts.set_up", value: "churchAddress" },
+  { group: "receipts", href: "/settings/receipts/move", name: "Move from the old app", line: "Bring in receipts and trips from the old receipt app", words: "import migrate backup transfer", permission: "receipts.move" },
+
+  { group: "communications", href: "/settings/communications/access", name: "Who can use it", words: "open to access everyone admins nobody", permission: "communications.manage", value: "communicationsAccess" },
+  { group: "communications", href: "/settings/communications/places", name: "Places", line: "Where things go out, and how many weeks each level gets", words: "channels bulletin social email announcements levels lead time", permission: "communications.manage", value: "places" },
+  { group: "communications", href: "/settings/communications/design-site", name: "Design site", line: "Where the design team takes requests", words: "design request form website address link graphics", permission: "communications.manage", value: "designSite" },
+];
+
+export const settingsFor = (who: Who): Setting[] => SETTINGS.filter((s) => can(who, s.permission));
+
+/** The group of the settings page at `pathname`; none for `/settings` itself. */
+export function settingsGroupOf(pathname: string): SettingsGroupKey | undefined {
+  const area = pathname.split("/")[2];
+  return area ? SETTINGS.find((s) => s.href.split("/")[2] === area)?.group : undefined;
+}
+
+/** The setting of a list that `pathname` is inside: the longest address that fits. */
+export function currentSetting<S extends { href: string }>(settings: readonly S[], pathname: string): S | undefined {
+  return settings.filter((s) => pathname === s.href || pathname.startsWith(`${s.href}/`)).sort((a, b) => b.href.length - a.href.length)[0];
+}
+
+/** Every word typed is somewhere in the row's name, line or other words. */
+export function matchesSetting(setting: Pick<Setting, "name" | "line" | "words">, query: string): boolean {
+  const hay = `${setting.name} ${setting.line ?? ""} ${setting.words ?? ""}`.toLowerCase();
+  return query.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
+}
