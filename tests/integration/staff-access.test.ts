@@ -96,6 +96,10 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/onboarding/[applicationId]/page.tsx": "refused",
   "app/(staff)/records/page.tsx": { redirect: "/settings/records" },
   "app/(staff)/receipts/page.tsx": "closed",
+  "app/(staff)/receipts/mileage/page.tsx": "closed",
+  "app/(staff)/receipts/mileage/new/page.tsx": "closed",
+  "app/(staff)/receipts/mileage/[id]/page.tsx": "closed",
+  "app/(staff)/receipts/mileage/places/page.tsx": "closed",
   "app/(staff)/reports/page.tsx": "refused",
   "app/(staff)/roles/page.tsx": "refused",
   "app/(staff)/roles/[roleId]/page.tsx": "refused",
@@ -252,6 +256,8 @@ const ROUTES: Record<string, RouteDecision> = {
   "app/(apply)/my/welcome-tasks/[taskId]/submit/route.ts": "public",
   "app/(apply)/my/quick-word/route.ts": "public",
   "app/(review)/review/[linkId]/session/route.ts": "public",
+  // Story 21.3: place search, closed with the receipt module (receipts-mileage.test.ts opens it).
+  "app/(staff)/receipts/mileage/lookup/route.ts": { method: "POST", status: 404, body: { kind: "search", q: "Zebedee" } },
   "app/r/open/route.ts": "public",
   "app/internal/email-events/route.ts": "worker",
   "app/internal/interview-sync/route.ts": "worker",
@@ -444,6 +450,8 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     stepAction: () => ["send", A(), "step"],
     recordStepAction: () => [A(), "step", form({ kind: "intro_video", url: "https://example.org/v" })],
   },
+  // Story 21.3: one's own trips and places, which Staff may use; closed with the module (receipts-mileage.test.ts).
+  [`${APP}/receipts/mileage/actions.ts`]: "open",
   [`${APP}/settings/calendar/actions.ts`]: { saveSchedulingSettingsAction: () => [{}], disconnectCalendarAction: () => [] },
   [`${APP}/settings/home/actions.ts`]: {
     savePortalLinkAction: () => [null, { place: "tool", name: "Made by staff", line: "", url: "https://example.org", icon: "link" }],
@@ -476,6 +484,8 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     saveMileageRateAction: () => [null, { from: "2027-01-01", to: "", rate: "0.5" }],
     confirmMileageRateAction: () => [],
     setRateCheckMonthsAction: () => [3],
+    searchChurchPlacesAction: () => ["chapel"],
+    setChurchPlaceAction: () => [null],
   },
   [`${APP}/settings/templates/actions.ts`]: {
     createTemplateAction: () => [{ name: "n", kind: "other", subject: "s", body: "b" }],

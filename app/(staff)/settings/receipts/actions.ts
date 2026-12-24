@@ -10,7 +10,9 @@ import {
   previewImport,
   renameAccount,
   saveMileageRate,
+  searchChurchPlaces,
   setAccountRetired,
+  setChurchPlace,
   setRateCheckMonths,
   setReceiptsOpenTo,
 } from "@/src/access/receipts-setup";
@@ -75,4 +77,12 @@ export async function confirmMileageRateAction() {
 
 export async function setRateCheckMonthsAction(months: number) {
   return run((actor) => setRateCheckMonths(actor, months));
+}
+
+export async function searchChurchPlacesAction(q: string) {
+  return run((actor) => searchChurchPlaces(actor, q), "nothing");
+}
+
+export async function setChurchPlaceAction(place: unknown) {
+  return run((actor) => setChurchPlace(actor, place));
 }
