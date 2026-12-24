@@ -88,6 +88,8 @@ function Label({ htmlFor, children, check }: { htmlFor: string; children: ReactN
 }
 
 const banner = "rounded-(--radius) px-3 py-2 text-sm font-semibold";
+const chipClass = (on: boolean) =>
+  `inline-flex min-h-11 items-center rounded-(--radius) border px-3 text-left text-sm ${on ? "border-text bg-text font-semibold text-surface" : "border-border-strong bg-surface text-text hover:bg-surface-subtle"}`;
 
 export function CheckReceipt({ view, userId }: { view: ReceiptView; userId: string }) {
   const router = useRouter();
@@ -129,6 +131,7 @@ export function CheckReceipt({ view, userId }: { view: ReceiptView; userId: stri
   const missing = parts.filter((p) => p.number && !chart.some((a) => a.number === p.number));
   const total = parseCents(value("total"));
   const left = total === null ? null : total - parts.reduce((sum, p) => sum + (parseCents(p.amount) ?? 0), 0);
+  const chips = suggestions.flatMap((s) => chart.find((a) => a.id === s.accountId && !a.retired) ?? []).slice(0, 3);
   const reason = !split && suggestions[0] && chart.find((a) => a.id === suggestions[0]!.accountId)?.number === parts[0]!.number ? suggestions[0].reason : null;
 
   function submit(event: FormEvent) {
@@ -174,7 +177,7 @@ export function CheckReceipt({ view, userId }: { view: ReceiptView; userId: stri
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
-        <h1>{locked ? "Receipt" : "Check receipt"}</h1>
+        <h1>{locked ? "Receipt" : view.draft ? "Check receipt" : "Edit receipt"}</h1>
         <Link href="/receipts" className={`${link} flex min-h-11 items-center text-sm`}>
           {locked || !view.draft ? "Back" : "Later"}
         </Link>
@@ -183,7 +186,7 @@ export function CheckReceipt({ view, userId }: { view: ReceiptView; userId: stri
       <div className="grid items-start gap-4 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
         <div className="flex min-w-0 flex-col gap-3 min-[900px]:sticky min-[900px]:top-4">
           <Pictures files={view.files} />
-          {locked ? null : <AddReceipt userId={userId} receiptId={view.id} className={secondaryButton} label={<><Plus size={16} />Add another photo or page</>} />}
+          {locked ? null : <AddReceipt userId={userId} receiptId={view.id} className={`${secondaryButton} min-h-12 w-full justify-center border-dashed`} label={<><Plus size={16} />Add another photo or page</>} />}
         </div>
         <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-4">
           {locked ? <p className={`${banner} bg-neutral-bg text-neutral-text`}>This receipt has been handed in, so it can’t be changed.</p> : null}
@@ -195,7 +198,7 @@ export function CheckReceipt({ view, userId }: { view: ReceiptView; userId: stri
           {view.draft && view.reading === "ok" ? (
             <p role="status" className={`${banner} flex items-center gap-2 bg-success-bg text-success-text`}>
               <Check size={16} className="shrink-0" />
-              We read this receipt. Please check it.
+              We read this receipt. Check the four fields below; anything we weren’t sure of is highlighted.
             </p>
           ) : null}
           {view.draft && (view.reading === "failed" || reading.stopped) ? (
@@ -239,7 +242,18 @@ export function CheckReceipt({ view, userId }: { view: ReceiptView; userId: stri
               {text("total", "Total", { inputMode: "decimal" }, unsure("total", "total", true))}
             </div>
             <fieldset className="min-w-0" disabled={locked}>
-              <legend className="mb-1 text-[13px] font-semibold text-text-muted">{split ? "Accounts" : "Account"}</legend>
+              <legend className="mb-1 text-[13px] font-semibold text-text-muted">{split ? "Accounts" : "Account / category"}</legend>
+              {reason ? <p className="mb-2 text-[13px] text-text-muted">{reason}</p> : null}
+              {!split && chips.length ? (
+                <div role="group" aria-label="Suggested accounts" className="mb-2 flex flex-wrap gap-2">
+                  {chips.map((a, i) => (
+                    <button key={a.id} type="button" aria-pressed={parts[0]!.number === a.number} className={chipClass(parts[0]!.number === a.number)} onClick={() => setPart(0, { number: a.number })}>
+                      {i === 0 ? <span className="text-xs font-normal">Best:&nbsp;</span> : null}
+                      {a.number} {a.name}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
               <div className="flex flex-col gap-2">
                 {parts.map((part, i) => (
                   <div key={i} className="flex flex-wrap items-center gap-2">
@@ -259,7 +273,6 @@ export function CheckReceipt({ view, userId }: { view: ReceiptView; userId: stri
                   </div>
                 ))}
               </div>
-              {reason ? <p className="mt-1 text-[13px] text-text-muted">Best: {reason}</p> : null}
               {missing.map((p) => (
                 <p key={p.number} className="mt-1 text-[13px] font-semibold text-warning-text">
                   {p.number} isn’t in the {year} chart. Please choose another account.
@@ -272,6 +285,7 @@ export function CheckReceipt({ view, userId }: { view: ReceiptView; userId: stri
                 </p>
               ) : null}
               <FieldError id="splits-error" message={errors.splits} />
+              {!split && !parts[0]!.number && !locked ? <p className="mt-1 text-[13px] text-text-muted">No account picked. You can still save it now and pick one later.</p> : null}
               {parts.length < SPLIT_MAX && !locked ? (
                 <button
                   type="button"
@@ -282,6 +296,16 @@ export function CheckReceipt({ view, userId }: { view: ReceiptView; userId: stri
                 </button>
               ) : null}
             </fieldset>
+          </Card>
+          <Card as="div" bodyClassName="px-4 py-1">
+            <details open={checkMore || !!errors.purpose || !!errors.tax || !!errors.tip || !!errors.cardLast4 || undefined}>
+              <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-semibold text-accent">More details (note, paid with, items){checkMore ? ": check these" : ""}</summary>
+              <div className="flex flex-col gap-3 pb-3 pt-1">
+            <div>
+              <Label htmlFor="purpose">Business purpose / notes</Label>
+              <textarea id="purpose" rows={2} placeholder="Who was it for and why?" maxLength={PURPOSE_MAX} className={textarea} value={value("purpose")} onChange={(e) => set("purpose", e.target.value)} disabled={locked} />
+              <FieldError id="purpose-error" message={errors.purpose} />
+            </div>
             <div>
               <span className="mb-1 block text-[13px] font-semibold text-text-muted">Paid with</span>
               <SegmentedControl
@@ -295,14 +319,6 @@ export function CheckReceipt({ view, userId }: { view: ReceiptView; userId: stri
               />
               <p className="mt-1 text-[13px] text-text-muted">“My own money” means the church pays you back.</p>
             </div>
-            <div>
-              <Label htmlFor="purpose">What it was for</Label>
-              <textarea id="purpose" rows={2} maxLength={PURPOSE_MAX} className={textarea} value={value("purpose")} onChange={(e) => set("purpose", e.target.value)} disabled={locked} />
-              <FieldError id="purpose-error" message={errors.purpose} />
-            </div>
-            <details open={checkMore || !!errors.tax || !!errors.tip || !!errors.cardLast4 || undefined}>
-              <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-semibold">More{checkMore ? " (check this)" : ""}</summary>
-              <div className="flex flex-col gap-3 pt-1">
                 <div className="grid grid-cols-2 gap-3">
                   {text("tax", "Tax", { inputMode: "decimal" }, unsure("tax", "tax"))}
                   {text("tip", "Tip", { inputMode: "decimal" }, unsure("tip", "tip"))}
@@ -322,18 +338,18 @@ export function CheckReceipt({ view, userId }: { view: ReceiptView; userId: stri
                     ))}
                   </ul>
                 ) : null}
+                {locked ? null : (
+                  <button type="button" className={`${textButton} min-h-11 self-center`} onClick={() => setAsking(true)}>
+                    {view.draft ? "Discard" : "Delete receipt"}
+                  </button>
+                )}
               </div>
             </details>
           </Card>
           {locked ? null : (
-            <div className="flex flex-col gap-2">
-              <button type="submit" className={`${primaryButton} min-h-12`} disabled={save.pending}>
-                {save.pending ? "Saving…" : "Save receipt"}
-              </button>
-              <button type="button" className={`${textButton} min-h-11 self-center`} onClick={() => setAsking(true)}>
-                Delete receipt
-              </button>
-            </div>
+            <button type="submit" className={`${primaryButton} min-h-12 w-full`} disabled={save.pending}>
+              {save.pending ? "Saving…" : "Save"}
+            </button>
           )}
         </form>
       </div>

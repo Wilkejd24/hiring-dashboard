@@ -114,7 +114,7 @@ test("a phone adds a receipt, checks and saves it, also with no connection", asy
   await page.getByTestId("receipt-camera").setInputFiles(await draw(browser, 1, "jpeg"));
 
   await expect(page).toHaveURL(/\/receipts\/check\//);
-  await expect(page.getByText("We read this receipt. Please check it.")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("We read this receipt.", { exact: false })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByLabel("Where")).toHaveValue("Paper Lantern Supply");
   await expect(page.getByLabel("Total")).toHaveValue("42.10");
   await expect(page.getByTestId("account-button")).toContainText("5420");
@@ -122,8 +122,14 @@ test("a phone adds a receipt, checks and saves it, also with no connection", asy
   expect(await noHorizontalScroll(page)).toBe(true);
   await a11y(page);
   await shot(page, "checking-phone");
+  if (SHOTS) {
+    // The foot of the form, where the old app has Save.
+    await page.getByRole("button", { name: "Save", exact: true }).scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollBy(0, 120));
+    await page.screenshot({ path: `${SHOTS}/built-add-checking-lower-phone.jpg`, type: "jpeg", quality: 80, animations: "disabled" });
+  }
 
-  await page.getByRole("button", { name: "Save receipt" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(/\/receipts$/);
   await expect(page.getByTestId("saved-message")).toHaveText("Receipt saved");
   await expect(page.getByTestId("receipt-row")).toContainText(["5420 Office supplies"]);
@@ -152,7 +158,11 @@ test("a phone adds a receipt, checks and saves it, also with no connection", asy
   await page.getByTestId("receipt-files").setInputFiles(second);
   await expect(page).toHaveURL(/\/receipts\/check\//);
   await expect(page.getByTestId("same-file")).toBeVisible();
-  await page.getByRole("button", { name: "Delete receipt" }).click();
+  // "More details" opens by itself when something in it wants checking, which is known once it has been read.
+  await expect(page.getByText("We read this receipt.", { exact: false })).toBeVisible({ timeout: 20_000 });
+  const discard = page.getByRole("button", { name: "Discard" });
+  if (!(await discard.isVisible())) await page.getByText("More details", { exact: false }).click();
+  await discard.click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page).toHaveURL(/\/receipts$/);
   await expect(page.getByTestId("receipt-row")).toHaveCount(2);
@@ -175,6 +185,11 @@ test("a phone adds a receipt, checks and saves it, also with no connection", asy
   await sheet.getByRole("button", { name: "Keep" }).click();
   await sheet.getByRole("button", { name: "Close" }).click();
   await expect(page.getByText("Pay me back")).toBeVisible();
+  await page.getByRole("link", { name: /^Paper Lantern/ }).filter({ hasNotText: "needs review" }).first().click();
+  await expect(page.getByRole("heading", { name: "Edit receipt" })).toBeVisible();
+  await a11y(page);
+  await shot(page, "edit-phone");
+  await page.getByRole("link", { name: "Back" }).click();
   await page.getByRole("button", { name: "Filters" }).click();
   await page.getByTestId("filter-sheet").getByLabel("Paid with").selectOption("church_card");
   await page.getByRole("button", { name: "Show" }).click();
@@ -195,24 +210,24 @@ test("a phone adds a receipt, checks and saves it, also with no connection", asy
   await laptop.getByTestId("receipt-files").setInputFiles(await draw(browser, 3, "pdf"));
   await expect(laptop).toHaveURL(/\/receipts\/check\//);
   await expect(laptop.getByRole("img", { name: "PDF page 1" })).toBeVisible({ timeout: 30_000 });
-  await expect(laptop.getByText("We read this receipt. Please check it.")).toBeVisible({ timeout: 20_000 });
+  await expect(laptop.getByText("We read this receipt.", { exact: false })).toBeVisible({ timeout: 20_000 });
   await laptop.getByRole("button", { name: /^Account:/ }).click();
   await expect(laptop.getByTestId("account-dialog")).toContainText("Suggested");
   await a11y(laptop);
   await laptop.getByLabel("Search accounts by number or name").fill("hosp");
-  await laptop.getByRole("button", { name: /5600 Hospitality/ }).click();
+  await laptop.getByTestId("account-dialog").getByRole("button", { name: /5600 Hospitality/ }).click();
   await laptop.getByRole("button", { name: "Split across accounts" }).click();
   await laptop.getByLabel("Amount, part 1").fill("40");
   await laptop.getByRole("button", { name: /^Account, part 2/ }).click();
   await laptop.getByTestId("account-dialog").getByRole("button", { name: /5120/ }).first().click();
   await laptop.getByLabel("Amount, part 2").fill("2");
-  await laptop.getByRole("button", { name: "Save receipt" }).click();
+  await laptop.getByRole("button", { name: "Save", exact: true }).click();
   await expect(laptop.locator("#splits-error")).toContainText("The split adds up to $42.00 but the total is $42.10.");
   await laptop.getByLabel("Amount, part 2").fill("2.10");
   await expect(laptop.getByText("Split adds up to the total.")).toBeVisible();
   await a11y(laptop);
   await shot(laptop, "checking-desktop");
-  await laptop.getByRole("button", { name: "Save receipt" }).click();
+  await laptop.getByRole("button", { name: "Save", exact: true }).click();
   await expect(laptop).toHaveURL(/\/receipts$/);
   await expect(laptop.getByTestId("receipt-row").filter({ hasText: "Split: 5600, 5120" })).toBeVisible();
 

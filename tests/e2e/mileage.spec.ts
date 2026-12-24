@@ -101,6 +101,9 @@ test("a person logs a round trip and adds it again as a usual trip", async ({ br
 
   // Change one, then delete it, asked first.
   await page.getByTestId("trip-row").first().click();
+  await expect(page.getByRole("heading", { name: "Edit trip" })).toBeVisible();
+  await a11y(page);
+  await shot(page, "edit-phone");
   await page.getByLabel("Miles, one way").fill("10");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByTestId("mileage-total")).toContainText("44.8 miles · 2 trips");
@@ -117,10 +120,11 @@ test("a person logs a round trip and adds it again as a usual trip", async ({ br
 
   // My places: a home, then a trip from it that keeps only the word.
   await page.getByRole("link", { name: "My places" }).click();
-  await page.getByLabel("Home", { exact: true }).fill("library");
+  await page.getByLabel("Home address", { exact: true }).fill("library");
   await page.getByTestId("place-results").getByRole("button", { name: /Riverside Library/ }).click();
   await expect(page.getByRole("button", { name: "Remove home" })).toBeVisible();
   await a11y(page);
+  await shot(page, "places-phone");
 
   // A few more trips, for the pictures of the list.
   const owner = (await pool.query(`SELECT id FROM "user" WHERE email = $1`, [EMAIL])).rows[0].id;
