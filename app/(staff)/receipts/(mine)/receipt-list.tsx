@@ -280,6 +280,7 @@ export function ReceiptList({ rows, userId }: { rows: ReceiptListRow[]; userId: 
       <div>
         <SegmentedControl
           label="Status"
+          block
           selected={tab}
           onSelect={(key) => setTab(key as Tab)}
           segments={[

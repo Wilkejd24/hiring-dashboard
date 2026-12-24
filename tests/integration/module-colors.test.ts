@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SECTION_COLORS, moduleAccent, sectionCss, type Section } from "@/app/(staff)/module-colors";
+import { PORTAL_GROUND, RECEIPTS_GROUND, SECTION_COLORS, moduleAccent, sectionCss, type Section } from "@/app/(staff)/module-colors";
 import { MODULES } from "@/app/(staff)/modules";
 import { sectionOf } from "@/app/(staff)/nav-items";
 
@@ -53,5 +54,25 @@ describe("module colors", () => {
     expect(accentOf("/receipts/mileage")).toBe(SECTION_COLORS.receipts.accent);
     expect(sectionCss("hiring")).toContain("--accent:#3F6663;");
     expect(sectionCss("hiring")).toContain("--brand:#3F6663;");
+  });
+
+  it("Receipts has its warm ground, which reads at 4.5:1, and the frame keeps the portal's", () => {
+    const g = RECEIPTS_GROUND;
+    const { accent } = SECTION_COLORS.receipts;
+    const pairs = [
+      [g.text, g.bg],
+      [g.text, g["surface-sunken"]],
+      [g["text-muted"], g.bg],
+      [g["text-muted"], g["surface-sunken"]],
+      [g["neutral-text"], g["neutral-bg"]],
+      [accent, g.bg],
+      [accent, g.surface],
+    ] as const;
+    for (const [fg, bg] of pairs) expect(contrast(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    expect(sectionCss("receipts")).toContain(`--bg:${g.bg};`);
+    expect(sectionCss("receipts")).toContain("[data-frame]{--bg:#F5F4F2;");
+    expect(sectionCss("hiring")).not.toContain("--bg:");
+    const globals = readFileSync("app/globals.css", "utf8");
+    for (const [name, value] of Object.entries(PORTAL_GROUND)) expect(globals, name).toContain(`--${name}: ${value};`);
   });
 });
