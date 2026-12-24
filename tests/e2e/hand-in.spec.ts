@@ -208,7 +208,7 @@ test("hand in on a phone, finance sends a trip back and pays the rest", async ({
   expect(await noHorizontalScroll(page)).toBe(true);
   await clearOfAddButton(page, page.getByTestId("hand-in-split"));
   await shot(page, "screen-phone");
-  await page.getByRole("button", { name: "Choose an account for Corner Hardware: choose" }).click();
+  await page.getByRole("button", { name: "Account for Corner Hardware: Choose an account" }).click();
   await page.getByTestId("account-dialog").getByRole("button", { name: /5210 Youth ministry/ }).click();
   await expect(big).toHaveText("Hand in · 5 items · $128.95");
   await expect(page.getByTestId("hand-in-split")).toHaveText("Church card $72.09 · Pay me back $41.88 · Mileage $14.98");

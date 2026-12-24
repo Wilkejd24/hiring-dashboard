@@ -3,10 +3,10 @@
 import Link from "@/app/ui/link";
 import { usePathname } from "next/navigation";
 import { BookOpen, BriefcaseBusiness, Calendar, Car, ChartPie, ClipboardCheck, House, Inbox, List, ListChecks, ListTodo, Megaphone, Plus, Receipt, Search, Users } from "@/app/ui/icons";
-import { AddReceipt } from "./receipts/add-receipt";
+import { AddReceipt, quickAdd } from "./receipts/add-receipt";
 import { countLabel, countOf } from "./menu-count";
 import { CountBadge, useMenuCounts } from "./menu-counts";
-import { isActive, sectionOf, type NavItem, type NavKey } from "./nav-items";
+import { isActive, isPractice, sectionOf, type NavItem, type NavKey } from "./nav-items";
 import { outerTabs } from "./outer-tabs";
 
 const ICON = { home: House, hiring: Users, today: Inbox, roles: BriefcaseBusiness, onboarding: ClipboardCheck, "new-hires": Users, checklists: List, "good-to-know": BookOpen, receipts: Receipt, mileage: Car, spending: ChartPie, communications: Megaphone, "this-week": ListChecks, "comms-calendar": Calendar, "comms-todo": ListTodo, "my-requests": Inbox } as const;
@@ -87,7 +87,8 @@ export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) 
           ))}
         </ul>
       </nav>
-      {inReceipts ? (
+      {/* Story 19.10: practice draws its own +, so this one can never add a real receipt there. */}
+      {inReceipts && !isPractice(pathname) ? (
         // Outside the bar's element, so its sheet has the module's colors; it sits over the bar's empty middle.
         <AddReceipt
           key="add"
@@ -95,7 +96,7 @@ export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) 
           ids="quick"
           trip={tabs.some((t) => t.key === "mileage") ? "/receipts/mileage/new" : undefined}
           ariaLabel="Add a receipt or trip"
-          className="fixed bottom-[calc(18px+env(safe-area-inset-bottom))] left-1/2 z-30 grid size-15 -translate-x-1/2 place-items-center rounded-full border-4 border-surface bg-accent text-on-accent shadow-pop hover:bg-accent-hover min-[760px]:hidden"
+          className={quickAdd}
           label={<Plus size={26} />}
         />
       ) : null}
