@@ -16,7 +16,7 @@ import { listDesignJobs, stepOf } from "@/src/communications/work";
 import { after, answerBy, answerTx, change, hasNews, lockWaitingTx, read, REQUEST_CHANGED, REQUEST_GONE, stampOf } from "./communication-requests";
 import { readDesignTx, type DesignView } from "./communications-design";
 import { cleanItem, invalid, putOnPlanTx, Refusal } from "./communications";
-import type { Actor, Through, UserActor } from "./index";
+import type { Actor, UserActor } from "./index";
 
 /**
  * Story 22.6: one request, its answer, and what is being made for it. The asker, whoever handles requests and whoever
@@ -249,8 +249,8 @@ async function openJobs(tx: Tx, a: UserActor, ownerId: string | null, now: Date)
 }
 
 /** What the signed-in person has to make. */
-export async function listMyJobs(actor: Actor | null, now: Date = new Date(), through?: Through): Promise<OpenJobs> {
-  return read<OpenJobs>(actor, VIEW, "communication_request.own_jobs_listed", (r) => r.jobs.length, (tx, a) => openJobs(tx, a, a.userId, now), through);
+export async function listMyJobs(actor: Actor | null, now: Date = new Date()): Promise<OpenJobs> {
+  return read<OpenJobs>(actor, VIEW, "communication_request.own_jobs_listed", (r) => r.jobs.length, (tx, a) => openJobs(tx, a, a.userId, now));
 }
 
 /** Everyone's, for whoever handles requests. */

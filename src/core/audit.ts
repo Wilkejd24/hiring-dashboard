@@ -22,15 +22,9 @@ export type AuditEventInput = {
  * audit events are permanent, and the database refuses both.
  */
 export async function recordAuditEvent(db: DbOrTx, event: AuditEventInput): Promise<string> {
-  const row = auditRow(event);
-  await db.insert(auditEvent).values(row);
-  return row.id;
-}
-
-/** An event as its row, stamped now. */
-export function auditRow(event: AuditEventInput) {
-  return {
-    id: uuidv7(),
+  const id = uuidv7();
+  await db.insert(auditEvent).values({
+    id,
     occurredAt: new Date(),
     actorUserId: event.actorUserId,
     action: event.action,
@@ -38,12 +32,8 @@ export function auditRow(event: AuditEventInput) {
     recordType: event.recordType,
     recordId: event.recordId ?? null,
     details: event.details ?? {},
-  };
-}
-
-/** Several events in one statement, each the row `recordAuditEvent` would have written when it was made. */
-export async function recordAuditRows(db: DbOrTx, rows: ReturnType<typeof auditRow>[]): Promise<void> {
-  if (rows.length > 0) await db.insert(auditEvent).values(rows);
+  });
+  return id;
 }
 
 /**

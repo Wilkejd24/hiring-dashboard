@@ -24,7 +24,7 @@ import { communicationDesignWork, communicationJob, communicationRequest } from 
 import { listDesignJobs, stepOf, type DesignJobNow } from "@/src/communications/work";
 import { change, read, REQUEST_GONE } from "./communication-requests";
 import { changed, invalid, ITEM_GONE, Refusal } from "./communications";
-import type { Actor, Through, UserActor } from "./index";
+import type { Actor, UserActor } from "./index";
 
 /**
  * Story 22.7: the design job of a request. Whoever has the job, or handles requests, writes the brief and says
@@ -227,8 +227,8 @@ export async function checkFacts(actor: Actor | null, jobId: string, version: st
 }
 
 /** For Home: drafts the person is asked to check. Whoever answers requests sees them with the design team. */
-export async function listMyDrafts(actor: Actor | null, through?: Through): Promise<{ id: string; what: string }[]> {
-  return read(actor, VIEW, "communication_request.drafts_listed", (r) => r.length, async (tx, a) => (can(a, MANAGE) ? [] : listDraftsToCheck(tx, a.userId)), through);
+export async function listMyDrafts(actor: Actor | null): Promise<{ id: string; what: string }[]> {
+  return read(actor, VIEW, "communication_request.drafts_listed", (r) => r.length, async (tx, a) => (can(a, MANAGE) ? [] : listDraftsToCheck(tx, a.userId)));
 }
 
 /** Something more to make for a request that has its yes, given to the person adding it. */
