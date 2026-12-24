@@ -257,6 +257,8 @@
 
   /* The frame changes color with the module at once; a picture of how it was dissolves over it. */
   [data-frame] :is(a, button) { transition: none; }
+  /* A pressed entry takes its mark quietly while its page is on its way (story 19.12). */
+  [data-frame]:has([data-pressed]) a { transition: background-color var(--motion-quick) var(--motion-ease), color var(--motion-quick) var(--motion-ease); }
 
   /* Story 19.14: staff pages only (`data-staff`); `app/(staff)/motion.tsx` sets the marks. */
   @keyframes ui-leave { to { opacity: 0; transform: var(--leave, none); } }
@@ -292,6 +294,12 @@
     [data-staff] details:not(.relative)::details-content { height: 0; overflow: clip; transition: height var(--motion-move) var(--motion-ease), content-visibility var(--motion-move) allow-discrete, overflow 0s allow-discrete; }
     [data-staff] details[open]:not(.relative)::details-content { height: auto; overflow: visible; transition-delay: 0s, 0s, var(--motion-move); }
   }
+  /* Story 19.12: a link whose page is taking a moment. With reduced motion the ring stands still and is still seen. */
+  @keyframes ui-turn { to { transform: rotate(360deg); } }
+  .ui-working { display: inline-block; flex: none; width: 0.8em; height: 0.8em; margin-inline-start: 0.4em; vertical-align: -0.05em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ui-turn 700ms linear infinite; }
+  /* In the phone bar the tab is a column: the ring sits beside the icon and moves nothing. */
+  nav[aria-label="Sections"] li { position: relative; }
+  nav[aria-label="Sections"] .ui-working { position: absolute; top: 0.7rem; inset-inline-start: calc(50% - 2rem); margin: 0; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
     *::backdrop { animation: none !important; }

@@ -1,6 +1,6 @@
 /**
- * Loading skeletons (EXPERIENCE.md: State patterns), shown while a staff page reads its data. The header stays put,
- * so a click answers at once. Plain blocks in `--surface-sunken` (DESIGN.md Part 2 "Tokens"); no other styling.
+ * Loading skeletons (EXPERIENCE.md: State patterns). Story 19.12: a page that is normally ready in time has none, and
+ * the page before stays up until it is. Plain blocks in `--surface-sunken` (DESIGN.md Part 2 "Tokens"); no other styling.
  */
 
 function Block({ className }: { className: string }) {
@@ -8,17 +8,7 @@ function Block({ className }: { className: string }) {
 }
 
 /** As wide as the page that is coming, so nothing moves sideways. */
-type PageWidth = "" | "max-w-[680px]" | "max-w-[860px]" | "max-w-[900px]";
-
-/** A page title over a card of rows, where the page will have them: Roles, a role and its sub-pages, search. */
-export function ListPageSkeleton({ label = "Loading", width = "" }: { label?: string; width?: PageWidth }) {
-  return (
-    <section className={`mx-auto flex w-full flex-col gap-6 ${width}`} aria-busy="true" aria-label={label} data-testid="page-loading">
-      <Block className="h-9 w-64 max-w-full max-[759px]:h-11" />
-      <CardRows rows={5} title />
-    </section>
-  );
-}
+type PageWidth = "" | "max-w-[680px]" | "max-w-[900px]";
 
 /** The candidate profile: name, stage, the tab bar, then a few blocks. */
 export function ProfileSkeleton() {
@@ -88,21 +78,6 @@ export function HomeListSkeleton() {
   );
 }
 
-/** Today: the greeting and date, then two headed cards. */
-export function TodaySkeleton() {
-  return (
-    <section className="flex flex-col gap-7" aria-busy="true" aria-label="Loading Today" data-testid="page-loading">
-      <GreetingBlocks />
-      {[2, 3].map((rows) => (
-        <div key={rows} className="flex flex-col gap-2.5">
-          <Block className="h-6 w-40" />
-          <CardRows rows={rows} />
-        </div>
-      ))}
-    </section>
-  );
-}
-
 /** The "Roles" link and title that open Reports and Keep in mind. */
 function BackAndTitle() {
   return (
@@ -110,43 +85,6 @@ function BackAndTitle() {
       <Block className="my-0.5 h-4 w-10" />
       <Block className="h-7 w-56" />
     </>
-  );
-}
-
-/** Reports: the title, the filter row, the note, then the three tables. */
-export function ReportsSkeleton() {
-  return (
-    <section className="flex flex-col gap-4" aria-busy="true" aria-label="Loading reports" data-testid="page-loading">
-      <div>
-        <BackAndTitle />
-      </div>
-      <div className="flex flex-wrap items-end gap-3">
-        {["w-48 max-[759px]:w-full", "w-40", "w-40", "w-20"].map((width, i) => (
-          <div key={i} className={`flex flex-col gap-1 ${width}`}>
-            {i < 3 ? <Block className="h-5 w-12" /> : null}
-            <Block className="h-11 w-full" />
-          </div>
-        ))}
-      </div>
-      <Block className="h-10 w-full max-w-prose" />
-      {[0, 1, 2].map((i) => (
-        <CardRows key={i} rows={2} title />
-      ))}
-    </section>
-  );
-}
-
-/** Keep in mind: the title and its line, the search box, the list. */
-export function KeptSkeleton() {
-  return (
-    <section className="flex flex-col gap-4" aria-busy="true" aria-label="Loading Keep in mind" data-testid="page-loading">
-      <div>
-        <BackAndTitle />
-        <Block className="my-0.5 h-4 w-full max-w-md" />
-      </div>
-      <Block className="h-11 w-full max-w-md" />
-      <CardRows rows={4} />
-    </section>
   );
 }
 
