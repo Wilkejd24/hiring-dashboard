@@ -82,3 +82,5 @@ Next after 19.6 and 19.7: 19.8, notifications in the menu (asked for 2026-12-24)
 2026-12-24, later: 19.6 merged (#296). 19.7 is #297, catching up with main, then review. Security review done in its thread; its fix PR is reviewed and merged by HQ; what is left open is kept in that thread, not here. Communications rethink: that thread reports the design agreed and builds 22.5 and 22.6; migration 0081 is reserved for it, next free 0082. Then 19.8.
 
 Move from the old app (hiring manager, 2026-12-24): "all the staff have hteir reciepts and mileage imported already. yes limit it". Admins only from now, through the permission `receipts.move`, in the security thread's PR. With everyone moved, the page can go when the old app is switched off.
+
+Asked for 2026-12-24: 19.9, the leaving step (starts when 19.7 is merged; to be taken over by the later offboarding module), and 21.7, reviewing receipts inside Finance (building on `claude/finance-review`).
