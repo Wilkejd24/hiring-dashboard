@@ -7,17 +7,12 @@ function Block({ className }: { className: string }) {
   return <div className={`animate-pulse rounded bg-surface-sunken ${className}`} />;
 }
 
-/** A page title over a few rows: Roles, a role and its sub-pages, search. */
+/** A page title over a card of rows, where the page will have them: Roles, a role and its sub-pages, search. */
 export function ListPageSkeleton({ label = "Loading" }: { label?: string }) {
   return (
-    <section className="flex flex-col gap-4" aria-busy="true" aria-label={label} data-testid="page-loading">
-      <Block className="h-9 w-64" />
-      {[0, 1, 2, 3, 4].map((i) => (
-        <div key={i} className="flex flex-col gap-2">
-          <Block className="h-5 w-48" />
-          <Block className="h-4 w-full" />
-        </div>
-      ))}
+    <section className="flex flex-col gap-6" aria-busy="true" aria-label={label} data-testid="page-loading">
+      <Block className="h-9 w-64 max-w-full max-[759px]:h-11" />
+      <CardRows rows={5} title />
     </section>
   );
 }

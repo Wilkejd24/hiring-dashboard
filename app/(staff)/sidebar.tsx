@@ -7,6 +7,7 @@ import { Bookmark, BookOpen, BriefcaseBusiness, Calendar, Car, ChartColumn, Char
 import { countLabel, countOf } from "./menu-count";
 import { CountBadge, useMenuCounts } from "./menu-counts";
 import { frameSection, moduleAccent, SECTION_COLORS } from "./module-colors";
+import { useGlide } from "./motion";
 import { isActive, sectionOf, type NavItem } from "./nav-items";
 
 export const ICON = { home: House, hiring: Users, today: Inbox, roles: BriefcaseBusiness, reports: ChartColumn, "keep-in-mind": Bookmark, onboarding: ClipboardCheck, receipts: Receipt, "my-receipts": Receipt, mileage: Car, spending: ChartPie, finance: Wallet, communications: Megaphone, "this-week": ListChecks, "comms-calendar": Calendar, "comms-todo": ListTodo, "my-requests": Inbox, "new-hires": Users, checklists: List, "good-to-know": BookOpen, "hiring-settings": Settings, "receipts-settings": Settings, "comms-settings": Settings, settings: Settings } as const;
@@ -15,6 +16,7 @@ export const ICON = { home: House, hiring: Users, today: Inbox, roles: Briefcase
 export function Sidebar({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
   const counts = useMenuCounts();
+  const list = useGlide();
   // Story 19.2: a module's pages show under it while one of them is open.
   const section = sectionOf(pathname);
   const inHiring = section === "hiring" && items.some((i) => i.key === "hiring");
@@ -34,7 +36,7 @@ export function Sidebar({ items }: { items: NavItem[] }) {
       {/* Scrolls when a menu is longer than a short window, clear of the user menu at the foot. */}
       <div className="min-h-0 flex-1 overflow-y-auto pb-[76px]">
       <nav aria-label="Main" className="px-3 py-0.5">
-        <ul className="flex flex-col gap-0.5">
+        <ul ref={list} className="isolate flex flex-col gap-0.5">
           {items.map((item) => (
             <li key={item.key}>
               {/* Story 19.8: an open module's pages show their own numbers. */}
@@ -77,7 +79,8 @@ function Entry({ item, active, filled, count }: { item: NavItem; active: boolean
       href={item.href}
       aria-current={active ? "page" : undefined}
       aria-label={countLabel(item.label, count)}
-      className={`flex items-center gap-2.5 rounded-(--radius) px-2.5 py-2 text-sm font-semibold no-underline hover:no-underline focus-visible:outline-(--frame-focus) ${
+      data-pill={active ? "" : undefined}
+      className={`relative flex items-center gap-2.5 rounded-(--radius) px-2.5 py-2 text-sm font-semibold no-underline hover:no-underline focus-visible:outline-(--frame-focus) ${
         active ? "bg-(--pill-bg) text-(--pill-text) hover:bg-(--pill-hover)" : "text-(--frame-text) hover:bg-(--frame-hover)"
       }`}
     >
