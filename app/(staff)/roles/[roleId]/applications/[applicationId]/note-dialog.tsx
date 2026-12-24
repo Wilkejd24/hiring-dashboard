@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { writeNoteAction, type FormState } from "../../../actions";
+import { DialogLeaves } from "../../../../motion";
 import { announceSaved, ErrorBox, FieldError, primaryButton, textButton } from "../../../ui";
 import { mentionedIds, type Mentionable } from "@/src/hiring/mention-text";
 import { MentionTextarea } from "./mention-textarea";
@@ -38,6 +39,7 @@ export function NoteDialog({ open, onClose, applicationId, people }: { open: boo
     >
       {open ? (
         <>
+          <DialogLeaves />
           <h2 id={titleId} className="mb-2">
             Add a note
           </h2>
