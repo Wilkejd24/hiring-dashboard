@@ -56,11 +56,14 @@ test("the color follows the module on a phone, and public pages keep theirs", as
   const sections = page.getByRole("navigation", { name: "Sections" });
   await sections.getByRole("link", { name: "Hiring" }).click();
   await expect(bar).toHaveText("Hiring");
+  // Story 19.23: the module's own logo, the same one as on Home's tile.
+  await expect(bar.locator('[data-logo="hiring"]')).toBeVisible();
   await expect.poll(() => accent(page)).toBe(HIRING);
   await sections.getByRole("link", { name: "Home" }).click();
   await expect.poll(() => accent(page)).toBe(CHARCOAL);
   await sections.getByRole("link", { name: "Onboarding" }).click();
   await expect(bar).toHaveText("Onboarding");
+  await expect(bar.locator('[data-logo="onboarding"]')).toBeVisible();
   await expect.poll(() => accent(page)).toBe(ONBOARDING);
   expect(await page.evaluate(() => "stayed" in window)).toBe(true);
   await expectNoSeriousA11yIssues(page);

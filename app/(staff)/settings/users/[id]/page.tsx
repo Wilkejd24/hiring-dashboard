@@ -5,11 +5,13 @@ import { actorFromSession, isAccessRefused } from "@/src/access";
 import { appRoleLabel } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { getUser, type UserSummary } from "@/src/access/users";
+import { lastWelcomeSent } from "@/src/access/welcome";
 import { formatDateTime } from "../../../format";
 import { Refused } from "../../../refused";
 import { StatusBadge } from "../fields";
 import { ActiveForm, CommunicationsSwitch, EditUserForm, FinanceSwitch } from "./edit-user-form";
 import { BeforeYoureDone } from "./leaving";
+import { WelcomeRow } from "./welcome-row";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +27,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
   }
   if (!found) notFound();
   const u = found;
+  const welcomed = u.active ? await lastWelcomeSent(actorFromSession(staff), u.id) : null;
 
   return (
     <section className="flex flex-col gap-8">
@@ -46,6 +49,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
           </dd>
           <dt className="eyebrow self-center">Added</dt>
           <dd>{formatDateTime(u.createdAt)}</dd>
+          {u.active ? <WelcomeRow id={u.id} sent={welcomed ? formatDateTime(welcomed) : null} /> : null}
         </dl>
         <ul className="flex flex-wrap gap-4 text-sm font-semibold">
           <li>
