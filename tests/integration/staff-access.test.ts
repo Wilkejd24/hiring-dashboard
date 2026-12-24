@@ -119,6 +119,7 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/receipts/hand-in/page.tsx": "closed",
   "app/(staff)/receipts/finance/page.tsx": "closed",
   "app/(staff)/receipts/finance/[id]/page.tsx": "closed",
+  "app/(staff)/receipts/finance/left/[id]/page.tsx": "closed",
   "app/(staff)/reports/page.tsx": "refused",
   "app/(staff)/roles/page.tsx": "refused",
   "app/(staff)/roles/[roleId]/page.tsx": "refused",
@@ -586,6 +587,10 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
   [`${APP}/settings/templates/automatic-actions.ts`]: {
     saveAutomaticEmailAction: () => ["application_received", { subject: "s", body: "b" }],
     resetAutomaticEmailAction: () => ["application_received"],
+  },
+  [`${APP}/settings/users/[id]/leaving-actions.ts`]: {
+    handInForAction: () => [staffId, { count: 1, totalCents: 1 }],
+    fillLeftReceiptAction: () => [staffId, X(), { accountId: "" }],
   },
   [`${APP}/settings/users/actions.ts`]: {
     addUserAction: () => [null, form({ email: "made@example.org", appRole: "admin" })],

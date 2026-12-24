@@ -5,6 +5,7 @@ import { Chip } from "@/app/ui/chip";
 import Link from "@/app/ui/link";
 import { SegmentedControl } from "@/app/ui/segmented-control";
 import { button, select } from "@/app/ui/styles";
+import { listLeftPeople } from "@/src/access/leaving";
 import { getFinance, type HandInSummary } from "@/src/access/receipts-hand-in";
 import { countWords, handInTotals } from "@/src/receipts/hand-in-model";
 import { formatCents } from "@/src/receipts/money";
@@ -26,9 +27,13 @@ function Row({ handIn, children }: { handIn: HandInSummary; children: React.Reac
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" data-testid="finance-row">
       <Link href={`/receipts/finance/${handIn.id}`} className="min-w-0 flex-1 basis-48 py-1 text-text no-underline">
-        <span className="block truncate text-base font-semibold">{handIn.ownerName}</span>
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-base font-semibold">
+          <span className="max-w-full truncate">{handIn.ownerName}</span>
+          {handIn.ownerActive ? null : <Chip>No longer on staff</Chip>}
+        </span>
         <span className="block text-[13px] text-text-muted">
           {countWords(t)} · handed in {instantWords(handIn.handedInAt)}
+          {handIn.handedInByName ? ` by ${handIn.handedInByName} for them` : ""}
           {handIn.state === "finished" && handIn.finishedAt ? ` · ${back ? "paid back" : "done"} ${instantWords(handIn.finishedAt)}` : ""}
           {handIn.finishedByName ? (handIn.finishedBy === handIn.ownerId ? " by themselves" : ` by ${handIn.finishedByName}`) : ""}
         </span>
@@ -52,6 +57,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   const year = one(query.year);
   const data = await getFinance(actor, { person, year });
   if (!data) notFound();
+  const left = done ? [] : await listLeftPeople(actor);
   const list = done ? data.finished : data.waiting;
   // The spreadsheet holds what the list shows.
   const filter = done ? new URLSearchParams(Object.entries({ person, year }).filter((e): e is [string, string] => !!e[1])).toString() : "";
@@ -82,6 +88,23 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
           ]}
         />
       </div>
+      {left.length ? (
+        <Card title="Not handed in, from people who have left" data-testid="finance-left" bodyClassName="p-0">
+          <ul className="divide-y divide-divider">
+            {left.map((p) => (
+              <li key={p.id}>
+                <Link href={`/receipts/finance/left/${p.id}`} className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-text no-underline max-[759px]:px-4">
+                  <span className="min-w-0 flex-1 basis-40">
+                    <span className="block text-base font-semibold [overflow-wrap:anywhere]">{p.name}</span>
+                    <span className="block text-[13px] text-text-muted">{countWords(p)}</span>
+                  </span>
+                  <span className="text-base font-semibold tabular-nums">{formatCents(p.totalCents)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
       {done ? (
         <form className="flex flex-wrap items-end gap-2" action="/receipts/finance">
           <input type="hidden" name="view" value="done" />
@@ -118,10 +141,11 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
             {list.map((h) => {
               const t = handInTotals(h.content.receipts, h.content.trips);
               const mine = h.ownerId === actor.userId && !data.alone;
+              const made = h.handedInBy === data.readerId && !data.alone;
               return (
                 <Row key={h.id} handIn={h}>
-                  {mine ? (
-                    <span className="text-[13px] text-text-muted">Yours: someone else marks it</span>
+                  {mine || made ? (
+                    <span className="text-[13px] text-text-muted">{mine ? "Yours" : "You handed it in"}: someone else marks it</span>
                   ) : done ? (
                     <UndoButton id={h.id} who={h.ownerName} />
                   ) : (
