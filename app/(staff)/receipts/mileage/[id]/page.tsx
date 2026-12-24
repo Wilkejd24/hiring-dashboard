@@ -1,0 +1,52 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Card } from "@/app/ui/card";
+import Link from "@/app/ui/link";
+import { formatCents } from "@/src/receipts/money";
+import { tripStateWords } from "@/src/receipts/trip-model";
+import { dayName, miles } from "../format";
+import { loadMileage } from "../load";
+import { TripForm } from "../trip-form";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Trip" };
+
+/** One trip: changed or deleted while it is still to hand in, otherwise only shown. */
+export default async function TripPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const data = await loadMileage();
+  const trip = data.trips.find((t) => t.id === id);
+  if (!trip) notFound();
+  if (trip.state === "to_hand_in") return <TripForm data={data} trip={trip} />;
+  const rows = [
+    ["Date", `${dayName(trip.date)}, ${trip.date.slice(0, 4)}`],
+    ["From", trip.from?.label ?? ""],
+    ["To", trip.to?.label ?? ""],
+    ["Miles", `${miles(trip.totalMiles)}${trip.roundTrip ? ", round trip" : ""}`],
+    ["Amount", trip.cents === null ? "No rate" : formatCents(Math.round(trip.cents))],
+    ["What for", trip.purpose],
+    ["State", tripStateWords[trip.state]],
+  ].filter(([, value]) => value);
+  return (
+    <section className="mx-auto flex w-full max-w-[560px] flex-col gap-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <h1>Trip</h1>
+        <Link href="/receipts/mileage" className="inline-flex min-h-11 items-center text-base font-semibold text-accent">
+          Back
+        </Link>
+      </div>
+      <Card>
+        <dl className="flex flex-col gap-3">
+          {rows.map(([name, value]) => (
+            <div key={name}>
+              <dt className="text-[13px] font-semibold text-text-muted">{name}</dt>
+              <dd className="text-base">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+      <p className="text-sm text-text-muted">This trip has been handed in, so it can’t be changed.</p>
+    </section>
+  );
+}

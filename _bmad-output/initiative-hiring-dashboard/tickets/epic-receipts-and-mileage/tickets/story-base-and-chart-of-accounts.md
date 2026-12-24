@@ -34,7 +34,7 @@ Tabs or sections in the look of the other settings pages, phone and desktop:
 - **Open to:** nobody, admins, everyone, each explained in one line.
 
 ## Rules
-- A person's receipts are theirs. Write the access layer now with two paths only: own, and handed in for finance. A hiring manager or interviewer gets nothing from their hiring level.
+- A person's receipts are theirs. Write the access layer now with three paths only: own, handed in for finance, and totals per account without names (for story 5). A hiring manager or interviewer gets nothing from their hiring level.
 - No amounts, vendors, places or card digits in logs or audit details: ids only.
 - Pages reach data only through `src/access`; add `src/receipts` to the lint rules like the other modules.
 - Deleting or deactivating a person never deletes financial records. Erasing an applicant does not touch them.

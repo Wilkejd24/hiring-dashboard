@@ -11,7 +11,7 @@
 - Chart of accounts by year, suggestions learned from the person's own choices.
 - To hand in, handed in, paid back; the PDF with one receipt per page; CSV and spreadsheet.
 - Trips with address search, driving miles, usual trips, rates by date, and the mileage report.
-- Spending by account, for oneself and, for those allowed, for everyone.
+- Spending by account. For each category a person has spent in, a switch shows their own spending or the total of all staff, without names. Finance access sees every category, and by person.
 - A photo taken without signal waits on the phone and uploads later.
 
 ## What does not move
@@ -31,7 +31,7 @@ Today a hand-in is a PDF that the person sends to finance, and people mark their
 The module opens to nobody, then to admins to try, then to everyone (a setting, story 1). It opens to everyone only when story 4 is live, the hiring manager has tried it and the data has moved. Until the switch, the Receipts button keeps opening the old app, so nobody works in two places.
 
 ## Rules
-- Receipts are private: only the person and those with finance access see them. A hiring manager or interviewer gets nothing from their hiring role.
+- Receipts are private: only the person and, once handed in, those with finance access see them. The one thing shared with all staff is a category total without names (story 5). A hiring manager or interviewer gets nothing from their hiring role.
 - A file already uploaded is never changed; edits make a new copy. Amounts are whole cents and miles whole hundredths, rounded as in the old app.
 - What was handed in cannot be changed by the person until finance sends it back or the person takes the hand-in back before finance has acted.
 - No amounts, vendors, card digits, addresses or places in logs, audit details or emails. Home addresses stay private and never print in a report.

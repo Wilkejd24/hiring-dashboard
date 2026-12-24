@@ -53,7 +53,7 @@ One real applicant's name was used in import examples, tests and planning notes.
 - Candidates never see hiring steps or stages, never get copies of their replies. No email goes out unless a person presses Send, except the agreed automatic ones. No AI scoring of people. The AI post writer gets public job text only.
 - No SSN, bank, tax or health data.
 - Real people's data now lives in production. Take care with migrations.
-- Migrations reach production only through CI. HQ gives each builder its number. Last merged: 0076. Next: 0077, `when` 1800300000000. Never edit a merged migration.
+- Migrations reach production only through CI. HQ gives each builder its number. Last merged: 0077 (receipts base). Reserved: 0078 (`when` 1800400000000) for 21.2 and 0079 (`when` 1800500000000) for 21.3, only if they need one. The whole vitest suite in half the time: `hq/tools/vitest-shards.sh` (three databases at once). Never edit a merged migration.
 - Builders never touch Cloudflare, Neon, Google, Resend, Hover or GitHub settings, and send questions to HQ, never to the hiring manager.
 - Secrets are never pasted in chat or printed; the hiring manager puts them into Cloudflare.
 - The hiring manager likes to see mockups before a new look is built, and short, plain messages.

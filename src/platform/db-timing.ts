@@ -15,6 +15,11 @@ export const STAFF_ROUTES = [
   "/onboarding",
   "/onboarding/[applicationId]",
   "/receipts",
+  "/receipts/mileage",
+  // Before "[id]": the first pattern that fits is the one used.
+  "/receipts/mileage/new",
+  "/receipts/mileage/places",
+  "/receipts/mileage/[id]",
   "/records",
   "/reports",
   "/roles",

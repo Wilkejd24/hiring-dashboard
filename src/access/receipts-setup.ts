@@ -5,6 +5,7 @@ import { fieldErrors, isUniqueViolation } from "@/src/core/errors";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { can } from "@/src/identity/permissions";
 import { getDb, type Tx } from "@/src/platform/db";
+import { mapGet, type MapGet } from "@/src/platform/places";
 import {
   addAccountTx,
   addYearTx,
@@ -36,8 +37,11 @@ import {
   receiptsOpenTo,
   type ReceiptsOpenTo,
 } from "@/src/receipts/model";
+import { findPlaces, QUERY_MAX, type FoundPlace } from "@/src/receipts/places";
 import { listRates, saveRateTx } from "@/src/receipts/rates";
+import { takePlaceRequest } from "@/src/receipts/search-limit";
 import { readReceiptSettings, saveReceiptSettingsTx, type ReceiptSettings } from "@/src/receipts/settings";
+import { readChurchPlace, saveChurchPlaceTx, type SavedPlace } from "@/src/receipts/trips";
 import { assertAccess, isAccessRefused, withAccess, type Actor, type UserActor } from "./index";
 
 /**
@@ -48,7 +52,7 @@ import { assertAccess, isAccessRefused, withAccess, type Actor, type UserActor }
 
 const PERMISSION = "receipts.set_up" as const;
 
-export type { Account, ChartYear, ImportMode, Rate, ReceiptSettings };
+export type { Account, ChartYear, FoundPlace, ImportMode, Rate, ReceiptSettings, SavedPlace };
 
 export const ACCOUNT_GONE = "This account isn't there any more. Reload the page.";
 export const RATE_GONE = "This rate isn't there any more. Reload the page.";
@@ -66,15 +70,16 @@ export type ReceiptsSetup = ReceiptSettings & {
   year: number | null;
   accounts: Account[];
   rates: Rate[];
+  church: SavedPlace | null;
 };
 
 export async function getReceiptsSetup(actor: Actor | null, year?: number, now: Date = new Date()): Promise<ReceiptsSetup> {
   await assertAccess(actor, { permission: PERMISSION, action: "receipt_setup.viewed", record: { type: "receipt_setup" } });
   const db = getDb();
-  const [settings, years, rates] = await Promise.all([readReceiptSettings(db), listChartYears(db), listRates(db)]);
+  const [settings, years, rates, church] = await Promise.all([readReceiptSettings(db), listChartYears(db), listRates(db), readChurchPlace(db)]);
   const all = years.map((y) => y.year);
   const shown = year !== undefined && all.includes(year) ? year : pickChartYear(all, Number(churchDate(now).slice(0, 4)));
-  return { ...settings, years, year: shown, accounts: shown === null ? [] : await listAccounts(db, shown), rates };
+  return { ...settings, years, year: shown, accounts: shown === null ? [] : await listAccounts(db, shown), rates, church };
 }
 
 /** Whether to ask on Home if the mileage rate is still the IRS rate: only once the module is open to everyone. */
@@ -375,5 +380,42 @@ export async function setRateCheckMonths(actor: Actor | null, raw: unknown): Pro
       },
       (r) => ({ details: { months: r.months } }),
     );
+  });
+}
+
+/**
+ * Story 21.3: the church's own address, the "Church" shortcut when a trip is logged. Searched here as well as on the
+ * mileage pages, so it can be set while the module is still closed.
+ */
+export async function searchChurchPlaces(actor: Actor | null, raw: unknown, get: MapGet = mapGet()): Promise<ActionResult<FoundPlace[]>> {
+  return attempt(actor, "receipt_setup.place_searched", "receipt_setup", async () => {
+    const q = parse(z.string().trim().min(2, { error: "Type at least two letters." }).max(QUERY_MAX), raw);
+    const user = await assertAccess(actor, { permission: PERMISSION, action: "receipt_setup.place_searched", record: { type: "receipt_setup" } });
+    if (!(await takePlaceRequest(getDb(), user.userId))) throw new SetupRefusal("busy", "That is a lot of searches. Wait a minute.");
+    let found: FoundPlace[];
+    try {
+      found = await findPlaces(get, q, await readChurchPlace(getDb()));
+    } catch {
+      throw new SetupRefusal("down", "Search isn’t working right now. Try again later.");
+    }
+    // A town alone is not the church's address.
+    return found.filter((p) => p.precision === "address");
+  });
+}
+
+const churchSchema = z.object({
+  label: z.string().trim().min(1).max(200),
+  lat: z.number().min(-90).max(90),
+  lon: z.number().min(-180).max(180),
+});
+
+/** Null removes it. Recorded without the address. */
+export async function setChurchPlace(actor: Actor | null, raw: unknown): Promise<ActionResult<{ saved: boolean }>> {
+  return attempt(actor, "receipt_setup.church_place_set", "receipt_setup", async () => {
+    const place = raw === null ? null : parse(churchSchema, raw);
+    return change(actor, "receipt_setup.church_place_set", "receipt_setup", async (tx, a) => {
+      await saveChurchPlaceTx(tx, place, a.userId);
+      return { saved: place !== null };
+    });
   });
 }

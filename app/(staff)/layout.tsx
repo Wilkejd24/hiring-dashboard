@@ -44,9 +44,14 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         ]
       : []),
   ];
+  // Story 21.3: Mileage sits under Receipts.
+  const receiptPages: NavItem[] = [
+    { key: "my-receipts", href: "/receipts", label: "My receipts" },
+    { key: "mileage", href: "/receipts/mileage", label: "Mileage" },
+  ];
   const items: NavItem[] = [
     { key: "home", href: "/", label: "Home" },
-    ...modulesFor(staff, await receiptsOpenTo()).map((m) => ({ key: m.key, href: m.href, label: m.title, pages: m.key === "hiring" ? hiringPages : m.key === "onboarding" ? onboardingPages : undefined })),
+    ...modulesFor(staff, await receiptsOpenTo()).map((m) => ({ key: m.key, href: m.href, label: m.title, pages: m.key === "hiring" ? hiringPages : m.key === "onboarding" ? onboardingPages : receiptPages })),
     ...(settingsTabs[0] ? [{ key: "settings" as const, href: settingsTabs[0].href, label: "Settings" }] : []),
   ];
   // Someone with Home only has nothing to switch between, so no tab bar (story 19.2).
