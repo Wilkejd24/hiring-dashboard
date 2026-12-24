@@ -62,8 +62,8 @@ export async function takeOffAction(dateId: string, from: string) {
   return run((actor) => takeOff(actor, dateId, from));
 }
 
-export async function markReadyAction(itemPlaceId: string, version: number) {
-  return run((actor) => markReady(actor, itemPlaceId, version));
+export async function markReadyAction(places: { id: string; version: number }[]) {
+  return run((actor) => markReady(actor, places));
 }
 
 /** Story 22.7: design is kept with the request; this makes one for an item that has none. */

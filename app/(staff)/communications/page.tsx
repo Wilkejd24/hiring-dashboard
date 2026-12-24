@@ -1,56 +1,64 @@
 import type { Metadata } from "next";
 import { Card } from "@/app/ui/card";
-import { chipClass } from "@/app/ui/chip";
+import { Chip } from "@/app/ui/chip";
 import { EmptyState } from "@/app/ui/empty-state";
-import { Megaphone } from "@/app/ui/icons";
+import { ChevronRight, Megaphone } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
-import { getPlan } from "@/src/access/communications";
-import { addDays, dayInWeek, longDay, shortDay, weekStart } from "@/src/communications/days";
-import { placeChip } from "@/src/communications/due";
-import type { PlaceRule } from "@/src/communications/model";
+import { button } from "@/app/ui/styles";
+import { getPlan, type Plan } from "@/src/access/communications";
+import { addDays, longDay, monthDay, weekStart, weekWords } from "@/src/communications/days";
 import { Refused } from "../refused";
 import { SavedMessage } from "../roles/ui";
 import { load, one } from "./load";
-import { OverControls } from "./over-controls";
+import { OverNote } from "./over-note";
 import { PlaceGlyph } from "./place-icon";
-import { StateChip } from "./state-chip";
+import { ReadyButton } from "./ready-button";
 import { AskButton } from "./requests/ask-button";
-import { moveOptions, spotsLine, type PlanRow } from "./week";
-import { WeekNav } from "./week-nav";
+import { channelsOf, moveOptions, type Channel, type Line } from "./week";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "This week · Communications" };
 
-/** Story 22.1, the first screen: what is going out this week, where, and who has it. */
+/** Stories 22.1 and 22.10, the first screen: what goes where this week, by channel, the soonest first. */
 export default async function ThisWeekPage({ searchParams }: { searchParams: Promise<{ week?: string | string[] }> }) {
   const asked = one((await searchParams).week);
   const found = await load((actor) => getPlan(actor, asked));
   if (!found) return <Refused />;
   const plan = found.data;
-  const monday = plan.weeks[0];
+  const monday = plan.weeks[0]!;
   const thisWeek = weekStart(plan.today);
-  const sunday = addDays(monday, 6);
-  const title = monday === thisWeek ? "This week" : monday === addDays(thisWeek, 7) ? "Next week" : monday === addDays(thisWeek, -7) ? "Last week" : `Week of ${shortDay(monday)}`;
-  const shown = plan.places.filter((p) => p.inUse || plan.rows.some((r) => r.placeId === p.id));
+  const now = monday === thisWeek;
+  const channels = channelsOf(plan);
+  const lines = channels.flatMap((c) => c.lines);
+  const left = lines.filter((l) => !l.ready).length;
+  const late = lines.filter((l) => l.chip?.tone === "danger").length;
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="mx-auto flex w-full max-w-[860px] flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <h1>{title}</h1>
-          <p className="text-sm font-semibold text-text-muted">
-            {shortDay(monday)} to {longDay(sunday)}
+          <h1>{now ? "This week" : monday === addDays(thisWeek, 7) ? "Next week" : monday === addDays(thisWeek, -7) ? "Last week" : `Week of ${monthDay(monday)}`}</h1>
+          <p className="m-0 text-sm font-semibold text-text-muted" data-testid="week-line">
+            {weekWords(monday)}
+            {plan.canManage && lines.length > 0 ? ` · ${left === 0 ? "everything is ready" : left === 1 ? "1 thing to get ready" : `${left} things to get ready`}` : ""}
+            {late > 0 && plan.canManage ? (
+              <>
+                , <span className="text-danger-text">{late} late</span>
+              </>
+            ) : null}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 max-[759px]:w-full max-[759px]:justify-between">
-          <WeekNav
-            earlier={`/communications?week=${addDays(monday, -7)}`}
-            later={`/communications?week=${addDays(monday, 7)}`}
-            home={monday === thisWeek ? null : "/communications"}
-            earlierLabel="Previous week"
-            laterLabel="Next week"
-          />
+        <div className="flex flex-wrap items-center gap-2 max-[759px]:w-full">
+          {now ? null : (
+            <Link href="/communications" className={`${button({ variant: "ghost" })} min-h-11`}>
+              Back to this week
+            </Link>
+          )}
+          <Link href={`/communications?week=${addDays(monday, 7)}`} className={`${button({ variant: "secondary" })} min-h-11`}>
+            {now ? "Next week" : "Week after"}
+            <ChevronRight size={18} />
+          </Link>
           <AskButton />
         </div>
       </header>
@@ -60,15 +68,14 @@ export default async function ThisWeekPage({ searchParams }: { searchParams: Pro
           <EmptyState
             icon={<Megaphone size={24} />}
             title="Nothing is on the plan yet"
-            hint={plan.canManage ? "Everything starts as a request. Once you say yes to one, what goes out shows here." : "Once something is added, you will see here what goes out and who has it."}
+            hint={plan.canManage ? "Everything starts as a request. Once you say yes to one, what goes out shows here." : "Once something is added, you will see here what goes out and where."}
             action={null}
           />
         </Card>
       ) : (
-        // Columns, so a tall block leaves no gap beside it; the order still reads down the settings.
-        <ul className="m-0 list-none gap-3 p-0 min-[760px]:columns-2 min-[1100px]:columns-3">
-          {shown.map((place) => (
-            <Block key={place.id} place={place} monday={monday} rows={plan.rows.filter((r) => r.placeId === place.id)} plan={plan} />
+        <ul className="m-0 flex list-none flex-col gap-3 p-0">
+          {channels.map((c) => (
+            <ChannelCard key={c.name} channel={c} plan={plan} now={now} />
           ))}
         </ul>
       )}
@@ -77,50 +84,61 @@ export default async function ThisWeekPage({ searchParams }: { searchParams: Pro
   );
 }
 
-/** One place this week: its day, its spots, what is in them, who has each and its state. */
-function Block({ place, monday, rows, plan }: { place: PlaceRule; monday: string; rows: PlanRow[]; plan: Awaited<ReturnType<typeof getPlan>> }) {
-  const spots = spotsLine(rows.length, place.spots);
+function ChannelCard({ channel, plan, now }: { channel: Channel; plan: Plan; now: boolean }) {
+  const { name, icon, day, lines, over } = channel;
   return (
-    <li className={`mb-3 break-inside-avoid rounded-(--radius-lg) border bg-surface shadow-card ${spots.over ? "border-warning-text/40" : "border-border"}`} data-testid="place-block" data-place={place.name}>
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 px-3.5 py-2">
-        <PlaceGlyph icon={place.icon} className="shrink-0 text-text-muted" />
-        <h2 className="m-0 min-w-0 flex-1 basis-36 text-[15px]">
-          {place.name}
-          <span className="block text-xs font-semibold text-text-muted">{place.weekday === null ? "By its ready day" : longDay(dayInWeek(monday, place.weekday))}</span>
-        </h2>
-        {spots.over ? (
-          <span className={chipClass("warning")} data-testid="spots">
-            {spots.text}
-          </span>
-        ) : (
-          <span className="text-[13px] font-semibold tabular-nums text-text-muted" data-testid="spots">
-            {spots.text}
-          </span>
-        )}
+    <li className="overflow-hidden rounded-(--radius-lg) border border-border bg-surface shadow-card" data-testid="channel" data-channel={name}>
+      <div className="flex items-center gap-2.5 bg-accent-soft px-4 py-2.5 text-accent-soft-text">
+        <PlaceGlyph icon={icon} className="shrink-0" />
+        <h2 className="m-0 min-w-0 flex-1 text-base text-text">{name}</h2>
+        {day ? <span className="text-right text-sm font-semibold">{longDay(day)}</span> : null}
       </div>
-      {rows.length === 0 ? (
-        <p className="border-t border-divider px-3.5 py-1.5 text-[13px] text-text-muted">Nothing</p>
+      {over.map((o) => (
+        <OverNote key={o.placeId} words={o.words} items={o.rows.map(({ row, place }) => ({ dateId: row.dateId, day: row.day, title: row.title, options: moveOptions(plan, place, row, plan.taken[row.itemPlaceId] ?? []) }))} />
+      ))}
+      {lines.length === 0 ? (
+        <p className="m-0 border-t border-divider px-4 py-3 text-sm text-text-muted">{channel.gone ? "Nothing more this week" : now ? "Nothing this week" : "Nothing planned"}</p>
       ) : (
         <ul className="m-0 list-none p-0">
-          {rows.map((r) => (
-            <li key={r.dateId} className="flex flex-col gap-2 border-t border-divider px-3.5 py-1.5" data-testid="plan-row">
-              <div className="flex items-start gap-3">
-                <div className="min-w-0 flex-1">
-                  <Link href={`/communications/${r.itemId}`} className="block text-[15px] font-semibold leading-snug text-text no-underline hover:underline">
-                    {r.title}
-                  </Link>
-                  <span className="text-[13px] text-text-muted">
-                    {r.owner}
-                    {place.weekday === null ? ` · ${shortDay(r.day)}` : ""}
-                  </span>
-                </div>
-                <StateChip chip={placeChip(r.state, r.due, plan.today, r.design)} />
-              </div>
-              {plan.canManage && spots.over ? <OverControls dateId={r.dateId} day={r.day} title={r.title} options={moveOptions(plan, place, r, plan.taken[r.itemPlaceId] ?? [])} /> : null}
-            </li>
+          {lines.map((l) => (
+            <LineRow key={l.key} line={l} under={[day ? "" : longDay(l.day), l.where].filter(Boolean).join(" · ")} channel={name} works={plan.canManage} />
           ))}
         </ul>
       )}
     </li>
   );
+}
+
+function LineRow({ line, under, channel, works }: { line: Line; under: string; channel: string; works: boolean }) {
+  const { chip } = line;
+  return (
+    <li className="flex min-h-14 items-center gap-4 border-t border-divider px-4 py-1.5" data-testid="plan-row">
+      <div className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <Link href={`/communications/${line.itemId}`} className="break-words font-semibold text-text no-underline hover:underline">
+            {line.title}
+          </Link>
+          {works && chip ? chip.tone === "design" ? <Soft>{chip.words}</Soft> : <Chip variant={chip.tone}>{chip.words}</Chip> : null}
+        </span>
+        {under || works ? (
+          <span className="block break-words text-sm text-text-muted">
+            {under}
+            {works ? <span className="min-[760px]:hidden">{under ? ` · ${line.owner}` : line.owner}</span> : null}
+          </span>
+        ) : null}
+      </div>
+      {works ? (
+        <>
+          <span className="text-sm text-text-muted max-[759px]:hidden">{line.owner}</span>
+          <span className="flex shrink-0 flex-col items-end min-[760px]:min-w-[104px] max-w-[50%] gap-2">{line.ready ? <Chip variant="success">Ready</Chip> : <ReadyButton places={line.places} of={`${line.title}, ${channel}`} />}</span>
+        </>
+      ) : line.mine ? (
+        <Soft>Yours</Soft>
+      ) : null}
+    </li>
+  );
+}
+
+function Soft({ children }: { children: React.ReactNode }) {
+  return <span className="inline-flex h-[22px] shrink-0 items-center whitespace-nowrap rounded-full bg-accent-soft px-2 text-xs font-semibold text-accent-soft-text">{children}</span>;
 }

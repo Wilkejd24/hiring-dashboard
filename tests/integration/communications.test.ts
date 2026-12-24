@@ -198,6 +198,10 @@ describe("the plan", () => {
     expect(plan.rows.find((r) => r.day === "2026-12-25")).toMatchObject({ due: { kind: "soon", day: "2026-12-25" } });
     expect(plan.late).toBe(0);
     expect((await getPlan(staff, "2026-12-24", 1, new Date("2026-12-26T18:00:00Z"))).late).toBe(1);
+    // Late stays in sight in the weeks after, for whoever changes the plan.
+    const after = new Date("2027-01-05T18:00:00Z");
+    expect((await getPlan(lead, undefined, 1, after)).overdue).toMatchObject([{ title: "Alpha course", placeName: "Friday email, featured", day: "2026-12-25", due: { kind: "late" } }]);
+    expect((await getPlan(staff, undefined, 1, after)).overdue).toEqual([]);
   });
 
   it("refuses what cannot be added", async () => {

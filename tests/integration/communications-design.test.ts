@@ -267,12 +267,23 @@ describe("adding and removing", () => {
     expect(await design(id)).toMatchObject({ state: "to_send" });
   });
 
-  it("marks a place ready from To do, once", async () => {
+  it("marks one thing ready in several places at once, or in none of them", async () => {
     await asked();
-    const job = (await getToDo(lead, NOW)).places[0]!;
-    expect(await markReady(lead, job.itemPlaceId, job.version)).toMatchObject(OK);
-    expect(await markReady(admin, job.itemPlaceId, job.version)).toMatchObject(refused("conflict"));
-    expect((await getToDo(lead, NOW)).places.map((p) => p.itemPlaceId)).not.toContain(job.itemPlaceId);
+    await asked();
+    const open = async () => (await getToDo(lead, NOW)).places;
+    const [first, ...rest] = await open();
+    const second = rest.find((p) => p.itemId === first!.itemId)!;
+    const other = rest.find((p) => p.itemId !== first!.itemId)!;
+    const of = (p: { itemPlaceId: string; version: number }, by = 0) => ({ id: p.itemPlaceId, version: p.version + by });
+    const before = (await open()).length;
+    expect(await markReady(lead, [of(first!), of(second, 1)])).toMatchObject(refused("conflict"));
+    expect(await markReady(lead, [of(first!), of(other)])).toMatchObject(refused("not_found"));
+    expect(await markReady(lead, [])).toMatchObject(refused("not_found"));
+    expect((await open()).length).toBe(before);
+    expect(await markReady(lead, [of(first!), of(second)])).toMatchObject(OK);
+    expect(await markReady(admin, [of(first!)])).toMatchObject(refused("conflict"));
+    expect((await open()).map((p) => p.itemPlaceId)).not.toEqual(expect.arrayContaining([first!.itemPlaceId]));
+    expect((await open()).length).toBe(before - 2);
   });
 
   it("keeps only an https address for the design site, empty at first", async () => {
