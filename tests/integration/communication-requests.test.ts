@@ -1,10 +1,11 @@
 // Stories 22.3, 22.5 and 22.6: requests, their answers and what is made for them, through the data access layer. Every person and event is made up.
 import { sql } from "drizzle-orm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { AccessRefusedError, type UserActor } from "@/src/access";
 import {
   ALREADY_ANSWERED,
   changeRequest,
+  countRequestsForMenu,
   declineRequest,
   getAskForm,
   listMyRequests,
@@ -379,6 +380,32 @@ describe("asking back and changes", () => {
     const id = await sent();
     await declineRequest(lead, id, (await own(id)).stamp, "No room");
     expect(await writeBack(sam, id, (await own(id)).stamp, "Please")).toMatchObject(failed("conflict"));
+  });
+});
+
+describe("the number in the menu", () => {
+  const both = async () => [await countRequestsForMenu(lead), await countRequestsForMenu(sam), await countRequestsForMenu(riley)];
+  it("counts whose turn it is, for whoever answers and for the asker, and nobody else", async () => {
+    expect(await both()).toEqual([0, 0, 0]);
+    const id = await sent();
+    expect(await both()).toEqual([1, 0, 0]);
+    expect(await askTheAsker(lead, id, (await own(id)).stamp, "What time?")).toMatchObject({ ok: true });
+    expect(await both()).toEqual([0, 1, 0]);
+    expect(await writeBack(sam, id, (await own(id)).stamp, "At five")).toMatchObject({ ok: true });
+    expect(await both()).toEqual([1, 0, 0]);
+    await put(id);
+    expect(await both()).toEqual([0, 1, 0]);
+    await markAnswersSeen(sam, await listUnseenAnswers(sam));
+    expect(await both()).toEqual([0, 0, 0]);
+  });
+
+  it("agrees with the lists it stands for, and is refused while closed", async () => {
+    await sent();
+    await sent(lead, { what: "Lead's own" });
+    const waiting = (await listWaitingRequests(lead, NOW)).requests.filter((r) => r.turn !== "asker");
+    expect(await countRequestsForMenu(lead)).toBe(waiting.length);
+    await open("admins");
+    await expect(countRequestsForMenu(sam)).rejects.toBeInstanceOf(AccessRefusedError);
   });
 });
 

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, ne, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNull, ne, or } from "drizzle-orm";
 import { user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
 import type { JobKind } from "./request";
@@ -13,12 +13,15 @@ export async function listRequestsOf(tx: Tx, userId: string) {
   return tx.select().from(communicationRequest).where(eq(communicationRequest.requestedBy, userId)).orderBy(desc(communicationRequest.createdAt), desc(communicationRequest.id));
 }
 
+const unseenBy = (userId: string) =>
+  and(eq(communicationRequest.requestedBy, userId), or(ne(communicationRequest.state, "new"), eq(communicationRequest.waitingOn, "asker")), isNull(communicationRequest.answerSeenAt));
+
 /** One person's own with something from us they have not seen: an answer or a question. */
 export async function listUnseenOf(tx: Tx, userId: string) {
   return tx
     .select()
     .from(communicationRequest)
-    .where(and(eq(communicationRequest.requestedBy, userId), or(ne(communicationRequest.state, "new"), eq(communicationRequest.waitingOn, "asker")), isNull(communicationRequest.answerSeenAt)))
+    .where(unseenBy(userId))
     .orderBy(desc(communicationRequest.updatedAt), desc(communicationRequest.id));
 }
 
@@ -30,6 +33,14 @@ export async function listNewRequests(tx: Tx) {
     .innerJoin(user, eq(user.id, communicationRequest.requestedBy))
     .where(or(eq(communicationRequest.state, "new"), eq(communicationRequest.waitingOn, "us")))
     .orderBy(asc(communicationRequest.createdAt), asc(communicationRequest.id));
+}
+
+/** How many requests have something new for one person: their own not seen yet and, for whoever answers, those whose turn is ours. Each counts once. */
+export async function countRequestNews(tx: Tx, userId: string, answers: boolean): Promise<number> {
+  // A new request with nothing asked back has no waiting_on yet: it waits for us.
+  const ours = or(and(eq(communicationRequest.state, "new"), isNull(communicationRequest.waitingOn)), eq(communicationRequest.waitingOn, "us"));
+  const [row] = await tx.select({ n: count() }).from(communicationRequest).where(answers ? or(unseenBy(userId), ours) : unseenBy(userId));
+  return row?.n ?? 0;
 }
 
 /** Locks the row, so two people acting on one request take turns. */

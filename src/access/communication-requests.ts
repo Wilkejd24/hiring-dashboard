@@ -10,7 +10,7 @@ import { ANSWER_WORKDAYS, AUDIENCE_MAX, REASON_MAX, REQUEST_NOTE_MAX, WHAT_MAX, 
 import { addWorkdays } from "@/src/communications/design";
 import { isActivePerson, listActivePeople } from "@/src/communications/plan";
 import { cleanAnswers, noticeFor, readAnswers, statusOf, type Answers } from "@/src/communications/request";
-import { listNewRequests, listRequestsOf, listUnseenOf, lockRequestTx, type RequestRow } from "@/src/communications/request-queries";
+import { countRequestNews, listNewRequests, listRequestsOf, listUnseenOf, lockRequestTx, type RequestRow } from "@/src/communications/request-queries";
 import { communicationRequest } from "@/src/communications/schema";
 import { assertOpenTx, Refusal } from "./communications";
 import { isAccessRefused, withAccess, type Actor, type UserActor } from "./index";
@@ -84,6 +84,11 @@ export async function listMyRequests(actor: Actor | null): Promise<MyRequest[]> 
 /** For Home: the person's own answers they have not seen. */
 export async function listUnseenAnswers(actor: Actor | null): Promise<MyRequest[]> {
   return read<MyRequest[]>(actor, VIEW, "communication_request.answers_listed", (r) => r.length, async (tx, a) => (await listUnseenOf(tx, a.userId)).map(mine));
+}
+
+/** The number beside Requests in the menu. Late work is not in it: it always means someone is waiting for an answer, or has one. */
+export async function countRequestsForMenu(actor: Actor | null): Promise<number> {
+  return read(actor, VIEW, "communication_request.menu_counted", (n) => n, (tx, a) => countRequestNews(tx, a.userId, can(a, MANAGE)));
 }
 
 /** What the Ask screen needs; `request` is the person's own unanswered one being changed. */
