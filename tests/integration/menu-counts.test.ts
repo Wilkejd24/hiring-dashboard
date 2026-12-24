@@ -187,18 +187,6 @@ describe("Requests", () => {
   });
 });
 
-describe("a page that has Today's number already", () => {
-  it("leaves it out of the menu's read, and nothing else", async () => {
-    await lateHire();
-    request.cookie = await signIn("admin@example.org");
-    const whole = (await (await GET()).json()) as Record<string, number>;
-    const rest = (await (await GET(new Request("http://localhost/api/menu-counts?have=today"))).json()) as Record<string, number>;
-    const { today, ...others } = whole;
-    expect(today).toBeGreaterThan(0);
-    expect(rest).toEqual(others);
-  });
-});
-
 describe("when the menu reads", () => {
   /** A read that ends when told to. */
   function held() {
@@ -215,17 +203,6 @@ describe("when the menu reads", () => {
     };
     return { reading, end, reads: () => reads, wait: (ms: number) => (time += ms) };
   }
-
-  it("says which read is the one made as the page loads, and no other", async () => {
-    const told: boolean[] = [];
-    let time = 1_000_000;
-    const reading = menuReading(async (first) => void told.push(first), () => time);
-    await reading.first();
-    await reading.now();
-    time += STALE_AFTER_MS + 1;
-    await reading.ifOld();
-    expect(told).toEqual([true, false, false]);
-  });
 
   it("is one at a time, and once more for whatever was asked meanwhile", async () => {
     const h = held();

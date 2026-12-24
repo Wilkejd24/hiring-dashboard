@@ -1,7 +1,5 @@
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getToday, type TodayData } from "@/src/access/today";
-import { needsYouTotal } from "@/src/hiring/needs-you-total";
-import { TodayNumber } from "../menu-counts";
 import { churchDate } from "@/src/core/church-date";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
@@ -55,7 +53,6 @@ async function TodayScreen({ staff }: { staff: StaffSession }) {
           {words ? ` · ${words}` : ""}
         </p>
       </header>
-      <TodayNumber count={needsYouTotal(data)} drawn={{}} />
       <TodayView data={data} />
     </section>
   );

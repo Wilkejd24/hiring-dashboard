@@ -140,10 +140,7 @@ test("the menu shows what waits, on a laptop and a phone", async ({ browser }) =
 
   // Home, laptop: each closed module shows its sum, read out in words.
   const main = desk.getByRole("navigation", { name: "Main" });
-  // Story 19.12: Home has worked Today's number out itself, so the menu asks for the others only.
-  const asked = desk.waitForRequest(/\/api\/menu-counts/);
   await desk.goto("/", { waitUntil: "networkidle" });
-  expect((await asked).url()).toContain("?have=today");
   await expect(main.getByRole("link", { name: "Receipts, 3 waiting" })).toBeVisible();
   await expect(main.getByRole("link", { name: "Onboarding, 2 waiting" })).toBeVisible();
   await expect(main.getByRole("link", { name: "Communications, 2 waiting" })).toBeVisible();
@@ -220,7 +217,7 @@ test("the menu shows what waits, on a laptop and a phone", async ({ browser }) =
 
   // Moving between pages within a minute asks nothing and keeps the numbers; after a minute it asks once.
   let reads = 0;
-  desk.on("request", (r) => void (new URL(r.url()).pathname === "/api/menu-counts" && reads++));
+  desk.on("request", (r) => void (r.url().endsWith("/api/menu-counts") && reads++));
   await desk.goto("/", { waitUntil: "networkidle" });
   await expect(main.getByTestId("menu-count").first()).toBeVisible();
   await expect.poll(() => reads).toBe(1);
@@ -243,7 +240,7 @@ test("the menu shows what waits, on a laptop and a phone", async ({ browser }) =
   const boxes = () => main.getByRole("link").evaluateAll((links) => links.map((l) => JSON.stringify(l.getBoundingClientRect())));
   let release = () => {};
   const held = new Promise<void>((done) => (release = done));
-  await desk.route("**/api/menu-counts**", async (route) => {
+  await desk.route("**/api/menu-counts", async (route) => {
     await held;
     await route.continue();
   });
@@ -255,8 +252,8 @@ test("the menu shows what waits, on a laptop and a phone", async ({ browser }) =
   expect(await boxes()).toEqual(before);
 
   // A read that fails leaves no numbers.
-  await desk.unroute("**/api/menu-counts**");
-  await desk.route("**/api/menu-counts**", (route) => route.fulfill({ status: 500, body: "no" }));
+  await desk.unroute("**/api/menu-counts");
+  await desk.route("**/api/menu-counts", (route) => route.fulfill({ status: 500, body: "no" }));
   await desk.reload({ waitUntil: "networkidle" });
   await expect(main.getByTestId("menu-count")).toHaveCount(0);
   await expect(main.getByRole("link", { name: "Receipts", exact: true })).toBeVisible();
@@ -266,7 +263,7 @@ test("the menu shows what waits, on a laptop and a phone", async ({ browser }) =
   await pool.query("DELETE FROM onboarding_task");
   await pool.query("UPDATE application SET outcome = 'declined', outcome_reason = 'Other', decided_at = now() WHERE role_id = $1 AND outcome IS NULL", [roleId]);
   await pool.query("UPDATE role SET status = 'draft' WHERE id = $1", [roleId]);
-  await desk.unroute("**/api/menu-counts**");
+  await desk.unroute("**/api/menu-counts");
   await desk.reload({ waitUntil: "networkidle" });
   await expect(main.getByTestId("menu-count")).toHaveCount(0);
   await shot(desk, "nothing-laptop");

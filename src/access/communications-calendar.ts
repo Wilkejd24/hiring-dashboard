@@ -8,7 +8,7 @@ import { can } from "@/src/identity/permissions";
 import { getDb } from "@/src/platform/db";
 import { PlanningCenterError, readCalendar, type PlanningCenterKey } from "@/src/platform/planning-center";
 import { isKeyUsable, open, seal } from "@/src/platform/secret-box";
-import { addDays, isDay, weekStart } from "@/src/communications/days";
+import { addDays, weekStart } from "@/src/communications/days";
 import { ASK_DAYS, claimCheck, COPY_DAYS, eventsOf, keepEventsTx, listEvents, listHappenings, readConnection, type FoundEvent, type Happening } from "@/src/communications/planning-center";
 import { planningCenterConnection, planningCenterEvent } from "@/src/communications/schema";
 import { assertOpen, getPlan, Refusal, type Plan } from "./communications";
@@ -54,49 +54,16 @@ export type CalendarView = {
 };
 
 export async function getCalendar(actor: Actor | null, from: string | undefined, weeks: number, now: Date = new Date()): Promise<CalendarView> {
-  // Story 19.12: the second read runs beside the first, on one more connection. The first starts it once its own
-  // access check has passed, so a refusal is still one line; and it writes its line only after the first has succeeded.
-  let beside: Promise<Told> | undefined;
-  const planned: Promise<Plan> = getPlan(actor, from, weeks, now, () => {
-    beside = readTold(actor, from, weeks, now, planned);
-    beside.catch(() => {});
-  });
-  let plan: Plan;
-  let told: Told;
-  try {
-    plan = await planned;
-    runAfterResponse(() => refreshEvents());
-    told = await beside!;
-  } catch (error) {
-    // Neither is left running after the page has answered.
-    await beside?.catch(() => {});
-    throw error;
-  }
-  const { manage, happening, events } = told;
-  const open = plan.places
-    .filter((p) => p.inUse && p.spots !== null)
-    .flatMap((p) =>
-      plan.weeks
-        .filter((monday) => monday >= weekStart(plan.today))
-        .filter((monday) => new Set(plan.rows.filter((r) => r.placeId === p.id && weekStart(r.day) === monday).map((r) => r.itemId)).size < p.spots!)
-        .map((monday) => `${p.id}:${monday}`),
-    );
-  return { plan, happening, open: manage ? open : [], events };
-}
-
-/** What the calendar holds besides the plan: what is happening, and Planning Center's events. */
-type Told = Pick<CalendarView, "happening" | "events"> & { manage: boolean };
-
-function readTold(actor: Actor | null, from: string | undefined, weeks: number, now: Date, planned: Promise<unknown>): Promise<Told> {
-  return withAccess<Told>(
+  const plan = await getPlan(actor, from, weeks, now);
+  runAfterResponse(() => refreshEvents());
+  return withAccess<CalendarView>(
     actor,
     { permission: VIEW, action: "communication_calendar.viewed", record: { type: "communication_plan" }, details: (r) => ({ count: r.happening.length }) },
     async (tx, a) => {
       assertOpen(a);
       const manage = can(a, MANAGE);
-      // The same weeks the plan shows.
-      const today = churchDate(now);
-      const start = weekStart(isDay(from) ? from : today);
+      const { today } = plan;
+      const start = plan.weeks[0]!;
       const end = addDays(start, 7 * weeks - 1);
       const line = (e: { id: string; name: string; onDate: string }): EventLine => ({ id: e.id, name: e.name, day: e.onDate });
       const known = await listHappenings(tx, start, end, manage ? null : a.userId);
@@ -111,17 +78,22 @@ function readTold(actor: Actor | null, from: string | undefined, weeks: number, 
         }),
       ].sort((x, y) => x.day.localeCompare(y.day) || x.title.localeCompare(y.title));
 
-      if (!manage) {
-        await planned;
-        return { manage, happening, events: null };
-      }
+      const open = plan.places
+        .filter((p) => p.inUse && p.spots !== null)
+        .flatMap((p) =>
+          plan.weeks
+            .filter((monday) => monday >= weekStart(today))
+            .filter((monday) => new Set(plan.rows.filter((r) => r.placeId === p.id && weekStart(r.day) === monday).map((r) => r.itemId)).size < p.spots!)
+            .map((monday) => `${p.id}:${monday}`),
+        );
+      if (!manage) return { plan, happening, open: [], events: null };
 
       const connection = await readConnection(tx);
       const ahead = connection ? (await listEvents(tx, today, addDays(today, ASK_DAYS))).filter((e) => !e.planned) : [];
-      await planned;
       return {
-        manage,
+        plan,
         happening,
+        open,
         events: {
           mayConnect: can(a, CONNECT),
           readAt: connection ? readWords(connection.readAt) : null,
