@@ -13,6 +13,7 @@ import {
   searchChurchPlaces,
   setAccountRetired,
   setChurchPlace,
+  setChurchReportEmails,
   setRateCheckMonths,
   setReceiptsOpenTo,
 } from "@/src/access/receipts-setup";
@@ -85,4 +86,8 @@ export async function searchChurchPlacesAction(q: string) {
 
 export async function setChurchPlaceAction(place: unknown) {
   return run((actor) => setChurchPlace(actor, place));
+}
+
+export async function setChurchReportEmailsAction(emails: string) {
+  return run((actor) => setChurchReportEmails(actor, emails));
 }

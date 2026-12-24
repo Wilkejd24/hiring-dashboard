@@ -14,6 +14,7 @@ import { ListHeader } from "../(mine)/list-header";
 import { ReceiptList } from "../(mine)/receipt-list";
 import { CheckReceipt } from "../(mine)/check/[id]/check-form";
 import { AddReceipt, quickAdd, type AddPractice } from "../add-receipt";
+import { CreatePdf } from "../hand-in/create-pdf";
 import { HandIn } from "../hand-in/hand-in";
 import { TripForm } from "../mileage/trip-form";
 import { ByScreen, PracticeFrame } from "./frame";
@@ -140,26 +141,25 @@ function TripScreen({ today, onDone, sheet, financeInUse }: ScreenProps) {
 
 function HandInScreen({ today, onDone, sheet, financeInUse }: ScreenProps) {
   const [at, setAt] = useState(1);
-  const data = sampleHandIn(sampleDay(today));
+  const sample = sampleHandIn(sampleDay(today));
+  const data = at === 1 ? sample : { ...sample, receipts: [], trips: [] };
+  const press = financeInUse ? "Hand in" : "Create PDF";
+  const practice = {
+    back: HOME,
+    onDone: () => {
+      setAt(2);
+      onDone();
+    },
+  };
   return (
     <PracticeFrame
       at={at}
       of={2}
       stop={HOME}
       ring={at === 1 ? ['[data-guide="hand-in"]'] : []}
-      instruction={at === 1 ? <ByScreen phone="Everything is ticked. Tap Hand in." laptop="Everything is ticked. Press Hand in." /> : financeInUse ? "Handed in. Finance would see them now." : "Handed in."}
+      instruction={at === 1 ? <ByScreen phone={`Everything is ticked. Tap ${press}.`} laptop={`Everything is ticked. Press ${press}.`} /> : financeInUse ? "Handed in. Finance would see them now." : "Handed in."}
     >
-      <HandIn
-        data={at === 1 ? data : { ...data, receipts: [], trips: [] }}
-        financeInUse={financeInUse}
-        practice={{
-          back: HOME,
-          onDone: () => {
-            setAt(2);
-            onDone();
-          },
-        }}
-      />
+      {financeInUse ? <HandIn data={data} practice={practice} /> : <CreatePdf data={data} sendsTo={["office@example.org"]} practice={practice} />}
       <PracticePlus />
       {sheet}
     </PracticeFrame>
@@ -175,7 +175,7 @@ const ENDS: Record<PracticeStep, { title: string; words: string; real: string; h
 };
 
 function Finished({ step, next, kept, financeInUse }: { step: PracticeStep; next: Next; kept: boolean; financeInUse: boolean }) {
-  const end = step === "hand-in" && !financeInUse ? { ...ENDS[step], words: "It was only practice: nothing was sent. With real ones, they’re all in one place." } : ENDS[step];
+  const end = step === "hand-in" && !financeInUse ? { ...ENDS[step], words: "It was only practice: nothing was sent. With real ones, the PDF opens or goes to the office, and they’re marked handed in." } : ENDS[step];
   const router = useRouter();
   const [closed, setClosed] = useState(false);
   return (

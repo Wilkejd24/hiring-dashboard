@@ -11,6 +11,7 @@ import { listAccounts, listChartYears, type Account } from "@/src/receipts/accou
 import { pickChartYear, yearOfDate } from "@/src/receipts/chart-year";
 import { countOpenHandIns, countSentBack, handInTx, markPaidTx, owedCents, readHandIns, sendBackTx, takeBackTx, toHandIn, undoPaidTx, notesFor, type HandInSummary, type HandInWho } from "@/src/receipts/hand-in";
 import { handInTotals, NOTE_MAX, type HandInReceipt, type HandInTrip } from "@/src/receipts/hand-in-model";
+import { printKeyOf } from "@/src/receipts/model";
 import type { PacketFile } from "@/src/receipts/packet";
 import type { SheetGroup } from "@/src/receipts/spreadsheet";
 import { receipt, receiptAccountChoice, receiptFile, receiptHandIn, receiptHandInItem, receiptSplit } from "@/src/receipts/schema";
@@ -32,7 +33,8 @@ export type { HandInSummary };
 const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
 const openTx = async (tx: Tx, actor: UserActor) => receiptsOpenFor((await readReceiptSettings(tx)).openTo, actor);
 
-function run<T>(actor: Actor | null, permission: Permission, action: string, id: string | null, work: (tx: Tx, actor: UserActor) => Promise<T | null>, details?: (result: NonNullable<T>) => Record<string, unknown>) {
+/** One recorded read or change of receipts. A module closed to the person answers null. */
+export function run<T>(actor: Actor | null, permission: Permission, action: string, id: string | null, work: (tx: Tx, actor: UserActor) => Promise<T | null>, details?: (result: NonNullable<T>) => Record<string, unknown>) {
   return withAccess<T | null>(
     actor,
     {
@@ -46,7 +48,7 @@ function run<T>(actor: Actor | null, permission: Permission, action: string, id:
   );
 }
 
-const CLOSED = "Receipts isn't available.";
+export const CLOSED = "Receipts isn't available.";
 export const HAND_IN_GONE = "This hand-in isn't there any more. Reload the page.";
 
 // --- One's own ------------------------------------------------------------------
@@ -56,6 +58,9 @@ export type HandInSummaryLine = {
   count: number;
   cents: number;
   receipts: number;
+  /** The receipts' part and the trips' part of `cents` (story 21.11: each has its own bar). */
+  receiptCents: number;
+  tripCents: number;
   needs: { check: number; account: number; rate: number };
   /** Own money handed in and not yet paid back. */
   owed: number;
@@ -73,6 +78,8 @@ export async function getHandInSummary(actor: Actor | null): Promise<HandInSumma
       count: totals.count,
       cents: totals.totalCents,
       receipts: saved.length,
+      receiptCents: totals.ownCents + totals.cardCents,
+      tripCents: totals.mileageCents,
       needs: {
         check: receipts.length - saved.length,
         account: saved.filter((r) => r.problem === "account").length,
@@ -117,27 +124,35 @@ export async function getMyNotes(actor: Actor | null): Promise<Record<string, st
   return (await run(actor, "receipts.use", "receipt.notes_viewed", null, async (tx, a) => Object.fromEntries(await notesFor(tx, a.userId)))) ?? {};
 }
 
-const idList = z.array(z.uuid()).max(500);
-const handInSchema = z.object({ receiptIds: idList, tripIds: idList, totalCents: z.number().int() });
+export const idList = z.array(z.uuid()).max(500);
+const handInSchema = z.object({ receiptIds: idList, tripIds: idList, totalCents: z.number().int(), asBefore: z.boolean().default(false) });
 
-const REFUSED: Record<string, string> = {
+export const FINANCE_NOW = "Finance is in use now. Reload the page.";
+export const REFUSED: Record<string, string> = {
   gone: "Something ticked isn't there any more. Reload the page.",
   handed: "Some of these were already handed in. Reload the page.",
   not_ready: "Something ticked isn't ready yet. Reload the page.",
   changed: "Something changed since this page loaded. Check the total and hand in again.",
 };
 
-export async function handIn(actor: Actor | null, input: unknown): Promise<ActionResult<{ handInId: string; count: number; totalCents: number }>> {
+/** `asBefore` comes from the screen without Finance (story 21.11). `unprinted` is how many receipts have a file the PDF can't show. */
+export type HandedIn = { handInId: string; count: number; totalCents: number; unprinted: number };
+
+export async function handIn(actor: Actor | null, input: unknown): Promise<ActionResult<HandedIn>> {
   const parsed = handInSchema.safeParse(input);
   if (!parsed.success || parsed.data.receiptIds.length + parsed.data.tripIds.length === 0) return fail("invalid", "Tick at least one thing to hand in.");
-  const done = await run<ActionResult<{ handInId: string; count: number; totalCents: number }>>(
+  const done = await run<ActionResult<HandedIn>>(
     actor,
     "receipts.use",
     "receipt_hand_in.made",
     null,
     async (tx, a) => {
-      const result = await handInTx(tx, a.userId, parsed.data);
-      return "refused" in result ? fail(result.refused, REFUSED[result.refused]!) : ok(result);
+      const finance = await financeInUseTx(tx);
+      if (finance && parsed.data.asBefore) return fail("finance", FINANCE_NOW);
+      const result = await handInTx(tx, a.userId, parsed.data, new Date(), { noAccount: !finance });
+      if ("refused" in result) return fail(result.refused, REFUSED[result.refused]!);
+      const files = finance ? [] : await withFiles(tx, parsed.data.receiptIds.map((id) => ({ id })));
+      return ok({ ...result, unprinted: files.filter((r) => r.files.some((f) => !f.load)).length });
     },
     (r) => (r.ok ? { count: r.data.count, handInId: r.data.handInId } : { reason: r.error.code }),
   );
@@ -330,10 +345,11 @@ export async function findHandedInFile(actor: Actor | null, fileId: string) {
 
 // --- The PDF and the spreadsheet ------------------------------------------------
 
-export type ExportReceipt = HandInReceipt & { files: PacketFile[] };
-export type ExportData = { groups: (SheetGroup & { receipts: ExportReceipt[] })[] };
+export type ExportReceipt = HandInReceipt & { files: (PacketFile & { id: string })[] };
+/** `asBefore`: Finance is not in use (story 21.11). */
+export type ExportData = { groups: (SheetGroup & { receipts: ExportReceipt[] })[]; asBefore?: boolean };
 
-export type OwnSelection = { handInId: string } | { all: true } | { receiptIds: string[]; tripIds: string[] };
+export type OwnSelection = { handInId: string } | { all: true | "receipts" } | { receiptIds: string[]; tripIds: string[] };
 
 const stateWords: Record<string, string> = { to_hand_in: "To hand in", open: "Handed in", finished: "Paid back or done" };
 
@@ -343,7 +359,7 @@ const bytesOf = async (key: string) => {
 };
 
 /** Each receipt's files, ready to be read one at a time after the transaction has ended. */
-async function withFiles(tx: Tx, receipts: HandInReceipt[]): Promise<ExportReceipt[]> {
+export async function withFiles<R extends { id: string }>(tx: Tx, receipts: R[]): Promise<(R & Pick<ExportReceipt, "files">)[]> {
   const ids = receipts.map((r) => r.id);
   const rows = ids.length ? await tx.select().from(receiptFile).where(inArray(receiptFile.receiptId, ids)).orderBy(receiptFile.position, receiptFile.createdAt) : [];
   return receipts.map((r) => ({
@@ -353,7 +369,15 @@ async function withFiles(tx: Tx, receipts: HandInReceipt[]): Promise<ExportRecei
       .map((f) => {
         // A photo is printed from its readable copy; a JPEG with none prints as it is.
         const key = f.kind === "pdf" ? f.originalKey : (f.readableKey ?? (f.mediaType === "image/jpeg" ? f.originalKey : null));
-        return { kind: f.kind, sizeBytes: f.sizeBytes, load: key ? () => bytesOf(key) : null };
+        // Its smaller print copy when it has one (story 21.12); older photos have none, and are asked for it once.
+        let print = f.kind !== "pdf" && f.readableKey ? printKeyOf(f.readableKey) : null;
+        const load = async () => {
+          const smaller = print ? await bytesOf(print) : null;
+          if (smaller) return smaller;
+          print = null;
+          return bytesOf(key!);
+        };
+        return { id: f.id, kind: f.kind, sizeBytes: f.sizeBytes, load: key ? load : null };
       }),
   }));
 }
@@ -368,16 +392,17 @@ export async function getMyExport(actor: Actor | null, selection: OwnSelection):
     "receipt.export_made",
     null,
     async (tx, a) => {
+      const finance = await financeInUseTx(tx);
       if ("handInId" in selection) {
         if (!isId(selection.handInId)) return null;
         const [found] = await readHandIns(tx, { id: selection.handInId, ownerId: a.userId });
-        return found ? { groups: [await groupOf(tx, found, await financeInUseTx(tx))] } : null;
+        return found ? { groups: [await groupOf(tx, found, finance)], asBefore: !finance } : null;
       }
       const all = await toHandIn(tx, a.userId);
       const wanted = "all" in selection ? null : new Set([...selection.receiptIds, ...selection.tripIds]);
       const pick = (x: { id: string; problem: string | null }) => (wanted ? wanted.has(x.id) : !x.problem);
       const receipts = all.receipts.filter((r) => r.problem !== "check" && pick(r));
-      return { groups: [{ person: a.name, state: stateWords.to_hand_in!, handedInAt: null, receipts: await withFiles(tx, receipts), trips: all.trips.filter(pick) }] };
+      return { groups: [{ person: a.name, state: stateWords.to_hand_in!, handedInAt: null, receipts: await withFiles(tx, receipts), trips: "all" in selection && selection.all === "receipts" ? [] : all.trips.filter(pick) }], asBefore: !finance };
     },
     (r) => ({ count: r.groups.reduce((n, g) => n + g.receipts.length + g.trips.length, 0) }),
   );
