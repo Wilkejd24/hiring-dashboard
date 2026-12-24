@@ -12,7 +12,7 @@ import { listAccounts, listChartYears } from "@/src/receipts/accounts";
 import { pickChartYear } from "@/src/receipts/chart-year";
 import { rateForDate } from "@/src/receipts/mileage";
 import { listRates } from "@/src/receipts/rates";
-import { readReceiptSettings } from "@/src/receipts/settings";
+import { readChurchReportEmails, readReceiptSettings } from "@/src/receipts/settings";
 import { readChurchPlace } from "@/src/receipts/trips";
 
 /**
@@ -30,6 +30,7 @@ export type SettingValueKey =
   | "accounts"
   | "mileageRate"
   | "churchAddress"
+  | "reportEmails"
   | "communicationsAccess"
   | "places"
   | "designSite"
@@ -71,6 +72,7 @@ const READS: Record<SettingValueKey, (now: Date) => Promise<SettingValue>> = {
     return rate ? { text: `${rate.rate / 100}¢ a mile` } : notSet;
   },
   churchAddress: async () => ((await readChurchPlace(getDb())) ? { text: "Set" } : notSet),
+  reportEmails: async () => ((await readChurchReportEmails(getDb())) ? { text: "Set" } : notSet),
   communicationsAccess: async () => ({ text: openTo[await readOpenTo(getDb())] }),
   places: async () => ({ text: many((await listPlaces(getDb())).filter((p) => p.inUse).length, "place", "places") }),
   planningCenter: async () => {

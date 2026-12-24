@@ -34,6 +34,12 @@ export async function ReceiptsHome({ read, now, financeInUse }: { read: ReturnTy
   const handIn = count || owedLine || sentBack.length || waiting;
   if (!handIn && !shown) return null;
   const needsLine = needs ? needsWords(needs) : "";
+  const trips = count - receipts;
+  // Story 21.11: without Finance, trips are handed in with their own report.
+  const goTo = [
+    ...(financeInUse || receipts ? [{ href: "/receipts/hand-in", label: "Hand in now" }] : []),
+    ...(!financeInUse && trips ? [{ href: "/receipts/mileage?report=1", label: "Make a mileage report" }] : []),
+  ];
   const beside = count > 0 && shown !== null;
   return (
     <div className={`grid gap-4 ${beside ? "min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]" : ""}`}>
@@ -45,12 +51,14 @@ export async function ReceiptsHome({ read, now, financeInUse }: { read: ReturnTy
                 Ready to hand in
               </h2>
               <p className="mt-1 text-4xl font-bold tabular-nums">{formatCents(cents)}</p>
-              <p className="text-base">{countWords({ receipts, trips: count - receipts })}</p>
+              <p className="text-base">{countWords({ receipts, trips })}</p>
               {needsLine ? <p className="mt-3 rounded-(--radius) bg-warning-bg px-3 py-2 text-sm font-semibold text-warning-text">{needsLine}</p> : null}
-              <div className="mt-auto pt-4">
-                <Link href="/receipts/hand-in" className="flex min-h-12 w-full items-center justify-center rounded-(--radius) bg-paper text-base font-semibold no-underline hover:bg-paper/90 hover:no-underline focus-visible:outline-paper" style={{ color: "var(--mod-receipts-deep)" }}>
-                  Hand in now
+              <div className="mt-auto flex flex-col gap-2 pt-4">
+                {goTo.map(({ href, label }) => (
+                <Link key={href} href={href} className="flex min-h-12 w-full items-center justify-center rounded-(--radius) bg-paper text-base font-semibold no-underline hover:bg-paper/90 hover:no-underline focus-visible:outline-paper" style={{ color: "var(--mod-receipts-deep)" }}>
+                  {label}
                 </Link>
+                ))}
               </div>
               {owedLine ? <p className="mt-3 text-sm">{owedLine}</p> : null}
             </section>

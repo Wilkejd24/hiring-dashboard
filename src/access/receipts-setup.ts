@@ -40,7 +40,8 @@ import {
 import { findPlaces, QUERY_MAX, type FoundPlace } from "@/src/receipts/places";
 import { listRates, saveRateTx } from "@/src/receipts/rates";
 import { takePlaceRequest } from "@/src/receipts/search-limit";
-import { readReceiptSettings, saveReceiptSettingsTx, type ReceiptSettings } from "@/src/receipts/settings";
+import { parseReportEmails } from "@/src/receipts/report-emails";
+import { readChurchReportEmails, readReceiptSettings, saveChurchReportEmailsTx, saveReceiptSettingsTx, type ReceiptSettings } from "@/src/receipts/settings";
 import { readChurchPlace, saveChurchPlaceTx, type SavedPlace } from "@/src/receipts/trips";
 import { assertAccess, isAccessRefused, withAccess, type Actor, type UserActor } from "./index";
 
@@ -439,5 +440,29 @@ export async function setChurchPlace(actor: Actor | null, raw: unknown): Promise
       await saveChurchPlaceTx(tx, place, a.userId);
       return { saved: place !== null };
     });
+  });
+}
+
+/** Story 21.11: where everyone's reports are emailed until they choose their own. */
+export async function getChurchReportEmails(actor: Actor | null): Promise<string[]> {
+  await assertReceiptsSetup(actor);
+  return (await readChurchReportEmails(getDb())) ?? [];
+}
+
+/** Empty removes them. Recorded as a count, without the addresses. */
+export async function setChurchReportEmails(actor: Actor | null, raw: unknown): Promise<ActionResult<{ count: number }>> {
+  return attempt(actor, "receipt_setup.report_emails_set", "receipt_setup", async () => {
+    const parsed = parseReportEmails(parse(z.string().max(2000), raw));
+    if ("problem" in parsed) throw new SetupRefusal("invalid_input", parsed.problem);
+    return change(
+      actor,
+      "receipt_setup.report_emails_set",
+      "receipt_setup",
+      async (tx, a) => {
+        await saveChurchReportEmailsTx(tx, parsed.list.length ? parsed.list : null, a.userId);
+        return { count: parsed.list.length };
+      },
+      (r) => ({ details: { count: r.count } }),
+    );
   });
 }
