@@ -53,7 +53,8 @@ describe("migration 0079", () => {
       const read = () => pool.query("SELECT * FROM communication_request").then((r) => r.rows);
       const [was] = await read();
       await migrate(drizzle({ client: pool }), { migrationsFolder: "db/migrations" });
-      expect(await read()).toEqual([{ ...was, answer_seen_at: null }]);
+      // Later migrations add columns of their own.
+      expect(await read()).toMatchObject([{ ...was, answer_seen_at: null }]);
     });
   });
 });

@@ -1,6 +1,6 @@
 # Communications rethink: handover from HQ, 2026-12-24
 
-Status: second drawings, shown to the hiring manager 2026-12-24, **not approved yet**. Nothing here is to be built before they agree.
+Status: agreed by the hiring manager 2026-12-24 ("Build it with these"). The form and answering are built (stories 22.5 and 22.6); `built-*.jpg` are the real screens with made-up people.
 
 Hiring manager, 2026-12-24, after trying the live module: "Currently it doesn't reflec tour actual communciations state or really work all that well. I tried adding an event and ran into issues when requesting a design. [...] It also doesn't make sense what I am requesting a design for and why that wouldn't come through a communciations request form."
 
@@ -69,7 +69,7 @@ What it settles:
 Drawn: the form again (1), "You approve" on the design steps (2), and answering a request with what the asker sees (5).
 Not settled by the policy: level 2 does not list social, so it is off unless the lead adds it.
 
-## How early to ask (proposed 2026-12-24, waiting for the hiring manager's yes)
+## How early to ask (agreed 2026-12-24)
 Hiring manager: "lets lower some of our deadlines to be more reasonable. We're a small team and a limited church as far as activities go." Only the design team's times are outside the church's control.
 Rule used: the design team's own published "submit before" time, plus one week for the church to answer and approve. Nothing from the design team: one week.
 
@@ -96,3 +96,8 @@ For the build:
 - `backFrom` in `src/communications/design.ts` allows 6 workdays for every design and ignores holidays. A sermon series, a booklet and a big campaign need more, and holidays must be skipped.
 - From their advice on requests: list every piece at once, name a related earlier design, give the real date and what it depends on. The form covers the first and last; "related design" can be filled by the lead.
 - Later: keep approved designs so they can be used again.
+
+## While building, 2026-12-24
+Hiring manager: "these are church staff, they aren't necessarily great at thinking about all of this natrually." So each question is small and has an example, and the design part asks what the design guides say a designer needs: every piece, the audience and what they should feel or do, words for the look, the exact words, and the reason for the day.
+- "Not sure yet" stays as a third choice beside "On a date" and "Not an event".
+- A link instead of a file for pictures, for now.

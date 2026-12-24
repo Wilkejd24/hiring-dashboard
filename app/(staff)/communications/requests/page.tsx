@@ -3,11 +3,13 @@ import { Callout } from "@/app/ui/callout";
 import { Card } from "@/app/ui/card";
 import { EmptyState } from "@/app/ui/empty-state";
 import { Megaphone } from "@/app/ui/icons";
+import { listMyJobs } from "@/src/access/communication-answers";
 import { listMyRequests } from "@/src/access/communication-requests";
 import { Refused } from "../../refused";
 import { SavedMessage } from "../../roles/ui";
 import { load, one } from "../load";
 import { AskButton } from "./ask-button";
+import { Jobs } from "./jobs";
 import { MyList } from "./my-list";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +22,7 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
   const found = await load((actor) => listMyRequests(actor));
   if (!found) return <Refused />;
   const requests = found.data;
+  const work = await load((actor) => listMyJobs(actor));
 
   return (
     <section className="mx-auto flex w-full max-w-[640px] flex-col gap-4">
@@ -40,9 +43,11 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
         <Callout tone="success" title="Saved" role="status" />
       ) : null}
 
+      {/* Story 22.6: what they were given to make, such as a sign-up. */}
+      {work ? <Jobs title="Yours to make" work={work.data} /> : null}
       {requests.length === 0 ? (
         <Card>
-          <EmptyState icon={<Megaphone size={24} />} title="You haven’t asked for anything yet" hint="Three questions, and it reaches the people who plan what goes out." action={<AskButton />} />
+          <EmptyState icon={<Megaphone size={24} />} title="You haven’t asked for anything yet" hint="One form for telling people, a design, a sign-up or a video. It asks only about what you need." action={<AskButton />} />
         </Card>
       ) : (
         <MyList requests={requests} />

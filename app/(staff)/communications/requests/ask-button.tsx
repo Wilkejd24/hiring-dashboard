@@ -6,7 +6,7 @@ export function AskButton({ variant = "primary" }: { variant?: "primary" | "seco
   return (
     <Link href="/communications/requests/new" className={`${button({ variant })} min-h-11 px-5 text-base max-[759px]:flex-1`}>
       <Plus size={18} />
-      Ask for something
+      New request
     </Link>
   );
 }

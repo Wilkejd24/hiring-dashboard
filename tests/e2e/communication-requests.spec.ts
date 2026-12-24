@@ -8,12 +8,13 @@ import { E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 import { expectNoSeriousA11yIssues } from "./axe";
 
 /**
- * Story 22.3: staff ask for things on a phone, the lead puts one on the plan and says not this time to another, and
- * the askers see the answers. Made-up people and events. Set SHOTS to a folder to keep the pictures.
+ * Stories 22.3, 22.5 and 22.6: staff ask for things on the one form, the lead says yes to one with where it goes and
+ * who makes what, asks about another and says not this time to a third; the asker and the maker each see their part. Made-up people and events. Set SHOTS to a folder to keep the pictures.
  */
 
 const LEAD = "harper.requests.e2e@example.org";
 const STAFF = "quinn.requests.e2e@example.org";
+const MAKER = "rowan.requests.e2e@example.org";
 const SHOTS = process.env.SHOTS;
 
 async function emailsTo(address: string): Promise<{ to: string; text: string }[]> {
@@ -92,6 +93,7 @@ test("staff ask on a phone, the lead answers, the askers see it", async ({ brows
   for (const [email, name, role, access] of [
     [LEAD, "Harper Lane", "admin", false],
     [STAFF, "Quinn Ellis", "staff", false],
+    [MAKER, "Rowan Pike", "staff", false],
   ] as const) {
     await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, communications_access) VALUES ($1, $2, $3, true, $4, true, $5) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, role, access]);
   }
@@ -99,160 +101,204 @@ test("staff ask on a phone, the lead answers, the askers see it", async ({ brows
   const today = churchDate(new Date());
 
   const phone = await signedIn(browser, STAFF, true);
-  const desk = await signedIn(browser, STAFF, false);
-
-  const fill = async (page: Page, what: string, who: string, date: string | null, note = "") => {
-    await page.getByLabel("What is it?").fill(what);
-    await page.getByLabel("Who is it for?").fill(who);
-    if (date) await page.getByLabel("Date", { exact: true }).fill(date);
-    else await page.getByRole("radio", { name: "Not sure yet" }).check();
-    await page.getByLabel("Anything else? (optional)").fill(note);
+  /** The whole page at once, in a window tall enough for it. */
+  const whole = async (page: Page, name: string, width: number) => {
+    if (!SHOTS) return;
+    const before = page.viewportSize()!;
+    await page.setViewportSize({ width, height: 900 });
+    const height = await page.evaluate(() => Math.max(...[...document.querySelectorAll("main, form, body")].map((e) => e.getBoundingClientRect().height)) + 260);
+    await page.setViewportSize({ width, height: Math.ceil(height) });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: `${SHOTS}/built-requests-${name}.jpg`, type: "jpeg", quality: 80, animations: "disabled" });
+    await page.setViewportSize(before);
   };
-  const ask = async (what: string, who: string, date: string | null, note = "") => {
-    await phone.goto("/communications/requests/new", { waitUntil: "networkidle" });
-    await fill(phone, what, who, date, note);
-    await phone.getByRole("button", { name: "Send" }).click();
+  const pick = (page: Page, name: string) => page.getByRole("checkbox", { name, exact: true }).check();
+  const start = async (page: Page, what: string, who: string) => {
+    await page.goto("/communications/requests/new", { waitUntil: "networkidle" });
+    await page.getByLabel("What is it for?").fill(what);
+    await page.getByLabel("Who is it for?").fill(who);
+  };
+  const send = async (what: string) => {
+    await phone.getByRole("button", { name: "Send request" }).click();
     await expect(phone).toHaveURL(/requests\?sent=1/);
     await expect(phone.getByTestId("my-request").filter({ hasText: what })).toContainText("Sent");
   };
 
-  // From Home: the module, then the button.
+  // From the module: the one form, with everything picked.
   await phone.goto("/communications", { waitUntil: "networkidle" });
-  await phone.getByRole("link", { name: "Ask for something" }).click();
-  await expect(phone.getByRole("heading", { name: "Ask for something" })).toBeVisible();
-  await fill(phone, "Neighbors Picnic", "Everyone on the block", addDays(today, 20), "We have the park booked.");
-  await expect(phone.getByRole("status").filter({ hasText: "less than 6 weeks" })).toBeVisible();
+  await phone.getByRole("link", { name: "New request" }).click();
+  await expect(phone.getByRole("heading", { name: "New request" })).toBeVisible();
+  await phone.waitForLoadState("networkidle");
+  // Left empty, it says what is missing.
+  await phone.getByRole("button", { name: "Send request" }).click();
+  await expect(phone.getByText("Pick at least one.")).toBeVisible();
+  await phone.getByLabel("What is it for?").fill("Winter Coat Swap");
+  await expect(phone.getByText("Say what it is, in up to")).toHaveCount(0);
+  await phone.getByLabel("Who is it for?").fill("Families on our street");
+  await phone.getByLabel(/^Date/).fill(addDays(today, 70));
+  await phone.getByLabel("What time?").fill("10:00 AM");
+  await phone.getByLabel("Where is it?").fill("Fellowship hall");
+  await expect(phone.getByTestId("need-design")).toHaveCount(0);
+  for (const need of ["Tell people about it", "Design something", "Let people sign up"]) await pick(phone, need);
+  await phone.getByLabel(/Why would someone want to come/).fill("A warm coat that fits, for free.");
+  await phone.getByLabel(/the one thing they should do/).fill("Sign up for a time");
+  await phone.getByLabel(/What does it cost/).fill("Free");
+  await phone.getByRole("radio", { name: "One event or one piece" }).check();
+  await phone.getByLabel(/What do you need made/).fill("A slide, a flyer and a picture for social.");
+  await pick(phone, "Slides");
+  await pick(phone, "Something printed");
+  await phone.getByLabel(/what do you want them to feel or do/).fill("Neighbors who are new here. Feel welcome, and come.");
+  for (const word of ["Warm", "Playful", "Simple"]) await pick(phone, word);
+  await expect(phone.getByRole("checkbox", { name: "Bold" })).toBeDisabled();
+  await phone.getByLabel(/What exact words must be on it/).fill("Winter Coat Swap. 10:00 AM. Fellowship hall.");
+  await phone.getByLabel(/What should we ask them/).fill("Name and coat sizes");
+  await expect(phone.getByTestId("need-design").getByTestId("how-early")).toContainText("ready by");
   expect(await noHorizontalScroll(phone)).toBe(true);
   await a11y(phone);
-  await phone.evaluate(() => window.scrollTo(0, 0));
-  await shot(phone, "ask-phone");
-  await desk.goto("/communications/requests/new", { waitUntil: "networkidle" });
-  await fill(desk, "Neighbors Picnic", "Everyone on the block", addDays(today, 20), "We have the park booked.");
-  await shot(desk, "ask-desktop");
-  await phone.getByRole("button", { name: "Send" }).click();
-  await expect(phone).toHaveURL(/requests\?sent=1/);
+  await whole(phone, "form-phone", 390);
+  await whole(phone, "form-desktop", 1280);
+  await send("Winter Coat Swap");
 
-  await ask("Winter Coat Swap", "Families", addDays(today, 70), "Drop-off in the lobby.");
-  await ask("Parents Night Out", "Parents of young kids", addDays(today, 90));
-  await ask("New coffee team", "Anyone who likes mornings", null);
+  // Not an event, and sooner than we ask for: a safer day, and it still goes.
+  await start(phone, "Sign for the kids hallway", "New families");
+  await phone.getByRole("radio", { name: "Not an event" }).check();
+  await pick(phone, "Design something");
+  await phone.getByRole("radio", { name: "One event or one piece" }).check();
+  await phone.getByLabel(/What do you need made/).fill("A sign that points to check-in.");
+  await pick(phone, "Something printed");
+  await phone.getByLabel(/what do you want them to feel or do/).fill("Parents. Find the desk without asking.");
+  await phone.getByLabel(/When do you need it/).fill(addDays(today, 5));
+  await phone.getByLabel(/Why that day/).fill("New families start then");
+  await expect(phone.getByTestId("how-early")).toContainText("We ask for 2 weeks");
+  await expect(phone.getByTestId("how-early")).toContainText("You can still send it.");
+  await phone.getByTestId("how-early").scrollIntoViewIfNeeded();
+  await shot(phone, "short-notice");
+  await send("Sign for the kids hallway");
+
+  // Not sure yet when.
+  await start(phone, "New coffee team", "Anyone who likes mornings");
+  await phone.getByRole("radio", { name: "Not sure yet" }).check();
+  await pick(phone, "Something else");
+  await phone.getByLabel(/^What do you need\?/).last().fill("Help finding people for the team.");
+  await send("New coffee team");
 
   const lead = await signedIn(browser, LEAD, true);
-  const leadDesk = await signedIn(browser, LEAD, false);
-  // The fullest bar: a lead's, who also has Settings.
   await lead.goto("/communications", { waitUntil: "networkidle" });
   await sixTabsFit(lead);
-
-  for (const [page, size] of [
-    [lead, "phone"],
-    [leadDesk, "desktop"],
-  ] as const) {
-    await page.goto("/", { waitUntil: "networkidle" });
-    await expect(page.getByTestId("home-communications")).toBeVisible();
-    await expect(page.getByTestId("home-communications")).toContainText("4 requests waiting");
-    await shot(page, `home-waiting-${size}`);
-    await page.goto("/communications/to-do", { waitUntil: "networkidle" });
-    await expect(page.getByTestId("waiting-request")).toHaveCount(4);
-    expect(await noHorizontalScroll(page)).toBe(true);
-    await a11y(page);
-    await shot(page, `waiting-${size}`);
-  }
-
-  // Put one on the plan: Add is filled in from it.
-  const putOnPlan = async (what: string) => {
+  await lead.goto("/", { waitUntil: "networkidle" });
+  await expect(lead.getByTestId("home-communications").filter({ hasText: "3 requests waiting" })).toBeVisible();
+  const open = async (what: string) => {
     await lead.goto("/communications/to-do", { waitUntil: "networkidle" });
-    await lead.getByRole("link", { name: new RegExp(`^Put it on the plan\\s*: ${what}$`) }).click();
-    await expect(lead.getByTestId("from-request")).toContainText("Quinn Ellis");
-    await expect(lead.getByLabel("What is it?")).toHaveValue(what);
+    await lead.getByTestId("waiting-request").filter({ hasText: what }).getByRole("link").click();
+    await expect(lead.getByRole("heading", { level: 1, name: what })).toBeVisible();
     await lead.waitForLoadState("networkidle");
   };
-  const addIt = async () => {
-    await lead.locator("input[name=level]").nth(3).check();
-    await lead.getByRole("button", { name: "Add it" }).click();
-    await expect(lead).toHaveURL(/added=1/);
-    await expect(lead.getByText("Asked for by Quinn Ellis")).toBeVisible();
-  };
-  await putOnPlan("Winter Coat Swap");
-  await expect(lead.getByLabel("Date", { exact: true })).toHaveValue(addDays(today, 70));
-  await expect(lead.getByLabel("Who is it for? (optional)")).toHaveValue("Families");
-  await expect(lead.getByLabel(/^Notes/)).toHaveValue("Drop-off in the lobby.");
+  await lead.goto("/communications/to-do", { waitUntil: "networkidle" });
+  await expect(lead.getByTestId("waiting-request").filter({ hasText: "Sign for the kids hallway" })).toContainText("Short notice");
   await a11y(lead);
-  await lead.evaluate(() => window.scrollTo(0, 0));
-  await shot(lead, "add-phone");
-  await lead.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await shot(lead, "add-phone-more");
-  await leadDesk.goto(lead.url());
-  await expect(leadDesk.getByTestId("from-request")).toBeVisible();
-  await shot(leadDesk, "add-desktop");
-  await addIt();
+  await shot(lead, "waiting");
 
-  await putOnPlan("Parents Night Out");
-  await addIt();
-  // Then deleted: the request says so.
-  await lead.getByRole("link", { name: "Edit" }).click();
-  await lead.waitForLoadState("networkidle");
-  await lead.getByRole("button", { name: "Delete" }).click();
-  await lead.getByRole("button", { name: "Delete" }).click();
-  await expect(lead).toHaveURL(/\/communications$/);
+  // Yes: the level fills in the places, one comes off, and each thing to make gets a person.
+  await open("Winter Coat Swap");
+  await expect(lead.getByTestId("told")).toContainText("A warm coat that fits, for free.");
+  await expect(lead.getByTestId("told")).toContainText("Warm, Playful, Simple");
+  await lead.getByRole("button", { name: "Say yes" }).click();
+  await expect(lead.getByText("Choose a level.")).toBeVisible();
+  await lead.getByRole("radio", { name: /^4 ·/ }).check();
+  const places = lead.getByTestId("answer-places");
+  await expect(places).not.toContainText("Website");
+  await expect(places.getByRole("checkbox", { checked: true })).not.toHaveCount(0);
+  await places.getByRole("checkbox", { name: /^Social/ }).check();
+  const off = places.getByRole("checkbox", { checked: true }).first();
+  const removed = (await off.locator("xpath=following-sibling::span[1]").textContent())!;
+  await off.uncheck();
+  await lead.getByTestId("answer-job-signup").getByRole("combobox").selectOption({ label: "Rowan Pike" });
+  await lead.getByLabel(/^A line to Quinn/).fill("Love this. The lobby slides and social will carry it.");
+  expect(await noHorizontalScroll(lead)).toBe(true);
+  await a11y(lead);
+  await whole(lead, "answer-desktop", 1280);
+  await lead.getByRole("button", { name: "Say yes" }).click();
+  await expect(lead.getByTestId("where-it-goes")).toContainText("Social");
+  await expect(lead.getByTestId("where-it-goes")).not.toContainText(removed);
+  await expect(lead.getByTestId("job")).toHaveCount(2);
+
+  // A question first.
+  await open("Sign for the kids hallway");
+  await lead.getByRole("button", { name: "Ask Quinn something" }).click();
+  await lead.getByLabel(/What do you need to know from Quinn/).fill("Which wall does it go on?");
+  await lead.getByRole("button", { name: "Send the question" }).click();
+  await expect(lead.getByTestId("notes")).toContainText("Which wall");
 
   // Not this time, with a reason.
-  await lead.goto("/communications/to-do", { waitUntil: "networkidle" });
-  const coffee = lead.getByTestId("waiting-request").filter({ hasText: "New coffee team" });
-  await coffee.getByRole("button", { name: /^Not this time/ }).click();
-  await expect(coffee).toContainText("Quinn Ellis will see this.");
-  await coffee.getByRole("button", { name: "Say not this time" }).click();
-  await expect(coffee.getByRole("alert")).toContainText("Give a reason");
-  await coffee.getByLabel(/Why not this time/).fill("The team is full until spring. Ask again in April.");
-  await coffee.getByRole("button", { name: "Say not this time" }).click();
-  await expect(lead.getByTestId("waiting-request")).toHaveCount(1);
+  await open("New coffee team");
+  await lead.getByRole("button", { name: "Not this time" }).click();
+  await lead.getByRole("button", { name: "Say not this time" }).click();
+  await expect(lead.getByRole("alert").filter({ hasText: "Give a reason" })).toBeVisible();
+  await lead.getByLabel(/Why not this time/).fill("The team is full until spring. Ask again in April.");
+  await lead.getByRole("button", { name: "Say not this time" }).click();
+  await expect(lead.getByTestId("the-answer")).toContainText("full until spring");
 
-  // The asker: news on Home, then each state in My requests.
-  for (const [page, size] of [
-    [desk, "desktop"],
-    [phone, "phone"],
-  ] as const) {
-    await page.goto("/", { waitUntil: "networkidle" });
-    await expect(page.getByTestId("home-communications")).toHaveCount(3);
-    await expect(page.getByTestId("home-communications").filter({ hasText: "On the plan: Winter Coat Swap" })).toBeVisible();
-    await a11y(page);
-    await shot(page, `home-answers-${size}`);
-  }
+  // The person making the sign-up: it is on their Home, and done takes the link.
+  const maker = await signedIn(browser, MAKER, true);
+  await expect(maker.getByTestId("home-communications")).toContainText("Sign-up: Winter Coat Swap");
+  await maker.getByRole("link", { name: /Sign-up for Winter Coat Swap/ }).click();
+  await expect(maker.getByTestId("told")).toContainText("Name and coat sizes");
+  await maker.waitForLoadState("networkidle");
+  await expect(maker.getByRole("button", { name: /^It’s done/ })).toHaveCount(1);
+  await maker.getByRole("button", { name: /^It’s done/ }).click();
+  await maker.getByLabel("The link people sign up with").fill("https://signup.example.org/coats");
+  await maker.getByRole("button", { name: "Mark it done" }).click();
+  await expect(maker.getByRole("link", { name: /Open the sign-up page/ })).toBeVisible();
+  await a11y(maker);
+
+  // The asker: news on Home, where it goes, the link, and a question to answer.
+  await phone.goto("/", { waitUntil: "networkidle" });
+  await expect(phone.getByTestId("home-communications")).toHaveCount(3);
+  await a11y(phone);
   await phone.getByRole("link", { name: /See\s*the answer about Winter Coat Swap/ }).click();
-  const mine = (page: Page, what: string) => page.getByTestId("my-request").filter({ hasText: what });
-  await expect(mine(phone, "Winter Coat Swap")).toContainText("On the plan");
-  await expect(mine(phone, "Parents Night Out")).toContainText("It was on the plan and has since been removed.");
-  await expect(mine(phone, "New coffee team")).toContainText("The team is full until spring.");
-  await expect(mine(phone, "Neighbors Picnic").getByRole("link", { name: /^Change/ })).toBeVisible();
-  await expect(phone.getByText("New", { exact: true })).toHaveCount(3);
-  for (const [page, size] of [
-    [phone, "phone"],
-    [desk, "desktop"],
-  ] as const) {
-    if (size === "desktop") await page.goto("/communications/requests");
-    expect(await noHorizontalScroll(page)).toBe(true);
-    await a11y(page);
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await shot(page, `mine-${size}`);
-    // The laptop shows them all at once.
-    if (size === "phone") {
-      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-      await shot(page, `mine-${size}-more`);
-    }
-  }
-  // Seen now, so Home is quiet.
-  await phone.goto("/");
-  await expect(phone.getByTestId("home-communications")).toHaveCount(0);
+  await expect(phone.getByTestId("the-answer")).toContainText("Love this.");
+  await expect(phone.getByTestId("where-it-goes")).toContainText("Social");
+  await expect(phone.getByRole("link", { name: /Open the sign-up page/ })).toHaveAttribute("href", "https://signup.example.org/coats");
+  await expect(phone.getByTestId("answer")).toHaveCount(0);
+  await a11y(phone);
+  await whole(phone, "asker-phone", 390);
+  await phone.waitForLoadState("networkidle");
+  await phone.getByRole("button", { name: "The date changed, or it’s off" }).click();
+  await phone.getByLabel(/^What changed/).fill("It moved a week later.");
+  await phone.getByRole("button", { name: "Tell communications" }).click();
+  await expect(phone.getByText("Communications knows something changed")).toBeVisible();
+
+  await phone.goto("/communications/requests", { waitUntil: "networkidle" });
+  const mine = (what: string) => phone.getByTestId("my-request").filter({ hasText: what });
+  await expect(mine("New coffee team")).toContainText("full until spring");
+  expect(await noHorizontalScroll(phone)).toBe(true);
+  await a11y(phone);
+  await mine("Sign for the kids hallway").getByRole("link", { name: /^Answer the question/ }).click();
+  await phone.waitForLoadState("networkidle");
+  await phone.getByLabel("Your answer").fill("The one by the stairs.");
+  await phone.getByRole("button", { name: "Send it" }).click();
+  await expect(phone.getByTestId("notes")).toContainText("by the stairs");
+
+  // Both are back with the lead.
+  await open("Winter Coat Swap");
+  await expect(lead.getByText("says something changed")).toBeVisible();
+  await lead.getByRole("button", { name: "It’s taken care of" }).click();
+  await expect(lead.getByText("says something changed")).toHaveCount(0);
+  await lead.goto("/communications/to-do", { waitUntil: "networkidle" });
+  await expect(lead.getByTestId("waiting-request")).toHaveCount(1);
 
   // Change one and take it back.
   await phone.goto("/communications/requests", { waitUntil: "networkidle" });
-  await mine(phone, "Neighbors Picnic").getByRole("link", { name: /^Change/ }).click();
+  await mine("Sign for the kids hallway").getByRole("link", { name: /^Change/ }).click();
   await phone.waitForLoadState("networkidle");
-  await phone.getByLabel("What is it?").fill("Neighbors Cookout");
+  await expect(phone.getByLabel(/What do you need made/)).toHaveValue("A sign that points to check-in.");
+  await phone.getByLabel("What is it for?").fill("Two hallway signs");
   await phone.getByRole("button", { name: "Save changes" }).click();
   await expect(phone).toHaveURL(/saved=1/);
   await phone.waitForLoadState("networkidle");
-  await mine(phone, "Neighbors Cookout").getByRole("button", { name: /^Take back/ }).click();
-  await mine(phone, "Neighbors Cookout").getByRole("button", { name: "Yes, take back" }).click();
-  await expect(mine(phone, "Neighbors Cookout")).toHaveCount(0);
+  await mine("Two hallway signs").getByRole("button", { name: /^Take back/ }).click();
+  await mine("Two hallway signs").getByRole("button", { name: "Yes, take back" }).click();
+  await expect(mine("Two hallway signs")).toHaveCount(0);
 
   // Leave the module closed for the specs that follow.
   await clear(pool);

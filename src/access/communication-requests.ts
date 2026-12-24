@@ -3,11 +3,14 @@ import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import { churchDate } from "@/src/core/church-date";
 import { fail, ok, type ActionResult } from "@/src/core/result";
-import type { Permission } from "@/src/identity/permissions";
+import { can, type Permission } from "@/src/identity/permissions";
 import type { Tx } from "@/src/platform/db";
 import { addDays, isDay } from "@/src/communications/days";
-import { AUDIENCE_MAX, REASON_MAX, REQUEST_NOTE_MAX, WHAT_MAX, type RequestInput, type RequestStatus } from "@/src/communications/model";
-import { askerName, listNewRequests, listRequestsOf, listUnseenOf, lockRequestTx, statusOf, type RequestRow } from "@/src/communications/request-queries";
+import { ANSWER_WORKDAYS, AUDIENCE_MAX, REASON_MAX, REQUEST_NOTE_MAX, WHAT_MAX, type RequestInput, type RequestStatus } from "@/src/communications/model";
+import { addWorkdays } from "@/src/communications/design";
+import { isActivePerson, listActivePeople } from "@/src/communications/plan";
+import { cleanAnswers, noticeFor, readAnswers, statusOf, type Answers } from "@/src/communications/request";
+import { listNewRequests, listRequestsOf, listUnseenOf, lockRequestTx, type RequestRow } from "@/src/communications/request-queries";
 import { communicationRequest } from "@/src/communications/schema";
 import { assertOpenTx, Refusal } from "./communications";
 import { isAccessRefused, withAccess, type Actor, type UserActor } from "./index";
@@ -38,12 +41,16 @@ export type MyRequest = {
   audience: string;
   date: string | null;
   note: string;
+  answers: Answers;
   status: RequestStatus;
   reason: string;
   itemId: string | null;
   /** Answered, and not seen until now. */
   unseen: boolean;
 };
+
+/** Something from us to read: an answer or a question. */
+export const hasNews = (r: Pick<RequestRow, "state" | "waitingOn">) => r.state !== "new" || r.waitingOn === "asker";
 
 const mine = (r: RequestRow): MyRequest => ({
   id: r.id,
@@ -52,13 +59,14 @@ const mine = (r: RequestRow): MyRequest => ({
   audience: r.audience,
   date: r.onDate,
   note: r.details,
+  answers: readAnswers(r.answers, r.onDate),
   status: statusOf(r),
   reason: r.reply,
   itemId: r.itemId,
-  unseen: r.state !== "new" && r.answerSeenAt === null,
+  unseen: hasNews(r) && r.answerSeenAt === null,
 });
 
-async function read<T>(actor: Actor | null, permission: Permission, action: string, count: (result: T) => number, run: (tx: Tx, actor: UserActor) => Promise<T>) {
+export async function read<T>(actor: Actor | null, permission: Permission, action: string, count: (result: T) => number, run: (tx: Tx, actor: UserActor) => Promise<T>) {
   return withAccess<{ value: T }>(
     actor,
     { permission, action, record: { type: "communication_request" }, details: (r) => ({ count: count(r.value) }) },
@@ -80,7 +88,7 @@ export async function listUnseenAnswers(actor: Actor | null): Promise<MyRequest[
 
 /** What the Ask screen needs; `request` is the person's own unanswered one being changed. */
 export async function getAskForm(actor: Actor | null, id: string | null = null, now: Date = new Date()) {
-  return read<{ today: string; request: MyRequest | null }>(
+  return read<{ today: string; request: MyRequest | null; me: string; people: { id: string; name: string }[] }>(
     actor,
     VIEW,
     "communication_request.form_opened",
@@ -88,12 +96,24 @@ export async function getAskForm(actor: Actor | null, id: string | null = null, 
     async (tx, a) => {
       const own = id === null ? [] : await listRequestsOf(tx, a.userId);
       const found = own.find((r) => r.id === id && r.state === "new");
-      return { today: churchDate(now), request: found ? mine(found) : null };
+      // Whoever handles requests may write one down for someone else.
+      return { today: churchDate(now), request: found ? mine(found) : null, me: a.userId, people: can(a, MANAGE) ? await listActivePeople(tx) : [] };
     },
   );
 }
 
-export type WaitingRequest = { id: string; stamp: string; asker: string; what: string; audience: string; date: string | null; note: string };
+export type WaitingRequest = {
+  id: string;
+  asker: string;
+  what: string;
+  date: string | null;
+  answers: Answers;
+  /** `changed`: something changed after a yes. `asker`: we asked them something and wait for them. */
+  turn: "answer" | "changed" | "asker";
+  answerBy: string;
+  /** Something is asked for sooner than the time it takes. */
+  short: boolean;
+};
 
 export async function listWaitingRequests(actor: Actor | null, now: Date = new Date()): Promise<{ today: string; requests: WaitingRequest[] }> {
   return read<{ today: string; requests: WaitingRequest[] }>(
@@ -101,15 +121,33 @@ export async function listWaitingRequests(actor: Actor | null, now: Date = new D
     MANAGE,
     "communication_request.waiting_listed",
     (r) => r.requests.length,
-    async (tx) => ({
-      today: churchDate(now),
-      requests: (await listNewRequests(tx)).map(({ request: r, asker }) => ({ id: r.id, stamp: stampOf(r), asker, what: r.what, audience: r.audience, date: r.onDate, note: r.details })),
-    }),
+    async (tx) => {
+      const today = churchDate(now);
+      const requests = (await listNewRequests(tx)).map(({ request: r, asker }): WaitingRequest => {
+        const answers = readAnswers(r.answers, r.onDate);
+        const asked = churchDate(r.createdAt);
+        return {
+          id: r.id,
+          asker,
+          what: r.what,
+          date: r.onDate,
+          answers,
+          turn: r.state !== "new" ? "changed" : r.waitingOn === "asker" ? "asker" : "answer",
+          answerBy: answerBy(r),
+          short: answers.needs.some((n) => noticeFor(n, answers, r.onDate, asked)?.late),
+        };
+      });
+      // Theirs to answer sinks under ours.
+      return { today, requests: requests.sort((x, y) => Number(x.turn === "asker") - Number(y.turn === "asker")) };
+    },
   );
 }
 
+/** The church's promise: an answer within three business days. */
+export const answerBy = (r: Pick<RequestRow, "createdAt">) => addWorkdays(churchDate(r.createdAt), ANSWER_WORKDAYS);
+
 /** One change to a request. `run` throws Refusal to leave everything as it was. */
-async function change(actor: Actor | null, permission: Permission, action: string, run: (tx: Tx, actor: UserActor) => Promise<string>): Promise<ActionResult<{ id: string }>> {
+export async function change(actor: Actor | null, permission: Permission, action: string, run: (tx: Tx, actor: UserActor) => Promise<string>): Promise<ActionResult<{ id: string }>> {
   try {
     return ok(
       await withAccess<{ id: string }>(actor, { permission, action, record: { type: "communication_request", id: (r) => r.id || null } }, async (tx, a) => {
@@ -131,23 +169,27 @@ function clean(input: RequestInput, today: string, keep: string | null) {
   if (!what || what.length > WHAT_MAX) problems.what = `Say what it is, in up to ${WHAT_MAX} characters.`;
   const audience = text(input?.audience);
   if (!audience || audience.length > AUDIENCE_MAX) problems.audience = `Say who it is for, in up to ${AUDIENCE_MAX} characters.`;
-  const unsure = input?.when === "unsure";
-  const day = unsure ? "" : text(input?.date);
-  if (!unsure) {
-    if (!isDay(day) || day > addDays(today, 3 * 365)) problems.date = "Choose a date, or “Not sure yet”.";
+  const when = input?.when === "unsure" || input?.when === "none" ? input.when : "date";
+  const day = when === "date" ? text(input?.date) : "";
+  if (when === "date") {
+    if (!isDay(day) || day > addDays(today, 3 * 365)) problems.date = "Choose a date, or say there isn’t one.";
     else if (day < today && day !== keep) problems.date = "Choose today or a later day.";
   }
   const note = text(input?.note);
   if (note.length > REQUEST_NOTE_MAX) problems.note = `Keep the note under ${REQUEST_NOTE_MAX} characters.`;
+  const told = cleanAnswers(input?.answers, when);
+  Object.assign(problems, told.problems);
   if (Object.keys(problems).length > 0) throw new Refusal("invalid_input", "Check the highlighted fields.", problems);
-  return { what, audience, onDate: unsure ? null : day, details: note };
+  return { what, audience, onDate: when === "date" ? day : null, details: note, answers: told.answers };
 }
 
 export async function sendRequest(actor: Actor | null, input: RequestInput, now: Date = new Date()) {
   return change(actor, VIEW, "communication_request.sent", async (tx, a) => {
     const id = uuidv7();
     const at = new Date();
-    await tx.insert(communicationRequest).values({ id, requestedBy: a.userId, ...clean(input, churchDate(now), null), createdAt: at, updatedAt: at });
+    const askedBy = text(input?.askedBy) || a.userId;
+    if (askedBy !== a.userId && !(can(a, MANAGE) && isId(askedBy) && (await isActivePerson(tx, askedBy)))) throw new Refusal("invalid_input", "Check the highlighted fields.", { askedBy: "Choose who asked." });
+    await tx.insert(communicationRequest).values({ id, requestedBy: askedBy, ...clean(input, churchDate(now), null), createdAt: at, updatedAt: at });
     return id;
   });
 }
@@ -162,14 +204,15 @@ async function lockOwnTx(tx: Tx, actor: UserActor, id: string, stamp: string) {
 }
 
 /** A later moment than the one before, so a stamp seen earlier never matches again. */
-const after = (row: RequestRow) => new Date(Math.max(Date.now(), row.updatedAt.getTime() + 1));
+export const after = (row: RequestRow) => new Date(Math.max(Date.now(), row.updatedAt.getTime() + 1));
 
 export async function changeRequest(actor: Actor | null, id: string, stamp: string, input: RequestInput, now: Date = new Date()) {
   return change(actor, VIEW, "communication_request.changed", async (tx, a) => {
     const row = await lockOwnTx(tx, a, id, stamp);
     await tx
       .update(communicationRequest)
-      .set({ ...clean(input, churchDate(now), row.onDate), updatedAt: after(row) })
+      // Changing it answers whatever we asked.
+      .set({ ...clean(input, churchDate(now), row.onDate), waitingOn: null, updatedAt: after(row) })
       .where(eq(communicationRequest.id, id));
     return id;
   });
@@ -193,11 +236,11 @@ export async function lockWaitingTx(tx: Tx, id: string, stamp: string) {
 }
 
 /** Marks a locked request answered. Someone answering their own has seen the answer. */
-export async function answerTx(tx: Tx, row: RequestRow, by: UserActor, answer: { state: "accepted"; itemId: string } | { state: "declined"; reply: string }) {
+export async function answerTx(tx: Tx, row: RequestRow, by: UserActor, answer: { state: "accepted"; itemId: string | null; reply: string } | { state: "declined"; reply: string }) {
   const at = after(row);
   await tx
     .update(communicationRequest)
-    .set({ ...answer, handledBy: by.userId, answerSeenAt: row.requestedBy === by.userId ? at : null, updatedAt: at })
+    .set({ ...answer, waitingOn: null, handledBy: by.userId, answerSeenAt: row.requestedBy === by.userId ? at : null, updatedAt: at })
     .where(eq(communicationRequest.id, row.id));
 }
 
@@ -212,13 +255,6 @@ export async function declineRequest(actor: Actor | null, id: string, stamp: str
   });
 }
 
-/** What Add starts from when it is opened from a request; null when it is no longer waiting. */
-export async function requestToAddTx(tx: Tx, id: string) {
-  const row = isId(id) ? await lockRequestTx(tx, id) : null;
-  if (!row || row.state !== "new") return null;
-  return { id: row.id, stamp: stampOf(row), asker: await askerName(tx, row.requestedBy), what: row.what, audience: row.audience, date: row.onDate, note: row.details };
-}
-
 /**
  * The person has seen these answers, as shown to them. Only their own, and only an answer that has not changed since:
  * anything else is passed over.
@@ -229,7 +265,7 @@ export async function markAnswersSeen(actor: Actor | null, shown: { id: string; 
     let last = "";
     for (const s of list) {
       const row = isId(s?.id) ? await lockRequestTx(tx, s.id) : null;
-      if (!row || row.requestedBy !== a.userId || row.state === "new" || stampOf(row) !== s.stamp) continue;
+      if (!row || row.requestedBy !== a.userId || !hasNews(row) || stampOf(row) !== s.stamp) continue;
       // The stamp stays: seeing is not a change to the request.
       await tx.update(communicationRequest).set({ answerSeenAt: new Date() }).where(eq(communicationRequest.id, row.id));
       last = row.id;

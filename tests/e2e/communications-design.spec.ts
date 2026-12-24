@@ -78,6 +78,8 @@ test("the lead briefs the design team and follows the work", async ({ browser })
   ] as const) {
     await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, communications_access) VALUES ($1, $2, $3, true, 'staff', true, $4) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, access]);
   }
+  // Print is out of use since migration 0081; what a place can do is the same for any.
+  await pool.query("UPDATE communication_place SET in_use = true WHERE name = 'Print'");
   const sunday = dayInWeek(weekStart(churchDate(new Date())), 0);
 
   const desk = await signedIn(browser, LEAD, false);
@@ -214,7 +216,12 @@ test("the lead briefs the design team and follows the work", async ({ browser })
   await expect(rows).toHaveCount(before - 1);
   await expect(desk).toHaveURL(/to-do/);
 
-  // Home: one's own work that is due or late.
+  // Home: one's own work that is due or late. One of them is due today, whatever weekday the test runs on.
+  await pool.query(
+    `WITH one AS (SELECT p.id FROM communication_item_place p JOIN communication_item i ON i.id = p.item_id WHERE i.title = 'Winter retreat' AND p.state = 'to_do' LIMIT 1)
+     INSERT INTO communication_item_date (id, item_place_id, day, by_hand) SELECT $1, id, $2, true FROM one ON CONFLICT DO NOTHING`,
+    [uuidv7(), churchDate(new Date())],
+  );
   await phone.goto("/");
   await expect(phone.getByTestId("home-communications").filter({ hasText: "Winter retreat" }).first()).toBeVisible();
   await shot(phone, "home-phone", "home-communications");
@@ -229,6 +236,7 @@ test("the lead briefs the design team and follows the work", async ({ browser })
   await shot(phone, "to-do-320");
 
   // Leave the module closed for the specs that follow.
+  await pool.query("UPDATE communication_place SET in_use = false WHERE name = 'Print'");
   await clear(pool);
   await pool.end();
 });
