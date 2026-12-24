@@ -1,5 +1,5 @@
-import { appBaseUrl } from "@/src/comms/interview-emails";
 import { messageEmail } from "@/src/comms/email-body";
+import { staffBaseUrl } from "@/src/core/addresses";
 import { errorFields } from "@/src/core/log";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import {
@@ -54,7 +54,7 @@ async function recipientsTx(tx: Tx, found: NewApplicant): Promise<AlertRecipient
  */
 export async function sendNewApplicantAlerts(applicationId: string): Promise<void> {
   try {
-    const base = appBaseUrl();
+    const base = staffBaseUrl();
     if (!base) {
       console.error("applicant_alert.failed", { applicationId, missing: "BETTER_AUTH_URL" });
       return;

@@ -4,6 +4,7 @@ import { can } from "@/src/identity/permissions";
 import { recordSystemEvent, withAccess, type Actor, type UserActor } from "./index";
 import { sendAfterResponse } from "./applicant";
 import { hiringResult, permissionFirst } from "./roles";
+import { staffBaseUrl } from "@/src/core/addresses";
 import { recordAuditEvent, type DbOrTx } from "@/src/core/audit";
 import { errorFields } from "@/src/core/log";
 import { fail, ok, type ActionResult } from "@/src/core/result";
@@ -290,6 +291,7 @@ export async function bookInterview(actor: Actor | null, applicationId: string, 
         const interviewId = uuidv7();
         const endsAt = new Date(input.startsAt.getTime() + input.lengthMinutes * 60_000);
         const base = appBaseUrl();
+        const staffBase = staffBaseUrl();
         const facts: InterviewFacts = {
           title: input.title,
           typeName,
@@ -405,7 +407,7 @@ export async function bookInterview(actor: Actor | null, applicationId: string, 
                   const mail = staffInterviewEmail({
                     ...withLink,
                     schedulerName: scheduler?.name ?? a.name,
-                    profileUrl: base ? `${base}/roles/${context.roleId}/applications/${applicationId}` : null,
+                    profileUrl: staffBase ? `${staffBase}/roles/${context.roleId}/applications/${applicationId}` : null,
                   });
                   return { email: s.email, subject: mail.subject, body: mail.body, invite: invite(s.email, s.name) };
                 })
@@ -766,7 +768,8 @@ export async function changeInterview(actor: Actor | null, interviewId: string, 
           );
         }
         if (via === "ics" && loud) {
-          const profileUrl = baseUrl ? `${baseUrl}/roles/${context.roleId}/applications/${applicationId}` : null;
+          const staffBase = staffBaseUrl();
+          const profileUrl = staffBase ? `${staffBase}/roles/${context.roleId}/applications/${applicationId}` : null;
           const staffFacts = { ...facts, schedulerName: scheduler?.name ?? a.name, profileUrl };
           const remainingChanged = diff.fields.some((f) => f !== "interviewers");
           for (const s of everyone.filter((p) => p.hiring)) {

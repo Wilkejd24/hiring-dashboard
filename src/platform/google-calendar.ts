@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { staffUrl } from "@/src/core/addresses";
 import { recordAuditEvent } from "@/src/core/audit";
 import { CHURCH_TIME_ZONE } from "@/src/core/church-date";
 import { calendarConnection, staffCalendarConnection } from "@/src/hiring/schema";
@@ -97,8 +98,8 @@ export function isGoogleConfigured(): boolean {
   return googleConfig() !== null;
 }
 
-/** `BETTER_AUTH_URL` + `/settings/calendar/callback`, or null when the app's address is not a usable URL. */
-export function redirectUri(appUrl: string | undefined = process.env.BETTER_AUTH_URL): string | null {
+/** The staff address + `/settings/calendar/callback`, or null when the app's address is not a usable URL. */
+export function redirectUri(appUrl: string | undefined = staffUrl()): string | null {
   const base = appUrl?.trim().replace(/\/+$/, "");
   if (!base) return null;
   try {
@@ -110,7 +111,7 @@ export function redirectUri(appUrl: string | undefined = process.env.BETTER_AUTH
 }
 
 /** True when the app is served over https (the OAuth cookie is then `Secure`). */
-export function appUrlIsHttps(appUrl: string | undefined = process.env.BETTER_AUTH_URL): boolean {
+export function appUrlIsHttps(appUrl: string | undefined = staffUrl()): boolean {
   return appUrl?.trim().toLowerCase().startsWith("https://") ?? false;
 }
 
