@@ -6,7 +6,7 @@ import { formatCents } from "@/src/receipts/money";
 import { periodName } from "@/src/receipts/spending";
 import { swatch, type SliceColor } from "./spending/colors";
 import { spendingHref } from "./spending/href";
-import { ownLines, wheelSlices } from "./spending/slices";
+import { shownLines, wheelSlices } from "./spending/slices";
 
 const TOP = 3;
 
@@ -15,7 +15,7 @@ const TOP = 3;
  * amounts add up to the month's total; a line that is not above zero has no place in the bar, as on the wheel.
  */
 export function glance(month: HomeSpending["month"]): { label: string; cents: number; color: SliceColor }[] {
-  const slices = wheelSlices(ownLines(month, (_number, name) => name)).slice(0, TOP).filter((s) => s.color !== "other");
+  const slices = wheelSlices(shownLines(month, (_number, name) => name)).slice(0, TOP).filter((s) => s.color !== "other");
   const rest = month.totalCents - slices.reduce((sum, s) => sum + s.cents, 0);
   return [...slices.map(({ label, cents, color }) => ({ label, cents, color })), ...(rest === 0 ? [] : [{ label: "Everything else", cents: rest, color: "other" as const }])];
 }
