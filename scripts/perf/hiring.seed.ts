@@ -48,5 +48,10 @@ it("seeds hiring", async () => {
   for (const load of Object.values(modules)) await (await load()).seedModules();
   await ownerDb().execute(sql`ANALYZE`);
   const cookie = await signIn("perf-admin@example.org");
-  await writeFile(process.env.PERF_OUT!, JSON.stringify({ cookie, userId: admin.id, roleId: roles[0].id, applicationId: roles[0].applications[0] }));
+  // A saved receipt of the measured person's, for the check page. None in a tree without the module.
+  const receiptId = await ownerDb()
+    .execute(sql`SELECT id FROM receipt WHERE owner_id = ${admin.id} AND NOT draft ORDER BY date DESC, id LIMIT 1`)
+    .then((r) => r.rows[0]?.id as string | undefined)
+    .catch(() => undefined);
+  await writeFile(process.env.PERF_OUT!, JSON.stringify({ cookie, userId: admin.id, roleId: roles[0].id, applicationId: roles[0].applications[0], receiptId }));
 });
