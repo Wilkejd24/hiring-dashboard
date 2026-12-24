@@ -12,9 +12,11 @@ export const STAFF_ROUTES = [
   "/communications",
   "/communications/add",
   "/communications/calendar",
+  "/communications/to-do",
   // Before "[id]" come the fixed names: the first pattern that fits is the one used.
   "/communications/[id]",
   "/communications/[id]/edit",
+  "/communications/[id]/brief",
   "/keep-in-mind",
   "/my-calendar",
   "/my-tasks",
