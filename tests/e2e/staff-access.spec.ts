@@ -69,7 +69,7 @@ test("someone with every module off sees Home only, on a computer and a phone", 
     await expect(page.getByTestId("home")).toContainText("Nothing needs you right now.");
     if (viewport.width < 760) await expect(page.getByRole("navigation", { name: "Sections" })).toHaveCount(0);
     else await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Home"]);
-    await expect(page.getByTestId("home-tile")).toHaveCount(0);
+    await expect(page.getByTestId("home-buttons")).toHaveCount(0);
     await expect(page.getByRole("search")).toHaveCount(0);
     await page.getByTestId("header-menu-button").click();
     await expect(page.getByTestId("header-menu")).toContainText("Sign out");

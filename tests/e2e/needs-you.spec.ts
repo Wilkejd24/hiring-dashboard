@@ -72,13 +72,13 @@ test("a manager lands on Today with a new applicant to review; Later is not offe
   await add.getByRole("button", { name: "Add candidate" }).click();
   await expect(admin.getByRole("heading", { name: "Nina Needs", level: 1 })).toBeVisible();
 
-  // Story 19.2: / is the portal home: the Hiring tile and what needs the person, with Today's own links.
+  // Story 19.2: / is the portal home: what needs the person, with Today's own links. Story 19.26: the menu opens Hiring.
   await admin.goto("/");
-  await expect(admin.getByTestId("home-tile").filter({ hasText: "Hiring" })).toContainText(/\d+ open roles? · \d+ new applicants?/);
   await expect(admin.getByTestId("home-needs-you").getByTestId("today-new").filter({ hasText: title })).toContainText(`1 new applicant for ${title}`);
 
   // Story 18.1: Today (/today): a greeting, the new applicant as one line for the role, and the role with its stages.
-  await admin.goto("/today");
+  await admin.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Hiring" }).click();
+  await expect(admin).toHaveURL(/\/today$/);
   await expect(admin.getByTestId("today-greeting")).toBeVisible();
   const line = admin.getByTestId("today-new").filter({ hasText: title });
   await expect(line).toContainText(`1 new applicant for ${title}`);

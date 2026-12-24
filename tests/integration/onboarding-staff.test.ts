@@ -118,7 +118,6 @@ describe("the New hires list", () => {
     expect(data.current[0]).toMatchObject({ applicationId: started, roleTitle: "Office Manager", done: 0, total: 2, late: ["Set up email"], next: { kind: "task", title: "Set up email" } });
     expect(data.current[1]).toMatchObject({ late: [], next: { kind: "welcome" } });
     expect(data.current[2]).toMatchObject({ applicationId: later, total: 0, next: { kind: "start" } });
-    // The Home tile reads this same result.
     expect(data.late).toBe(data.current.reduce((n, r) => n + r.late.length, 0));
     expect(data.late).toBe(1);
     expect((await auditEvents()).some((e) => e.action === "onboarding.list_viewed" && e.actorUserId === hm.userId)).toBe(true);

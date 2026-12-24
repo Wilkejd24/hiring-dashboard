@@ -165,7 +165,7 @@ test("an admin sets up receipts and turns them on for one person", async ({ brow
   await expect(staff).toHaveURL(/\/settings\/receipts\/accounts$/);
   await expect(staff.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Receipts" })).toBeVisible();
   await staff.goto("/");
-  await expect(staff.getByTestId("home-tile")).toContainText("Receipts");
+  await expect(staff.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Receipts" })).toBeVisible();
   expect((await staff.goto("/receipts"))?.status()).toBe(200);
 
   // Turned off again: nothing is in their hands, and it is gone on their next request.

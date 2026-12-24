@@ -2,11 +2,9 @@ import { Suspense } from "react";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { readPortal } from "@/src/access/portal";
 import { listMyTasks, type MyTasks } from "@/src/access/my-tasks";
-import { listNewHires, type NewHires } from "@/src/access/onboarding-staff";
+import { countLateTasksForMenu } from "@/src/access/onboarding-staff";
 import { isRateCheckDue } from "@/src/access/receipts-setup";
 import { getToday, type TodayData } from "@/src/access/today";
-import Link from "@/app/ui/link";
-import { LOGO } from "@/app/ui/icons";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession, type StaffSession } from "@/src/identity/session";
 import { readProgress } from "@/src/access/getting-started";
@@ -15,12 +13,12 @@ import { GettingStartedCard } from "../getting-started/card";
 import { stepsFor } from "../getting-started/steps";
 import { greeting, longDate } from "../greeting";
 import { modulesFor, type PortalModule } from "../modules";
-import { readReceiptsHome, ReceiptsHome, ReceiptsHomeSkeleton } from "../receipts/home-card";
+import { readReceiptsHome, receiptsHomeDraws, ReceiptsHome, ReceiptsHomeSkeleton } from "../receipts/home-card";
 import { financeInUse } from "../receipts-open";
 import { Refused } from "../refused";
 import { HomeListSkeleton } from "../skeletons";
 import { NeedsYou } from "../today/needs-you-list";
-import { HomeTasks } from "./my-tasks";
+import { dueSoon, HomeTasks, NOTHING } from "./my-tasks";
 import { ButtonTile, Notice, Resources } from "./portal";
 
 export const dynamic = "force-dynamic";
@@ -30,11 +28,11 @@ type Read = Promise<TodayData | null>;
 
 /**
  * Story 19.2: the staff portal home. Nothing is waited for before the greeting. The reads run at once, and the page
- * appears from the top down as they arrive, so nothing already on screen moves: the notice and tiles, then "Needs you
- * today", then Receipts and the links. "Needs you today" uses the Today read, made once and shared by the tile and the
- * list; someone with no module causes no hiring read at all.
+ * appears from the top down as they arrive, so nothing already on screen moves: the notice and an admin's buttons, then
+ * "Needs you today", then Receipts and the links. "Needs you today" uses the Today read, made once; someone with no
+ * module causes no hiring read at all.
  * Story 19.3: the notice and links, read once, for everyone signed in. A section with nothing in it is not drawn.
- * Story 20.2: the Onboarding tile's counts are the New hires list's own read.
+ * Story 19.26: no tiles for the modules, the menu has them. Late onboarding tasks are a row of "Needs you today".
  * Story 20.3: someone who does not manage hiring and onboarding sees the tasks given to them; for a manager they are in Today.
  * Story 20.4: that includes an interviewer, whose tasks join their own "Needs you today" under one heading.
  * Story 19.10: "Getting started", until it is hidden or done.
@@ -48,7 +46,7 @@ export default async function Home() {
   const now = new Date();
   const has = (key: PortalModule["key"]) => modules.some((m) => m.key === key);
   const today = has("hiring") ? started(readToday(staff, now)) : null;
-  const hires = has("onboarding") ? started(readNewHires(staff, now)) : null;
+  const late = can(staff, "onboarding.manage") ? started(readLate(staff, now)) : null;
   const portal = started(readPortal(actorFromSession(staff), now));
   const tasks = can(staff, "candidate.manage") && can(staff, "onboarding.manage") ? null : started(listMyTasks(actorFromSession(staff), now));
   // Story 21.1: for those who set up receipts, once more than the admins have them.
@@ -58,14 +56,14 @@ export default async function Home() {
   const progress = started(readProgress(actorFromSession(staff)));
   // Receipts is drawn last, so it is read after these: started with them it would take connections Today reads beside.
   const receipts = has("receipts") ? started(Promise.allSettled([portal, tasks, rateDue, others, progress]).then(() => readReceiptsHome(staff, now))) : null;
-  const reads: Reads = { portal, progress, today, hires, tasks, rateDue, others, receipts };
+  const reads: Reads = { portal, progress, today, late, tasks, rateDue, others, receipts };
   return (
     <section className="flex flex-col gap-7 min-[760px]:px-2" data-testid="home">
       <header className="flex flex-col gap-1">
         <h1 data-testid="today-greeting">{greeting(staff.name, now)}</h1>
         <p className="text-sm text-text-muted">{longDate.format(now)}</p>
       </header>
-      {/* No stand-in here: whether there is a notice, and how many buttons, is not known yet. */}
+      {/* No stand-in here: whether there is a notice or a button is not known yet. */}
       <Suspense fallback={null}>
         <Top staff={staff} modules={modules} finance={finance} reads={reads} now={now} />
       </Suspense>
@@ -78,7 +76,7 @@ type Reads = {
   portal: ReturnType<typeof readPortal>;
   progress: ReturnType<typeof readProgress>;
   today: Read | null;
-  hires: Promise<NewHires | null> | null;
+  late: Promise<number> | null;
   tasks: Promise<MyTasks> | null;
   rateDue: Promise<boolean>;
   others: ReturnType<typeof communicationRows> | null;
@@ -91,22 +89,18 @@ function started<T>(read: Promise<T>): Promise<T> {
   return read;
 }
 
-/** The notice and the tiles, then everything under them. */
+/** The notice and an admin's buttons, then everything under them. */
 async function Top({ staff, modules, finance, reads, now }: { staff: StaffSession; modules: PortalModule[]; finance: boolean; reads: Reads; now: Date }) {
   const [{ links, notice }, progress] = await Promise.all([reads.portal, reads.progress]);
   const steps = stepsFor(modules, finance);
   const buttons = links.filter((l) => l.place === "button");
-  const tiles = modules.length + buttons.length;
   return (
     <>
       {notice ? <Notice notice={notice} /> : null}
       <GettingStartedCard steps={steps} progress={progress} guides={links.some((l) => l.place === "guide")} />
-      {tiles > 0 ? (
-        // One tile alone keeps its own width; two or more share the row.
-        <ul className={`m-0 grid list-none grid-cols-1 gap-3 p-0 min-[760px]:gap-4 ${tiles > 1 ? "min-[760px]:grid-cols-[repeat(auto-fit,minmax(260px,1fr))]" : "min-[760px]:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]"}`} data-testid="home-modules">
-          {modules.map((m) => (
-            <Tile key={m.key} module={m} line={m.key === "hiring" ? <HiringLine staff={staff} read={reads.today!} /> : m.key === "onboarding" ? <OnboardingLine read={reads.hires!} /> : m.key === "receipts" ? "Receipts and mileage" : "What’s going out this week"} />
-          ))}
+      {buttons.length > 0 ? (
+        // One button alone keeps its own width; two or more share the row.
+        <ul className={`m-0 grid list-none grid-cols-1 gap-3 p-0 min-[760px]:gap-4 ${buttons.length > 1 ? "min-[760px]:grid-cols-[repeat(auto-fit,minmax(260px,1fr))]" : "min-[760px]:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]"}`} data-testid="home-buttons">
           {buttons.map((l) => (
             <ButtonTile key={l.id} link={l} />
           ))}
@@ -114,43 +108,29 @@ async function Top({ staff, modules, finance, reads, now }: { staff: StaffSessio
       ) : null}
       {/* Someone without hiring often has nothing here, so no stand-in is drawn for them. */}
       <Suspense fallback={reads.today ? <HomeListSkeleton /> : null}>
-        <Needs modules={modules} finance={finance} reads={reads} now={now} />
+        <Needs finance={finance} reads={reads} now={now} />
       </Suspense>
     </>
   );
 }
 
 /** "Needs you today", then everything under it. */
-async function Needs({ modules, finance, reads, now }: { modules: PortalModule[]; finance: boolean; reads: Reads; now: Date }) {
-  const [{ links, notice }, data, tasks, rateDue, others] = await Promise.all([reads.portal, reads.today, reads.tasks, reads.rateDue, reads.others ?? []]);
-  // Rows that are not from the Today read, for someone with no part in hiring.
-  const extra = rateDue || others.length > 0;
-  let list: React.ReactNode = null;
-  if (reads.today) {
-    if (!data) list = <Refused />;
-    else {
-      const listed = extra || data.today.length + data.waiting.length + data.newByRole.length > 0;
-      list = (
-        <>
-          <NeedsYou today={data.today} waiting={data.waiting} newByRole={data.newByRole} rateDue={rateDue} others={others} />
-          {tasks ? <HomeTasks tasks={tasks} alone={false} beside headed={!listed} /> : null}
-        </>
-      );
-    }
-  } else if (tasks) {
-    list = (
-      <>
-        {extra ? <NeedsYou today={[]} waiting={[]} newByRole={[]} rateDue={rateDue} others={others} /> : null}
-        {/* With rows above, that list already mounts the saved message. */}
-        <HomeTasks tasks={tasks} alone={modules.length === 0 && links.length === 0 && !notice && !extra} beside={others.length > 0} headed={!extra} />
-      </>
-    );
-  } else if (extra) {
-    list = <NeedsYou today={[]} waiting={[]} newByRole={[]} rateDue={rateDue} others={others} />;
-  }
+async function Needs({ finance, reads, now }: { finance: boolean; reads: Reads; now: Date }) {
+  const [{ links, notice }, data, tasks, rateDue, others, late] = await Promise.all([reads.portal, reads.today, reads.tasks, reads.rateDue, reads.others ?? [], reads.late ?? 0]);
+  // Rows that are not from the Today read.
+  const extra = late > 0 || rateDue || others.length > 0;
+  // A demotion since the request began: said, not drawn as an empty list.
+  const refused = reads.today !== null && !data;
+  const listed = extra || (data ? data.today.length + data.waiting.length + data.newByRole.length > 0 : false);
+  // Story 19.26: the one line, only when Home has nothing else under the greeting for this person.
+  const nothing = !refused && !listed && !(tasks && dueSoon(tasks).length > 0) && links.length === 0 && !notice && !(reads.receipts && (await receiptsHomeDraws(reads.receipts, finance)));
+  const rows = <NeedsYou today={data?.today ?? []} waiting={data?.waiting ?? []} newByRole={data?.newByRole ?? []} late={late} rateDue={rateDue} others={others} />;
   return (
     <>
-      {list}
+      {refused ? <Refused /> : data || extra ? rows : null}
+      {/* Where the list mounts, it mounts the saved message too (once per page). */}
+      {tasks && !refused ? <HomeTasks tasks={tasks} alone={nothing} beside={Boolean(data) || extra} headed={!listed} /> : null}
+      {nothing && !tasks ? <p className="m-0 text-base">{NOTHING}</p> : null}
       {/* Story 19.6: under "Needs you today", above Guides. */}
       {reads.receipts ? (
         <Suspense fallback={<ReceiptsHomeSkeleton />}>
@@ -173,67 +153,12 @@ async function readToday(staff: StaffSession, now: Date): Read {
   }
 }
 
-async function readNewHires(staff: StaffSession, now: Date): Promise<NewHires | null> {
+/** The number the menu has beside New hires, so the two agree. */
+async function readLate(staff: StaffSession, now: Date): Promise<number> {
   try {
-    return await listNewHires(actorFromSession(staff), now);
+    return await countLateTasksForMenu(actorFromSession(staff), now);
   } catch (error) {
-    if (isAccessRefused(error)) return null;
+    if (isAccessRefused(error)) return 0;
     throw error;
   }
-}
-
-function Tile({ module, line }: { module: PortalModule; line: React.ReactNode }) {
-  const Logo = LOGO[module.key];
-  return (
-    <li className="relative flex gap-4 max-[759px]:items-center rounded-(--radius-lg) border border-border bg-surface p-4 shadow-card hover:bg-surface-subtle" data-testid="home-tile">
-      {/* Stories 19.5 and 19.6: the module's own fill, on Home too. */}
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-(--radius)" style={{ backgroundColor: `var(--mod-${module.key}-fill)`, color: `var(--mod-${module.key}-on)` }} data-testid="home-tile-icon">
-        <Logo size={24} />
-      </span>
-      <div className="flex min-w-0 flex-col gap-0.5">
-        {/* The link covers the whole tile; its name is the module's, and the line below is read after it. */}
-        <Link href={module.href} className="font-semibold text-text no-underline after:absolute after:inset-0 after:content-[''] hover:underline">
-          {module.title}
-        </Link>
-        <div className="text-sm text-text-muted" data-testid="home-tile-line">
-          {line}
-        </div>
-      </div>
-    </li>
-  );
-}
-
-/** Counts for those who manage hiring, a plain line for everyone else who takes part in it. */
-function HiringLine({ staff, read }: { staff: StaffSession; read: Read }) {
-  if (!can(staff, "candidate.manage")) return "Candidates and your interviews";
-  return (
-    <Suspense fallback={<span className="my-0.5 block h-4 w-40 animate-pulse rounded bg-surface-sunken" />}>
-      <HiringCounts read={read} />
-    </Suspense>
-  );
-}
-
-/** The Today read's own roles and new applicants, so the limited-role rule holds here as it does there. */
-async function HiringCounts({ read }: { read: Read }) {
-  const data = await read;
-  if (!data) return null;
-  const open = data.roles.filter((r) => !r.onHold).length;
-  const fresh = data.newByRole.reduce((n, r) => n + r.count, 0);
-  return [open === 1 ? "1 open role" : `${open || "No"} open roles`, fresh === 0 ? null : fresh === 1 ? "1 new applicant" : `${fresh} new applicants`].filter(Boolean).join(" · ");
-}
-
-function OnboardingLine({ read }: { read: Promise<NewHires | null> }) {
-  return (
-    <Suspense fallback={<span className="my-0.5 block h-4 w-40 animate-pulse rounded bg-surface-sunken" />}>
-      <OnboardingCounts read={read} />
-    </Suspense>
-  );
-}
-
-async function OnboardingCounts({ read }: { read: Promise<NewHires | null> }) {
-  const data = await read;
-  if (!data) return null;
-  const people = data.current.length;
-  if (people === 0) return "No new hires right now";
-  return [people === 1 ? "1 new hire" : `${people} new hires`, data.late === 0 ? "nothing late" : data.late === 1 ? "1 task late" : `${data.late} tasks late`].join(" · ");
 }

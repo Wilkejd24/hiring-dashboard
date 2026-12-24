@@ -26,14 +26,14 @@ async function visibleHiresTx(tx: Tx, a: UserActor, now: Date) {
   return { rows, current, late: current.reduce((n, r) => n + r.late.length, 0) };
 }
 
-/** The menu's number beside New hires: the list's late tasks, for those who manage onboarding. */
+/** The menu's number beside New hires, and Home's late row (story 19.26): the list's late tasks, for those who manage onboarding. */
 export function countLateTasksForMenu(actor: Actor | null, now: Date = new Date()): Promise<number> {
   return withCountAccess(actor, { permission: "onboarding.view", action: "onboarding.menu_counted", record: { type: "onboarding" } }, async (tx, a) =>
     can(a, "onboarding.manage") ? (await visibleHiresTx(tx, a, now)).late : 0,
   );
 }
 
-/** The New hires list, and the Home tile's counts: one read, so the two always agree. Event `onboarding.list_viewed`. */
+/** The New hires list. Event `onboarding.list_viewed`. */
 export function listNewHires(actor: Actor | null, now: Date = new Date()): Promise<NewHires> {
   return withAccess<NewHires>(actor, { permission: "onboarding.view", action: "onboarding.list_viewed", record: { type: "onboarding" } }, async (tx, a) => {
     const { rows, current, late } = await visibleHiresTx(tx, a, now);

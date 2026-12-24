@@ -208,3 +208,13 @@ verify = "On a laptop, light and dark: on Home, move the mouse down the menu, th
 after = [6, 23]
 risk = "low"
 size = "S"
+
+[[entry]]
+id = 26
+type = "story"
+title = "Home without the module buttons"
+description = "The four module tiles leave Home, since the menu has them on every screen. Late onboarding tasks still show under Needs you today. An admin's own buttons stay."
+verify = "On a laptop and a phone: Home goes from the greeting to Needs you today; every module opens from the menu; a late onboarding task shows for someone who manages onboarding."
+after = [6]
+risk = "low"
+size = "S"

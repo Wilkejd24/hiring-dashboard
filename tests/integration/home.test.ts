@@ -2,12 +2,19 @@
 import { renderToReadableStream } from "react-dom/server.edge";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { UserActor } from "@/src/access";
+import { recordHire } from "@/src/access/moves";
 import { writeNote } from "@/src/access/notes";
+import { addOnboardingTask, startOnboarding } from "@/src/access/onboarding";
+import { countLateTasksForMenu } from "@/src/access/onboarding-staff";
+import { STARTER_TEMPLATE_ID } from "@/src/hiring/onboarding-template-model";
+import { onboarding, onboardingTask } from "@/src/hiring/schema";
+import { getDb } from "@/src/platform/db";
 import { saveRoleTeam } from "@/src/access/role-team";
 import { savePortalLink, savePortalNotice } from "@/src/access/portal";
 import Home from "@/app/(staff)/(home)/page";
 import TodayPage from "@/app/(staff)/today/page";
-import { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase, signIn } from "./helpers";
+import { actorFor, addCandidateOk, addUser, auditEvents, giveReceiptsTo, openRole, resetDatabase, signIn } from "./helpers";
+import { HIRE_START } from "./onboarding-helpers";
 
 const request = vi.hoisted(() => ({ cookie: "" }));
 /** A read a test holds back, to see what of Home arrives without it. */
@@ -51,23 +58,41 @@ async function as(email: string, page: () => Promise<React.ReactNode> = Home) {
 
 const listed = async () => (await auditEvents()).filter((e) => e.action === "today.listed");
 const count = (text: string, what: string) => text.split(what).length - 1;
+const NOTHING = "Nothing needs you right now.";
+const unwrap = <T>(result: { ok: true; data: T } | { ok: false; error: { message: string } }): T => {
+  if (!result.ok) throw new Error(result.error.message);
+  return result.data;
+};
+
+/** A hire whose only tasks are the ones named, each long past due and the admin's own to do. */
+async function lateHire(...titles: string[]) {
+  const id = await addCandidateOk(admin, roleId, { name: "Nell Newhire", email: "nell@example.org" });
+  unwrap(await recordHire(admin, id, { reason: "Vote", startDate: HIRE_START }));
+  unwrap(await startOnboarding(admin, id, { templateId: STARTER_TEMPLATE_ID }));
+  await getDb().delete(onboardingTask);
+  for (const title of titles) unwrap(await addOnboardingTask(admin, id, { title, dueDate: "2026-01-05", assigneeKind: "user", assigneeUserId: admin.userId }));
+  await getDb().update(onboarding).set({ startDate: HIRE_START });
+}
 
 describe("Home", () => {
   it("shows a manager the counts and new applicants, from one Today read", async () => {
     await addCandidateOk(admin, roleId, { name: "Nia New", email: "nia@example.com" });
     const home = await as("hm@example.org");
     expect(home).toMatch(/Good (morning|afternoon|evening), Taylor/);
-    expect(home).toContain("1 open role · 1 new applicant");
+    // Story 19.26: no tiles for the modules, and no count of open roles.
+    expect(home).not.toContain("home-tile");
+    expect(home).not.toContain("open role");
+    expect(home).not.toContain(NOTHING);
     expect(home).toContain("Needs you today");
     expect(home).toContain("1 new applicant for Worship Director");
     expect(home).not.toContain("See all in Hiring");
     expect(await listed()).toHaveLength(1);
   });
 
-  it("gives an interviewer a plain line, and no section until something waits", async () => {
+  it("gives an interviewer the empty line, and no section until something waits", async () => {
     const sam = await addCandidateOk(admin, roleId, { name: "Sam Rivera", email: "sam@example.com" });
     const quiet = await as("ivy@example.org");
-    expect(quiet).toContain("Candidates and your interviews");
+    expect(count(quiet, NOTHING)).toBe(1);
     expect(quiet).not.toContain("Needs you today");
     expect(quiet).not.toContain("new applicant");
 
@@ -76,6 +101,7 @@ describe("Home", () => {
     expect(waiting).toContain("Needs you today");
     expect(waiting).toContain("Ada Admin mentioned you about Sam Rivera");
     expect(waiting).toContain("Hiring · Worship Director");
+    expect(waiting).not.toContain(NOTHING);
   });
 
   it("shows five rows at most, then the link to Hiring", async () => {
@@ -93,7 +119,7 @@ describe("Home", () => {
     await addCandidateOk(admin, roleId, { name: "Lim Hidden", email: "lim@example.com" });
     expect(await saveRoleTeam(admin, roleId, { leadId: admin.userId, memberIds: [], limited: true })).toMatchObject({ ok: true });
     const home = await as("hm@example.org");
-    expect(home).toContain("No open roles");
+    expect(count(home, NOTHING)).toBe(1);
     expect(home).not.toContain("new applicant");
     expect(home).not.toContain("Worship Director");
   });
@@ -114,7 +140,7 @@ describe("Home", () => {
     expect(home).toContain('href="https://example.org/guide" target="_blank" rel="noopener noreferrer"');
     expect(home).toContain("(opens in a new tab)");
     expect(home).not.toContain("Everyday tools");
-    expect(home).not.toContain('data-testid="home-modules"');
+    expect(home).not.toContain('data-testid="home-buttons"');
     expect(home).not.toContain("Nothing needs you right now.");
 
     await savePortalNotice(admin, { title: "Office closed Monday", line: "Back Tuesday.", lastDay: "" });
@@ -126,7 +152,7 @@ describe("Home", () => {
     expect(await listed()).toEqual([]);
 
     const manager = await as("hm@example.org");
-    expect(manager).toContain("1 open role");
+    expect(manager).toContain('data-testid="home-buttons"');
     expect(manager).toContain("Receipts");
     expect(await listed()).toHaveLength(1);
   });
@@ -141,6 +167,7 @@ describe("Home", () => {
 
   it("sends the greeting before any read, and then fills the page from the top down", async () => {
     await savePortalLink(admin, null, { place: "guide", name: "Promotion guide", line: "", url: "https://example.org/guide", icon: "book" });
+    await savePortalLink(admin, null, { place: "button", name: "Sunday plan", line: "", url: "https://example.org/plan", icon: "link" });
     request.cookie = await signIn("hm@example.org");
     let portal!: () => void;
     let today!: () => void;
@@ -159,9 +186,9 @@ describe("Home", () => {
         }
       };
       await until("today-greeting");
-      expect(sent).not.toContain('data-testid="home-modules"');
+      expect(sent).not.toContain('data-testid="home-buttons"');
       portal();
-      await until('data-testid="home-modules"');
+      await until('data-testid="home-buttons"');
       // The links wait for what is above them, so they never move.
       expect(sent).not.toContain("Promotion guide");
       today();
@@ -170,5 +197,45 @@ describe("Home", () => {
     } finally {
       held.portal = held.today = null;
     }
+  });
+
+  // Story 19.26: what the Onboarding tile said about late tasks is a row, with the menu's own number.
+  it("tells those who manage onboarding how many tasks are late, and nobody else", async () => {
+    const manager = await addUser({ email: "max@example.org", name: "Max Manager", appRole: "staff", onboardingLevel: "manage" });
+    const viewer = await addUser({ email: "vic@example.org", name: "Vic Viewer", appRole: "staff", onboardingLevel: "view" });
+    await lateHire("Hand over the keys");
+
+    for (const email of ["admin@example.org", "max@example.org"]) {
+      const home = await as(email);
+      expect(count(home, 'data-testid="home-late"')).toBe(1);
+      expect(home).toContain("1 onboarding task is late");
+      expect(home).toContain('href="/onboarding"');
+      expect(home).toContain("Needs you today");
+      expect(home).not.toContain(NOTHING);
+    }
+    expect(await countLateTasksForMenu(admin)).toBe(1);
+    expect(await countLateTasksForMenu(actorFor(manager))).toBe(1);
+    for (const email of ["vic@example.org", "sam@example.org"]) {
+      const home = await as(email);
+      expect(home).not.toContain('data-testid="home-late"');
+      expect(home).not.toMatch(/onboarding tasks? (is|are) late/);
+      expect(count(home, NOTHING)).toBe(1);
+    }
+    expect(await countLateTasksForMenu(actorFor(viewer))).toBe(0);
+    // The count, not the New hires list: Home records no read of it.
+    expect((await auditEvents()).map((e) => e.action)).not.toContain("onboarding.list_viewed");
+  });
+
+  it("says how many when more than one is late", async () => {
+    await lateHire("Hand over the keys", "Set up email", "Order a badge");
+    expect(await as("admin@example.org")).toContain("3 onboarding tasks are late");
+  });
+
+  it("says once that nothing needs someone who has only their own receipts", async () => {
+    await giveReceiptsTo("everyone");
+    const home = await as("sam@example.org");
+    expect(count(home, NOTHING)).toBe(1);
+    expect(home).not.toContain("home-tile");
+    expect(home).not.toContain("Needs you today");
   });
 });
