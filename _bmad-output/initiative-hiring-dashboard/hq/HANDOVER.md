@@ -46,7 +46,7 @@ One real applicant's name was used in import examples, tests and planning notes.
 
 ## Standing rules
 - "I want this built with as little input form me as possible. Unless it effects UX, usability, or the purpsoe fo the application".
-- 2026-12-24: "start on receipts and mileage next". Moving the receipt app in is now chosen; purchases still are not. Plan: `tickets/epic-receipts-and-mileage/`, mockups `ux-receipts-2026-12/`, waiting for the look and the Finance page to be approved.
+- 2026-12-24: "start on receipts and mileage next". Moving the receipt app in is now chosen; purchases still are not. Plan: `tickets/epic-receipts-and-mileage/`, mockups `ux-receipts-2026-12/`, approved the same day: "Build it like that, with the Finance page". Still to ask: who in finance gets access.
 - 2026-12-23: "you have full permission to execute any action you need to. You do not need to ask me to proceed. Only ask me on design decisions or functionality decisions or priotirity decisions". So merges and releases go ahead without asking. Things they ruled out earlier (rewriting git history, making the repository private, moving the receipt app in, purchases) stay out unless they choose them.
 - HQ merges PRs itself. Builders run on **Sonnet**, with tests limited to what they change: typecheck, lint, touched tests, touched e2e specs once in the foreground, never the full e2e suite, no polling loops, at most one edge-case review, screenshots only for UX work. Full vitest once for migrations or access-layer work. HQ may make small changes itself.
 - No paid services. The database sleeps after hours by choice: no keep-warm pings.

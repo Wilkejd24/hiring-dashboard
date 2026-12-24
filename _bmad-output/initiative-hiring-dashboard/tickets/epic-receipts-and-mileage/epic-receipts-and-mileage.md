@@ -2,7 +2,7 @@
 
 **Goal.** Staff add a receipt or a trip in the portal, hand it in, and know when they are paid back. The separate receipt app is then switched off. Started 2026-12-24 at the hiring manager's request.
 
-**Status.** Mockups shown, not yet approved: `ux-receipts-2026-12/`. No story starts before the look and the open question below are answered.
+**Status.** Approved on 2026-12-24: "Build it like that, with the Finance page". The look is `ux-receipts-2026-12/`.
 
 **Source.** The receipt app (`Wilkejd24/receipt-tracker`): about 11,500 lines, SQLite and files on one volume, its own passwords. Its flow is good and people know it: keep the flow, wording and rules, change the look to the portal's.
 
@@ -17,18 +17,18 @@
 ## What does not move
 Its passwords, invites, password resets, backup page and setup screens. The portal's sign-in and access levels replace them. Its iPhone share shortcut and Home Screen icon stop working when it is switched off; people are told before.
 
-## Open question for the hiring manager
-Today a hand-in is a PDF that the person sends to finance, and people mark their own receipts paid back. **Proposed:** "Hand in to finance" puts it in a Finance page in the portal, where someone from finance opens the PDF, marks it paid back or done, or sends one receipt back with a note. The PDF stays. Who in finance gets this access is needed before story 4 goes live, not before.
+## Hand in and Finance (approved)
+Today a hand-in is a PDF that the person sends to finance, and people mark their own receipts paid back. **New:** "Hand in to finance" puts it in a Finance page in the portal, where someone from finance opens the PDF, marks it paid back or done, or sends one receipt back with a note. The PDF stays. Still to ask before story 4 goes live: who in finance gets this access.
 
 ## Stories, one PR each
 1. **Base and chart of accounts.** Tables, permissions, chart by year with import, mileage rates. Nothing visible to staff.
 2. **Add and check a receipt.** Phone first: photo or file, reading, check, my receipts.
 3. **Mileage.** Log a trip, usual trips, rates, trips list.
-4. **Hand in and Finance.** Hand in receipts and trips together, PDF and spreadsheet, Finance page as answered above.
+4. **Hand in and Finance.** Hand in receipts and trips together, PDF and spreadsheet, Finance page.
 5. **Spending.** By account, own and everyone.
 6. **Moving the data.** Import from the old app's own backup file; a trial with a copy first, totals compared per person and per year; then the switch.
 
-The module is hidden until story 4 is done and tried by the hiring manager. Until the switch, the Receipts button keeps opening the old app, so nobody works in two places.
+The module opens to nobody, then to admins to try, then to everyone (a setting, story 1). It opens to everyone only when story 4 is live, the hiring manager has tried it and the data has moved. Until the switch, the Receipts button keeps opening the old app, so nobody works in two places.
 
 ## Rules
 - Receipts are private: only the person and those with finance access see them. A hiring manager or interviewer gets nothing from their hiring role.
