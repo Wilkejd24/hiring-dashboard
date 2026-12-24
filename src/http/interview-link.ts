@@ -1,6 +1,7 @@
 import { actorFromSession, assertAccess, isAccessRefused } from "@/src/access";
 import { answerWithToken, needsEveryone, type AnswerOutcome } from "@/src/access/interview-answers";
 import { confirmWithToken } from "@/src/access/interview-confirm";
+import { splitAddresses } from "@/src/core/addresses";
 import { errorFields } from "@/src/core/log";
 import { readConfirmToken } from "@/src/hiring/confirm-token";
 import { staffSessionFrom } from "@/src/identity/session";
@@ -8,7 +9,7 @@ import { staffSessionFrom } from "@/src/identity/session";
 const NO_STORE = { "Cache-Control": "private, no-store" };
 
 function redirect(request: Request, path: string): Response {
-  return new Response(null, { status: 303, headers: { Location: new URL(path, request.url).toString(), ...NO_STORE } });
+  return new Response(null, { status: 303, headers: { Location: new URL(path, splitAddresses()?.staff ?? request.url).toString(), ...NO_STORE } });
 }
 
 const profile = (roleId: string, applicationId: string, notice: string) => `/roles/${roleId}/applications/${applicationId}?notice=${notice}`;

@@ -1,5 +1,5 @@
 // Worker entry: redirects plain HTTP to HTTPS (INV-10) and, after an address change, old workers.dev pages
-// to the new address; answers the icon files browsers ask for by themselves, and stored copies of the public
+// to the new address, and once STAFF_URL is set each page to its own address; answers the icon files browsers ask for by themselves, and stored copies of the public
 // pages; otherwise runs the OpenNext app.
 // The cron handler starts the text sweep through the app's own fetch (story 2.5); the same
 // tick prunes old public intake attempts (story 4.1). A second, daily cron runs the purge (story 6.7).
@@ -14,6 +14,7 @@ import { httpsRedirect } from "./src/http/https-redirect";
 import { missingIcon } from "./src/http/missing-icon";
 import { movedApplyPost } from "./src/http/moved-apply";
 import { oldAddressRedirect } from "./src/http/old-address-redirect";
+import { staffHostAnswer, withOwnHost } from "./src/http/staff-host";
 import { warmPublicPages, withPublicPages } from "./src/http/public-cache";
 import { startTiming } from "./src/platform/db-timing";
 import { readReleaseSignal, type ReleaseSignal } from "./src/platform/release-signal";
@@ -126,8 +127,9 @@ type WaitUntil = { waitUntil(promise: Promise<unknown>): void };
 
 const worker = {
   // ctx is Cloudflare's ExecutionContext, passed through untouched.
-  async fetch(request: Request, env: CloudflareEnv, ctx: unknown): Promise<Response> {
-    const early = httpsRedirect(request) ?? missingIcon(request) ?? oldAddressRedirect(request, env.BETTER_AUTH_URL) ?? movedApplyPost(request);
+  async fetch(incoming: Request, env: CloudflareEnv, ctx: unknown): Promise<Response> {
+    const request = withOwnHost(incoming, env);
+    const early = httpsRedirect(request) ?? missingIcon(request) ?? oldAddressRedirect(request, env.BETTER_AUTH_URL) ?? staffHostAnswer(request, env) ?? movedApplyPost(request);
     // Public pages come from a stored copy when there is one, without loading the app (src/http/public-cache.ts).
     if (early) return early;
     const timing = startTiming(request, ctx as WaitUntil); // TEMPORARY: src/platform/db-timing.ts

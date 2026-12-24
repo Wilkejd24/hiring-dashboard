@@ -132,7 +132,7 @@ function RecordDialog({ applicationId, editing, onClose, firstName }: { applicat
               setError(null);
               setAssessment(isAssessmentKey(e.target.value) ? e.target.value : null);
             }}
-            className="block min-h-11 w-full rounded-md border border-border-strong bg-white px-3 py-2 text-base text-charcoal"
+            className="block min-h-11 w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-base text-charcoal"
           >
             <option value="">Choose…</option>
             {assessmentKeys.map((k) => (

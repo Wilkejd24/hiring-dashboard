@@ -1,0 +1,37 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { STAFF_APP_NAME, staffAppMetadata } from "@/app/ui/staff-icon";
+import { CHURCH_MARK_PATH } from "@/app/ui/church-mark";
+import { sideOf } from "@/src/http/staff-host";
+
+/** Width, height and color type from a PNG's header; color type 2 is RGB, with no transparency. */
+function png(path: string) {
+  const file = readFileSync(`public${path}`);
+  return { size: `${file.readUInt32BE(16)}x${file.readUInt32BE(20)}`, colorType: file[25] };
+}
+
+/** Story 19.20: the staff portal's own icon and name. */
+describe("the staff portal's icon", () => {
+  const manifest = JSON.parse(readFileSync("public/staff-app/manifest.webmanifest", "utf8"));
+
+  it("has a manifest with its name and icons of the sizes it says", () => {
+    expect(manifest).toMatchObject({ short_name: STAFF_APP_NAME, start_url: "/", scope: "/" });
+    expect(STAFF_APP_NAME.length).toBeLessThanOrEqual(11);
+    expect(manifest.icons.map((i: { sizes: string; purpose?: string }) => [i.sizes, i.purpose])).toEqual([["192x192", undefined], ["512x512", undefined], ["512x512", "maskable"]]);
+    for (const icon of manifest.icons) expect(png(`/staff-app/${icon.src}`)).toEqual({ size: icon.sizes, colorType: 2 });
+  });
+
+  it("opens in the browser, where the emailed sign-in link signs in too", () => {
+    expect(manifest.display).toBe("browser");
+    expect(staffAppMetadata.appleWebApp).toEqual({ capable: false, title: STAFF_APP_NAME });
+  });
+
+  it("has a 180px iPhone icon with no transparency", () => {
+    expect(png("/staff-app/apple-touch-icon.png")).toEqual({ size: "180x180", colorType: 2 });
+  });
+
+  it("shows the church's symbol unchanged, and needs no sign-in", () => {
+    expect(readFileSync("public/staff-app/icon.svg", "utf8")).toContain(CHURCH_MARK_PATH);
+    expect(sideOf("/staff-app/icon.svg")).toBe("either");
+  });
+});

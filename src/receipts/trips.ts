@@ -62,7 +62,12 @@ function cleanEnd(end: TripEnd | null | undefined, home: SavedPlace | null): Tri
   return isPoint(end!) ? { label: name, lat: round5(end!.lat!), lon: round5(end!.lon!) } : { label: name, lat: null, lon: null };
 }
 
-export type TripProblems = Partial<Record<"date" | "miles" | "purpose", string>>;
+export type TripProblems = Partial<Record<"date" | "miles" | "purpose" | "from" | "to", string>>;
+
+export const NAME_THE_PLACE = "Give this place a name.";
+
+/** A spot with no name. It is asked for, never dropped. */
+const nameless = (end: TripEnd | null | undefined) => !!end && isPoint(end) && !(typeof end.label === "string" && end.label.trim());
 
 export function cleanTrip(input: TripInput, home: SavedPlace | null): { trip: CleanTrip & { date: string } } | { problems: TripProblems } {
   const problems: TripProblems = {};
@@ -72,7 +77,8 @@ export function cleanTrip(input: TripInput, home: SavedPlace | null): { trip: Cl
   if (miles === null) problems.miles = "Enter the miles as a number greater than zero.";
   const purpose = typeof input?.purpose === "string" ? input.purpose.trim() : "";
   if (purpose.length > PURPOSE_MAX) problems.purpose = "That is too long.";
-  if (!date || miles === null || purpose.length > PURPOSE_MAX) return { problems };
+  for (const which of ["from", "to"] as const) if (nameless(input?.[which])) problems[which] = NAME_THE_PLACE;
+  if (!date || miles === null || Object.keys(problems).length > 0) return { problems };
   return { trip: { date, miles, roundTrip: input.roundTrip === true, purpose, from: cleanEnd(input.from, home), to: cleanEnd(input.to, home) } };
 }
 

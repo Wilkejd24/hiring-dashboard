@@ -1,3 +1,7 @@
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { APPEARANCE_COOKIE, appearanceOf } from "@/src/core/appearance";
+import { staffAppMetadata } from "@/app/ui/staff-icon";
 import { signOutAction } from "@/src/identity/actions";
 import { can } from "@/src/identity/permissions";
 import { appRoleLabel, isLaunchChecked, requireStaffSession } from "@/src/identity/session";
@@ -7,6 +11,7 @@ import { receiptsOpenTo } from "./receipts-open";
 import { financePage, receiptPages } from "./receipts/menu";
 import { HeaderMenu } from "./header-menu";
 import { HeaderSearch } from "./header-search";
+import { MenuCountsReader } from "./menu-counts";
 import { modulesFor } from "./modules";
 import { SectionColors } from "./section-colors";
 import type { NavItem } from "./nav-items";
@@ -18,8 +23,11 @@ import { TopBar } from "./top-bar";
 
 export const dynamic = "force-dynamic";
 
+export const metadata: Metadata = staffAppMetadata;
+
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
   const staff = await requireStaffSession();
+  const appearance = appearanceOf((await cookies()).get(APPEARANCE_COOKIE)?.value);
 
   // Story 19.1: what is shown follows the permissions, never the role's name.
   const hiring = can(staff.appRole, "candidate.view");
@@ -53,13 +61,11 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         ]
       : []),
   ];
-  // Story 22.1: This week and Calendar sit under Communications; My requests (story 22.3) is everyone's.
+  // Story 22.1: This week and Calendar sit under Communications; Requests (story 22.8) is everyone's.
   const communicationPages: NavItem[] = [
     { key: "this-week", href: "/communications", label: "This week" },
     { key: "comms-calendar", href: "/communications/calendar", label: "Calendar" },
-    // Story 22.2: for those who change the plan.
-    ...(can(staff, "communications.manage") ? [{ key: "comms-todo" as const, href: "/communications/to-do", label: "To do" }] : []),
-    { key: "my-requests", href: "/communications/requests", label: "My requests" },
+    { key: "my-requests", href: "/communications/requests", label: "Requests" },
     ...settingsEntry("communications", "comms-settings", "Communications settings"),
   ];
   // Story 21.4: Finance is in the Receipts menu only for someone with finance access.
@@ -81,7 +87,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   return (
     // --tabbar-h is the phone tab bar's height plus the home-indicator inset (E10-REQ-0203).
     <div className={`min-h-dvh bg-bg ${tabbed ? "max-[759px]:[--tabbar-h:calc(64px_+_env(safe-area-inset-bottom))]" : "max-[759px]:[--tabbar-h:0px]"}`}>
-      <SectionColors menu={items.map((i) => i.key)} />
+      <SectionColors menu={items.map((i) => i.key)} appearance={appearance} />
       {isLaunchChecked() || !hiring ? null : (
         <div role="note" data-testid="test-data-banner" className="bg-warning-bg px-4 py-2 text-center text-sm font-semibold text-warning-text min-[760px]:px-6">
           <span className="min-[760px]:hidden">Test data only</span>
@@ -94,13 +100,15 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           <TopBar
             items={items}
             search={hiring ? <HeaderSearch /> : null}
-            menu={<HeaderMenu userId={staff.userId} name={staff.name} roleLabel={appRoleLabel(staff.appRole)} signOut={signOutAction} hiring={hiring} />}
+            menu={<HeaderMenu userId={staff.userId} name={staff.name} roleLabel={appRoleLabel(staff.appRole)} signOut={signOutAction} hiring={hiring} appearance={appearance} />}
           />
           <SessionKeepAlive />
-          <main className="mx-auto max-w-[1160px] px-4 py-6 max-[759px]:pb-[calc(var(--tabbar-h)+1.5rem)] min-[760px]:px-8 min-[760px]:py-8">{children}</main>
+          <main className="mx-auto max-w-[1160px] has-[[data-practice]]:max-w-none px-4 py-6 max-[759px]:pb-[calc(var(--tabbar-h)+1.5rem)] min-[760px]:px-8 min-[760px]:py-8">{children}</main>
         </div>
       </div>
       {tabbed ? <TabBar items={items} userId={staff.userId} /> : null}
+      {/* Story 19.8: one read of the numbers for both menus. */}
+      <MenuCountsReader drawn={{}} />
     </div>
   );
 }

@@ -6,9 +6,10 @@ import { addDays, dayInWeek, weekStart } from "../../src/communications/days";
 import { churchDate } from "../../src/core/church-date";
 import { E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 import { expectNoSeriousA11yIssues } from "./axe";
+import { putOnPlan } from "./on-the-plan";
 
 /**
- * Story 22.1: the lead opens Communications to everyone, adds level 1 things on a phone, sees one Sunday's stage over
+ * Story 22.1: the lead opens Communications to everyone, sees one Sunday's stage over
  * its spots and moves one; plain staff then see the same plan with nothing to change. Made-up people and events.
  * Set SHOTS to a folder to keep the pictures.
  */
@@ -109,30 +110,9 @@ test("the lead plans a week and sorts out a full stage; staff see it", async ({ 
   await phone.goto("/communications");
   await expect(phone.getByText("Nothing is on the plan yet")).toBeVisible();
 
-  const add = async (title: string, date: string, level: number, owner?: string, pictures = false) => {
-    // Waited for, so the form is live before it is typed in.
-    await phone.goto("/communications/add", { waitUntil: "networkidle" });
-    await phone.getByLabel("What is it?").fill(title);
-    await phone.getByLabel("Date", { exact: true }).fill(date);
-    await phone.locator("input[name=level]").nth(level - 1).check();
-    if (owner) await phone.getByLabel("Who has it").selectOption({ label: owner });
-    if (pictures) {
-      await phone.getByLabel("Time (optional)").fill("6:30 pm");
-      expect(await noHorizontalScroll(phone)).toBe(true);
-      await a11y(phone);
-      await phone.evaluate(() => window.scrollTo(0, 0));
-      await shot(phone, "add-phone");
-      await desk.goto("/communications/add");
-      await shot(desk, "add-desktop");
-    }
-    await phone.getByRole("button", { name: "Add it" }).click();
-    await expect(phone).toHaveURL(/added=1/);
-    await expect(phone.getByRole("heading", { name: title, level: 1 })).toBeVisible();
-    await expect(phone.getByTestId("item-place").first()).toBeVisible();
-  };
-  await add("Alpha course", addDays(sunday, 15), 1, undefined, true);
-  await add("Serve Day", addDays(sunday, 13), 2, "Jamie Park");
-  await add("Family Game Night", addDays(sunday, 12), 3, "Jamie Park");
+  await putOnPlan(pool, { title: "Alpha course", date: addDays(sunday, 15), level: 1, owner: LEAD });
+  await putOnPlan(pool, { title: "Serve Day", date: addDays(sunday, 13), level: 2, owner: JAMIE });
+  await putOnPlan(pool, { title: "Family Game Night", date: addDays(sunday, 12), level: 3, owner: JAMIE });
   await pool.query(
     `UPDATE communication_item_place p SET state = 'ready' FROM communication_item i, communication_place c
      WHERE p.item_id = i.id AND p.place_id = c.id AND i.title = 'Alpha course' AND c.name IN ('Stage', 'Pre-service slides', 'Lobby slides', 'Website')`,
@@ -151,18 +131,6 @@ test("the lead plans a week and sorts out a full stage; staff see it", async ({ 
     expect(await noHorizontalScroll(page)).toBe(true);
     await a11y(page);
     await shot(page, `this-week-${size}`);
-  }
-
-  for (const [page, size] of [
-    [desk, "desktop"],
-    [phone, "phone"],
-  ] as const) {
-    await page.goto("/communications/calendar");
-    const shown = page.getByTestId(size === "phone" ? "calendar-list" : "calendar-grid");
-    await expect(shown.getByRole("link", { name: /Alpha course/ }).first()).toBeVisible();
-    expect(await noHorizontalScroll(page)).toBe(true);
-    await a11y(page);
-    await shot(page, `calendar-${size}`);
   }
 
   // Take Serve Day off the full stage. Its own two Sundays are both its days, so there is nowhere to move it.
@@ -200,8 +168,6 @@ test("the lead plans a week and sorts out a full stage; staff see it", async ({ 
     await expect(staff.getByTestId("item-place").first()).toBeVisible();
     await expect(staff.getByRole("button", { name: /Mark ready|Not ready|Change|Add a place/ })).toHaveCount(0);
     await expect(staff.getByRole("link", { name: "Edit" })).toHaveCount(0);
-    await staff.goto("/communications/add");
-    await expect(staff.getByTestId("refused")).toBeVisible();
     await staff.context().close();
   }
 

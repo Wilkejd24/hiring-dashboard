@@ -10,6 +10,7 @@ import { answerRequestAction, confirmRequestAction } from "../roles/[roleId]/app
 import { confirmedMessage } from "../roles/[roleId]/applications/[applicationId]/offered-actions";
 import { DismissAlertButton } from "../needs-you/dismiss-alert-button";
 import { announceSaved, ErrorBox } from "../roles/ui";
+import { menuCountsChanged } from "../menu-counts";
 import { laterAction } from "./actions";
 import { useTodayDialogs } from "./dialogs";
 import { actionClass, primaryClass } from "./looks";
@@ -45,6 +46,8 @@ export function WaitingRow({ row, lead, from }: { row: TodayRow; lead?: ReactNod
         const result = await laterAction(laterInput(row), undo);
         if (!result.ok) return setError(result.error.message);
         setHidden(!undo);
+        // Nothing is redrawn, so the menu's number is asked for again here.
+        menuCountsChanged();
       } catch {
         setError("Couldn't save. Check your connection and try again.");
       }

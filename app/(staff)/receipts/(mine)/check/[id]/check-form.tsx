@@ -8,9 +8,9 @@ import { Check, Plus } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { SegmentedControl } from "@/app/ui/segmented-control";
 import { link, textarea } from "@/app/ui/styles";
-import type { ReceiptView } from "@/src/access/receipts-add";
+import type { ReceiptView, SaveReceiptInput } from "@/src/access/receipts-add";
 import { pickChartYear, yearOfDate } from "@/src/receipts/chart-year";
-import { PAYMENT_MAX, PURPOSE_MAX, SPLIT_MAX, VENDOR_MAX, type PaidBy } from "@/src/receipts/model";
+import { PAYMENT_MAX, PURPOSE_MAX, SPLIT_MAX, VENDOR_MAX, shownState, type PaidBy } from "@/src/receipts/model";
 import { centsToInput, formatCents, parseCents } from "@/src/receipts/money";
 import { suggestAccounts } from "@/src/receipts/suggest";
 import { normalizeVendor } from "@/src/receipts/vendor";
@@ -91,7 +91,13 @@ const banner = "rounded-(--radius) px-3 py-2 text-sm font-semibold";
 const chipClass = (on: boolean) =>
   `inline-flex min-h-11 items-center rounded-(--radius) border px-3 text-left text-sm ${on ? "border-text bg-text font-semibold text-surface" : "border-border-strong bg-surface text-text hover:bg-surface-subtle"}`;
 
-export function CheckReceipt({ view, userId }: { view: ReceiptView; userId: string }) {
+/**
+ * Story 19.10: a made-up receipt. Save gives what was filled in to `onSave` and nothing goes to the server; what would
+ * upload, read or delete is not there.
+ */
+export type CheckPractice = { srcOf: (id: string) => string; back: string; onSave: (input: SaveReceiptInput) => void };
+
+export function CheckReceipt({ view, userId, practice, financeInUse }: { view: ReceiptView; userId: string; practice?: CheckPractice; financeInUse: boolean }) {
   const router = useRouter();
   // Only what the person typed is kept here, so a reading that comes back later never replaces it.
   const [edits, setEdits] = useState<Partial<Record<Field, string>>>({});
@@ -142,21 +148,22 @@ export function CheckReceipt({ view, userId }: { view: ReceiptView; userId: stri
       return;
     }
     const splits = parts.map((p) => ({ accountId: idOf(p.number), amount: p.amount }));
+    const input: SaveReceiptInput = {
+      vendor: value("vendor"),
+      date: value("date"),
+      total: value("total"),
+      tax: value("tax"),
+      tip: value("tip"),
+      paymentMethod: value("paymentMethod"),
+      cardLast4: value("cardLast4"),
+      purpose: value("purpose"),
+      paidBy: value("paidBy") as PaidBy,
+      splits: split ? splits : splits.filter((s) => s.accountId),
+      suggestedAccountId: suggestions[0]?.accountId ?? null,
+    };
+    if (practice) return practice.onSave(input);
     save.save(
-      () =>
-        saveReceiptAction(view.id, {
-          vendor: value("vendor"),
-          date: value("date"),
-          total: value("total"),
-          tax: value("tax"),
-          tip: value("tip"),
-          paymentMethod: value("paymentMethod"),
-          cardLast4: value("cardLast4"),
-          purpose: value("purpose"),
-          paidBy: value("paidBy") as PaidBy,
-          splits: split ? splits : splits.filter((s) => s.accountId),
-          suggestedAccountId: suggestions[0]?.accountId ?? null,
-        }),
+      () => saveReceiptAction(view.id, input),
       "Receipt saved",
       () => router.push("/receipts"),
     );
@@ -178,20 +185,20 @@ export function CheckReceipt({ view, userId }: { view: ReceiptView; userId: stri
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <h1>{locked ? "Receipt" : view.draft ? "Check receipt" : "Edit receipt"}</h1>
-        <Link href="/receipts" className={`${link} flex min-h-11 items-center text-sm`}>
+        <Link href={practice?.back ?? "/receipts"} className={`${link} flex min-h-11 items-center text-sm`}>
           {locked || !view.draft ? "Back" : "Later"}
         </Link>
       </div>
-      <WaitingUploads userId={userId} />
+      {practice ? null : <WaitingUploads userId={userId} />}
       <div className="grid items-start gap-4 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
         <div className="flex min-w-0 flex-col gap-3 min-[900px]:sticky min-[900px]:top-4">
-          <Pictures files={view.files} />
-          {locked ? null : <AddReceipt userId={userId} receiptId={view.id} className={`${secondaryButton} min-h-12 w-full justify-center border-dashed`} label={<><Plus size={16} />Add another photo or page</>} />}
+          <Pictures files={view.files} srcOf={practice?.srcOf} />
+          {locked || practice ? null : <AddReceipt userId={userId} receiptId={view.id} className={`${secondaryButton} min-h-12 w-full justify-center border-dashed`} label={<><Plus size={16} />Add another photo or page</>} />}
         </div>
         <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-4">
           {locked ? (
             <p className={`${banner} bg-neutral-bg text-neutral-text`}>
-              {view.state === "handed_in" && view.handedInDay ? `Handed in ${dayWords(view.handedInDay)}, so it can’t be changed. ` : "This receipt has been handed in, so it can’t be changed. "}
+              {shownState(view.state, financeInUse) === "handed_in" && view.handedInDay ? `Handed in ${dayWords(view.handedInDay)}, so it can’t be changed. ` : "This receipt has been handed in, so it can’t be changed. "}
               {view.state === "handed_in" ? (
                 <Link href="/receipts/hand-in" className={link}>
                   Undo or get the PDF
@@ -348,7 +355,7 @@ export function CheckReceipt({ view, userId }: { view: ReceiptView; userId: stri
                     ))}
                   </ul>
                 ) : null}
-                {locked ? null : (
+                {locked || practice ? null : (
                   <button type="button" className={`${textButton} min-h-11 self-center`} onClick={() => setAsking(true)}>
                     {view.draft ? "Discard" : "Delete receipt"}
                   </button>
@@ -357,7 +364,7 @@ export function CheckReceipt({ view, userId }: { view: ReceiptView; userId: stri
             </details>
           </Card>
           {locked ? null : (
-            <button type="submit" className={`${primaryButton} min-h-12 w-full`} disabled={save.pending}>
+            <button type="submit" className={`${primaryButton} min-h-12 w-full`} data-guide="save" disabled={save.pending}>
               {save.pending ? "Saving…" : "Save"}
             </button>
           )}

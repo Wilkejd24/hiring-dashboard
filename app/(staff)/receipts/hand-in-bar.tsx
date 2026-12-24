@@ -19,12 +19,12 @@ export async function HandInBar() {
       {/* Room for the list to scroll clear of the bar. */}
       <div aria-hidden="true" className="h-28 min-[760px]:hidden" />
       <div data-hand-in-bar className="z-10 max-[759px]:fixed max-[759px]:inset-x-3 max-[759px]:bottom-[calc(var(--tabbar-h)+1.25rem)] min-[760px]:sticky min-[760px]:bottom-4">
-        <section aria-label="To hand in" className="flex items-center gap-3 rounded-(--radius-lg) bg-text py-3 pl-4 pr-3 text-surface shadow-pop">
+        <section aria-label="To hand in" className="flex items-center gap-3 rounded-(--radius-lg) bg-inverse py-3 pl-4 pr-3 text-(--inverse-surface) shadow-pop">
           <div className="min-w-0 flex-1">
             <p className="text-base font-bold tabular-nums">
               {summary.count} to hand in · {formatCents(summary.cents)}
             </p>
-            {needs ? <p className="text-[13px] text-accent-soft">{needs}</p> : null}
+            {needs ? <p className="text-[13px] text-inverse-muted">{needs}</p> : null}
           </div>
           <Link href="/receipts/hand-in" className={`${button({ variant: "primary" })} min-h-12 shrink-0 px-5 text-base`}>
             Hand in

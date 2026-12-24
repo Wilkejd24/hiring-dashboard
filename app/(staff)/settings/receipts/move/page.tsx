@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getMovePage, type MovePage } from "@/src/access/receipts-move";
 import { requireStaffSession } from "@/src/identity/session";
+import { financeInUse } from "../../../receipts-open";
 import { Refused } from "../../../refused";
 import { Move } from "./move";
 
@@ -27,7 +28,7 @@ export default async function MovePageRoute() {
           Bring the receipts, trips and files from the old receipt app into the portal. The old app is not changed. You check everything before anything is moved.
         </p>
       </div>
-      <Move people={data.people} openToEveryone={data.openToEveryone} counts={data.counts} />
+      <Move people={data.people} openToEveryone={data.openToEveryone} counts={data.counts} financeInUse={await financeInUse()} />
     </section>
   );
 }

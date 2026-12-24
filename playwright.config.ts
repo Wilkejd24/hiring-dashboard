@@ -58,6 +58,8 @@ export default defineConfig({
       GOOGLE_CALENDAR_TRANSPORT: "fake",
       // Story 21.3: place search and driving miles answer with made-up places; no map service is called.
       PLACES_TRANSPORT: "fake",
+      // Story 22.9: made-up events; Planning Center is never called.
+      PLANNING_CENTER_TRANSPORT: "fake",
       GOOGLE_FAKE_FILE: E2E_GOOGLE_FAKE_FILE,
       GOOGLE_CLIENT_ID: "e2e-google-client-id",
       GOOGLE_CLIENT_SECRET: "e2e-google-client-secret",

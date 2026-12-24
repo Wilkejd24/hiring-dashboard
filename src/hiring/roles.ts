@@ -612,6 +612,11 @@ export async function changeRoleStatusTx(
 
 const STATUS_ORDER = sql`case ${schema.role.status} when 'open' then 0 when 'on_hold' then 1 when 'draft' then 2 when 'filled' then 3 else 4 end`;
 
+/** Story 19.8: each role's id, title and status, for counting. */
+export async function listRoleStatesTx(tx: Tx) {
+  return tx.select({ id: schema.role.id, title: schema.role.title, status: schema.role.status }).from(schema.role);
+}
+
 /**
  * Every role with its active (open) application count: Open, On Hold, Draft,
  * then Filled and Closed. Archived people are not counted (E06-REQ-28).

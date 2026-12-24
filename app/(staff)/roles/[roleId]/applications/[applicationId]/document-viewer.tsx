@@ -84,12 +84,12 @@ export function DocumentViewer({
           step(1);
         }
       }}
-      className="m-auto flex h-full max-h-full w-full max-w-full flex-col overflow-hidden bg-white p-0 text-charcoal backdrop:bg-[rgba(48,47,46,0.55)] md:h-[88vh] md:w-[min(1000px,calc(100%-2rem))] md:rounded-[10px]"
+      className="m-auto flex h-full max-h-full w-full max-w-full flex-col overflow-hidden bg-surface p-0 text-charcoal backdrop:bg-backdrop-viewer md:h-[88vh] md:w-[min(1000px,calc(100%-2rem))] md:rounded-[10px]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alabaster px-4 py-3">
         <div className="min-w-0">
           <b className="break-all">{doc.fileName}</b>{" "}
-          <span className="text-sm text-[#6d6a66]" data-testid="viewer-position">
+          <span className="text-sm text-text-muted" data-testid="viewer-position">
             · {index + 1} of {documents.length} · {applicantName}
           </span>
         </div>
@@ -112,13 +112,13 @@ export function DocumentViewer({
         {!previewable ? (
           <div className="p-8 text-center" data-testid="viewer-no-preview">
             <p className="text-base">Preview isn&apos;t available for this file type.</p>
-            <p className="mt-1 text-sm text-[#6d6a66]">{formatFileSize(doc.sizeBytes)}</p>
+            <p className="mt-1 text-sm text-text-muted">{formatFileSize(doc.sizeBytes)}</p>
             <button type="button" className={`${secondaryButton} mt-4`} onClick={() => onDownload(doc)}>
               Download
             </button>
           </div>
         ) : !shown ? (
-          <div role="status" className="flex flex-col items-center gap-2 p-8 text-sm text-[#6d6a66]">
+          <div role="status" className="flex flex-col items-center gap-2 p-8 text-sm text-text-muted">
             <span aria-hidden="true" className="h-6 w-6 animate-spin rounded-full border-2 border-alabaster border-t-accent" />
             Opening {doc.fileName}…
           </div>

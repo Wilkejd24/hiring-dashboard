@@ -180,13 +180,26 @@ export async function timeInterviewsTx(tx: Tx, applicationIds: readonly string[]
   return rows as TimeInterview[];
 }
 
+const unopenedReplies = (applicationIds: readonly string[]) => and(inArray(messageReply.applicationId, [...applicationIds]), isNull(messageReply.openedAt), sql`not ${messageReply.automatic}`);
+
+/** Story 19.8: when the newest unopened reply of each application came in, with none of its words. */
+export async function latestReplyTimesTx(tx: Tx, applicationIds: readonly string[]): Promise<Map<string, { at: Date; snippet: string }>> {
+  if (applicationIds.length === 0) return new Map();
+  const rows = await tx
+    .selectDistinctOn([messageReply.applicationId], { applicationId: messageReply.applicationId, at: messageReply.receivedAt })
+    .from(messageReply)
+    .where(unopenedReplies(applicationIds))
+    .orderBy(messageReply.applicationId, desc(messageReply.receivedAt));
+  return new Map(rows.map((r) => [r.applicationId, { at: r.at, snippet: "" }]));
+}
+
 /** The newest unopened reply of each application, its first words only. */
 export async function latestRepliesTx(tx: Tx, applicationIds: readonly string[]): Promise<Map<string, { at: Date; snippet: string }>> {
   if (applicationIds.length === 0) return new Map();
   const rows = await tx
     .selectDistinctOn([messageReply.applicationId], { applicationId: messageReply.applicationId, at: messageReply.receivedAt, body: sql<string>`left(${messageReply.body}, 200)` })
     .from(messageReply)
-    .where(and(inArray(messageReply.applicationId, [...applicationIds]), isNull(messageReply.openedAt), sql`not ${messageReply.automatic}`))
+    .where(unopenedReplies(applicationIds))
     .orderBy(messageReply.applicationId, desc(messageReply.receivedAt));
   return new Map(rows.map((r) => [r.applicationId, { at: r.at, snippet: snippet(r.body) }]));
 }

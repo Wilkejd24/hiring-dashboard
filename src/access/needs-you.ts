@@ -33,7 +33,7 @@ export type NeedsYouCollected = { facts?: Map<string, HiringFacts>; decisions?: 
 export async function needsYouReasonsTx(
   tx: Tx,
   roleId: string | readonly string[],
-  applications: ApplicationListItem[],
+  applications: Pick<ApplicationListItem, "id" | "outcome" | "rating">[],
   lastContact: ReadonlyMap<string, LastContact>,
   votes: ReadonlyMap<string, CurrentVotes>,
   now: Date,

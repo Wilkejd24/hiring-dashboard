@@ -37,6 +37,7 @@ const EXPECTED: Record<(typeof appRoles)[number], Permission[]> = {
     "receipts.move",
     "communications.view",
     "communications.manage",
+    "communications.connect",
   ],
   hiring_manager: [
     "role.manage",

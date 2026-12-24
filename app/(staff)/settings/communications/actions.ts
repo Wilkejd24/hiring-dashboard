@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { actorFromSession, isAccessRefused } from "@/src/access";
+import { connectPlanningCenter, disconnectPlanningCenter } from "@/src/access/communications-calendar";
 import { moveCommunicationsPlace, savePlaceSettings, setCommunicationsOpenTo, setDesignUrl, type PlaceSettings } from "@/src/access/communications-settings";
 import { errorFields } from "@/src/core/log";
 import { fail, type ActionResult } from "@/src/core/result";
@@ -36,6 +37,14 @@ export async function savePlaceAction(placeId: string, input: PlaceSettings) {
 
 export async function movePlaceAction(placeId: string, direction: "up" | "down") {
   return run((actor) => moveCommunicationsPlace(actor, placeId, direction));
+}
+
+export async function connectPlanningCenterAction(input: { id: string; secret: string }) {
+  return run((actor) => connectPlanningCenter(actor, input));
+}
+
+export async function disconnectPlanningCenterAction() {
+  return run((actor) => disconnectPlanningCenter(actor));
 }
 
 export async function setDesignUrlAction(url: string) {

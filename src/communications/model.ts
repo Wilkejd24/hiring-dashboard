@@ -78,6 +78,8 @@ export type RequestInput = {
   answers: Answers;
   /** Who asked, when someone who handles requests writes it down for them. Empty: the person signed in. */
   askedBy: string;
+  /** Story 22.9: the Planning Center event it was started from. */
+  eventId?: string;
 };
 
 export type RequestState = "new" | "accepted" | "declined";

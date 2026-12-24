@@ -107,7 +107,7 @@ function AddCandidateForm({ roleId, onCancel }: { roleId: string; onCancel: () =
         }}
         aria-invalid={fields.resume ? true : undefined}
         aria-describedby={["add-resume-hint", fields.resume ? "add-resume-error" : ""].filter(Boolean).join(" ")}
-        className="block w-full rounded-(--radius) border-2 border-dashed border-border bg-surface-subtle px-3 py-2.5 text-sm text-text file:mr-3 file:rounded-(--radius) file:border file:border-border-strong file:bg-white file:px-3 file:py-1 file:text-sm file:font-semibold"
+        className="block w-full rounded-(--radius) border-2 border-dashed border-border bg-surface-subtle px-3 py-2.5 text-sm text-text file:mr-3 file:rounded-(--radius) file:border file:border-border-strong file:bg-surface file:px-3 file:py-1 file:text-sm file:font-semibold"
       />
       <p id="add-resume-hint" className="mt-1 text-sm text-text-muted">
         PDF, Word, OpenDocument, text, JPEG or PNG · up to 25 MB
@@ -116,7 +116,7 @@ function AddCandidateForm({ roleId, onCancel }: { roleId: string; onCancel: () =
       {samePerson ? (
         <div
           role="status"
-          className="mt-3 rounded-md border border-l-4 border-sage bg-[color-mix(in_srgb,var(--ccc-sage)_12%,white)] px-3 py-2.5 text-sm"
+          className="mt-3 rounded-md border border-l-4 border-sage bg-[color-mix(in_srgb,var(--ccc-sage)_12%,var(--tint))] px-3 py-2.5 text-sm"
           data-testid="same-person"
         >
           Same person: <b>{samePerson.name}</b>

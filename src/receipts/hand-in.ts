@@ -80,17 +80,28 @@ const tripView = (t: TripRow, rate: number | null, notes: Map<string, string>): 
   note: notes.get(t.id) ?? null,
 });
 
+const notHandedIn = (table: typeof receipt | typeof receiptTrip, ownerId: string) => and(eq(table.ownerId, ownerId), eq(table.state, "to_hand_in"));
+
+/** How many of the owner's receipts, or trips, were sent back and are not handed in again: those `toHandIn` gives a note. */
+export async function countSentBack(db: Db | Tx, ownerId: string, kind: "receipt" | "trip"): Promise<number> {
+  const table = kind === "receipt" ? receipt : receiptTrip;
+  const notes = await notesFor(db, ownerId);
+  if (notes.size === 0) return 0;
+  const rows = await db.select({ id: table.id }).from(table).where(notHandedIn(table, ownerId));
+  return rows.filter((r) => notes.has(r.id)).length;
+}
+
 /** Everything the owner has not handed in, ready or not. */
 export async function toHandIn(db: Db | Tx, ownerId: string): Promise<{ receipts: HandInReceipt[]; trips: HandInTrip[] }> {
   const rows = await db
     .select()
     .from(receipt)
-    .where(and(eq(receipt.ownerId, ownerId), eq(receipt.state, "to_hand_in")))
+    .where(notHandedIn(receipt, ownerId))
     .orderBy(desc(receipt.date), desc(receipt.createdAt));
   const trips = await db
     .select()
     .from(receiptTrip)
-    .where(and(eq(receiptTrip.ownerId, ownerId), eq(receiptTrip.state, "to_hand_in")))
+    .where(notHandedIn(receiptTrip, ownerId))
     .orderBy(desc(receiptTrip.date), desc(receiptTrip.createdAt));
   const notes = await notesFor(db, ownerId);
   const rates = await listRates(db);
@@ -124,7 +135,7 @@ export type HandInResult = { handInId: string; count: number; totalCents: number
  * phone, waits and then finds them held: by one hand-in of just these, which is the answer it gets too.
  * `totalCents` is what the person saw; a receipt or rate changed since then hands in nothing.
  */
-export async function handInTx(tx: Tx, ownerId: string, input: HandInRequest, now: Date = new Date()): Promise<HandInResult> {
+export async function handInTx(tx: Tx, ownerId: string, input: HandInRequest, now: Date = new Date(), handedInBy: string | null = null): Promise<HandInResult> {
   const receiptIds = [...new Set(input.receiptIds)].sort();
   const tripIds = [...new Set(input.tripIds)].sort();
   const receipts = receiptIds.length
@@ -149,7 +160,7 @@ export async function handInTx(tx: Tx, ownerId: string, input: HandInRequest, no
   if (totals.totalCents !== input.totalCents) return { refused: "changed" };
 
   const handInId = uuidv7();
-  await tx.insert(receiptHandIn).values({ id: handInId, ownerId, handedInAt: now });
+  await tx.insert(receiptHandIn).values({ id: handInId, ownerId, handedInAt: now, handedInBy });
   await tx.insert(receiptHandInItem).values([
     ...receiptRows.map((r) => ({ id: uuidv7(), handInId, ownerId, receiptId: r.id })),
     ...tripRows.map((t) => ({ id: uuidv7(), handInId, ownerId, tripId: t.id, rate: t.rate })),
@@ -186,6 +197,13 @@ async function heldItems(db: Db | Tx, handInIds: string[]) {
     .where(and(inArray(receiptHandInItem.handInId, handInIds), isNull(receiptHandInItem.releasedAt)));
 }
 
+/** How many hand-ins `readHandIns` lists as open: those still holding something. */
+export async function countOpenHandIns(db: Db | Tx): Promise<number> {
+  const open = await db.select({ id: receiptHandIn.id }).from(receiptHandIn).where(eq(receiptHandIn.state, "open"));
+  const held = await heldItems(db, open.map((h) => h.id));
+  return new Set(held.map((h) => h.item.handInId)).size;
+}
+
 type Held = Awaited<ReturnType<typeof heldItems>>;
 
 export type HandInContent = {
@@ -207,6 +225,11 @@ export type HandInSummary = {
   id: string;
   ownerId: string;
   ownerName: string;
+  /** Story 19.9: false once the owner has been deactivated. */
+  ownerActive: boolean;
+  /** Story 19.9: who handed it in for the owner; null when the owner did. */
+  handedInBy: string | null;
+  handedInByName: string | null;
   handedInAt: Date;
   state: HandInState;
   finishedAt: Date | null;
@@ -220,7 +243,7 @@ export type HandInSummary = {
 /** Hand-ins that still hold something, or were sent back from. Newest first. */
 export async function readHandIns(db: Db | Tx, where: { id?: string; ownerId?: string; state?: HandInState }): Promise<HandInSummary[]> {
   const rows = await db
-    .select({ handIn: receiptHandIn, ownerName: user.name })
+    .select({ handIn: receiptHandIn, ownerName: user.name, ownerActive: user.active })
     .from(receiptHandIn)
     .innerJoin(user, eq(user.id, receiptHandIn.ownerId))
     .where(
@@ -235,21 +258,25 @@ export async function readHandIns(db: Db | Tx, where: { id?: string; ownerId?: s
   const ids = rows.map((r) => r.handIn.id);
   const held = await heldItems(db, ids);
   const sentBack = ids.length ? await db.select({ handInId: receiptHandInItem.handInId, at: receiptHandInItem.sentBackAt }).from(receiptHandInItem).where(inArray(receiptHandInItem.handInId, ids)) : [];
-  const finishers = rows.flatMap((r) => (r.handIn.finishedBy ? [r.handIn.finishedBy] : []));
+  const finishers = rows.flatMap((r) => [r.handIn.finishedBy, r.handIn.handedInBy].filter((id): id is string => id !== null));
   const names = finishers.length ? await db.select({ id: user.id, name: user.name }).from(user).where(inArray(user.id, finishers)) : [];
   const out: HandInSummary[] = [];
-  for (const { handIn, ownerName } of rows) {
+  const nameOf = (id: string | null) => names.find((n) => n.id === id)?.name ?? null;
+  for (const { handIn, ownerName, ownerActive } of rows) {
     const mine = held.filter((h) => h.item.handInId === handIn.id);
     if (!mine.length) continue; // Everything in it was sent back.
     out.push({
       id: handIn.id,
       ownerId: handIn.ownerId,
       ownerName,
+      ownerActive,
+      handedInBy: handIn.handedInBy,
+      handedInByName: nameOf(handIn.handedInBy),
       handedInAt: handIn.handedInAt,
       state: handIn.state,
       finishedAt: handIn.finishedAt,
       finishedBy: handIn.finishedBy,
-      finishedByName: names.find((n) => n.id === handIn.finishedBy)?.name ?? null,
+      finishedByName: nameOf(handIn.finishedBy),
       acted: handIn.state !== "open" || sentBack.some((s) => s.handInId === handIn.id && s.at !== null),
       content: await contentOf(db, mine),
     });
@@ -293,11 +320,14 @@ async function release(tx: Tx, held: Held, now: Date, sentBack: { sentBackAt?: D
   if (trips.length) await tx.update(receiptTrip).set(set).where(inArray(receiptTrip.id, trips));
 }
 
+/** Who a hand-in is by, for deciding whether this finance person may act on it. */
+export type HandInWho = { ownerId: string; handedInBy: string | null };
+
 /** Own money and trips become paid back, church card receipts done. Marking twice marks once. */
-export async function markPaidTx(tx: Tx, id: string, by: string, allowed: (ownerId: string) => boolean, now: Date = new Date()): Promise<"ok" | "gone" | "own"> {
+export async function markPaidTx(tx: Tx, id: string, by: string, allowed: (handIn: HandInWho) => boolean, now: Date = new Date()): Promise<"ok" | "gone" | "own"> {
   const found = await lockHandIn(tx, id);
   if (!found || found.row.state === "taken_back" || !found.held.length) return "gone";
-  if (!allowed(found.row.ownerId)) return "own";
+  if (!allowed(found.row)) return "own";
   if (found.row.state === "finished") return "ok";
   const receipts = receiptIdsOf(found.held);
   const trips = tripIdsOf(found.held);
@@ -311,10 +341,10 @@ export async function markPaidTx(tx: Tx, id: string, by: string, allowed: (owner
   return "ok";
 }
 
-export async function undoPaidTx(tx: Tx, id: string, allowed: (ownerId: string) => boolean, now: Date = new Date()): Promise<"ok" | "gone" | "own"> {
+export async function undoPaidTx(tx: Tx, id: string, allowed: (handIn: HandInWho) => boolean, now: Date = new Date()): Promise<"ok" | "gone" | "own"> {
   const found = await lockHandIn(tx, id);
   if (!found || found.row.state === "taken_back" || !found.held.length) return "gone";
-  if (!allowed(found.row.ownerId)) return "own";
+  if (!allowed(found.row)) return "own";
   if (found.row.state === "open") return "ok";
   const set = { state: "handed_in" as const, finishedAt: null, updatedAt: now };
   const receipts = receiptIdsOf(found.held);
@@ -326,10 +356,10 @@ export async function undoPaidTx(tx: Tx, id: string, allowed: (ownerId: string) 
 }
 
 /** One receipt or trip back to its owner with a note; the rest stays. */
-export async function sendBackTx(tx: Tx, id: string, itemId: string, by: string, note: string, allowed: (ownerId: string) => boolean, now: Date = new Date()): Promise<"ok" | "gone" | "own" | "finished"> {
+export async function sendBackTx(tx: Tx, id: string, itemId: string, by: string, note: string, allowed: (handIn: HandInWho) => boolean, now: Date = new Date()): Promise<"ok" | "gone" | "own" | "finished"> {
   const found = await lockHandIn(tx, id);
   if (!found || found.row.state === "taken_back") return "gone";
-  if (!allowed(found.row.ownerId)) return "own";
+  if (!allowed(found.row)) return "own";
   if (found.row.state !== "open") return "finished";
   const one = found.held.filter((h) => h.item.id === itemId);
   if (!one.length) return "gone";

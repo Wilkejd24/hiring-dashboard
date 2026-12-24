@@ -197,7 +197,7 @@ export default async function RoleCandidatesPage({
                   href={href({ chip: chip.key === "needs-you" ? defaultChip : "needs-you" })}
                   aria-current={chip.key === "needs-you" ? "true" : undefined}
                   className={`inline-flex min-h-8 items-center rounded-full border px-3 text-[13px] font-semibold no-underline hover:no-underline max-[759px]:min-h-10 ${
-                    chip.key === "needs-you" ? "border-accent bg-accent text-white" : "border-border-strong bg-surface text-text hover:bg-surface-subtle"
+                    chip.key === "needs-you" ? "border-accent bg-accent text-on-accent" : "border-border-strong bg-surface text-text hover:bg-surface-subtle"
                   }`}
                   data-testid="needs-you-filter"
                 >

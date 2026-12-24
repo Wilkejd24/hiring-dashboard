@@ -5,6 +5,7 @@ import { getRole, ROLE_NOT_FOUND, type RolePage } from "@/src/access/roles";
 import Link from "@/app/ui/link";
 import { JobMarkdown } from "@/app/ui/markdown";
 import { churchDate } from "@/src/core/church-date";
+import { publicHref } from "@/src/core/addresses";
 import { applyByPassed, employmentTypeLabel, formatDate, formatPay, isListed, roleStatusLabel } from "@/src/hiring/model";
 import { CARD_PHOTOS } from "@/src/hiring/card-photos";
 import { formQuestionsOf, stepsOf } from "@/src/hiring/setup-definition";
@@ -189,7 +190,7 @@ export default async function RoleSetupPage({
                     {isListed(role, churchDate(new Date())) ? (
                       <>
                         Listed on the{" "}
-                        <Link href={`/jobs/${role.id}`} className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
+                        <Link href={publicHref(`/jobs/${role.id}`)} className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
                           public jobs page
                         </Link>
                         . New applications come in as Applied.
@@ -245,7 +246,7 @@ export default async function RoleSetupPage({
                     </dl>
                   )}
                   <p className="mt-3 text-sm">
-                    <Link href={`/jobs/${role.id}`} target="_blank" rel="noreferrer" className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4" data-testid="preview-job-page">
+                    <Link href={publicHref(`/jobs/${role.id}`)} target="_blank" rel="noreferrer" className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4" data-testid="preview-job-page">
                       Preview the public job page
                     </Link>
                     <span className="text-text-muted"> (it shows applicants the page once the role is Open and takes applications)</span>

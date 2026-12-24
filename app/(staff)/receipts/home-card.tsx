@@ -6,10 +6,7 @@ import { can } from "@/src/identity/permissions";
 import type { StaffSession } from "@/src/identity/session";
 import { countWords, many, needsWords } from "@/src/receipts/hand-in-model";
 import { formatCents } from "@/src/receipts/money";
-import { SECTION_COLORS } from "../module-colors";
 import { SpendingCard } from "./home-spending";
-
-const { accent, hover } = SECTION_COLORS.receipts;
 
 /** While the reads are on their way: the height of the spending card. */
 export function ReceiptsHomeSkeleton() {
@@ -21,23 +18,24 @@ export function ReceiptsHomeSkeleton() {
  * own spending, then what is waiting to be paid back, what finance sent back, and for finance the hand-ins waiting.
  * Each is drawn only when there is something.
  */
-export async function ReceiptsHome({ staff, now }: { staff: StaffSession; now: Date }) {
+export async function ReceiptsHome({ staff, now, financeInUse }: { staff: StaffSession; now: Date; financeInUse: boolean }) {
   const actor = actorFromSession(staff);
   const [summary, waiting, spending] = await Promise.all([getHandInSummary(actor), can(staff, "receipts.finance") ? countWaiting(actor) : null, getHomeSpending(actor, now)]);
   // Nothing this year: no card.
   const shown = spending && (spending.year.categories.length > 0 || spending.year.totalCents !== 0) ? spending : null;
   const { count = 0, cents = 0, receipts = 0, needs, owed = 0, sentBack = [] } = summary ?? {};
-  const handIn = count || owed || sentBack.length || waiting;
+  // Story 21.10: what is owed is Finance's to say.
+  const owedLine = owed && financeInUse ? `${formatCents(owed)} handed in and waiting to be paid back to you.` : "";
+  const handIn = count || owedLine || sentBack.length || waiting;
   if (!handIn && !shown) return null;
   const needsLine = needs ? needsWords(needs) : "";
-  const owedLine = owed ? `${formatCents(owed)} handed in and waiting to be paid back to you.` : "";
   const beside = count > 0 && shown !== null;
   return (
     <div className={`grid gap-4 ${beside ? "min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]" : ""}`}>
       {handIn ? (
         <div className="flex min-w-0 flex-col gap-3" data-testid="home-receipts">
           {count ? (
-            <section aria-labelledby="ready-to-hand-in" className="flex flex-1 flex-col rounded-(--radius-lg) p-5 text-white shadow-card" style={{ backgroundColor: accent }}>
+            <section aria-labelledby="ready-to-hand-in" className="flex flex-1 flex-col rounded-(--radius-lg) p-5 shadow-card" style={{ backgroundColor: "var(--mod-receipts-fill)", color: "var(--mod-receipts-on)" }}>
               <h2 id="ready-to-hand-in" className="text-sm font-semibold">
                 Ready to hand in
               </h2>
@@ -45,7 +43,7 @@ export async function ReceiptsHome({ staff, now }: { staff: StaffSession; now: D
               <p className="text-base">{countWords({ receipts, trips: count - receipts })}</p>
               {needsLine ? <p className="mt-3 rounded-(--radius) bg-warning-bg px-3 py-2 text-sm font-semibold text-warning-text">{needsLine}</p> : null}
               <div className="mt-auto pt-4">
-                <Link href="/receipts/hand-in" className="flex min-h-12 w-full items-center justify-center rounded-(--radius) bg-white text-base font-semibold no-underline hover:bg-white/90 hover:no-underline focus-visible:outline-white" style={{ color: hover }}>
+                <Link href="/receipts/hand-in" className="flex min-h-12 w-full items-center justify-center rounded-(--radius) bg-paper text-base font-semibold no-underline hover:bg-paper/90 hover:no-underline focus-visible:outline-paper" style={{ color: "var(--mod-receipts-deep)" }}>
                   Hand in now
                 </Link>
               </div>
