@@ -32,7 +32,7 @@ export async function resetDatabase() {
   openTo.communications = "nobody";
   held.clear();
   await ownerDb().execute(
-    sql`TRUNCATE TABLE "receipt_settings", "receipt_chart_year", "receipt_account", "receipt", "receipt_split", "receipt_line_item", "receipt_file", "receipt_reading", "receipt_trip", "receipt_usual_trip", "receipt_mileage_rate", "receipt_hand_in", "receipt_hand_in_item", "receipt_account_choice", "receipt_person", "portal_link", "portal_notice", "inbound_email", "storage_deletion", "purge_run", "legal_hold", "safeguard_check", "share_link_viewer", "share_link_application", "share_link", "assessment_result", "step_submission", "candidate_step", "application_form_answer", "applicant_link", "intake_attempt", "logged_contact", "message", "message_template", "onboarding_template_task", "onboarding_template", "company_file", "document_text", "application_document", "document", "candidate_writeup", "committee_feedback", "application_vote", "note", "application_history", "application", "role_setup_version", "role", "person", "audit_event", "session", "account", "verification", "user" CASCADE`,
+    sql`TRUNCATE TABLE "purge_failure", "communication_level", "communication_place", "receipt_settings", "receipt_chart_year", "receipt_account", "receipt", "receipt_split", "receipt_line_item", "receipt_file", "receipt_reading", "receipt_trip", "receipt_usual_trip", "receipt_mileage_rate", "receipt_hand_in", "receipt_hand_in_item", "receipt_account_choice", "receipt_person", "portal_link", "portal_notice", "inbound_email", "storage_deletion", "purge_run", "legal_hold", "safeguard_check", "share_link_viewer", "share_link_application", "share_link", "assessment_result", "step_submission", "candidate_step", "application_form_answer", "applicant_link", "intake_attempt", "logged_contact", "message", "message_template", "onboarding_template_task", "onboarding_template", "company_file", "document_text", "application_document", "document", "candidate_writeup", "committee_feedback", "application_vote", "note", "application_history", "application", "role_setup_version", "role", "person", "audit_event", "session", "account", "verification", "user" CASCADE`,
   );
   // The starter templates come from migration 0012_messages; put them back as a fresh database has them.
   await ownerDb().insert(messageTemplate).values(STARTER_TEMPLATES.map((t) => ({ ...t })));
@@ -53,6 +53,9 @@ export async function resetDatabase() {
         onlyIfMinors: t.onlyIfMinors,
       })),
     );
+  // And the places things go out, with their weeks (migrations 0078 and 0081), as `global-setup.ts` kept them.
+  await ownerDb().execute(sql`INSERT INTO communication_place SELECT * FROM starters.communication_place`);
+  await ownerDb().execute(sql`INSERT INTO communication_level SELECT * FROM starters.communication_level`);
 }
 
 export async function clearEmails() {

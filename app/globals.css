@@ -84,6 +84,13 @@
   --text-body: 0.875rem;
   --text-small: 0.8125rem;
 
+  /* Story 19.14: every time and easing for motion (DESIGN.md "Motion"). Soft: slow to start and to stop. */
+  --motion-quick: 120ms;
+  --motion-leave: 180ms;
+  --motion-move: 220ms;
+  --motion-page: 260ms;
+  --motion-ease: cubic-bezier(0.4, 0, 0.2, 1);
+
   /* Height of the phone bottom tab bar; story 2 sets it below 760px. */
   --tabbar-h: 0px;
 
@@ -236,14 +243,14 @@
     input, select, textarea { font-size: 1rem; }
   }
   :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-  /* Story 19.6: the frame changes color with the module at once, never through a blend of two. */
+  /* The frame changes color with the module at once; a picture of how it was dissolves over it (story 19.14). */
   [data-frame] :is(a, button) { transition: none; }
   /* Story 19.25: a module's color under the pointer fades. Words and logo fade in only: at rest they would blend when the frame changes. */
   [data-frame] a[data-tint] { transition: background-color 120ms ease-out, box-shadow 120ms ease-out; }
   [data-frame] a[data-tint]:is(:hover, :focus-visible), [data-frame] a[data-tint]:is(:hover, :focus-visible) > span { transition: background-color 120ms ease-out, box-shadow 120ms ease-out, color 120ms ease-out; }
 
-  /* DESIGN.md "Motion": hover transitions 120ms, all motion off for reduced motion. */
-  a, button, summary, [role="button"], [role="menuitem"], input, select, textarea { transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out; }
+  /* DESIGN.md "Motion": hover changes, all motion off for reduced motion. */
+  a, button, summary, [role="button"], [role="menuitem"], input, select, textarea { transition: background-color var(--motion-quick) ease-out, border-color var(--motion-quick) ease-out, color var(--motion-quick) ease-out; }
   @keyframes ui-rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   @keyframes ui-pop { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
   @keyframes ui-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -256,6 +263,44 @@
   @media (max-width: 759.98px) {
     dialog[open].ui-dialog { animation: ui-sheet 160ms ease-out; }
   }
+
+  /* A pressed entry takes its mark quietly while its page is on its way (story 19.12). */
+  [data-frame]:has([data-pressed]) a { transition: background-color var(--motion-quick) var(--motion-ease), color var(--motion-quick) var(--motion-ease); }
+
+  /* Story 19.14: staff pages only (`data-staff`); `app/(staff)/motion.tsx` sets the marks. */
+  @keyframes ui-leave { to { opacity: 0; transform: var(--leave, none); } }
+  /* A part of the page that loaded later. */
+  [data-enter] { animation: ui-fade var(--motion-page) var(--motion-ease); }
+  /* Pictures of what was there: over the page, never in the way. */
+  [data-staff] [data-leave] * { animation: none; transition: none; }
+  [data-staff] [data-leave][data-leave] { pointer-events: none; }
+  [data-staff] [data-leave][data-leave] { animation: ui-leave var(--motion-leave) var(--motion-ease) forwards; }
+  /* A page or a bar can hold something fixed to the window, which a transform would move: opacity only. */
+  @keyframes ui-dissolve { to { opacity: 0; } }
+  [data-staff] > [data-leave][data-leave]:is(.bg-bg, [data-frame]) { animation-name: ui-dissolve; animation-duration: var(--motion-page); }
+  /* What stands in for a late part is still at first; it only breathes when the wait is long. */
+  [data-staff] .animate-pulse { animation-delay: 1s; }
+  @keyframes ui-dialog { from { opacity: 0; transform: scale(0.985); } }
+  @keyframes ui-near { from { opacity: 0; transform: translateY(var(--near)); } }
+  [data-staff] dialog[open] { animation: ui-dialog var(--motion-move) var(--motion-ease); }
+  [data-staff] dialog[open]::backdrop { animation: ui-fade var(--motion-move) var(--motion-ease); }
+  [data-staff] .ui-menu { --near: 3px; animation: ui-near var(--motion-leave) var(--motion-ease); }
+  [data-staff] .ui-toast { --near: 6px; animation: ui-near var(--motion-move) var(--motion-ease); }
+  [data-staff] .ui-dialog { --leave: scale(0.985); }
+  @media (max-width: 759.98px) {
+    [data-staff] dialog[open].ui-dialog { --near: 14px; animation-name: ui-near; }
+    [data-staff] .ui-dialog { --leave: translateY(14px); }
+  }
+  /* The menu under the name stays on the page, so the browser eases it both ways. */
+  .ui-panel { transition: opacity var(--motion-leave) var(--motion-ease), translate var(--motion-leave) var(--motion-ease), display var(--motion-leave) allow-discrete; }
+  .ui-panel[hidden] { opacity: 0; translate: 0 3px; pointer-events: none; }
+  @starting-style { .ui-panel:not([hidden]) { opacity: 0; translate: 0 3px; } }
+  /* Rows that open. A browser that can't ease to a height opens them as before; menus (`relative`) are not rows. */
+  @supports (interpolate-size: allow-keywords) and selector(::details-content) {
+    [data-staff] details:not(.relative) { interpolate-size: allow-keywords; }
+    [data-staff] details:not(.relative)::details-content { height: 0; overflow: clip; transition: height var(--motion-move) var(--motion-ease), content-visibility var(--motion-move) allow-discrete, overflow 0s allow-discrete; }
+    [data-staff] details[open]:not(.relative)::details-content { height: auto; overflow: visible; transition-delay: 0s, 0s, var(--motion-move); }
+  }
   /* Story 19.12: a link whose page is taking a moment. With reduced motion the ring stands still and is still seen. */
   @keyframes ui-turn { to { transform: rotate(360deg); } }
   .ui-working { display: inline-block; flex: none; width: 0.8em; height: 0.8em; margin-inline-start: 0.4em; vertical-align: -0.05em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ui-turn 700ms linear infinite; }
@@ -264,6 +309,8 @@
   nav[aria-label="Sections"] .ui-working { position: absolute; top: 0.7rem; inset-inline-start: calc(50% - 2rem); margin: 0; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    *::backdrop { animation: none !important; }
+    *::details-content { transition: none !important; }
   }
 
   /* DESIGN.md "Interactive states": one rule set for every control. Real selectors

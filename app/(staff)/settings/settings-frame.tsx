@@ -20,7 +20,7 @@ export function SettingsFrame({ settings, children }: { settings: Pick<Setting, 
   const current = currentSetting(mine, pathname);
   const title = `${SETTINGS_GROUPS.find((g) => g.key === key)!.title} settings`;
   return (
-    <div className="flex flex-col gap-4">
+    <div data-pages className="flex flex-col gap-4">
       {/* One person's page and Add people lead back to People themselves. */}
       {pathname.startsWith("/settings/users/") ? null : (
         <Link href="/settings" className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-accent no-underline hover:underline">
@@ -51,7 +51,7 @@ export function SettingsFrame({ settings, children }: { settings: Pick<Setting, 
                 ))}
               </ul>
             </nav>
-            <div className="min-w-0">{children}</div>
+            <div data-pages className="min-w-0">{children}</div>
           </div>
         </>
       )}
