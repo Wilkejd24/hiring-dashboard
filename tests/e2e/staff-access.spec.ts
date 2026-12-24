@@ -66,6 +66,12 @@ test("someone with every module off sees Home only, on a computer and a phone", 
     const page = await context.newPage();
     await signIn(page, STAFF_EMAIL);
     await expect(page).toHaveURL(/\/$/);
+    // Story 19.26: not while "Getting started" shows.
+    if (viewport.width >= 760) {
+      await expect(page.getByTestId("getting-started")).toBeVisible();
+      await expect(page.getByTestId("home")).not.toContainText("Nothing needs you right now.");
+      await page.getByRole("button", { name: "Hide Getting started" }).click();
+    }
     await expect(page.getByTestId("home")).toContainText("Nothing needs you right now.");
     if (viewport.width < 760) await expect(page.getByRole("navigation", { name: "Sections" })).toHaveCount(0);
     else await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Home"]);

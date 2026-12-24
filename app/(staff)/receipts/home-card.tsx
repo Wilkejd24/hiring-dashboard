@@ -20,22 +20,10 @@ export function readReceiptsHome(staff: StaffSession, now: Date) {
   return Promise.all([getHandInSummary(actor, { glance: true }), can(staff, "receipts.finance") ? countWaiting(actor) : null, getHomeSpending(actor, now)]);
 }
 
-type Read = Awaited<ReturnType<typeof readReceiptsHome>>;
-
-/** What of the reads there is to draw. */
-function toDraw([summary, waiting, spending]: Read, financeInUse: boolean) {
-  // Nothing this year: no card.
-  const shown = spending && (spending.year.categories.length > 0 || spending.year.totalCents !== 0) ? spending : null;
-  const { count = 0, owed = 0, sentBack = [], check = [], latest = [] } = summary ?? {};
-  // Story 21.10: what is owed is Finance's to say.
-  const handIn = Boolean(count || (owed && financeInUse) || sentBack.length || waiting || check.length || latest.length);
-  return { handIn, shown };
-}
-
-/** Whether the card below draws anything: Home says nothing needs a person only when it does not (story 19.26). */
-export async function receiptsHomeDraws(read: ReturnType<typeof readReceiptsHome>, financeInUse: boolean): Promise<boolean> {
-  const { handIn, shown } = toDraw(await read, financeInUse);
-  return handIn || shown !== null;
+/** Whether the card below says something needs checking: then Home does not say nothing needs the person (story 19.26). */
+export async function receiptsNeedChecking(read: ReturnType<typeof readReceiptsHome>): Promise<boolean> {
+  const [summary] = await read;
+  return Boolean(summary?.check.length);
 }
 
 /** Story 21.12: a few receipts to open, as on the old app's Home. */
@@ -74,12 +62,14 @@ function Receipts({ title, rows, fallback, all }: { title: string; rows: GlanceR
  * Each is drawn only when there is something.
  */
 export async function ReceiptsHome({ read, now, financeInUse }: { read: ReturnType<typeof readReceiptsHome>; now: Date; financeInUse: boolean }) {
-  const result = await read;
-  const [summary, waiting] = result;
-  const { handIn, shown } = toDraw(result, financeInUse);
-  if (!handIn && !shown) return null;
+  const [summary, waiting, spending] = await read;
+  // Nothing this year: no card.
+  const shown = spending && (spending.year.categories.length > 0 || spending.year.totalCents !== 0) ? spending : null;
   const { count = 0, cents = 0, receipts = 0, needs, owed = 0, sentBack = [], check = [], latest = [] } = summary ?? {};
+  // Story 21.10: what is owed is Finance's to say.
   const owedLine = owed && financeInUse ? `${formatCents(owed)} handed in and waiting to be paid back to you.` : "";
+  const handIn = count || owedLine || sentBack.length || waiting || check.length || latest.length;
+  if (!handIn && !shown) return null;
   const needsLine = needs ? needsWords(needs) : "";
   const trips = count - receipts;
   // Story 21.11: without Finance, trips are handed in with their own report.

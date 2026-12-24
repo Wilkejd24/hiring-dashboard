@@ -1,11 +1,15 @@
 // Story 19.2: the portal home, rendered as the server sends it. Every person is made up.
 import { renderToReadableStream } from "react-dom/server.edge";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { randomUUID } from "node:crypto";
+import { sql } from "drizzle-orm";
 import type { UserActor } from "@/src/access";
+import { clearProgress, saveProgress } from "@/src/access/getting-started";
 import { recordHire } from "@/src/access/moves";
 import { writeNote } from "@/src/access/notes";
 import { addOnboardingTask, startOnboarding } from "@/src/access/onboarding";
 import { countLateTasksForMenu } from "@/src/access/onboarding-staff";
+import { setLater } from "@/src/access/today";
 import { STARTER_TEMPLATE_ID } from "@/src/hiring/onboarding-template-model";
 import { onboarding, onboardingTask } from "@/src/hiring/schema";
 import { getDb } from "@/src/platform/db";
@@ -32,7 +36,7 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined, set: () => undefined }),
 }));
 
-let admin: UserActor, hm: UserActor, interviewer: UserActor;
+let admin: UserActor, hm: UserActor, interviewer: UserActor, sam: UserActor;
 let roleId: string;
 
 beforeEach(async () => {
@@ -40,7 +44,9 @@ beforeEach(async () => {
   admin = actorFor(await addUser({ email: "admin@example.org", name: "Ada Admin", appRole: "admin" }));
   hm = actorFor(await addUser({ email: "hm@example.org", name: "Taylor Moss" }));
   interviewer = actorFor(await addUser({ email: "ivy@example.org", name: "Ivy Interviewer", appRole: "interviewer" }));
-  await addUser({ email: "sam@example.org", name: "Sam Staff", appRole: "staff" });
+  sam = actorFor(await addUser({ email: "sam@example.org", name: "Sam Staff", appRole: "staff" }));
+  // "Getting started" is put away, as for anyone who has been here a while; a test below shows it.
+  for (const who of [admin, hm, interviewer, sam]) await saveProgress(who, "card");
   roleId = (await openRole(admin, "Worship Director")).id;
 });
 
@@ -64,15 +70,18 @@ const unwrap = <T>(result: { ok: true; data: T } | { ok: false; error: { message
   return result.data;
 };
 
-/** A hire whose only tasks are the ones named, each long past due and the admin's own to do. */
-async function lateHire(...titles: string[]) {
+/** A hire whose only tasks are these, each long past due, one for each person named. */
+async function lateHire(...owners: UserActor[]) {
   const id = await addCandidateOk(admin, roleId, { name: "Nell Newhire", email: "nell@example.org" });
   unwrap(await recordHire(admin, id, { reason: "Vote", startDate: HIRE_START }));
   unwrap(await startOnboarding(admin, id, { templateId: STARTER_TEMPLATE_ID }));
   await getDb().delete(onboardingTask);
-  for (const title of titles) unwrap(await addOnboardingTask(admin, id, { title, dueDate: "2026-01-05", assigneeKind: "user", assigneeUserId: admin.userId }));
+  for (const [n, owner] of owners.entries()) unwrap(await addOnboardingTask(admin, id, { title: `Task ${n + 1}`, dueDate: "2026-01-05", assigneeKind: "user", assigneeUserId: owner.userId }));
   await getDb().update(onboarding).set({ startDate: HIRE_START });
+  return id;
 }
+
+const person = async (email: string, name: string, onboardingLevel: "off" | "view" | "manage") => actorFor(await addUser({ email, name, appRole: "staff", onboardingLevel }));
 
 describe("Home", () => {
   it("shows a manager the counts and new applicants, from one Today read", async () => {
@@ -141,7 +150,7 @@ describe("Home", () => {
     expect(home).toContain("(opens in a new tab)");
     expect(home).not.toContain("Everyday tools");
     expect(home).not.toContain('data-testid="home-buttons"');
-    expect(home).not.toContain("Nothing needs you right now.");
+    expect(count(home, NOTHING)).toBe(1);
 
     await savePortalNotice(admin, { title: "Office closed Monday", line: "Back Tuesday.", lastDay: "" });
     await savePortalLink(admin, null, { place: "button", name: "Receipts", line: "Add a receipt", url: "https://example.org/receipts", icon: "receipt" });
@@ -199,11 +208,13 @@ describe("Home", () => {
     }
   });
 
-  // Story 19.26: what the Onboarding tile said about late tasks is a row, with the menu's own number.
+  // Story 19.26: what the Onboarding tile said about late tasks is a row.
   it("tells those who manage onboarding how many tasks are late, and nobody else", async () => {
-    const manager = await addUser({ email: "max@example.org", name: "Max Manager", appRole: "staff", onboardingLevel: "manage" });
-    const viewer = await addUser({ email: "vic@example.org", name: "Vic Viewer", appRole: "staff", onboardingLevel: "view" });
-    await lateHire("Hand over the keys");
+    const max = await person("max@example.org", "Max Manager", "manage");
+    const vic = await person("vic@example.org", "Vic Viewer", "view");
+    const owen = await person("owen@example.org", "Owen Owner", "off");
+    for (const who of [max, vic, owen]) await saveProgress(who, "card");
+    await lateHire(owen);
 
     for (const email of ["admin@example.org", "max@example.org"]) {
       const home = await as(email);
@@ -214,21 +225,49 @@ describe("Home", () => {
       expect(home).not.toContain(NOTHING);
     }
     expect(await countLateTasksForMenu(admin)).toBe(1);
-    expect(await countLateTasksForMenu(actorFor(manager))).toBe(1);
+    expect(await countLateTasksForMenu(max)).toBe(1);
     for (const email of ["vic@example.org", "sam@example.org"]) {
       const home = await as(email);
       expect(home).not.toContain('data-testid="home-late"');
       expect(home).not.toMatch(/onboarding tasks? (is|are) late/);
       expect(count(home, NOTHING)).toBe(1);
     }
-    expect(await countLateTasksForMenu(actorFor(viewer))).toBe(0);
+    expect(await countLateTasksForMenu(vic)).toBe(0);
+    // Its owner has it in their own list.
+    expect(await as("owen@example.org")).not.toContain('data-testid="home-late"');
     // The count, not the New hires list: Home records no read of it.
     expect((await auditEvents()).map((e) => e.action)).not.toContain("onboarding.list_viewed");
   });
 
-  it("says how many when more than one is late", async () => {
-    await lateHire("Hand over the keys", "Set up email", "Order a badge");
-    expect(await as("admin@example.org")).toContain("3 onboarding tasks are late");
+  it("does not count again a late task the person's own rows already say", async () => {
+    const max = await person("max@example.org", "Max Manager", "manage");
+    const owen = await person("owen@example.org", "Owen Owner", "off");
+    await saveProgress(max, "card");
+    const id = await lateHire(admin, max, owen);
+
+    // The admin has a row for this hire (their own task), so two others are late.
+    const forAdmin = await as("admin@example.org");
+    expect(forAdmin).toContain("An onboarding task for Nell Newhire is due");
+    expect(forAdmin).toContain("2 onboarding tasks are late");
+    // Without hiring, their own task is listed by itself.
+    const forMax = await as("max@example.org");
+    expect(forMax).toContain('data-testid="home-my-tasks"');
+    expect(forMax).toContain("2 onboarding tasks are late");
+    // The menu's number beside New hires is every late task, as its list is.
+    expect(await countLateTasksForMenu(admin)).toBe(3);
+
+    // With their row put off until tomorrow, the late task is said here instead.
+    expect(await setLater(admin, { subject: "application", id, kinds: ["not_told", "task_due"] }, false)).toMatchObject({ ok: true });
+    const later = await as("admin@example.org");
+    expect(later).not.toContain("An onboarding task for Nell Newhire is due");
+    expect(later).toContain("3 onboarding tasks are late");
+  });
+
+  it("draws no late row when the person's own list says them all", async () => {
+    await lateHire(admin);
+    const home = await as("admin@example.org");
+    expect(home).toContain("An onboarding task for Nell Newhire is due");
+    expect(home).not.toContain('data-testid="home-late"');
   });
 
   it("says once that nothing needs someone who has only their own receipts", async () => {
@@ -237,5 +276,20 @@ describe("Home", () => {
     expect(count(home, NOTHING)).toBe(1);
     expect(home).not.toContain("home-tile");
     expect(home).not.toContain("Needs you today");
+  });
+
+  it("does not say it while Getting started shows", async () => {
+    await clearProgress(sam);
+    const home = await as("sam@example.org");
+    expect(home).toContain('data-testid="getting-started"');
+    expect(home).not.toContain(NOTHING);
+  });
+
+  it("does not say it when the receipts card says something needs checking", async () => {
+    await giveReceiptsTo("everyone");
+    await getDb().execute(sql`insert into receipt (id, owner_id, state, draft, paid_by) values (${randomUUID()}, ${sam.userId}, 'to_hand_in', true, 'own')`);
+    const home = await as("sam@example.org");
+    expect(home).toContain("Needs checking");
+    expect(home).not.toContain(NOTHING);
   });
 });

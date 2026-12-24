@@ -4,13 +4,12 @@ import { button } from "@/app/ui/styles";
 import Link from "@/app/ui/link";
 import { LOGO } from "@/app/ui/icons";
 import type { TodayData } from "@/src/access/today";
-import { needsYouTotal } from "@/src/hiring/needs-you-total";
+import { HOME_ROWS as ROWS, homeWaiting, needsYouTotal } from "@/src/hiring/needs-you-total";
 import { formatChurchClock } from "@/src/hiring/slots";
 import { TodayDialogs } from "./dialogs";
 import { InterviewButtons, InterviewWhere, useInterviewFiles } from "./interviews";
 import { WaitingRow } from "./waiting";
 
-const ROWS = 5;
 const rowClass = "flex gap-3 min-[760px]:items-center";
 const bodyClass = "flex min-w-0 flex-1 flex-col gap-3 min-[760px]:flex-row min-[760px]:items-center min-[760px]:justify-between";
 
@@ -24,7 +23,7 @@ export const moduleIcon = <LOGO.hiring size={20} className="mt-0.5 shrink-0 text
  */
 export function NeedsYou({ today, waiting, newByRole, late = 0, rateDue = false, others = [] }: Pick<TodayData, "today" | "waiting" | "newByRole"> & { /** Late onboarding tasks, for those who manage onboarding (story 19.26). */ late?: number; rateDue?: boolean; /** Other modules' rows, ready drawn. */ others?: React.ReactElement[] }) {
   const interviews = today.slice(0, ROWS);
-  const rows = waiting.slice(0, ROWS - interviews.length);
+  const rows = homeWaiting(interviews, waiting);
   const fresh = newByRole.slice(0, ROWS - interviews.length - rows.length);
   const total = needsYouTotal({ today, waiting, newByRole });
   return (

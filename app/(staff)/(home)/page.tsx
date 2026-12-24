@@ -2,18 +2,19 @@ import { Suspense } from "react";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { readPortal } from "@/src/access/portal";
 import { listMyTasks, type MyTasks } from "@/src/access/my-tasks";
-import { countLateTasksForMenu } from "@/src/access/onboarding-staff";
+import { countLateTasksForHome } from "@/src/access/onboarding-staff";
 import { isRateCheckDue } from "@/src/access/receipts-setup";
 import { getToday, type TodayData } from "@/src/access/today";
+import { homeWaiting } from "@/src/hiring/needs-you-total";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession, type StaffSession } from "@/src/identity/session";
 import { readProgress } from "@/src/access/getting-started";
 import { communicationRows } from "../communications/home-rows";
 import { GettingStartedCard } from "../getting-started/card";
-import { stepsFor } from "../getting-started/steps";
+import { cardFor, stepsFor } from "../getting-started/steps";
 import { greeting, longDate } from "../greeting";
 import { modulesFor, type PortalModule } from "../modules";
-import { readReceiptsHome, receiptsHomeDraws, ReceiptsHome, ReceiptsHomeSkeleton } from "../receipts/home-card";
+import { readReceiptsHome, receiptsNeedChecking, ReceiptsHome, ReceiptsHomeSkeleton } from "../receipts/home-card";
 import { financeInUse } from "../receipts-open";
 import { Refused } from "../refused";
 import { HomeListSkeleton } from "../skeletons";
@@ -46,9 +47,10 @@ export default async function Home() {
   const now = new Date();
   const has = (key: PortalModule["key"]) => modules.some((m) => m.key === key);
   const today = has("hiring") ? started(readToday(staff, now)) : null;
-  const late = can(staff, "onboarding.manage") ? started(readLate(staff, now)) : null;
   const portal = started(readPortal(actorFromSession(staff), now));
   const tasks = can(staff, "candidate.manage") && can(staff, "onboarding.manage") ? null : started(listMyTasks(actorFromSession(staff), now));
+  // After Today and the own tasks: what their rows already hold is not counted again.
+  const late = can(staff, "onboarding.manage") ? started(Promise.all([today, tasks]).then(([data, own]) => readLate(staff, data, own, now))) : null;
   // Story 21.1: for those who set up receipts, once more than the admins have them.
   const rateDue = started(isRateCheckDue(actorFromSession(staff), now));
   // With or without Communications: a job given to them is theirs to do (story 19.22).
@@ -108,22 +110,23 @@ async function Top({ staff, modules, finance, reads, now }: { staff: StaffSessio
       ) : null}
       {/* Someone without hiring often has nothing here, so no stand-in is drawn for them. */}
       <Suspense fallback={reads.today ? <HomeListSkeleton /> : null}>
-        <Needs finance={finance} reads={reads} now={now} />
+        <Needs finance={finance} card={cardFor(steps, progress) !== null} reads={reads} now={now} />
       </Suspense>
     </>
   );
 }
 
 /** "Needs you today", then everything under it. */
-async function Needs({ finance, reads, now }: { finance: boolean; reads: Reads; now: Date }) {
-  const [{ links, notice }, data, tasks, rateDue, others, late] = await Promise.all([reads.portal, reads.today, reads.tasks, reads.rateDue, reads.others ?? [], reads.late ?? 0]);
+async function Needs({ finance, card, reads, now }: { finance: boolean; /** "Getting started" is on the page. */ card: boolean; reads: Reads; now: Date }) {
+  const [{ links }, data, tasks, rateDue, others, late] = await Promise.all([reads.portal, reads.today, reads.tasks, reads.rateDue, reads.others ?? [], reads.late ?? 0]);
   // Rows that are not from the Today read.
   const extra = late > 0 || rateDue || others.length > 0;
   // A demotion since the request began: said, not drawn as an empty list.
   const refused = reads.today !== null && !data;
   const listed = extra || (data ? data.today.length + data.waiting.length + data.newByRole.length > 0 : false);
-  // Story 19.26: the one line, only when Home has nothing else under the greeting for this person.
-  const nothing = !refused && !listed && !(tasks && dueSoon(tasks).length > 0) && links.length === 0 && !notice && !(reads.receipts && (await receiptsHomeDraws(reads.receipts, finance)));
+  // Story 19.26: the one line, wherever nothing needs them: not beside "Getting started", nor a receipt to check.
+  // The receipts read is waited for only when there is no row.
+  const nothing = !refused && !listed && !(tasks && dueSoon(tasks).length > 0) && !card && !(reads.receipts && (await receiptsNeedChecking(reads.receipts)));
   const rows = <NeedsYou today={data?.today ?? []} waiting={data?.waiting ?? []} newByRole={data?.newByRole ?? []} late={late} rateDue={rateDue} others={others} />;
   return (
     <>
@@ -153,10 +156,14 @@ async function readToday(staff: StaffSession, now: Date): Read {
   }
 }
 
-/** The number the menu has beside New hires, so the two agree. */
-async function readLate(staff: StaffSession, now: Date): Promise<number> {
+/** Late onboarding tasks that no row of their own already says (story 19.26). */
+async function readLate(staff: StaffSession, data: TodayData | null, tasks: MyTasks | null, now: Date): Promise<number> {
+  const listed = {
+    taskIds: tasks ? dueSoon(tasks).map((t) => t.id) : [],
+    applicationIds: data ? homeWaiting(data.today, data.waiting).flatMap((r) => (r.person && r.lines.some((l) => l.kind === "task_due") ? [r.person.applicationId] : [])) : [],
+  };
   try {
-    return await countLateTasksForMenu(actorFromSession(staff), now);
+    return await countLateTasksForHome(actorFromSession(staff), listed, now);
   } catch (error) {
     if (isAccessRefused(error)) return 0;
     throw error;

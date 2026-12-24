@@ -96,6 +96,8 @@ test("Home without the module buttons, for an admin, an interviewer and someone 
   }
 
   const ivy = await signedIn(browser, INTERVIEWER, 1280);
+  await ivy.getByRole("button", { name: "Hide Getting started" }).click();
+  await expect(ivy.getByTestId("getting-started")).toHaveCount(0);
   await expectPlainHome(ivy, ["Hiring", "Onboarding", "Receipts", "Communications"]);
   await expect(ivy.getByTestId("home").getByText(NOTHING)).toHaveCount(1);
   await expect(ivy.getByTestId("home-late")).toHaveCount(0);
