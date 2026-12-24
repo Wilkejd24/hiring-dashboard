@@ -5,7 +5,7 @@ import { listMyTasks, type MyTasks } from "@/src/access/my-tasks";
 import { countLateTasksForHome } from "@/src/access/onboarding-staff";
 import { isRateCheckDue } from "@/src/access/receipts-setup";
 import { getToday, type TodayData } from "@/src/access/today";
-import { homeWaiting } from "@/src/hiring/needs-you-total";
+import { homeWaiting, needsYouTotal } from "@/src/hiring/needs-you-total";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession, type StaffSession } from "@/src/identity/session";
 import { readProgress } from "@/src/access/getting-started";
@@ -18,6 +18,7 @@ import { readReceiptsHome, receiptsNeedChecking, ReceiptsHome, ReceiptsHomeSkele
 import { financeInUse } from "../receipts-open";
 import { Refused } from "../refused";
 import { HomeListSkeleton } from "../skeletons";
+import { TodayNumber } from "../menu-counts";
 import { NeedsYou } from "../today/needs-you-list";
 import { dueSoon, HomeTasks, NOTHING } from "./my-tasks";
 import { ButtonTile, Notice, Resources } from "./portal";
@@ -131,6 +132,7 @@ async function Needs({ finance, card, reads, now }: { finance: boolean; /** "Get
   return (
     <>
       {refused ? <Refused /> : data || extra ? rows : null}
+      {data ? <TodayNumber count={needsYouTotal(data)} drawn={{}} /> : null}
       {/* Where the list mounts, it mounts the saved message too (once per page). */}
       {tasks && !refused ? <HomeTasks tasks={tasks} alone={nothing} beside={Boolean(data) || extra} headed={!listed} /> : null}
       {nothing && !tasks ? <p className="m-0 text-base">{NOTHING}</p> : null}

@@ -38,10 +38,10 @@ export const MENU_COUNTERS: Partial<Record<NavKey, Counter>> = {
 const AT_ONCE = 2;
 
 /** Every number for one person's menu. A count that fails is left out; the rest still come. */
-export async function readMenuCounts(staff: StaffSession): Promise<MenuCounts> {
+export async function readMenuCounts(staff: StaffSession, except: readonly NavKey[] = []): Promise<MenuCounts> {
   const open = new Set(modulesFor(staff).map((m) => m.key));
   const actor = actorFromSession(staff);
-  const waiting = (Object.entries(MENU_COUNTERS) as [NavKey, Counter][]).filter(([, c]) => open.has(c.module) && can(actor, c.needs));
+  const waiting = (Object.entries(MENU_COUNTERS) as [NavKey, Counter][]).filter(([key, c]) => !except.includes(key) && open.has(c.module) && can(actor, c.needs));
   const found: MenuCounts = {};
   const lane = async () => {
     for (let next = waiting.shift(); next; next = waiting.shift()) {

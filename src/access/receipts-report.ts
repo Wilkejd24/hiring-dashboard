@@ -210,16 +210,20 @@ async function emailReport(actor: Actor | null, key: string, work: EmailWork): P
       if (await financeInUseTx(tx)) return fail("finance", FINANCE_NOW);
       const to = sendsTo(await readReportEmails(tx, a.userId));
       // This press has done its work already: its answer was lost on the way.
-      const [mine] = await tx.select({ ownerId: receiptHandIn.ownerId, state: receiptHandIn.state }).from(receiptHandIn).where(eq(receiptHandIn.id, key));
-      if (mine) {
+      const before = async (): Promise<Start | null> => {
+        const [mine] = await tx.select({ ownerId: receiptHandIn.ownerId, state: receiptHandIn.state }).from(receiptHandIn).where(eq(receiptHandIn.id, key));
+        if (!mine) return null;
         const [handIn] = mine.ownerId === a.userId && mine.state !== "taken_back" ? await readHandIns(tx, { id: key, ownerId: a.userId }) : [];
         if (!handIn) return fail("used", EMAIL_WORDS.used);
         const marked = handIn.content.receipts.length + handIn.content.trips.length;
         return ok({ done: { sentTo: null, count: work.count, marked, handInId: key, unmarked: null } });
-      }
+      };
+      const done = await before();
+      if (done) return done;
       if (!to.length) return fail("no_address", EMAIL_WORDS.noAddress);
       const report = await work.load(tx, a, false);
-      if ("refused" in report) return fail("changed", report.refused);
+      // Pressed twice: the other one may have handed them in between the two reads.
+      if ("refused" in report) return (await before()) ?? fail("changed", report.refused);
       return ok({ ready: { report, to, cc: to.includes(a.email.toLowerCase()) ? [] : [a.email], replyTo: a.email, userId: a.userId } });
     },
     (r) => (!r.ok ? { reason: r.error.code } : "ready" in r.data ? { kind: r.data.ready.report.kind, count: r.data.ready.report.count, addresses: r.data.ready.to.length } : { again: true }),

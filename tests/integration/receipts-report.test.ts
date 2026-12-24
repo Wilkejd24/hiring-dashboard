@@ -22,6 +22,19 @@ import { receipt, receiptFile, receiptHandIn, receiptTrip } from "@/src/receipts
 import { REPORT_EMAILS_PER_HOUR } from "@/src/receipts/search-limit";
 import { actorFor, addUser, auditEvents, giveReceiptsTo, nonIdDetails, ownerDb, resetDatabase, setFinance, signIn } from "./helpers";
 
+/** Runs once between a press's two reads: whether it was made before, and what there is to send. */
+const between = vi.hoisted(() => ({ run: null as (() => Promise<unknown>) | null }));
+vi.mock("@/src/receipts/hand-in", async (original) => {
+  const real = await original<typeof import("@/src/receipts/hand-in")>();
+  const toHandIn: typeof real.toHandIn = async (...args) => {
+    const run = between.run;
+    between.run = null;
+    await run?.();
+    return real.toHandIn(...args);
+  };
+  return { ...real, toHandIn };
+});
+
 type Payload = { to: string[]; cc?: string[]; reply_to: string; subject: string; text: string; html: string; attachments: { filename: string; content: string; content_type: string }[] };
 type Answer = { data: { id: string } | null; error: { name: string; message: string; statusCode: number | null } | null };
 
@@ -232,6 +245,16 @@ describe("Email it", () => {
     const both = await Promise.all([emailReceipts(sam, press), emailReceipts(sam, press)]);
     for (const r of both) expect(unwrap(r)).toMatchObject({ marked: 2, handInId: press.key });
     expect(unwrap(await emailReceipts(sam, press))).toMatchObject({ marked: 2, handInId: press.key });
+    expect(sent()).toHaveLength(1);
+    expect(await handIns()).toHaveLength(1);
+    expect(await states(ids)).toEqual(["handed_in", "handed_in"]);
+  });
+
+  it("pressed twice, with one done in the middle of the other: both say it was sent", async () => {
+    const { ids, press } = await two();
+    between.run = async () => expect(unwrap(await emailReceipts(sam, press))).toMatchObject({ marked: 2 });
+    expect(unwrap(await emailReceipts(sam, press))).toMatchObject({ marked: 2, handInId: press.key });
+    expect(between.run).toBeNull();
     expect(sent()).toHaveLength(1);
     expect(await handIns()).toHaveLength(1);
     expect(await states(ids)).toEqual(["handed_in", "handed_in"]);
