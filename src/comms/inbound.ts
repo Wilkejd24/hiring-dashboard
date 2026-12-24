@@ -1,7 +1,8 @@
 import { and, asc, count, desc, eq, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { person, user, type AppRole } from "@/src/core/schema";
-import { CANDIDATE_VIEWERS } from "@/src/identity/permissions";
+import { can, type Access } from "@/src/identity/permissions";
+import { accessColumns, whoCan } from "@/src/identity/who-can";
 import * as hiring from "@/src/hiring/schema";
 import type { Tx } from "@/src/platform/db";
 import type { ReplyFile } from "./model";
@@ -102,9 +103,11 @@ export async function applicationContactTx(tx: Tx, applicationId: string) {
 }
 
 /** A staff member while they can still sign in and view candidates (story 19.1); null otherwise. */
-export async function activeStaffTx(tx: Tx, userId: string): Promise<{ userId: string; email: string; appRole: AppRole } | null> {
-  const [row] = await tx.select({ email: user.email, appRole: user.appRole, active: user.active }).from(user).where(eq(user.id, userId));
-  return row?.active && CANDIDATE_VIEWERS.includes(row.appRole) ? { userId, email: row.email, appRole: row.appRole } : null;
+export async function activeStaffTx(tx: Tx, userId: string): Promise<({ userId: string; email: string } & Access) | null> {
+  const [row] = await tx.select({ email: user.email, active: user.active, ...accessColumns }).from(user).where(eq(user.id, userId));
+  if (!row?.active || !can(row, "candidate.view")) return null;
+  const { active: _, ...rest } = row;
+  return { userId, ...rest };
 }
 
 /**
@@ -116,7 +119,7 @@ export async function standInsTx(tx: Tx, roleId: string): Promise<{ limited: boo
   const admins = await tx
     .select({ id: user.id })
     .from(user)
-    .where(and(eq(user.appRole, "admin"), eq(user.active, true)))
+    .where(and(whoCan("role.view_all"), eq(user.active, true)))
     .orderBy(asc(user.createdAt), asc(user.id));
   return { limited: role?.limited ?? false, userIds: [...(role?.lead ? [role.lead] : []), ...admins.map((a) => a.id)] };
 }

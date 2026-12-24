@@ -3,6 +3,8 @@ import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import { user } from "@/src/core/schema";
 import type { DocumentMediaType } from "@/src/core/document-types";
+import { seesOnlyTasks } from "@/src/identity/permissions";
+import { accessColumns, whoSeesOnlyTasks } from "@/src/identity/who-can";
 import type { Tx } from "@/src/platform/db";
 import { HiringInputError } from "./errors";
 import {
@@ -103,8 +105,8 @@ export async function listActiveTemplatesTx(tx: Tx): Promise<{ id: string; name:
 
 /** The staff a task may be assigned to by name: any active user, Staff included (E08-OQ-1, D14; story 20.3). */
 export async function listAssignableUsersTx(tx: Tx): Promise<AssignableUser[]> {
-  const rows = await tx.select({ id: user.id, name: user.name, appRole: user.appRole }).from(user).where(eq(user.active, true)).orderBy(asc(sql`lower(${user.name})`), asc(user.id));
-  return rows.map(({ id, name, appRole }) => ({ id, name, isStaff: appRole === "staff" }));
+  const rows = await tx.select({ id: user.id, name: user.name, ...accessColumns }).from(user).where(eq(user.active, true)).orderBy(asc(sql`lower(${user.name})`), asc(user.id));
+  return rows.map((p) => ({ id: p.id, name: p.name, isStaff: seesOnlyTasks(p) }));
 }
 
 async function templateRowTx(tx: Tx, id: string, lock = false) {
@@ -128,7 +130,7 @@ export async function getTemplateTx(tx: Tx, id: string): Promise<TemplateDetail 
       assigneeUserId: schema.onboardingTemplateTask.assigneeUserId,
       assigneeName: user.name,
       assigneeActive: user.active,
-      assigneeRole: user.appRole,
+      assigneeOnlyTasks: whoSeesOnlyTasks(),
       dueDay: schema.onboardingTemplateTask.dueDay,
       onlyIfMinors: schema.onboardingTemplateTask.onlyIfMinors,
       hireTaskKind: schema.onboardingTemplateTask.hireTaskKind,
@@ -150,7 +152,7 @@ export async function getTemplateTx(tx: Tx, id: string): Promise<TemplateDetail 
     assigneeUserId: t.assigneeUserId,
     assigneeName: t.assigneeName,
     assigneeActive: t.assigneeActive,
-    assigneeStaff: t.assigneeRole === "staff",
+    assigneeStaff: t.assigneeUserId !== null && t.assigneeOnlyTasks === true,
     dueDay: t.dueDay,
     onlyIfMinors: t.onlyIfMinors,
     hireTaskKind: t.hireTaskKind,

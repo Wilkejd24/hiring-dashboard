@@ -62,7 +62,7 @@ test.beforeAll(async () => {
 test.beforeEach(async () => {
   await clear();
   account = uuidv7();
-  await pool.query(`INSERT INTO receipt_settings (id, open_to) VALUES (1, 'everyone')`);
+  await pool.query(`INSERT INTO receipt_settings (id) VALUES (1)`);
   await pool.query(`INSERT INTO receipt_mileage_rate (id, starts_on, rate_ten_thousandths) VALUES ($1, '2020-01-01', 7000)`, [uuidv7()]);
   await pool.query(`INSERT INTO receipt_chart_year (year) VALUES ($1)`, [year]);
   await pool.query(`INSERT INTO receipt_account (id, year, number, name) VALUES ($1, $2, '5120', 'Office supplies')`, [account, year]);
@@ -77,7 +77,7 @@ test.afterAll(async () => {
 async function person(email: string) {
   const name = `${email[0]!.toUpperCase()}${email.split(".")[0]!.slice(1)} Sample`;
   return (
-    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, $2, $3, true, 'staff', true) ON CONFLICT (email) DO UPDATE SET active = true RETURNING id`, [uuidv7(), name, email])
+    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, receipts_level) VALUES ($1, $2, $3, true, 'staff', true, 'own') ON CONFLICT (email) DO UPDATE SET active = true RETURNING id`, [uuidv7(), name, email])
   ).rows[0].id as string;
 }
 async function addReceipt(owner: string, vendor: string, cents: number, paidBy: "own" | "church_card", withAccount = true) {

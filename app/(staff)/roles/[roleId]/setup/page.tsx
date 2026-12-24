@@ -53,15 +53,15 @@ export default async function RoleSetupPage({
   const { role } = page;
   // What a copy of unsaved typing kept on a device is compared with: one older than this is offered, not restored.
   const roleSavedAt = role.updatedAt.getTime();
-  const manages = can(staff.appRole, "role.manage");
+  const manages = can(staff, "role.manage");
   const editable = manages && role.status !== "filled";
   // Each is asked only of someone allowed it and only for the step that shows it; they are read at once.
   const [roleHold, rolePosts, scorecardItems, templates] = await Promise.all([
     // Story 6.6: the role's legal hold, for `record.manage` only (E06-REQ-07, 09).
-    can(staff.appRole, "record.manage") ? getRoleHold(actorFromSession(staff), role.id) : null,
+    can(staff, "record.manage") ? getRoleHold(actorFromSession(staff), role.id) : null,
     editable ? getRolePosts(actorFromSession(staff), role.id) : null,
     step === 1 && manages ? getScorecardItems(actorFromSession(staff), role.id) : null,
-    step === 3 && editable && can(staff.appRole, "message.send") ? listMessageTemplates(actorFromSession(staff)) : null,
+    step === 3 && editable && can(staff, "message.send") ? listMessageTemplates(actorFromSession(staff)) : null,
   ]);
   // The line `/jobs` shows while the role has none of its own, offered as the field's placeholder.
   const writtenHook = rolePosts?.row?.written?.hook ?? null;
@@ -150,7 +150,7 @@ export default async function RoleSetupPage({
 
   return (
     <section className="flex flex-col gap-4">
-      <RoleHeader role={role} tab="setup" manages={manages} decisionReadout={page.decisionReadout} sends={can(staff.appRole, "message.send")} />
+      <RoleHeader role={role} tab="setup" manages={manages} decisionReadout={page.decisionReadout} sends={can(staff, "message.send")} />
       <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-4 min-[1100px]:grid-cols-[16rem_minmax(0,1fr)] min-[1100px]:items-start">
         <StepList roleId={role.id} current={step} done={done} />
         <div className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card max-[759px]:p-4" data-testid="setup-step" data-step={step}>

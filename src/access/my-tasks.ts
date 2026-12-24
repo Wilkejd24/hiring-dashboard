@@ -41,7 +41,7 @@ const UPDATED = "onboarding.task.updated";
 async function viewerTx(tx: Tx, userId: string) {
   const state = await getActorStateTx(tx, userId);
   if (!state?.active) return null;
-  const scope = can(state.appRole, "candidate.view") ? await roleScopeTx(tx, { userId, appRole: state.appRole }) : null;
+  const scope = can(state, "candidate.view") ? await roleScopeTx(tx, { userId, ...state }) : null;
   return { sees: (roleId: string) => !scope || canSee(scope, roleId) };
 }
 

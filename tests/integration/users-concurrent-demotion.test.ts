@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createUser, setUserActive, updateUser } from "@/src/access/users";
 import { user } from "@/src/core/schema";
 import { getDb } from "@/src/platform/db";
-import { actorFor, addUser, auditEvents, resetDatabase } from "./helpers";
+import { accessFor, actorFor, addUser, auditEvents, resetDatabase } from "./helpers";
 import { TEST_DATABASE_URL } from "./test-env";
 
 /**
@@ -63,10 +63,10 @@ describe("story 6.1: admin changes wait out a concurrent demotion", () => {
 
         const pending =
           op === "update"
-            ? updateUser(actorFor(a), c.id, { name: "Cal", appRole: "admin" })
+            ? updateUser(actorFor(a), c.id, { name: "Cal", access: accessFor("admin") })
             : op === "deactivate"
               ? setUserActive(actorFor(a), c.id, false)
-              : createUser(actorFor(a), { email: "new@example.org", appRole: "admin", name: "New" });
+              : createUser(actorFor(a), { email: "new@example.org", access: accessFor("admin"), name: "New" });
         await waitUntilBlocked(watcher, pid);
         await blocker.query("commit");
         const result = await pending;
@@ -98,7 +98,7 @@ describe("story 6.1: admin changes wait out a concurrent demotion", () => {
     const pid = (await blocker.query("select pg_backend_pid() as pid")).rows[0].pid as number;
     await blocker.query("begin");
     await blocker.query(`update "user" set name = 'B2' where id = $1`, [b.id]);
-    const pending = updateUser(actorFor(a), c.id, { name: "Cal", appRole: "hiring_manager" });
+    const pending = updateUser(actorFor(a), c.id, { name: "Cal", access: accessFor("hiring_manager") });
     await waitUntilBlocked(watcher, pid);
     await blocker.query("commit");
     expect(await pending).toMatchObject({ ok: true });
@@ -107,7 +107,7 @@ describe("story 6.1: admin changes wait out a concurrent demotion", () => {
   it("E01-REQ-09: an admin demotes and deactivates themself while another admin remains", async () => {
     const a = await addUser({ email: "a@example.org", name: "A", appRole: "admin" });
     await addUser({ email: "b@example.org", name: "B", appRole: "admin" });
-    expect(await updateUser(actorFor(a), a.id, { name: "A", appRole: "hiring_manager" })).toMatchObject({ ok: true });
+    expect(await updateUser(actorFor(a), a.id, { name: "A", access: accessFor("hiring_manager") })).toMatchObject({ ok: true });
     const d = await addUser({ email: "d@example.org", name: "D", appRole: "admin" });
     expect(await setUserActive(actorFor(d), d.id, false)).toMatchObject({ ok: true });
   });
@@ -120,7 +120,7 @@ describe("story 6.1: admin changes wait out a concurrent demotion", () => {
       await getDb().update(user).set({ appRole: "admin", active: true }).where(eq(user.id, a.id));
       await getDb().update(user).set({ appRole: "admin", active: true }).where(eq(user.id, b.id));
       const results = await Promise.all([
-        updateUser(actorFor(a), b.id, { name: "B", appRole: "interviewer" }),
+        updateUser(actorFor(a), b.id, { name: "B", access: accessFor("interviewer") }),
         setUserActive(actorFor(b), a.id, false),
       ]);
       // Never a deadlock error: one change applies, the other waits it out and is refused.

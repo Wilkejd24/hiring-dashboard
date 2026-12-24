@@ -5,13 +5,11 @@ import { AccessRefusedError, type UserActor } from "@/src/access";
 import { getAskForm, listMyRequests, sendRequest, takeBackRequest } from "@/src/access/communication-requests";
 import { connectPlanningCenter, disconnectPlanningCenter, getCalendar, getPlanningCenterSetup, refreshEvents, skipEvent } from "@/src/access/communications-calendar";
 import { addItem } from "@/src/access/communications";
-import { setCommunicationsOpenTo } from "@/src/access/communications-settings";
-import { setCommunicationsAccess } from "@/src/access/users";
 import { weekWords } from "@/src/communications/days";
 import { eventsOf } from "@/src/communications/planning-center";
 import { blankAnswers } from "@/src/communications/request";
 import { PlanningCenterError, readCalendar, setPlanningCenterForTests } from "@/src/platform/planning-center";
-import { actorFor, addUser, auditEvents, ownerDb, resetDatabase } from "./helpers";
+import { actorFor, addUser, auditEvents, giveCommunicationsTo, ownerDb, resetDatabase, setCommunicationsManager } from "./helpers";
 
 /** A Thursday in church time. */
 const NOW = new Date("2026-12-24T18:00:00Z");
@@ -44,9 +42,9 @@ beforeEach(async () => {
   admin = actorFor(await addUser({ email: "admin@example.org", name: "Ada Admin", appRole: "admin" }));
   sam = actorFor(await addUser({ email: "sam@example.org", name: "Sam Staff", appRole: "staff" }));
   const avery = await addUser({ email: "avery@example.org", name: "Avery Stone", appRole: "staff" });
-  await setCommunicationsAccess(admin, avery.id, true);
+  await setCommunicationsManager(avery.id, true);
   lead = actorFor({ ...avery, communicationsAccess: true });
-  await setCommunicationsOpenTo(admin, "everyone");
+  await giveCommunicationsTo("everyone");
   calls.length = 0;
   answer = () => page([PARENTS, ...COURSE, CHOIR, AWAY]);
   setPlanningCenterForTests(async (path) => {

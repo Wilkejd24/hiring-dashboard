@@ -2,6 +2,7 @@ import { fieldErrors } from "@/src/core/errors";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { roleTeamSchema, saveRoleTeamTx, type RoleTeamChange } from "@/src/hiring/role-team";
 import { roleIdSchema } from "@/src/hiring/roles";
+import { can } from "@/src/identity/permissions";
 import { withAccess, type Actor } from "./index";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
 
@@ -29,7 +30,7 @@ export async function saveRoleTeam(actor: Actor | null, roleId: string, input: u
         details: (r) => ({ hiringLeadId: r.leadId, teamUserIds: r.memberIds, limited: r.limited }),
       },
       async (tx, a) => {
-        const change = await saveRoleTeamTx(tx, roleId, parsed.data, (t) => !t.limited || a.appRole === "admin" || t.leadId === a.userId || t.memberIds.includes(a.userId));
+        const change = await saveRoleTeamTx(tx, roleId, parsed.data, (t) => !t.limited || can(a, "role.view_all") || t.leadId === a.userId || t.memberIds.includes(a.userId));
         if (change && !change.changed) {
           same = true;
           return null;

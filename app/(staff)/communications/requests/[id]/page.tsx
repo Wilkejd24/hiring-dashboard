@@ -43,8 +43,8 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   return (
     <section className={`mx-auto flex w-full flex-col gap-5 ${wide ? "max-w-[1100px]" : "max-w-[820px]"}`}>
       {view.unseen ? <Seen id={view.id} stamp={view.stamp} /> : null}
-      <Link href="/communications/requests" className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent">
-        ‹ Requests
+      <Link href={view.open ? "/communications/requests" : "/"} className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent">
+        ‹ {view.open ? "Requests" : "Home"}
       </Link>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">

@@ -365,7 +365,7 @@ export async function openDocumentLink(token: string, now: Date = new Date()): P
   if (!isReviewClaims(checked.claims)) {
     const userId = checked.claims.u;
     const holder = await getDb().transaction((tx) => getActorStateTx(tx, userId));
-    if (!holder?.active || !can(holder.appRole, "candidate.view")) return { ok: false, status: 403, message: "This link isn't valid." };
+    if (!holder?.active || !can(holder, "candidate.view")) return { ok: false, status: 403, message: "This link isn't valid." };
   }
   const doc = await getDb().transaction((tx) => documentForLinkTx(tx, checked.claims.d));
   if (!doc || doc.removed) return { ok: false, status: 404, message: DOCUMENT_NOT_FOUND };

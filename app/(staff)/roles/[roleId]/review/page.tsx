@@ -41,7 +41,7 @@ export default async function ReviewPage({
   const { roleId } = await params;
   const search = await searchParams;
   const staff = await requireStaffSession();
-  if (!can(staff.appRole, "candidate.manage")) return <Refused />;
+  if (!can(staff, "candidate.manage")) return <Refused />;
   const actor = actorFromSession(staff);
   let list: Awaited<ReturnType<typeof getRoleList>>;
   try {
@@ -89,7 +89,7 @@ export default async function ReviewPage({
 
   const app = await getApplication(actor, queue.current.id, list.role.id);
   if (!app) redirect(base);
-  const sends = can(staff.appRole, "message.send") && !app.archived;
+  const sends = can(staff, "message.send") && !app.archived;
   const [documents, templates] = await Promise.all([listDocuments(actor, app.id), sends ? listMessageTemplates(actor) : Promise.resolve([])]);
 
   const stageIndex = app.roleStages.findIndex((s) => s.id === app.stage.stageId);
@@ -104,7 +104,7 @@ export default async function ReviewPage({
         : stageIndex !== 0
           ? `Already moved to ${app.roleStages[stageIndex]?.name ?? "another stage"}`
           : null;
-  const moves = can(staff.appRole, "application.move") && !app.archived;
+  const moves = can(staff, "application.move") && !app.archived;
   const profile = `/roles/${list.role.id}/applications/${app.id}`;
   const questionnaires = app.steps
     .filter((v) => v.step.kind === "questionnaire")
@@ -168,7 +168,7 @@ export default async function ReviewPage({
                   </ul>,
                 )
               : null}
-            {can(staff.appRole, "rating.set") && !app.archived ? block("Your rating", <ReviewRating applicationId={app.id} rating={app.rating} />) : null}
+            {can(staff, "rating.set") && !app.archived ? block("Your rating", <ReviewRating applicationId={app.id} rating={app.rating} />) : null}
           </div>
         }
       />
@@ -179,7 +179,7 @@ export default async function ReviewPage({
         fromStageId={app.stage.stageId}
         nextStage={moves ? nextStage : null}
         declines={moves}
-        notes={can(staff.appRole, "note.write_own") && !app.archived}
+        notes={can(staff, "note.write_own") && !app.archived}
         people={app.mentionable}
         tell={{ canSend: sends, email: app.person.email, templates }}
         decided={decided}

@@ -530,7 +530,7 @@ export async function listInterviews(actor: Actor | null, applicationId: string,
       const [row] = await tx.select({ id: calendarConnection.id, status: calendarConnection.status }).from(calendarConnection).limit(1);
       const context = await interviewContextTx(tx, applicationId);
       // E15-REQ-21: who has and hasn't answered each pending request with two or more on it.
-      const canManage = can(a.appRole, "message.send");
+      const canManage = can(a, "message.send");
       let replaceWith: { id: string; name: string }[] = [];
       if (items.some((i) => i.offer?.requested)) {
         const calendar = await calendarStateTx(tx);

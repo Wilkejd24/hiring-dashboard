@@ -1,13 +1,12 @@
 // Story 19.24: the welcome email for a new person.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sendWelcomeTo } from "@/app/(staff)/settings/users/welcome";
-import { addUserAction } from "@/app/(staff)/settings/users/actions";
-import { setCommunicationsOpenTo } from "@/src/access/communications-settings";
-import { setReceiptsOpenTo } from "@/src/access/receipts-setup";
-import { listUsers, setUserActive } from "@/src/access/users";
+import { addPeopleAction } from "@/app/(staff)/settings/users/actions";
+import { listUsers, setUserActive, updateUser } from "@/src/access/users";
 import { lastWelcomeSent } from "@/src/access/welcome";
 import type { UserActor } from "@/src/access";
-import { actorFor, addUser, auditEvents, clearEmails, readEmails, resetDatabase, signIn } from "./helpers";
+import type { FullAccess } from "@/src/identity/permissions";
+import { accessFor, actorFor, addUser, auditEvents, clearEmails, readEmails, resetDatabase, signIn } from "./helpers";
 
 const request = vi.hoisted(() => ({ cookie: "" }));
 vi.mock("next/headers", () => ({
@@ -18,15 +17,11 @@ vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 
 let admin: UserActor;
 
-const add = (fields: Record<string, string>) => {
-  const data = new FormData();
-  for (const [key, value] of Object.entries({ appRole: "staff", ...fields })) data.set(key, value);
-  return addUserAction(null, data);
-};
-const added = async (fields: Record<string, string>) => {
-  const result = await add(fields);
-  if (!result?.ok) throw new Error("not added");
-  return result.data;
+const added = async ({ email, name, welcome, access = accessFor("staff") }: { email: string; name?: string; welcome?: "on"; access?: FullAccess }) => {
+  const result = await addPeopleAction([{ email, name, access }], welcome === "on");
+  if (!result.ok) throw new Error("not added");
+  const person = (await listUsers(admin)).find((u) => u.email === email)!;
+  return { id: person.id, notEmailed: result.data.notEmailed };
 };
 const welcomeEvents = async () => (await auditEvents()).filter((e) => e.action === "user.welcome_sent");
 
@@ -44,7 +39,7 @@ afterEach(() => {
 describe("adding a person", () => {
   it("ticked: one email to their address, with no sign-in link or token", async () => {
     const person = await added({ email: "sam@example.org", name: "Sam Rivers", welcome: "on" });
-    expect(person.welcome).toBe("sent");
+    expect(person.notEmailed).toEqual([]);
     const emails = await readEmails();
     expect(emails).toHaveLength(1);
     const [email] = emails;
@@ -63,7 +58,6 @@ describe("adding a person", () => {
 
   it("unticked: nothing is sent", async () => {
     const person = await added({ email: "quiet@example.org" });
-    expect(person.welcome).toBeUndefined();
     expect(await readEmails()).toEqual([]);
     expect(await lastWelcomeSent(admin, person.id)).toBeNull();
   });
@@ -71,7 +65,7 @@ describe("adding a person", () => {
   it("a send that fails leaves them added, and can be tried again", async () => {
     vi.stubEnv("EMAIL_CAPTURE_FILE", "/dev/null/no");
     const person = await added({ email: "later@example.org", welcome: "on" });
-    expect(person.welcome).toBe("failed");
+    expect(person.notEmailed).toHaveLength(1);
     expect((await listUsers(admin)).map((u) => u.email)).toContain("later@example.org");
     expect(await lastWelcomeSent(admin, person.id)).toBeNull();
     vi.unstubAllEnvs();
@@ -112,26 +106,36 @@ describe("sending it from their page", () => {
 });
 
 describe("what the email names", () => {
-  const textFor = async (email: string, appRole: "staff" | "interviewer") => {
-    const person = await addUser({ email, appRole });
-    await clearEmails();
-    expect(await sendWelcomeTo(admin, person.id)).toBe("sent");
-    return (await readEmails())[0].text;
-  };
-
-  it("only what they can open today", async () => {
-    const closed = await textFor("closed@example.org", "staff");
-    expect(closed).not.toMatch(/what you can open|Receipts|Communications|Hiring|Onboarding/);
-
-    await setReceiptsOpenTo(admin, "everyone");
-    await setCommunicationsOpenTo(admin, "admins");
-    const staff = await textFor("open@example.org", "staff");
+  it("only the modules chosen for them, by the same check as their menu", async () => {
+    const textFor = async (email: string, access: FullAccess) => {
+      await clearEmails();
+      await added({ email, welcome: "on", access });
+      return (await readEmails())[0]!.text;
+    };
+    expect(await textFor("closed@example.org", accessFor("staff"))).not.toMatch(/what you can open|Receipts|Communications|Hiring|Onboarding/);
+    const staff = await textFor("open@example.org", accessFor("staff", { receiptsLevel: "own" }));
     expect(staff).toContain("- Receipts: hand in receipts and mileage");
     expect(staff).not.toMatch(/Communications|Hiring|Onboarding/);
-    const interviewer = await textFor("iv@example.org", "interviewer");
-    expect(interviewer).toContain("- Hiring: see roles and candidates");
-    expect(interviewer).toContain("- Onboarding: ");
-    expect(interviewer).not.toContain("Communications");
+    const several = await textFor("iv@example.org", accessFor("interviewer", { onboardingLevel: "off", communicationsLevel: "view" }));
+    expect(several).toContain("- Hiring: see roles and candidates");
+    expect(several).toContain("- Communications: ");
+    expect(several).not.toMatch(/Onboarding|Receipts/);
+  });
+
+  it("follows a level changed since they were added", async () => {
+    const person = await added({ email: "changed@example.org", access: accessFor("staff", { receiptsLevel: "own" }) });
+    expect(await updateUser(admin, person.id, { access: accessFor("staff", { onboardingLevel: "view" }) })).toMatchObject({ ok: true });
+    expect(await sendWelcomeTo(admin, person.id)).toBe("sent");
+    const [email] = await readEmails();
+    expect(email!.text).toContain("- Onboarding: ");
+    expect(email!.text).not.toContain("- Receipts: ");
+  });
+
+  it("each of several people gets their own", async () => {
+    const result = await addPeopleAction([{ email: "one@example.org", access: accessFor("staff", { receiptsLevel: "own" }) }, { email: "two@example.org", access: accessFor("staff", { communicationsLevel: "view" }) }], true);
+    expect(result).toMatchObject({ ok: true, data: { notEmailed: [] } });
+    const emails = await readEmails();
+    expect(emails.map((e) => [e.to, /- Receipts/.test(e.text), /- Communications/.test(e.text)])).toEqual([["one@example.org", true, false], ["two@example.org", false, true]]);
   });
 
   it("shows a name with < in it as text", async () => {

@@ -6,16 +6,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccessRefusedError, type UserActor } from "@/src/access";
 import { sendRequest } from "@/src/access/communication-requests";
 import { blankAnswers } from "@/src/communications/request";
-import { setCommunicationsOpenTo } from "@/src/access/communications-settings";
 import { writeNote } from "@/src/access/notes";
 import { recordHire } from "@/src/access/moves";
 import { addOnboardingTask, startOnboarding } from "@/src/access/onboarding";
 import { countLateTasksForMenu, listNewHires } from "@/src/access/onboarding-staff";
 import { countSentBackForMenu, countWaitingForMenu, getFinance, getHandInSummary, handIn, sendBack } from "@/src/access/receipts-hand-in";
 import { addTrip } from "@/src/access/receipts-mileage";
-import { saveMileageRate, setReceiptsOpenTo } from "@/src/access/receipts-setup";
+import { saveMileageRate } from "@/src/access/receipts-setup";
 import { countTodayForMenu, getToday } from "@/src/access/today";
-import { setFinanceAccess } from "@/src/access/users";
 import { needsYouTotal } from "@/src/hiring/needs-you-total";
 import { STARTER_TEMPLATE_ID } from "@/src/hiring/onboarding-template-model";
 import { onboarding } from "@/src/hiring/schema";
@@ -23,7 +21,7 @@ import { getDb } from "@/src/platform/db";
 import { GET } from "@/app/api/menu-counts/route";
 import { countLabel, countOf, countText } from "@/app/(staff)/menu-count";
 import { menuReading, STALE_AFTER_MS } from "@/app/(staff)/menu-reading";
-import { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase, signIn } from "./helpers";
+import { actorFor, addCandidateOk, addUser, auditEvents, giveCommunicationsTo, giveReceiptsTo, openRole, resetDatabase, setFinance, signIn } from "./helpers";
 import { HIRE_START } from "./onboarding-helpers";
 
 const request = vi.hoisted(() => ({ cookie: "" }));
@@ -47,7 +45,7 @@ beforeEach(async () => {
   ivy = actorFor(await addUser({ email: "ivy@example.org", name: "Ivy Interviewer", appRole: "interviewer" }));
   sam = actorFor(await addUser({ email: "sam@example.org", name: "Sam Staff", appRole: "staff" }));
   const money = await addUser({ email: "fin@example.org", name: "Fin Money", appRole: "staff" });
-  await setFinanceAccess(admin, money.id, true);
+  await setFinance(money.id, true);
   fin = actorFor({ ...money, financeAccess: true });
   roleId = (await openRole(admin, "Worship Director")).id;
 });
@@ -66,7 +64,7 @@ async function logged(run: () => Promise<unknown>) {
 }
 
 async function tripSentBack() {
-  unwrap(await setReceiptsOpenTo(admin, "everyone"));
+  await giveReceiptsTo("everyone");
   unwrap(await saveMileageRate(admin, null, { rate: "0.70", from: "2026-01-01", to: "" }));
   const trip = unwrap(await addTrip(sam, { date: "2026-12-03", miles: "10.7", roundTrip: true, purpose: "Hospital visit", from: { label: "Church", lat: 39.7, lon: -89.7 }, to: { label: "Maple Diner", lat: 39.8, lon: -89.6 } })).id;
   unwrap(await handIn(sam, { receiptIds: [], tripIds: [trip], totalCents: 1498 }));
@@ -158,7 +156,7 @@ describe("the access log", () => {
 describe("who gets what", () => {
   it("asks nothing for a closed module, and signed out gets nothing", async () => {
     await tripSentBack();
-    unwrap(await setReceiptsOpenTo(admin, "nobody"));
+    await giveReceiptsTo("nobody");
     for (const email of ["sam@example.org", "fin@example.org"]) {
       request.cookie = await signIn(email);
       let found: unknown;
@@ -174,7 +172,7 @@ describe("who gets what", () => {
 
 describe("Requests", () => {
   it("counts whose turn it is, writes no line, and adds nothing while closed", async () => {
-    unwrap(await setCommunicationsOpenTo(admin, "everyone"));
+    await giveCommunicationsTo("everyone");
     unwrap(await sendRequest(sam, { answers: { ...blankAnswers(), needs: ["tell"], time: "5:00 PM", place: "Parking lot", text: { why: "Free candy", action: "Bring a friend" } }, what: "Fall party", audience: "Families", when: "date", date: HIRE_START, note: "", askedBy: "" }));
     request.cookie = await signIn("admin@example.org");
     let found: unknown;
@@ -182,7 +180,7 @@ describe("Requests", () => {
     // Whoever answers finds it on Requests; the asker has nothing to read yet.
     expect(found).toMatchObject({ "my-requests": 1 });
 
-    unwrap(await setCommunicationsOpenTo(admin, "admins"));
+    await giveCommunicationsTo("admins");
     request.cookie = await signIn("sam@example.org");
     expect(await logged(async () => (found = await (await GET()).json()))).toEqual([]);
     expect(found).toEqual({});
