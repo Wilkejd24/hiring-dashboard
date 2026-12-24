@@ -6,9 +6,10 @@ import type { ActionResult } from "@/src/core/result";
 import { createUser, setCommunicationsAccess, setFinanceAccess, setUserActive, updateUser, type UpdatedUser } from "@/src/access/users";
 import { requireStaffSession } from "@/src/identity/session";
 import { activeFromForm } from "./form-values";
+import { sendWelcomeTo } from "./welcome";
 
 /** Form state for the user forms: null before the first submit. */
-export type UserFormState = ActionResult<Pick<UpdatedUser, "id" | "name" | "email" | "appRole" | "active" | "financeAccess" | "communicationsAccess" | "upcomingInterviews" | "connectedHiringCalendar">> | null;
+export type UserFormState = ActionResult<Pick<UpdatedUser, "id" | "name" | "email" | "appRole" | "active" | "financeAccess" | "communicationsAccess" | "upcomingInterviews" | "connectedHiringCalendar"> & { welcome?: "sent" | "failed" }> | null;
 
 const text = (formData: FormData, key: string) => {
   const value = formData.get(key);
@@ -35,8 +36,13 @@ export async function addUserAction(_previous: UserFormState, formData: FormData
     name: text(formData, "name") || undefined,
     appRole: text(formData, "appRole"),
   });
-  if (result.ok) revalidate(result.data.id);
-  return summary(result);
+  if (!result.ok) return result;
+  // Story 19.24: sent after they are saved, so an email that fails leaves them added.
+  const sent = formData.get("welcome") === "on" ? await sendWelcomeTo(actor, result.data.id) : undefined;
+  const welcome = sent && (sent === "sent" || sent === "held" ? "sent" : "failed");
+  revalidate(result.data.id);
+  const added = summary(result);
+  return added?.ok && welcome ? { ok: true, data: { ...added.data, welcome } } : added;
 }
 
 /** E01-REQ-09/10: change a user's name and app role. */

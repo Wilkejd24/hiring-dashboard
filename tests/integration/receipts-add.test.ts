@@ -25,7 +25,7 @@ import { RECEIPT_FILE_MAX_BYTES, RECEIPT_MAX_FILES } from "@/src/receipts/model"
 import { draftFromReading, totalsDifference } from "@/src/receipts/reading";
 import { receipt, receiptAccountChoice, receiptReading, receiptSplit } from "@/src/receipts/schema";
 import { suggestAccounts, type Choice } from "@/src/receipts/suggest";
-import { actorFor, addUser, auditEvents, ownerDb, resetDatabase, signIn } from "./helpers";
+import { actorFor, addUser, auditEvents, ownerDb, resetDatabase, signIn, textOf } from "./helpers";
 
 const ORIGIN = new URL(process.env.BETTER_AUTH_URL ?? "http://localhost:3000").origin;
 
@@ -122,6 +122,24 @@ describe("adding a file", () => {
     expect(new Uint8Array(await new Response(found!.stored.body).arrayBuffer())).toEqual(one.original);
   });
 
+  it("keeps a smaller print copy beside the readable one, and deletes it with the receipt", async () => {
+    const one = await added(staff, { readable: jpeg(2, 600), print: jpeg(4, 300) });
+    const printed = files.keys().filter((k) => k.startsWith("print/"));
+    expect(printed).toHaveLength(1);
+    expect(files.keys()).toContain(printed[0]!.replace("print/", "receipts/"));
+    expect(await addReceiptFile(staff, one)).toMatchObject({ ok: true });
+    expect(files.keys()).toHaveLength(4);
+    expect(await deleteReceipt(staff, one.receiptId)).toMatchObject({ ok: true });
+    expect(files.keys()).toEqual([]);
+  });
+
+  it("takes no print copy that is not a smaller JPEG of a photo", async () => {
+    await added(staff, { readable: jpeg(2, 300), print: jpeg(4, 300) });
+    await added(staff, { readable: jpeg(2, 300), print: new TextEncoder().encode("not a picture") });
+    await added(staff, { readable: null, print: jpeg(4, 10) });
+    expect(files.keys().filter((k) => k.startsWith("print/"))).toEqual([]);
+  });
+
   it("takes the same upload twice as one, and keeps no second copy", async () => {
     const one = await added();
     expect(await addReceiptFile(staff, one)).toMatchObject({ ok: true });
@@ -206,7 +224,7 @@ describe("another person, finance without a hand-in, and a closed module", () =>
     await getReceiptView(staff, one.receiptId);
     await getReceiptFile(staff, one.fileId, "original");
     await deleteReceipt(staff, one.receiptId);
-    const log = JSON.stringify((await auditEvents()).filter((e) => e.action.startsWith("receipt")));
+    const log = textOf((await auditEvents()).filter((e) => e.action.startsWith("receipt")));
     expect(log).toContain("receipt.saved");
     for (const secret of ["Lantern", "42.1", "4210", "4242", "Made-up"]) expect(log).not.toContain(secret);
   });
@@ -437,6 +455,7 @@ describe("deleting", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.spyOn(files, "delete").mockRejectedValue(new Error("storage is down"));
     expect(await deleteReceipt(staff, one.receiptId)).toMatchObject({ ok: true });
-    expect((await ownerDb().execute("SELECT 1 FROM storage_deletion")).rows).toHaveLength(3);
+    // The original, the readable copy, the thumbnail, and where a print copy would be.
+    expect((await ownerDb().execute("SELECT 1 FROM storage_deletion")).rows).toHaveLength(4);
   });
 });

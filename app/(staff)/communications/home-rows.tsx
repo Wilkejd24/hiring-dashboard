@@ -1,4 +1,4 @@
-import { Megaphone } from "@/app/ui/icons";
+import { LOGO } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { button } from "@/app/ui/styles";
 import { actorFromSession, isAccessRefused } from "@/src/access";
@@ -78,7 +78,7 @@ function Row({ title, line, href, action, of }: { title: string; line: string; h
     <li className="px-5 py-3.5 max-[759px]:px-4" data-testid="home-communications">
       <div className="flex gap-3 min-[760px]:items-center">
         <span className="mt-0.5 flex shrink-0 min-[760px]:mt-0" style={{ color: moduleAccent("communications") }}>
-          <Megaphone size={20} />
+          <LOGO.communications size={20} />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-3 min-[760px]:flex-row min-[760px]:items-center min-[760px]:justify-between">
           <div className="flex min-w-0 flex-col gap-0.5">
