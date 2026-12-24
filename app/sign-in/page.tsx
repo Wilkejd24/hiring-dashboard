@@ -4,12 +4,12 @@ import { publicHref } from "@/src/core/addresses";
 import { getStaffSession } from "@/src/identity/session";
 import { safeNext, SIGN_IN_LINK_REFUSED } from "@/src/identity/sign-in";
 import Link from "@/app/ui/link";
-import { ChurchMark } from "@/app/ui/church-mark";
+import { StaffIcon, staffAppMetadata } from "@/app/ui/staff-icon";
 import { SignInForm } from "./sign-in-form";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Sign in to the staff portal" };
+export const metadata: Metadata = { ...staffAppMetadata, title: "Sign in to the staff portal" };
 
 export default async function SignInPage({
   searchParams,
@@ -24,7 +24,7 @@ export default async function SignInPage({
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-12">
       <div className="flex flex-col gap-5 rounded-(--radius-lg) border border-border bg-surface p-8 shadow-card max-[759px]:p-6">
         <div className="flex flex-col items-center gap-3 text-center">
-          <ChurchMark size={40} />
+          <StaffIcon size={56} />
           <p className="eyebrow">Christ Community Church</p>
           <h1 className="text-2xl">Sign in to the staff portal</h1>
         </div>

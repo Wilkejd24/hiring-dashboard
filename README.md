@@ -294,6 +294,7 @@ Names only; values live in your local `.env.local` / `.dev.vars` (both git-ignor
 | `FILE_STORE_DIR` | Local Node only: folder for uploaded documents (default `.data/files`). Workers use the `DOCUMENTS` R2 binding. | no |
 | `LAUNCH_CHECK_DATE` | Leave unset until the launch check (AD-12) passes, then set it to the date it passed, `YYYY-MM-DD` (`docs/launch-check/launch-check-record.md`). Anything else (blank, `yes`, an impossible date such as `2026-13-40`) keeps the test-data banner on every staff page. | no |
 | `EMAIL_REPLY_TO` | Optional Reply-To for automatic (system) messages to applicants, for example the hiring inbox. Unset: no Reply-To. Messages a staff member sends reply to that staff member's own address. With candidate replies on (see `EMAIL_INBOUND_DOMAIN`) both use a private address instead, and this mailbox receives unmatched mail. | no |
+| `PLANNING_CENTER_TRANSPORT` | Local and test only: `fake` answers with made-up events instead of calling Planning Center. Never set on a deployed environment. The real key is entered in Settings and sealed with `GOOGLE_TOKEN_KEY`. | no |
 | `EMAIL_TRANSPORT`, `EMAIL_CAPTURE_FILE` | Local and test only: `EMAIL_TRANSPORT=capture` writes emails as JSON lines to the file instead of sending. Never set on a deployed environment. | no |
 
 ## Sign-in link limit

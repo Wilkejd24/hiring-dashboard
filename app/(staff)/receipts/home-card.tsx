@@ -24,15 +24,16 @@ export function readReceiptsHome(staff: StaffSession, now: Date) {
  * own spending, then what is waiting to be paid back, what finance sent back, and for finance the hand-ins waiting.
  * Each is drawn only when there is something.
  */
-export async function ReceiptsHome({ read, now }: { read: ReturnType<typeof readReceiptsHome>; now: Date }) {
+export async function ReceiptsHome({ read, now, financeInUse }: { read: ReturnType<typeof readReceiptsHome>; now: Date; financeInUse: boolean }) {
   const [summary, waiting, spending] = await read;
   // Nothing this year: no card.
   const shown = spending && (spending.year.categories.length > 0 || spending.year.totalCents !== 0) ? spending : null;
   const { count = 0, cents = 0, receipts = 0, needs, owed = 0, sentBack = [] } = summary ?? {};
-  const handIn = count || owed || sentBack.length || waiting;
+  // Story 21.10: what is owed is Finance's to say.
+  const owedLine = owed && financeInUse ? `${formatCents(owed)} handed in and waiting to be paid back to you.` : "";
+  const handIn = count || owedLine || sentBack.length || waiting;
   if (!handIn && !shown) return null;
   const needsLine = needs ? needsWords(needs) : "";
-  const owedLine = owed ? `${formatCents(owed)} handed in and waiting to be paid back to you.` : "";
   const beside = count > 0 && shown !== null;
   return (
     <div className={`grid gap-4 ${beside ? "min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]" : ""}`}>

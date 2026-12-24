@@ -11,6 +11,7 @@ import { addWorkdays } from "@/src/communications/design";
 import { isActivePerson, listActivePeople } from "@/src/communications/plan";
 import { cleanAnswers, noticeFor, readAnswers, statusOf, type Answers, type JobKind } from "@/src/communications/request";
 import { countRequestNews, listDraftsToCheck, listNewRequests, listPartsOf, listRequestsOf, listUnseenOf, lockRequestTx, type RequestRow } from "@/src/communications/request-queries";
+import { findEvent, linkEventTx } from "@/src/communications/planning-center";
 import { communicationRequest } from "@/src/communications/schema";
 import { assertOpenTx, Refusal } from "./communications";
 import { isAccessRefused, withAccess, withCountAccess, type Actor, type UserActor } from "./index";
@@ -105,9 +106,11 @@ export async function countRequestsForMenu(actor: Actor | null): Promise<number>
   });
 }
 
-/** What the Ask screen needs; `request` is the person's own unanswered one being changed. */
-export async function getAskForm(actor: Actor | null, id: string | null = null, now: Date = new Date()) {
-  return read<{ today: string; request: MyRequest | null; me: string; people: { id: string; name: string }[] }>(
+export type AskEvent = { id: string; name: string; date: string; time: string; place: string };
+
+/** What the Ask screen needs, with the Planning Center event it starts from; `request` is the person's own unanswered one being changed. */
+export async function getAskForm(actor: Actor | null, id: string | null = null, now: Date = new Date(), eventId: string | null = null) {
+  return read<{ today: string; request: MyRequest | null; event: AskEvent | null; me: string; people: { id: string; name: string }[] }>(
     actor,
     VIEW,
     "communication_request.form_opened",
@@ -115,8 +118,12 @@ export async function getAskForm(actor: Actor | null, id: string | null = null, 
     async (tx, a) => {
       const own = id === null ? [] : await listRequestsOf(tx, a.userId);
       const found = own.find((r) => r.id === id && r.state === "new");
+      const today = churchDate(now);
+      const e = eventId === null ? null : await findEvent(tx, eventId);
+      // What is not published there is for whoever handles requests alone.
+      const event = e && e.onDate >= today && (e.listed || can(a, MANAGE)) ? { id: e.id, name: e.name, date: e.onDate, time: e.time, place: e.place } : null;
       // Whoever handles requests may write one down for someone else.
-      return { today: churchDate(now), request: found ? mine(found) : null, me: a.userId, people: can(a, MANAGE) ? await listActivePeople(tx) : [] };
+      return { today, event, request: found ? mine(found) : null, me: a.userId, people: can(a, MANAGE) ? await listActivePeople(tx) : [] };
     },
   );
 }
@@ -209,6 +216,7 @@ export async function sendRequest(actor: Actor | null, input: RequestInput, now:
     const askedBy = text(input?.askedBy) || a.userId;
     if (askedBy !== a.userId && !(can(a, MANAGE) && isId(askedBy) && (await isActivePerson(tx, askedBy)))) throw new Refusal("invalid_input", "Check the highlighted fields.", { askedBy: "Choose who asked." });
     await tx.insert(communicationRequest).values({ id, requestedBy: askedBy, ...clean(input, churchDate(now), null), createdAt: at, updatedAt: at });
+    if (typeof input?.eventId === "string" && input.eventId) await linkEventTx(tx, input.eventId, id);
     return id;
   });
 }

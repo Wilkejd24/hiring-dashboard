@@ -83,6 +83,8 @@ export type PlanRow = {
   ownerId: string;
   owner: string;
   state: ItemPlaceState;
+  detail: string;
+  version: number;
 };
 
 /** Every day on the plan from `from` to `to`, oldest item first within a day. */
@@ -100,6 +102,8 @@ export async function listPlanRows(db: Db | Tx, from: string, to: string | null)
       ownerId: communicationItemPlace.ownerId,
       owner: user.name,
       state: communicationItemPlace.state,
+      detail: communicationItemPlace.detail,
+      version: communicationItemPlace.version,
     })
     .from(communicationItemDate)
     .innerJoin(communicationItemPlace, eq(communicationItemPlace.id, communicationItemDate.itemPlaceId))

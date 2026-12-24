@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Card } from "@/app/ui/card";
 import Link from "@/app/ui/link";
+import { shownState } from "@/src/receipts/model";
 import { formatCents } from "@/src/receipts/money";
 import { tripStateWords } from "@/src/receipts/trip-model";
+import { financeInUse } from "../../../receipts-open";
 import { dayWords } from "../../words";
 import { dayName, miles } from "../format";
 import { loadMileage } from "../load";
@@ -33,7 +35,7 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
     ["Miles", `${miles(trip.totalMiles)}${trip.roundTrip ? ", round trip" : ""}`],
     ["Amount", trip.cents === null ? "No rate" : formatCents(Math.round(trip.cents))],
     ["What for", trip.purpose],
-    ["State", tripStateWords[trip.state]],
+    ["State", tripStateWords[shownState(trip.state, await financeInUse())]],
     ["Handed in", trip.handedInDay ? dayWords(trip.handedInDay) : ""],
   ].filter(([, value]) => value);
   return (

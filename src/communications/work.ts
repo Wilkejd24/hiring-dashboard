@@ -56,6 +56,7 @@ export type PlaceJob = {
   itemPlaceId: string;
   itemId: string;
   title: string;
+  placeId: string;
   placeName: string;
   icon: PlaceIcon;
   detail: string;
@@ -79,6 +80,7 @@ export async function openWork(db: Db | Tx, today: string): Promise<OpenWork> {
       itemPlaceId: communicationItemPlace.id,
       itemId: communicationItem.id,
       title: communicationItem.title,
+      placeId: communicationPlace.id,
       placeName: communicationPlace.name,
       icon: communicationPlace.icon,
       detail: communicationItemPlace.detail,
@@ -99,11 +101,12 @@ export async function openWork(db: Db | Tx, today: string): Promise<OpenWork> {
   const designs = await designByPlace(db, [...new Set(open.map((r) => r.itemId))], today);
   const places = open.map((r): PlaceJob => {
     const next = nextAhead(r.days, today);
-    const { itemPlaceId, itemId, title, placeName, detail, version, ownerId, owner, days } = r;
+    const { itemPlaceId, itemId, title, placeId, placeName, detail, version, ownerId, owner, days } = r;
     return {
       itemPlaceId,
       itemId,
       title,
+      placeId,
       placeName,
       icon: r.icon as PlaceIcon,
       detail,

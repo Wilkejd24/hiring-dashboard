@@ -17,7 +17,7 @@ import { stepsFor } from "../getting-started/steps";
 import { greeting, longDate } from "../greeting";
 import { modulesFor, type PortalModule } from "../modules";
 import { readReceiptsHome, ReceiptsHome, ReceiptsHomeSkeleton } from "../receipts/home-card";
-import { receiptsOpenTo } from "../receipts-open";
+import { financeInUse, receiptsOpenTo } from "../receipts-open";
 import { Refused } from "../refused";
 import { HomeListSkeleton } from "../skeletons";
 import { NeedsYou } from "../today/needs-you-list";
@@ -45,6 +45,8 @@ export default async function Home() {
   // The layout has asked for all three already (each is read once a request).
   const staff = await requireStaffSession();
   const modules = modulesFor(staff, ...(await Promise.all([receiptsOpenTo(), communicationsOpenTo()])));
+  // Story 21.10: already read, with who Receipts is open to.
+  const finance = await financeInUse();
   const now = new Date();
   const has = (key: PortalModule["key"]) => modules.some((m) => m.key === key);
   const today = has("hiring") ? started(readToday(staff, now)) : null;
@@ -66,7 +68,7 @@ export default async function Home() {
       </header>
       {/* No stand-in here: whether there is a notice, and how many buttons, is not known yet. */}
       <Suspense fallback={null}>
-        <Top staff={staff} modules={modules} reads={reads} now={now} />
+        <Top staff={staff} modules={modules} finance={finance} reads={reads} now={now} />
       </Suspense>
     </section>
   );
@@ -91,9 +93,9 @@ function started<T>(read: Promise<T>): Promise<T> {
 }
 
 /** The notice and the tiles, then everything under them. */
-async function Top({ staff, modules, reads, now }: { staff: StaffSession; modules: PortalModule[]; reads: Reads; now: Date }) {
+async function Top({ staff, modules, finance, reads, now }: { staff: StaffSession; modules: PortalModule[]; finance: boolean; reads: Reads; now: Date }) {
   const [{ links, notice }, progress] = await Promise.all([reads.portal, reads.progress]);
-  const steps = stepsFor(modules);
+  const steps = stepsFor(modules, finance);
   const buttons = links.filter((l) => l.place === "button");
   const tiles = modules.length + buttons.length;
   return (
@@ -113,14 +115,14 @@ async function Top({ staff, modules, reads, now }: { staff: StaffSession; module
       ) : null}
       {/* Someone without hiring often has nothing here, so no stand-in is drawn for them. */}
       <Suspense fallback={reads.today ? <HomeListSkeleton /> : null}>
-        <Needs modules={modules} reads={reads} now={now} />
+        <Needs modules={modules} finance={finance} reads={reads} now={now} />
       </Suspense>
     </>
   );
 }
 
 /** "Needs you today", then everything under it. */
-async function Needs({ modules, reads, now }: { modules: PortalModule[]; reads: Reads; now: Date }) {
+async function Needs({ modules, finance, reads, now }: { modules: PortalModule[]; finance: boolean; reads: Reads; now: Date }) {
   const [{ links, notice }, data, tasks, rateDue, others] = await Promise.all([reads.portal, reads.today, reads.tasks, reads.rateDue, reads.others ?? []]);
   // Rows that are not from the Today read, for someone with no part in hiring.
   const extra = rateDue || others.length > 0;
@@ -153,7 +155,7 @@ async function Needs({ modules, reads, now }: { modules: PortalModule[]; reads: 
       {/* Story 19.6: under "Needs you today", above Guides. */}
       {reads.receipts ? (
         <Suspense fallback={<ReceiptsHomeSkeleton />}>
-          <ReceiptsHome read={reads.receipts} now={now} />
+          <ReceiptsHome read={reads.receipts} now={now} financeInUse={finance} />
           <Resources links={links} />
         </Suspense>
       ) : (

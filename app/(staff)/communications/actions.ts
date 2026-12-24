@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { addItem, addPlace, changePlace, deleteItem, markReady, moveDay, removePlace, takeOff, updateItem, type PlaceChange } from "@/src/access/communications";
+import { addPlace, changePlace, deleteItem, markReady, moveDay, removePlace, takeOff, updateItem, type PlaceChange } from "@/src/access/communications";
+import { skipEvent } from "@/src/access/communications-calendar";
 import { addDesignToItem } from "@/src/access/communications-design";
 import type { ItemInput } from "@/src/communications/model";
 import { errorFields } from "@/src/core/log";
@@ -28,8 +29,9 @@ async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Prom
   }
 }
 
-export async function addItemAction(input: ItemInput) {
-  return run((actor) => addItem(actor, input));
+/** Story 22.9: an event in Planning Center needs no plan, or does after all. */
+export async function skipEventAction(id: string, skip: boolean) {
+  return run((actor) => skipEvent(actor, id, skip));
 }
 
 export async function updateItemAction(id: string, input: ItemInput, options: { version: number; moveDays: boolean }) {
@@ -60,8 +62,8 @@ export async function takeOffAction(dateId: string, from: string) {
   return run((actor) => takeOff(actor, dateId, from));
 }
 
-export async function markReadyAction(itemPlaceId: string, version: number) {
-  return run((actor) => markReady(actor, itemPlaceId, version));
+export async function markReadyAction(places: { id: string; version: number }[]) {
+  return run((actor) => markReady(actor, places));
 }
 
 /** Story 22.7: design is kept with the request; this makes one for an item that has none. */
