@@ -20,7 +20,7 @@ export function SettingsFrame({ settings, children }: { settings: Pick<Setting, 
   const current = currentSetting(mine, pathname);
   const title = `${SETTINGS_GROUPS.find((g) => g.key === key)!.title} settings`;
   return (
-    <div data-pages className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <Link href="/settings" className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-accent no-underline hover:underline">
         <ChevronLeft size={16} />
         All settings
@@ -48,7 +48,7 @@ export function SettingsFrame({ settings, children }: { settings: Pick<Setting, 
                 ))}
               </ul>
             </nav>
-            <div data-pages className="min-w-0">{children}</div>
+            <div className="min-w-0">{children}</div>
           </div>
         </>
       )}

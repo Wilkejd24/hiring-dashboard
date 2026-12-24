@@ -95,7 +95,7 @@ export function HeaderMenu({
       <div
         id="header-menu-panel"
         hidden={!open}
-        className="ui-panel absolute right-0 top-full z-30 mt-2 w-[min(18rem,calc(100vw-2rem))] rounded-(--radius-lg) border border-border bg-surface p-3 shadow-pop min-[760px]:inset-x-3 min-[760px]:bottom-full min-[760px]:top-auto min-[760px]:mb-2 min-[760px]:mt-0 min-[760px]:w-auto"
+        className="absolute right-0 top-full z-30 mt-2 w-[min(18rem,calc(100vw-2rem))] rounded-(--radius-lg) border border-border bg-surface p-3 shadow-pop min-[760px]:inset-x-3 min-[760px]:bottom-full min-[760px]:top-auto min-[760px]:mb-2 min-[760px]:mt-0 min-[760px]:w-auto"
       >
         <p className="mb-3 px-2 text-sm text-text">
           {name} ·{" "}
