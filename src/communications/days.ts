@@ -35,6 +35,12 @@ export function weekLabel(monday: string): string {
   return monday.slice(0, 7) === sunday.slice(0, 7) ? `${shortDay(monday)} – ${Number(sunday.slice(8))}` : `${shortDay(monday)} – ${shortDay(sunday)}`;
 }
 
+/** "January 4 to 10", "December 28 to January 3". */
+export function weekWords(monday: string, day: (day: string) => string = monthDay): string {
+  const sunday = addDays(monday, 6);
+  return `${day(monday)} to ${monday.slice(0, 7) === sunday.slice(0, 7) ? Number(sunday.slice(8)) : day(sunday)}`;
+}
+
 /** "December 6, 13 and 20"; months are named where they change. */
 export function listDays(days: string[]): string {
   const parts = [...days].sort().map((d, i, all) => (i > 0 && all[i - 1].slice(0, 7) === d.slice(0, 7) ? String(Number(d.slice(8))) : monthDay(d)));

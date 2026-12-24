@@ -42,5 +42,5 @@ A number is how many of the place's days are used, the last ones before the even
 1. The plan: tables, access, settings, the dates, adding, This week, Calendar, the item page.
 2. To do, Needs you, and design work with its brief.
 3. Staff requests.
-4. Planning Center suggestions (needs a key only a person can make).
+4. Planning Center suggestions (needs a key only a person can make). Built with the calendar, story 22.9.
 Later, if missed: messages inside a request, email notices, posting to the places, anything from monday.com.
