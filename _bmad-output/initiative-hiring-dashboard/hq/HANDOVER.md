@@ -103,3 +103,5 @@ Merged 2026-12-24: #303 (release tests in three parts: one machine hit the 15-mi
 19.9: Finance also gets a card "Not handed in, from people who have left", since only admins can open Settings > People.
 Communications is open to admins only: someone given a job there who isn't an admin can't see it until it opens to everyone.
 Branch `claude/bmad-hq-portal-ci` was pushed by mistake and can be deleted; its one commit is in main.
+
+Migrations: 0083 leaving step (19.9), 0084 Communications 22.7 (design steps move from the plan's item onto the request); next free 0085. They must merge in order, or be renumbered.
