@@ -328,19 +328,26 @@ describe("connection rules (INV-10)", () => {
 
 describe("CI wiring (.github/workflows/deploy-preview.yml)", () => {
   type Step = { name?: string; if?: string; run?: string; uses?: string; env?: Record<string, string> };
-  type Job = { needs?: string | string[]; environment?: string; "timeout-minutes"?: number; env?: Record<string, string>; steps: Step[] };
+  type Job = { needs?: string | string[]; environment?: string; "timeout-minutes"?: number; env?: Record<string, string>; strategy?: { matrix: { part: number[] }; "fail-fast"?: boolean }; steps: Step[] };
   const workflow = parse(readFileSync(".github/workflows/deploy-preview.yml", "utf8")) as {
     concurrency: { "cancel-in-progress": boolean };
     jobs: Record<string, Job>;
   };
-  const { migrate, deploy, test } = workflow.jobs;
+  const { migrate, deploy, test, check } = workflow.jobs;
   const needs = (job: Job) => [job.needs ?? []].flat();
   const hasSecret = (value: unknown) => JSON.stringify(value ?? {}).includes("NEON_MIGRATE_DATABASE_URL");
 
-  it("runs migrate after test, and deploy only after migrate", () => {
-    expect(needs(migrate)).toContain("test");
+  it("runs migrate after check and test, and deploy only after migrate", () => {
+    expect(needs(migrate)).toEqual(expect.arrayContaining(["check", "test"]));
     expect(needs(deploy)).toContain("migrate");
     expect(workflow.concurrency["cancel-in-progress"]).toBe(false);
+  });
+
+  it("checks types and lint, and runs every part of the tests", () => {
+    expect(check.steps.map((s) => s.run)).toEqual(expect.arrayContaining(["npm run typecheck", "npm run lint"]));
+    const parts = test.strategy?.matrix.part ?? [];
+    expect(parts).toEqual(parts.map((_, i) => i + 1));
+    expect(test.steps.map((s) => s.run)).toContain(`npm test -- --shard=\${{ matrix.part }}/${parts.length}`);
   });
 
   it("migrate runs in the preview environment, apply on, with a timeout", () => {
@@ -358,6 +365,7 @@ describe("CI wiring (.github/workflows/deploy-preview.yml)", () => {
   });
 
   it("only the migrate job has the Neon URL", () => {
+    expect(hasSecret(check)).toBe(false);
     expect(hasSecret(test)).toBe(false);
     expect(hasSecret(deploy)).toBe(false);
   });
