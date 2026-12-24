@@ -112,3 +112,5 @@ Dark mode (#305) merged as ba8f1b22. Story 21.9 "Here always works" written 2026
 
 Order changed again 2026-12-24: 22.7 (#306) is on hold; the hiring manager asked in its thread whether approving drafts in the portal doubles their review with the design team. Now: 0082 leaving step, 0083 22.7, 0084 walkthrough (may go ahead of 22.7 if ready first).
 Final order: 0082 leaving step, 0083 walkthrough (built, waiting only for its number), 0084 22.7 (on hold).
+
+State 2026-12-24, 13:40 UTC. Dark mode is live. Gentle motion (19.14): the hiring manager chose "Livelier" in its thread; it replaces 19.6's rule that the frame changes color at once. It is built after 19.8 and 19.10. Menu numbers (19.8, #308) went back: lighter counts, read at most once a minute, and waiting requests counted on To do. Here (21.9, #307) waits for tests and the words "Current location". Speed round 4 (19.12) measures only until 19.8 and 19.10 are in. #306 (22.7) passed the full suite on a9d7bf45 and is on hold.
