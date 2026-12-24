@@ -22,6 +22,7 @@ export function TopBar({ items, search, menu }: { items: NavItem[]; search: Reac
   const Icon = current ? ICON[current.key] : null;
   return (
     <header
+      data-frame
       className={`sticky top-0 z-20 flex min-h-14 flex-wrap items-center gap-x-3 border-b border-border bg-surface px-4 min-[760px]:px-8 ${
         shown ? "min-[760px]:min-h-16" : "min-[760px]:min-h-0 min-[760px]:border-0"
       }`}

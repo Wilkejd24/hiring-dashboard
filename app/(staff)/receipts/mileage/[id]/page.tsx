@@ -4,6 +4,7 @@ import { Card } from "@/app/ui/card";
 import Link from "@/app/ui/link";
 import { formatCents } from "@/src/receipts/money";
 import { tripStateWords } from "@/src/receipts/trip-model";
+import { dayWords } from "../../words";
 import { dayName, miles } from "../format";
 import { loadMileage } from "../load";
 import { TripForm } from "../trip-form";
@@ -18,7 +19,13 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
   const data = await loadMileage();
   const trip = data.trips.find((t) => t.id === id);
   if (!trip) notFound();
-  if (trip.state === "to_hand_in") return <TripForm data={data} trip={trip} />;
+  if (trip.state === "to_hand_in")
+    return (
+      <>
+        {trip.sentBackNote ? <p className="mx-auto mb-3 max-w-[560px] rounded-(--radius) bg-warning-bg px-3 py-2 text-sm font-semibold text-warning-text">Sent back: {trip.sentBackNote}</p> : null}
+        <TripForm data={data} trip={trip} />
+      </>
+    );
   const rows = [
     ["Date", `${dayName(trip.date)}, ${trip.date.slice(0, 4)}`],
     ["From", trip.from?.label ?? ""],
@@ -27,6 +34,7 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
     ["Amount", trip.cents === null ? "No rate" : formatCents(Math.round(trip.cents))],
     ["What for", trip.purpose],
     ["State", tripStateWords[trip.state]],
+    ["Handed in", trip.handedInDay ? dayWords(trip.handedInDay) : ""],
   ].filter(([, value]) => value);
   return (
     <section className="mx-auto flex w-full max-w-[560px] flex-col gap-4">
@@ -47,6 +55,11 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
         </dl>
       </Card>
       <p className="text-sm text-text-muted">This trip has been handed in, so it can’t be changed.</p>
+      {trip.state === "handed_in" ? (
+        <Link href="/receipts/hand-in" className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent">
+          Undo or get the PDF
+        </Link>
+      ) : null}
     </section>
   );
 }
