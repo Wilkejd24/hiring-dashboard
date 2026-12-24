@@ -168,7 +168,9 @@ test("a person logs a round trip and adds it again as a usual trip", async ({ br
   await page.getByRole("group", { name: "Shortcuts for From" }).getByRole("button", { name: "Church" }).click();
   await page.getByRole("group", { name: "Shortcuts for To" }).getByRole("button", { name: "Here" }).click();
   const to = page.getByRole("group", { name: "To", exact: true });
-  await expect(to).toContainText("Where you are now");
+  await expect(to).toContainText("Current location");
+  // One line on a phone.
+  expect((await to.getByText("Current location").boundingBox())!.height).toBeLessThan(30);
   await expect(page.getByLabel("Miles, one way")).toHaveValue("12.4");
   await a11y(page);
   if (SHOTS) {

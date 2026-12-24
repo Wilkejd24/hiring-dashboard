@@ -97,9 +97,10 @@ export function PlaceField({
       <div role="group" aria-label={label} className="flex flex-col gap-1.5">
         <span className="text-sm font-semibold">{label}</span>
         <div className="flex min-h-14 items-center gap-3 rounded-(--radius) border border-border bg-surface py-2 pl-3 pr-2">
-          <MapPin size={18} className="shrink-0 text-text-muted" />
+          {/* No pin for an unnamed spot: "Current location" needs the room to stay on one line. */}
+          {value.here ? null : <MapPin size={18} className="shrink-0 text-text-muted" />}
           <span className="min-w-0 flex-1">
-            <span className={`block text-base font-semibold ${value.here ? "" : "truncate"}`}>{value.here ? "Where you are now" : shortPlace(value.label)}</span>
+            <span className={`block text-base font-semibold ${value.here ? "" : "truncate"}`}>{value.here ? "Current location" : shortPlace(value.label)}</span>
             {!value.here && value.label !== shortPlace(value.label) ? <span className="block truncate text-[13px] text-text-muted">{value.label}</span> : null}
           </span>
           <button type="button" className="min-h-11 shrink-0 px-2 text-sm font-semibold text-accent" aria-label={`Change ${label}`} onClick={() => onChange(null)}>
