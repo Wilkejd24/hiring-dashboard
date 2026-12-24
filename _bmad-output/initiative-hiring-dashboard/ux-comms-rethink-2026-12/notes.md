@@ -115,7 +115,8 @@ Hiring manager: "Build the calendar", as drawn (`calendar-1-weeks.jpg`, `calenda
 Next, from the hiring manager: "We'll want ot reveiw the this week tab. It's confusing." Draw it before building.
 
 ## This week, drawn 2026-12-24 (waiting for a yes)
-Drawings: `week-1-by-day.jpg`, `week-2-requests.jpg`.
-- Why it confuses: seven boxes sorted by place, not by day; one event shows up in several of them; and Requests has the same "Mark ready" list.
-- Drawn: late first, then each day that week with what goes out. Lobby and pre-service slides share a line, and one press marks both ready. Too many in a place is said in words.
+Drawings: `week-1-by-channel.jpg`, `week-2-requests.jpg`.
+- Hiring manager, on a first drawing sorted by day: "I'd like things organized by communciation channel. makes it easier to see exactly what is going where."
+- What seems to confuse today: seven boxes in columns, with email and slides each split over several; and Requests has the same "Mark ready" list.
+- Drawn: each channel once, down the page, in the calendar's order, with its day, what goes in it and exactly where. Late is marked on its line and counted at the top. An empty channel says "Nothing this week". Lobby and pre-service slides share a line, and one press marks both ready. Too many in a place is said in words.
 - Things to mark ready leave Requests, which keeps new requests and things to make.
