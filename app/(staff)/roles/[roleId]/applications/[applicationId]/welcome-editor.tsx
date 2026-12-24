@@ -149,10 +149,14 @@ function DetailsDialog({ open, onClose, applicationId, firstName, welcome, staff
   );
 }
 
+/** An open read-and-sign task the new hire can't tick yet: no file and no written instructions. */
+export const hasNothingToRead = (t: OnboardingView["tasks"][number]): boolean =>
+  t.assigneeKind === "new_hire" && t.state === "open" && nothingToRead({ kind: t.hireTaskKind, hasFile: t.file !== null, details: t.details });
+
 /** What the hire's page would be missing if the welcome went now. A warning only: sending is never blocked. */
 export function pageWarning(view: OnboardingView, firstName: string): string | null {
   if (view.status === "not_started") return `Onboarding hasn't been started, so ${firstName}'s page will show no tasks.`;
-  const empty = view.tasks.filter((t) => t.assigneeKind === "new_hire" && t.state === "open" && nothingToRead({ kind: t.hireTaskKind, hasFile: t.file !== null, details: t.details }));
+  const empty = view.tasks.filter(hasNothingToRead);
   if (empty.length === 0) return null;
   const names = new Intl.ListFormat("en-US").format(empty.map((t) => `“${t.title}”`));
   return `${names} ${empty.length === 1 ? "has" : "have"} nothing to read yet, so ${firstName} can't tick ${empty.length === 1 ? "it" : "them"}. Add a file or instructions first.`;

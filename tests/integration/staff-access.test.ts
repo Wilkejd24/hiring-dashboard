@@ -76,15 +76,19 @@ const staffEvents = async () => (await auditEvents()).filter((e) => e.actorUserI
 
 /**
  * `refused`: renders <Refused/>. `redirect`: an old address that only sends on to a
- * refused page. `home`: the portal home, which for Staff is the greeting with nothing of hiring. `public`: has no staff session at all.
+ * refused page. `home`: the portal home, which for Staff is the greeting with nothing of hiring. `own`: open to
+ * Staff, but holds only what was given to them: with nothing given, nothing of hiring and nothing recorded
+ * (what it shows with a task is staff-tasks.test.ts). `public`: has no staff session at all.
  */
-type PageDecision = "refused" | "home" | "public" | { redirect: string };
+type PageDecision = "refused" | "home" | "own" | "public" | { redirect: string };
 const PAGES: Record<string, PageDecision> = {
   "app/(staff)/(home)/page.tsx": "home",
   "app/(staff)/today/page.tsx": "refused",
   "app/(staff)/access-log/page.tsx": { redirect: "/settings/access-log" },
   "app/(staff)/alerts/page.tsx": "refused",
   "app/(staff)/keep-in-mind/page.tsx": "refused",
+  // Story 20.3: the reader's own onboarding tasks. No permission; bound to "assigned to me".
+  "app/(staff)/my-tasks/page.tsx": "own",
   "app/(staff)/my-calendar/page.tsx": "refused",
   // Story 20.2: the Onboarding module. `candidate.view`, so nothing of it for Staff (their own tasks are story 20.3).
   "app/(staff)/onboarding/(list)/page.tsx": "refused",
@@ -174,7 +178,7 @@ describe("pages, as Staff", () => {
         if (decision === "refused") {
           expect(redirect).toBeNull();
           expect(contains(tree, Refused)).toBe(true);
-        } else if (decision === "home") {
+        } else if (decision === "home" || decision === "own") {
           expect(redirect).toBeNull();
           expect(shown).not.toMatch(/hiring|candidate|interview/i);
         } else {
@@ -328,6 +332,8 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     removeFromKeepInMindAction: () => [real.personId],
   },
   [`${APP}/my-calendar/actions.ts`]: { disconnectOwnCalendarAction: () => [] },
+  // Story 20.3: Staff may call this, for their own tasks only. A task not given to them is refused and recorded.
+  [`${APP}/my-tasks/actions.ts`]: { completeMyTaskAction: () => [X()] },
   [`${APP}/needs-you/alert-actions.ts`]: { dismissInterviewAlertAction: () => [X()] },
   [`${APP}/records/actions.ts`]: {
     placeLegalHoldAction: () => [{ scope: "person", targetId: real.personId, reason: "x" }],
