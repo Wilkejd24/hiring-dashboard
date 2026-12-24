@@ -22,5 +22,13 @@ export function useSave() {
       after?.(result.data);
     });
   }
-  return { save, pending, error };
+  /** A field was changed: what was wrong with it is no longer said, and with nothing left the message goes too. */
+  function fixed(...keys: string[]) {
+    setError((was) => {
+      if (!was || !keys.some((k) => k in was.fields)) return was;
+      const fields = Object.fromEntries(Object.entries(was.fields).filter(([k]) => !keys.includes(k)));
+      return Object.keys(fields).length > 0 ? { ...was, fields } : null;
+    });
+  }
+  return { save, pending, error, fixed };
 }

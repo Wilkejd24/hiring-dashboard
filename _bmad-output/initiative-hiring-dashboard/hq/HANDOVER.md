@@ -74,3 +74,32 @@ One real applicant's name was used in import examples, tests and planning notes.
 - Not approved, only proposed: go-live practice run, backup and restore check including files, interview guide, reference checks.
 - Small: `interview.synced` audit events with no actor are noise.
 - With the hiring manager: post both jobs, add a second admin, upload policies, Safari checks.
+
+Threads (hiring manager, 2026-12-24: "This was really meant to be a management thread"): HQ plans, tracks, reviews, merges and brings decisions; it does not design or build. The Communications rethink (`ux-comms-rethink-2026-12/notes.md`) and the security review each have their own thread, where the hiring manager talks to them directly. Security findings that are not fixed yet never go into this public repository.
+
+Next after 19.6 and 19.7: 19.8, notifications in the menu (asked for 2026-12-24). Its Requests count must fit whatever the Communications thread designs.
+
+2026-12-24, later: 19.6 merged (#296). 19.7 is #297, catching up with main, then review. Security review done in its thread; its fix PR is reviewed and merged by HQ; what is left open is kept in that thread, not here. Communications rethink: that thread reports the design agreed and builds 22.5 and 22.6; migration 0081 is reserved for it, next free 0082. Then 19.8.
+
+Move from the old app (hiring manager, 2026-12-24): "all the staff have hteir reciepts and mileage imported already. yes limit it". Admins only from now, through the permission `receipts.move`, in the security thread's PR. With everyone moved, the page can go when the old app is switched off.
+
+Asked for 2026-12-24: 19.9, the leaving step (starts when 19.7 is merged; to be taken over by the later offboarding module), and 21.7, reviewing receipts inside Finance (building on `claude/finance-review`).
+
+Asked for 2026-12-24: "we need to build a new walkthrough for the app for new staff" (19.10). It has its own thread, on `claude/staff-walkthrough`: drawings first, building after #297. 19.6 and the security fixes (#298) are merged; 21.8 (one Spending switch) builds on `claude/spending-switch`. Staff are invited only after the walkthrough, unless the hiring manager says otherwise.
+
+Dark mode (hiring manager, 2026-12-24: "also rehtink light/dark modes. The app looks great in light mode. Not so great in dark."): the app has none; the dark they see comes from outside it. 19.11, own thread, on `claude/dark-mode`: drawings first. Merge it after the screens now being changed.
+
+21.8 (one Spending switch) merged as #300.
+
+Migrations: 0081 Communications thread, 0082 walkthrough (19.10); next free 0083.
+Walkthrough (19.10): the hiring manager chose practice on a made-up receipt, and asked for a short walkthrough in each module the first time it is opened. Look and order still to be agreed in that thread. It builds after #297 is in main.
+#298 (security fixes, Move for admins only) is live.
+
+Merged 2026-12-24: #302 (two regression checks), #299 (21.7 Finance review), #297 (19.7 Settings), main b90bd5d2. 2,282 tests passed on the three together.
+19.9 (leaving step) starts now; it may use migration 0083. Dark mode's look is agreed ("Build this look") and is being built: staff screens only, choice kept in a cookie, no migration. Walkthrough order agreed: Home and Receipts first; each later module gets its own story.
+#301 (22.5, 22.6 Communications) waits for HQ's review. 19.8 (menu numbers) starts after it.
+
+Merged 2026-12-24: #303 (release tests in three parts: one machine hit the 15-minute limit and stopped 4d3d659b; nothing was deployed) and 22.5, 22.6 Communications (#301, migration 0081), which came in through HQ's branch because GitHub saw a conflict that git did not. 19.8 (menu numbers) starts now; Communications' count is `countRequestsForMenu`.
+19.9: Finance also gets a card "Not handed in, from people who have left", since only admins can open Settings > People.
+Communications is open to admins only: someone given a job there who isn't an admin can't see it until it opens to everyone.
+Branch `claude/bmad-hq-portal-ci` was pushed by mistake and can be deleted; its one commit is in main.

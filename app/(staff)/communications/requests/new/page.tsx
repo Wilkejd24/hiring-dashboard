@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
 import { getAskForm } from "@/src/access/communication-requests";
+import { blankAnswers } from "@/src/communications/request";
 import { Refused } from "../../../refused";
 import { load } from "../../load";
 import { AskForm } from "../ask-form";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Ask for something · Communications" };
+export const metadata: Metadata = { title: "New request · Communications" };
 
+/** Story 22.5: the one form everything starts from, for staff and for whoever handles requests. */
 export default async function AskPage() {
   const found = await load((actor) => getAskForm(actor));
   if (!found) return <Refused />;
-  return <AskForm today={found.data.today} start={{ what: "", audience: "", when: "date", date: "", note: "" }} />;
+  const { today, me, people } = found.data;
+  return <AskForm today={today} people={people} start={{ what: "", audience: "", when: "date", date: "", note: "", answers: blankAnswers(), askedBy: me }} />;
 }
