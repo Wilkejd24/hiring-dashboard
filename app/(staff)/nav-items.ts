@@ -1,4 +1,4 @@
-export type NavKey = "home" | "hiring" | "today" | "roles" | "reports" | "keep-in-mind" | "onboarding" | "receipts" | "my-receipts" | "mileage" | "communications" | "this-week" | "comms-calendar" | "new-hires" | "checklists" | "good-to-know" | "settings";
+export type NavKey = "home" | "hiring" | "today" | "roles" | "reports" | "keep-in-mind" | "onboarding" | "receipts" | "my-receipts" | "mileage" | "spending" | "communications" | "this-week" | "comms-calendar" | "new-hires" | "checklists" | "good-to-know" | "settings";
 export type NavItem = { key: NavKey; href: string; label: string; pages?: NavItem[] };
 
 /** Whether the current path belongs to a nav item's section (E10-REQ-0204). */
@@ -21,7 +21,8 @@ export function isActive(item: NavItem, pathname: string): boolean {
   if (item.key === "comms-calendar") return within(pathname, "/communications") && pathname !== "/communications";
   // Story 21.3: the module's first page and Mileage under it.
   if (item.key === "mileage") return within(pathname, "/receipts/mileage");
-  if (item.key === "my-receipts") return within(pathname, "/receipts") && !within(pathname, "/receipts/mileage");
+  if (item.key === "spending") return within(pathname, "/receipts/spending");
+  if (item.key === "my-receipts") return within(pathname, "/receipts") && !within(pathname, "/receipts/mileage") && !within(pathname, "/receipts/spending");
   if (item.key === "new-hires") return within(pathname, "/onboarding");
   // Checklists and Good to know are Settings pages: the Settings entry is the one marked there.
   if (item.key === "checklists" || item.key === "good-to-know") return false;

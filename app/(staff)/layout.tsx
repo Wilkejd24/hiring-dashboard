@@ -49,6 +49,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const receiptPages: NavItem[] = [
     { key: "my-receipts", href: "/receipts", label: "My receipts" },
     { key: "mileage", href: "/receipts/mileage", label: "Mileage" },
+    { key: "spending", href: "/receipts/spending", label: "Spending" },
   ];
   // Story 22.1: This week and Calendar sit under Communications.
   const communicationPages: NavItem[] = [

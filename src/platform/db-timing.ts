@@ -20,6 +20,7 @@ export const STAFF_ROUTES = [
   "/receipts/mileage/new",
   "/receipts/mileage/places",
   "/receipts/mileage/[id]",
+  "/receipts/spending",
   "/records",
   "/reports",
   "/roles",
