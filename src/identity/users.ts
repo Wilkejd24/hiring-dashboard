@@ -7,6 +7,7 @@ import { fieldErrors, isUniqueViolation, NotPermittedError } from "@/src/core/er
 import type { Db, Tx } from "@/src/platform/db";
 import { nameFromEmail } from "./first-admin";
 import { appRoles, can, communicationsLevels, onboardingLevels, raises, receiptsLevels, settledAccess, type Access, type FullAccess } from "./permissions";
+import { endSignInRequests } from "./sign-in-code";
 import { accessColumns, whoCan } from "./who-can";
 
 /**
@@ -247,21 +248,6 @@ export async function updateUserTx(tx: Tx, actorUserId: string, id: string, inpu
   return { changed: true, user: row, from, to };
 }
 
-/**
- * Deletes unused sign-in links sent to this address (retro A8). Better Auth's
- * magic-link plugin stores each as identifier `magic-link:<hashed token>` and
- * value JSON `{ email, name, ... }`. The CASE keeps the JSON cast to those rows.
- */
-async function deletePendingSignInLinks(tx: Tx, email: string): Promise<void> {
-  await tx
-    .delete(schema.verification)
-    .where(
-      sql`CASE WHEN ${schema.verification.identifier} LIKE 'magic-link:%'
-        THEN lower(${schema.verification.value}::jsonb->>'email') = lower(${email})
-        ELSE false END`,
-    );
-}
-
 export type SetActiveResult =
   | { changed: true; user: UserSummary; from: boolean }
   | { changed: false; user: UserSummary };
@@ -288,7 +274,7 @@ export async function setUserActiveTx(tx: Tx, actorUserId: string, id: string, a
     .returning(columns);
   if (!active) {
     await tx.delete(schema.session).where(eq(schema.session.userId, id));
-    await deletePendingSignInLinks(tx, row.email);
+    await endSignInRequests(tx, row.email);
   }
   return { changed: true, user: row, from: before.active };
 }

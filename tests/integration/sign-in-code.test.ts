@@ -6,8 +6,9 @@ import { createAuth, getAuth } from "@/src/identity/auth";
 import { askedAddress, CODE_INCOMPLETE, CODE_LIMITED, CODE_STOPPED, CODE_WRONG, signInWithCode } from "@/src/identity/sign-in";
 import { CODE_TRIES, REFUSED_CODES_PER_ADDRESS, SIGN_IN_REQUEST_COOKIE, WRONG_CODES_PER_EMAIL } from "@/src/identity/sign-in-code";
 import { getDb } from "@/src/platform/db";
+import { setUserActive } from "@/src/access/users";
 import { TEST_BASE_URL } from "./test-env";
-import { addUser, auditEvents, clearEmails, getSessionWith, linkFrom, openLink, postLinkRequest, readEmails, resetDatabase, sessionCookie } from "./helpers";
+import { actorFor, addUser, auditEvents, clearEmails, getSessionWith, linkFrom, openLink, postLinkRequest, readEmails, resetDatabase, sessionCookie } from "./helpers";
 
 /** Story 19.21: the 6-digit code beside the emailed link. */
 const EMAIL = "manager@example.org";
@@ -19,10 +20,10 @@ const headersFor = (cookie: string, ip = IP) => new Headers({ cookie, "cf-connec
 const codeIn = (email: { subject: string }) => email.subject.slice(0, 6);
 const other = (code: string, by = 1) => String((Number(code) + by) % 1_000_000).padStart(6, "0");
 
-/** Asks in a browser: its cookie, and the email's code and link (none for an address nobody has). */
-async function ask(email = EMAIL) {
+/** Asks in a new browser, or the one holding `held`: its cookie, and the email's code and link (none for an address nobody has). */
+async function ask(email = EMAIL, held = "") {
   await clearEmails();
-  const response = await postLinkRequest(email);
+  const response = await postLinkRequest(email, held);
   const [sent] = await readEmails();
   return { cookie: requestCookie(response).split(";")[0], code: sent ? codeIn(sent) : "000000", link: sent ? linkFrom(sent) : "" };
 }
@@ -124,9 +125,10 @@ describe("signing in with the emailed code", () => {
     expect(await type(second.cookie, second.code)).toBeNull();
   });
 
-  it("a new request ends the one before it, its code and its link", async () => {
+  it("asking again in the same browser ends its earlier request, code and link", async () => {
     const first = await ask();
-    const second = await ask("  Manager@Example.ORG ".trim());
+    const second = await ask("Manager@Example.ORG", first.cookie);
+    expect(await getDb().select().from(verification)).toHaveLength(2);
     expect(await type(first.cookie, first.code)).toBe(CODE_STOPPED);
     expect(sessionCookie(await openLink(first.link))).toBeNull();
     // The old code does not work in the browser with the new request either.
@@ -134,12 +136,68 @@ describe("signing in with the emailed code", () => {
     expect(await type(second.cookie, second.code)).toBeNull();
   });
 
-  it("two requests at once leave one that works", async () => {
+  it("requests from two browsers for one address each stand, with their own code and tries", async () => {
+    const first = await ask();
+    const second = await ask();
+    for (let i = 1; i <= CODE_TRIES; i++) await type(second.cookie, other(second.code, i));
+    expect(await type(second.cookie, second.code)).toBe(CODE_STOPPED);
+    // Each code only in its own browser.
+    if (first.code !== second.code) expect(await type(first.cookie, second.code)).toBe(CODE_WRONG);
+    expect(await type(first.cookie, first.code)).toBeNull();
+  });
+
+  it("an earlier browser's link stands after another browser asks", async () => {
+    const first = await ask();
+    await ask();
+    expect(sessionCookie(await openLink(first.link))).not.toBeNull();
+  });
+
+  it("requests from several browsers at the same moment all stand", async () => {
     await clearEmails();
     const answers = await Promise.all([postLinkRequest(EMAIL), postLinkRequest(EMAIL), postLinkRequest(EMAIL)]);
-    const links = await Promise.all((await readEmails()).map(async (e) => sessionCookie(await openLink(linkFrom(e)))));
-    expect(answers).toHaveLength(3);
-    expect(links.filter(Boolean)).toHaveLength(1);
+    expect(new Set(answers.map((a) => requestCookie(a).split(";")[0])).size).toBe(3);
+    expect(await readEmails()).toHaveLength(3);
+    expect(await getDb().select().from(verification)).toHaveLength(6);
+  });
+
+  it("a browser asking for a second address leaves the first one's link alone", async () => {
+    await addUser({ email: "other@example.org" });
+    const first = await ask();
+    const second = await ask("other@example.org", first.cookie);
+    expect(sessionCookie(await openLink(first.link))).not.toBeNull();
+    // Nor does signing in as one person end the other's request.
+    expect(await type(second.cookie, second.code)).toBeNull();
+  });
+
+  it.each(["code", "link"])("signing in by %s ends every other request for that address, codes and links", async (way) => {
+    const [first, second, third] = [await ask(), await ask(), await ask()];
+    if (way === "code") expect(await type(second.cookie, second.code)).toBeNull();
+    else expect(sessionCookie(await openLink(second.link))).not.toBeNull();
+    expect(await getDb().select().from(verification)).toHaveLength(0);
+    for (const { cookie, code, link } of [first, third]) {
+      expect(await type(cookie, code)).toBe(CODE_STOPPED);
+      expect(sessionCookie(await openLink(link))).toBeNull();
+    }
+    expect(await sessions()).toBe(1);
+    // A request made afterwards is a new one.
+    const next = await ask();
+    expect(await type(next.cookie, next.code)).toBeNull();
+  });
+
+  it("turning someone off ends all their requests and nobody else's, also after turning them on again", async () => {
+    const theirs = await addUser({ email: "other@example.org" });
+    const asked = [await ask("other@example.org"), await ask("other@example.org")];
+    const mine = await ask();
+    const [row] = await getDb().select().from(user).where(eq(user.id, id));
+    expect(await setUserActive(actorFor(row), theirs.id, false)).toMatchObject({ ok: true });
+    expect(await getDb().select().from(verification)).toHaveLength(2);
+    expect(await setUserActive(actorFor(row), theirs.id, true)).toMatchObject({ ok: true });
+    for (const { cookie, code, link } of asked) {
+      expect(await type(cookie, code)).toBe(CODE_STOPPED);
+      expect(sessionCookie(await openLink(link))).toBeNull();
+    }
+    expect(await sessions()).toBe(0);
+    expect(await type(mine.cookie, mine.code)).toBeNull();
   });
 
   it("works only in the browser that asked, and someone who only knows the address uses up none of the tries", async () => {
@@ -148,7 +206,7 @@ describe("signing in with the emailed code", () => {
     const forged = `${SIGN_IN_REQUEST_COOKIE}=${"A".repeat(43)}.${address}`;
     for (let i = 0; i < CODE_TRIES + 1; i++) expect(await type(forged, code)).toBe(CODE_STOPPED);
     for (const none of ["", `${SIGN_IN_REQUEST_COOKIE}=`, `${SIGN_IN_REQUEST_COOKIE}=nonsense`]) expect(await type(none, code)).toBe(CODE_STOPPED);
-    expect(new Set((await reasons()).map(([, r]) => r))).toEqual(new Set(["other_browser", "no_request"]));
+    expect(new Set((await reasons()).map(([, r]) => r))).toEqual(new Set(["used_or_replaced", "no_request"]));
     expect(await type(cookie, code)).toBeNull();
   });
 
@@ -198,6 +256,17 @@ describe("signing in with the emailed code", () => {
     }
   });
 
+  it("counts the day's wrong codes over all open requests together", async () => {
+    const open = [];
+    for (let n = 0; n < 5; n++) open.push(await ask());
+    // Four each: no code is used up by its own tries.
+    for (const [n, { cookie, code }] of open.entries()) for (let i = 1; i < CODE_TRIES; i++) expect(await type(cookie, other(code, i), `203.0.113.${n}`)).toBe(CODE_WRONG);
+    expect(open.length * (CODE_TRIES - 1)).toBe(WRONG_CODES_PER_EMAIL);
+    for (const { cookie, code } of open) expect(await type(cookie, code, "203.0.113.99")).toBe(CODE_LIMITED);
+    expect(await sessions()).toBe(0);
+    expect(sessionCookie(await openLink(open[0].link))).not.toBeNull();
+  });
+
   it("limits wrong codes per person over all their requests, and says to use the link", async () => {
     for (let n = 0; n < WRONG_CODES_PER_EMAIL / CODE_TRIES; n++) {
       const { cookie, code } = await ask();
@@ -244,7 +313,7 @@ describe("signing in with the emailed code", () => {
       const wrong = sent ? other(codeIn(sent)) : "123456";
       const said = [];
       for (let i = 0; i < CODE_TRIES + 1; i++) said.push(await type(cookie, wrong));
-      const rows = (await getDb().select().from(verification)).filter((r) => r.identifier === `sign-in-code:${email}` || r.value.includes(email));
+      const rows = (await getDb().select().from(verification)).filter((r) => r.identifier.startsWith(`sign-in-code:${email}:`) || r.value.includes(email));
       return {
         status: response.status,
         body: await response.text(),
@@ -275,7 +344,8 @@ describe("signing in with the emailed code", () => {
     const token = cookie.slice(cookie.indexOf("=") + 1).split(".")[0];
     const stored = JSON.stringify([await getDb().select().from(verification), await getDb().select().from(intakeAttempt)]);
     const [row] = await getDb().select().from(verification).where(like(verification.identifier, "sign-in-code:%"));
-    expect(JSON.parse(row.value)).toEqual({ token: expect.stringMatching(/^[0-9a-f]{64}$/), code: expect.stringMatching(/^[0-9a-f]{64}$/), tries: 0, link: expect.stringMatching(/^magic-link:/) });
+    expect(JSON.parse(row.value)).toEqual({ code: expect.stringMatching(/^[0-9a-f]{64}$/), tries: 0, link: expect.stringMatching(/^magic-link:/) });
+    expect(row.identifier).toMatch(/^sign-in-code:manager@example\.org:[0-9a-f]{64}$/);
     expect(stored).not.toContain(token);
     expect(cookie + (await response.text())).not.toContain(code);
     await type(cookie, other(code));
