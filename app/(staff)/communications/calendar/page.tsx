@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import { Card } from "@/app/ui/card";
-import { Chip } from "@/app/ui/chip";
 import { EmptyState } from "@/app/ui/empty-state";
 import { Calendar, Megaphone } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { getPlan } from "@/src/access/communications";
 import { addDays, weekLabel, weekStart } from "@/src/communications/days";
+import { placeChip } from "@/src/communications/due";
 import type { PlaceRule } from "@/src/communications/model";
 import { Refused } from "../../refused";
 import { AddButton } from "../add-button";
@@ -22,22 +22,26 @@ export const metadata: Metadata = { title: "Calendar · Communications" };
 const WEEKS = 6;
 const STEP = 4;
 
-type Entry = { itemId: string; title: string; places: string[]; ready: boolean; late: boolean; owner: string; mine: boolean };
+type Entry = { itemId: string; title: string; places: string[]; ready: boolean; words: string; warn: boolean; owner: string; mine: boolean };
 
 /** One line an item, however many of these places it is in. */
-function entries(rows: PlanRow[], places: PlaceRule[]): Entry[] {
+function entries(rows: PlanRow[], places: PlaceRule[], today: string): Entry[] {
   const order = new Map(places.map((p, i) => [p.id, i]));
   const byItem = new Map<string, PlanRow[]>();
   for (const r of rows) byItem.set(r.itemId, [...(byItem.get(r.itemId) ?? []), r]);
   return [...byItem.values()].map((all) => {
     const sorted = [...all].sort((a, b) => order.get(a.placeId)! - order.get(b.placeId)!);
-    const open = sorted.find((r) => r.late) ?? sorted.find((r) => r.state !== "ready") ?? sorted[0];
+    // The most pressing of its places speaks for it: late, then due soon (the earliest day), then to do.
+    const rank = (r: PlanRow) => (r.state === "ready" ? "3" : r.due.kind === "late" ? "0" : r.due.kind === "soon" ? `1${r.due.day}` : "2");
+    const open = [...sorted].sort((a, b) => rank(a).localeCompare(rank(b)))[0];
+    const chip = placeChip(open.state, open.due, today);
     return {
       itemId: open.itemId,
       title: open.title,
       places: [...new Set(sorted.map((r) => places.find((p) => p.id === r.placeId)!.name))],
       ready: sorted.every((r) => r.state === "ready"),
-      late: sorted.some((r) => r.late),
+      words: chip.words,
+      warn: chip.tone === "warning",
       owner: open.owner,
       mine: sorted.some((r) => r.mine),
     };
@@ -56,7 +60,6 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const thisWeek = weekStart(plan.today);
   const used = plan.places.filter((p) => p.inUse || plan.rows.some((r) => r.placeId === p.id));
   const columns = [...new Set(used.map((p) => p.columnName))].map((name) => ({ name, places: used.filter((p) => p.columnName === name) }));
-  const lateNow = new Set(plan.rows.filter((r) => r.late && weekStart(r.day) === thisWeek).map((r) => r.itemId)).size;
   const inWeek = (monday: string) => plan.rows.filter((r) => weekStart(r.day) === monday);
 
   return (
@@ -65,7 +68,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         <div className="flex flex-col gap-1">
           <h1>What’s going out</h1>
           <p className="text-sm font-semibold text-text-muted">
-            {start === thisWeek ? (lateNow === 0 ? "Nothing is late this week" : lateNow === 1 ? "1 thing is late this week" : `${lateNow} things are late this week`) : `From ${weekLabel(start)}`}
+            {start === thisWeek ? (plan.late === 0 ? "Nothing is late" : plan.late === 1 ? "1 thing is late" : `${plan.late} things are late`) : `From ${weekLabel(start)}`}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 max-[759px]:w-full">
@@ -119,6 +122,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                       const cell = entries(
                         rows.filter((r) => c.places.some((p) => p.id === r.placeId)),
                         plan.places,
+                        plan.today,
                       );
                       return (
                         <div role="cell" key={c.name} className={`flex min-w-0 flex-col gap-1.5 border-b border-l border-divider p-1.5 ${now}`}>
@@ -128,12 +132,12 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                               key={e.itemId}
                               href={`/communications/${e.itemId}`}
                               className={`block break-words rounded-md border px-2 py-1.5 text-xs font-semibold leading-snug text-text no-underline hover:underline ${
-                                e.ready ? "border-success-text/20 bg-success-bg" : e.late ? "border-warning-text/30 bg-warning-bg" : "border-border-strong bg-surface"
+                                e.ready ? "border-success-text/20 bg-success-bg" : e.warn ? "border-warning-text/30 bg-warning-bg" : "border-border-strong bg-surface"
                               }`}
                             >
                               {e.title}
-                              <span className={`block font-medium ${e.ready ? "text-success-text" : e.late ? "text-warning-text" : "text-text-muted"}`}>
-                                {e.ready ? "Ready" : e.late ? `Late · ${first(e.owner)}` : first(e.owner)}
+                              <span className={`block font-medium ${e.ready ? "text-success-text" : e.warn ? "text-warning-text" : "text-text-muted"}`}>
+                                {e.ready ? "Ready" : e.warn ? `${e.words} · ${first(e.owner)}` : first(e.owner)}
                               </span>
                             </Link>
                           ))}
@@ -148,12 +152,12 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           <p className="flex flex-wrap gap-4 text-xs text-text-muted max-[999px]:hidden">
             <Key tone="border-success-text/20 bg-success-bg" label="Ready" />
             <Key tone="border-border-strong bg-surface" label="Being worked on" />
-            <Key tone="border-warning-text/30 bg-warning-bg" label="Late" />
+            <Key tone="border-warning-text/30 bg-warning-bg" label="Late or due" />
           </p>
 
           <div className="flex flex-col gap-5 min-[1000px]:hidden" data-testid="calendar-list">
             {plan.weeks.map((monday) => {
-              const list = entries(inWeek(monday), plan.places);
+              const list = entries(inWeek(monday), plan.places, plan.today);
               return (
                 <Fragment key={monday}>
                   <div className="flex flex-col gap-2">
@@ -171,10 +175,10 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                               </Link>
                               <span className="block text-sm text-text-muted">{e.places.join(" · ")}</span>
                               <span className="block text-sm text-text-muted">
-                                {e.ready ? "Ready" : e.late ? "Late" : "Being worked on"} · {e.owner}
+                                {e.ready || e.warn ? e.words : "Being worked on"} · {e.owner}
                               </span>
                             </div>
-                            {e.mine ? <Chip variant="accent">Yours</Chip> : null}
+                            {e.mine ? <span className="inline-flex h-[22px] items-center whitespace-nowrap rounded-full bg-accent-soft px-2 text-xs font-semibold text-accent-soft-text">Yours</span> : null}
                           </li>
                         ))}
                       </ul>

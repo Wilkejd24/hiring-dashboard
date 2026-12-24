@@ -8,6 +8,7 @@ import { can, communicationsOpenFor, type Permission } from "@/src/identity/perm
 import { getDb, type Tx } from "@/src/platform/db";
 import { mergeDates, missedNotes, planDates } from "@/src/communications/dates";
 import { addDays, isDay, weekStart } from "@/src/communications/days";
+import { dueOf, type Due } from "@/src/communications/due";
 import {
   AUDIENCE_MAX,
   DETAIL_MAX,
@@ -27,6 +28,7 @@ import {
   addItemPlaceTx,
   anyItem,
   applyMergeTx,
+  countLateItems,
   findDate,
   findItemPlace,
   isActivePerson,
@@ -35,6 +37,7 @@ import {
   listPlaces,
   listPlanRows,
   lockItemTx,
+  nextDays,
   readItem,
   readOpenTo,
   touchPlaceTx,
@@ -72,15 +75,14 @@ async function assertOpenTx(tx: Tx, actor: UserActor) {
   if (!communicationsOpenFor(await readOpenTo(tx), actor)) throw new NotPermittedError("module_closed", CLOSED);
 }
 
-/** A row is late when its day is within two days, or past, and its place is not ready. */
-export const isLate = (day: string, state: ItemPlaceState, today: string) => state !== "ready" && day <= addDays(today, 2);
-
 export type Plan = {
   today: string;
   /** Monday of each week shown. */
   weeks: string[];
   places: PlaceRule[];
-  rows: (PlanRow & { late: boolean; mine: boolean })[];
+  rows: (PlanRow & { due: Due; mine: boolean })[];
+  /** Things with a late place, anywhere on the plan. */
+  late: number;
   /** For the lead: how many days each place already has, by week, from this week on. */
   counts: Record<string, number>;
   /** For the lead: the days each place on an item already has, from this week on. */
@@ -102,7 +104,8 @@ export async function getPlan(actor: Actor | null, from?: string, count = 1, now
       const canManage = can(a, MANAGE);
       const places = await listPlaces(tx);
       const found = await listPlanRows(tx, first, addDays(first, 7 * count - 1));
-      const rows = found.map((r) => ({ ...r, late: isLate(r.day, r.state, today), mine: r.ownerId === a.userId || r.itemOwnerId === a.userId }));
+      const next = await nextDays(tx, [...new Set(found.map((r) => r.itemPlaceId))], today);
+      const rows = found.map((r) => ({ ...r, due: dueOf(next.get(r.itemPlaceId) ?? null, today), mine: r.ownerId === a.userId || r.itemOwnerId === a.userId }));
       const counts: Record<string, number> = {};
       const taken: Record<string, string[]> = {};
       if (canManage) {
@@ -112,7 +115,7 @@ export async function getPlan(actor: Actor | null, from?: string, count = 1, now
           (taken[r.itemPlaceId] ??= []).push(r.day);
         }
       }
-      return { today, weeks, places, rows, counts, taken, canManage, empty: found.length === 0 && !(await anyItem(tx)) };
+      return { today, weeks, places, rows, late: await countLateItems(tx, today), counts, taken, canManage, empty: found.length === 0 && !(await anyItem(tx)) };
     },
   );
 }

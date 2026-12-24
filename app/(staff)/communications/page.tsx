@@ -6,6 +6,7 @@ import { Megaphone } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { getPlan } from "@/src/access/communications";
 import { addDays, dayInWeek, longDay, shortDay, weekStart } from "@/src/communications/days";
+import { placeChip } from "@/src/communications/due";
 import type { PlaceRule } from "@/src/communications/model";
 import { Refused } from "../refused";
 import { SavedMessage } from "../roles/ui";
@@ -112,7 +113,7 @@ function Block({ place, monday, rows, plan }: { place: PlaceRule; monday: string
                     {place.weekday === null ? ` · ${shortDay(r.day)}` : ""}
                   </span>
                 </div>
-                <Chip variant={r.state === "ready" ? "success" : r.late ? "warning" : "neutral"}>{r.state === "ready" ? "Ready" : r.late ? "Late" : "To do"}</Chip>
+                <Chip variant={placeChip(r.state, r.due, plan.today).tone}>{placeChip(r.state, r.due, plan.today).words}</Chip>
               </div>
               {plan.canManage && spots.over ? <OverControls dateId={r.dateId} day={r.day} title={r.title} options={moveOptions(plan, place, r, plan.taken[r.itemPlaceId] ?? [])} /> : null}
             </li>

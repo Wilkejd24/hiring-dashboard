@@ -96,6 +96,32 @@ export async function listPlanRows(db: Db | Tx, from: string, to: string | null)
   return rows as PlanRow[];
 }
 
+/** The next day still ahead of each of these places on an item; a place whose days have all passed is not in the map. */
+export async function nextDays(db: Db | Tx, itemPlaceIds: string[], today: string): Promise<Map<string, string>> {
+  if (itemPlaceIds.length === 0) return new Map();
+  const rows = await db
+    .select({ id: communicationItemDate.itemPlaceId, day: sql<string>`min(${communicationItemDate.day})::text` })
+    .from(communicationItemDate)
+    .where(and(inArray(communicationItemDate.itemPlaceId, itemPlaceIds), gte(communicationItemDate.day, today)))
+    .groupBy(communicationItemDate.itemPlaceId);
+  return new Map(rows.map((r) => [r.id, r.day]));
+}
+
+/** How many things on the plan have a place that is late: not ready, and every one of its days passed. */
+export async function countLateItems(db: Db | Tx, today: string): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(distinct ${communicationItemPlace.itemId})::int` })
+    .from(communicationItemPlace)
+    .where(
+      and(
+        eq(communicationItemPlace.state, "to_do"),
+        sql`exists (select 1 from ${communicationItemDate} d where d.item_place_id = ${communicationItemPlace.id})`,
+        sql`not exists (select 1 from ${communicationItemDate} d where d.item_place_id = ${communicationItemPlace.id} and d.day >= ${today})`,
+      ),
+    );
+  return row.n;
+}
+
 export async function anyItem(db: Db | Tx): Promise<boolean> {
   const rows = await db.select({ id: communicationItem.id }).from(communicationItem).limit(1);
   return rows.length > 0;

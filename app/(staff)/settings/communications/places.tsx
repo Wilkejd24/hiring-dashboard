@@ -16,8 +16,8 @@ const field = "flex flex-col gap-1 text-sm font-semibold";
 function summary(p: PlaceRule): string {
   const day = p.weekday === null ? "No day of its own" : WEEKDAY_NAMES[p.weekday];
   const spots = p.spots === null ? "no limit" : `${p.spots} a week`;
-  const weeks = LEVELS.filter((l) => p.weeks[l]).map((l) => `L${l}: ${p.weeks[l]}`);
-  return [day, spots, p.weekday === null ? "added by hand" : weeks.length ? `weeks ${weeks.join(", ")}` : "no level uses it", p.inUse ? "" : "not in use"].filter(Boolean).join(" · ");
+  const weeks = LEVELS.filter((l) => p.weeks[l]).map((l, i) => `${p.weeks[l]}${i === 0 ? (p.weeks[l] === 1 ? " week" : " weeks") : ""} at level ${l}`);
+  return [day, spots, p.weekday === null ? "added by hand" : weeks.length ? weeks.join(", ") : "no level uses it", p.inUse ? "" : "not in use"].filter(Boolean).join(" · ");
 }
 
 /** The places in their order: name, day, spots, whether it is used, and weeks per level. */
