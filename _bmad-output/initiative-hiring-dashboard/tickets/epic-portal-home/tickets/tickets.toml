@@ -91,6 +91,16 @@ risk = "high"
 size = "M"
 
 [[entry]]
+id = 10
+type = "story"
+title = "Getting started: a walkthrough for staff"
+description = "A card on Home takes each person through the portal in short steps; they practice on the real screens with a made-up receipt and trip, and nothing is saved."
+verify = "As a new staff member on a phone and a laptop: do the steps, stop halfway and carry on later, hide the card and find it again under your name. No receipt, trip, hand-in or file exists afterwards. Someone without Receipts sees no receipt steps."
+after = [7]
+risk = "medium"
+size = "L"
+
+[[entry]]
 id = 11
 type = "story"
 title = "Dark mode"
@@ -98,3 +108,13 @@ description = "Staff pages have their own dark look; it follows the device, with
 verify = "Set the device to dark: staff pages turn dark without a flash, public pages stay light. Choose Light, Dark and Same as my device in the user menu, and reload."
 after = [6]
 risk = "low"
+
+[[entry]]
+id = 19
+type = "story"
+title = "Start the walkthrough over"
+description = "A button on the Getting started page brings the walkthrough back as if it were the first time."
+verify = "Finish the walkthrough, or hide its card, then press Start over on the Getting started page: Home shows the card at its first step and Receipts makes its offer again. Real receipts and other people's progress are as they were."
+after = [10]
+risk = "low"
+size = "S"

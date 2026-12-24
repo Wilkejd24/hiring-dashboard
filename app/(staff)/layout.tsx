@@ -9,6 +9,7 @@ import { receiptsOpenTo } from "./receipts-open";
 import { financePage, receiptPages } from "./receipts/menu";
 import { HeaderMenu } from "./header-menu";
 import { HeaderSearch } from "./header-search";
+import { MenuCountsReader } from "./menu-counts";
 import { modulesFor } from "./modules";
 import { SectionColors } from "./section-colors";
 import type { NavItem } from "./nav-items";
@@ -56,13 +57,11 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         ]
       : []),
   ];
-  // Story 22.1: This week and Calendar sit under Communications; My requests (story 22.3) is everyone's.
+  // Story 22.1: This week and Calendar sit under Communications; Requests (story 22.8) is everyone's.
   const communicationPages: NavItem[] = [
     { key: "this-week", href: "/communications", label: "This week" },
     { key: "comms-calendar", href: "/communications/calendar", label: "Calendar" },
-    // Story 22.2: for those who change the plan.
-    ...(can(staff, "communications.manage") ? [{ key: "comms-todo" as const, href: "/communications/to-do", label: "To do" }] : []),
-    { key: "my-requests", href: "/communications/requests", label: "My requests" },
+    { key: "my-requests", href: "/communications/requests", label: "Requests" },
     ...settingsEntry("communications", "comms-settings", "Communications settings"),
   ];
   // Story 21.4: Finance is in the Receipts menu only for someone with finance access.
@@ -100,10 +99,12 @@ export default async function StaffLayout({ children }: { children: React.ReactN
             menu={<HeaderMenu userId={staff.userId} name={staff.name} roleLabel={appRoleLabel(staff.appRole)} signOut={signOutAction} hiring={hiring} appearance={appearance} />}
           />
           <SessionKeepAlive />
-          <main className="mx-auto max-w-[1160px] px-4 py-6 max-[759px]:pb-[calc(var(--tabbar-h)+1.5rem)] min-[760px]:px-8 min-[760px]:py-8">{children}</main>
+          <main className="mx-auto max-w-[1160px] has-[[data-practice]]:max-w-none px-4 py-6 max-[759px]:pb-[calc(var(--tabbar-h)+1.5rem)] min-[760px]:px-8 min-[760px]:py-8">{children}</main>
         </div>
       </div>
       {tabbed ? <TabBar items={items} userId={staff.userId} /> : null}
+      {/* Story 19.8: one read of the numbers for both menus. */}
+      <MenuCountsReader drawn={{}} />
     </div>
   );
 }

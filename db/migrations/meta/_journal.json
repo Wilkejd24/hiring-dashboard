@@ -526,6 +526,20 @@
       "when": 1800800000000,
       "tag": "0082_hand_in_for",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1800900000000,
+      "tag": "0083_getting_started",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1801000000000,
+      "tag": "0084_communication_design_work",
+      "breakpoints": true
     }
   ]
 }

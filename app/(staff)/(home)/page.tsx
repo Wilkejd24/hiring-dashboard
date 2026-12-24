@@ -9,8 +9,11 @@ import Link from "@/app/ui/link";
 import { ClipboardCheck, Megaphone, Receipt, Users } from "@/app/ui/icons";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession, type StaffSession } from "@/src/identity/session";
+import { readProgress } from "@/src/access/getting-started";
 import { communicationsOpenTo } from "../communications-open";
 import { communicationRows } from "../communications/home-rows";
+import { GettingStartedCard } from "../getting-started/card";
+import { stepsFor } from "../getting-started/steps";
 import { greeting, longDate } from "../greeting";
 import { modulesFor, type PortalModule } from "../modules";
 import { readReceiptsHome, ReceiptsHome, ReceiptsHomeSkeleton } from "../receipts/home-card";
@@ -35,6 +38,7 @@ type Read = Promise<TodayData | null>;
  * Story 20.2: the Onboarding tile's counts are the New hires list's own read.
  * Story 20.3: someone who does not manage hiring sees the tasks given to them; for a manager they are in Today.
  * Story 20.4: that includes an interviewer, whose tasks join their own "Needs you today" under one heading.
+ * Story 19.10: "Getting started", until it is hidden or done.
  * Story 22.3: requests waiting and unseen answers are rows of the same list.
  */
 export default async function Home() {
@@ -50,9 +54,10 @@ export default async function Home() {
   // Story 21.1: for those who set up receipts, once the module is open to everyone.
   const rateDue = started(isRateCheckDue(actorFromSession(staff), now));
   const others = has("communications") ? started(communicationRows(staff)) : null;
+  const progress = started(readProgress(actorFromSession(staff)));
   // Receipts is drawn last, so it is read after these: started with them it would take connections Today reads beside.
-  const receipts = has("receipts") ? started(Promise.allSettled([portal, tasks, rateDue, others]).then(() => readReceiptsHome(staff, now))) : null;
-  const reads: Reads = { portal, today, hires, tasks, rateDue, others, receipts };
+  const receipts = has("receipts") ? started(Promise.allSettled([portal, tasks, rateDue, others, progress]).then(() => readReceiptsHome(staff, now))) : null;
+  const reads: Reads = { portal, progress, today, hires, tasks, rateDue, others, receipts };
   return (
     <section className="flex flex-col gap-7 min-[760px]:px-2" data-testid="home">
       <header className="flex flex-col gap-1">
@@ -70,6 +75,7 @@ export default async function Home() {
 /** Home's reads, on their way. Null: not this person's to read. */
 type Reads = {
   portal: ReturnType<typeof readPortal>;
+  progress: ReturnType<typeof readProgress>;
   today: Read | null;
   hires: Promise<NewHires | null> | null;
   tasks: Promise<MyTasks> | null;
@@ -86,12 +92,14 @@ function started<T>(read: Promise<T>): Promise<T> {
 
 /** The notice and the tiles, then everything under them. */
 async function Top({ staff, modules, reads, now }: { staff: StaffSession; modules: PortalModule[]; reads: Reads; now: Date }) {
-  const { links, notice } = await reads.portal;
+  const [{ links, notice }, progress] = await Promise.all([reads.portal, reads.progress]);
+  const steps = stepsFor(modules);
   const buttons = links.filter((l) => l.place === "button");
   const tiles = modules.length + buttons.length;
   return (
     <>
       {notice ? <Notice notice={notice} /> : null}
+      <GettingStartedCard steps={steps} progress={progress} guides={links.some((l) => l.place === "guide")} />
       {tiles > 0 ? (
         // One tile alone keeps its own width; two or more share the row.
         <ul className={`m-0 grid list-none grid-cols-1 gap-3 p-0 min-[760px]:gap-4 ${tiles > 1 ? "min-[760px]:grid-cols-[repeat(auto-fit,minmax(260px,1fr))]" : "min-[760px]:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]"}`} data-testid="home-modules">

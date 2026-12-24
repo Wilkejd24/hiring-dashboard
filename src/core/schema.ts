@@ -1,7 +1,8 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, customType, date, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, customType, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { appRoles, type AppRole } from "./app-roles";
 import { documentMediaTypes, MAX_DOCUMENT_BYTES, type DocumentMediaType } from "./document-types";
+import { progressStates, type ProgressItem, type ProgressState } from "./getting-started-model";
 import { portalPlaces, type PortalIcon, type PortalPlace } from "./portal-model";
 
 // One schema for the epic. Better Auth reads and writes these tables through the
@@ -279,4 +280,21 @@ export const portalNotice = pgTable(
     updatedAt: utc("updated_at").notNull().defaultNow(),
   },
   (t) => [check("portal_notice_single", sql`${t.id} = 1`)],
+);
+
+/**
+ * Story 19.10: how far each person is with "Getting started": a step done or skipped, and what they answered (the card
+ * hidden, a module's offer). One's own only; it holds nothing about anyone else.
+ */
+export const gettingStarted = pgTable(
+  "getting_started",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    item: text("item").$type<ProgressItem>().notNull(),
+    state: text("state").$type<ProgressState>().notNull(),
+    at: utc("at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.item] }), check("getting_started_state_allowed", sql`${t.state} in (${listOf(progressStates)})`)],
 );

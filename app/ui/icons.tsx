@@ -68,6 +68,12 @@ import {
   Printer as LucidePrinter,
   Video as LucideVideo,
   type LucideProps,
+  Compass as LucideCompass,
+  EllipsisVertical as LucideEllipsisVertical,
+  Share as LucideShare,
+  Smartphone as LucideSmartphone,
+  SquarePlus as LucideSquarePlus,
+  ToggleLeft as LucideToggleLeft,
 } from "lucide-react";
 
 export type IconProps = Omit<LucideProps, "ref">;
@@ -143,4 +149,10 @@ export const ListChecks = make(LucideListChecks, "ListChecks");
 export const Mic = make(LucideMic, "Mic");
 export const Monitor = make(LucideMonitor, "Monitor");
 export const Printer = make(LucidePrinter, "Printer");
+export const Compass = make(LucideCompass, "Compass");
+export const EllipsisVertical = make(LucideEllipsisVertical, "EllipsisVertical");
+export const Share = make(LucideShare, "Share");
+export const Smartphone = make(LucideSmartphone, "Smartphone");
+export const SquarePlus = make(LucideSquarePlus, "SquarePlus");
+export const ToggleLeft = make(LucideToggleLeft, "ToggleLeft");
 export const Video = make(LucideVideo, "Video");

@@ -52,7 +52,7 @@ export function AccountPicker({
   );
   return (
     <>
-      <button type="button" aria-label={`${label}: ${chosen ? `${chosen.number} ${chosen.name}` : "choose"}`} className={`${input} flex items-center justify-between gap-2 text-left ${invalid ? "border-danger-solid" : ""}`} onClick={() => setOpen(true)} data-testid="account-button">
+      <button type="button" aria-label={`${label}: ${chosen ? `${chosen.number} ${chosen.name}` : "Choose an account"}`} className={`${input} flex items-center justify-between gap-2 text-left ${invalid ? "border-danger-solid" : ""}`} onClick={() => setOpen(true)} data-testid="account-button" data-guide={value ? undefined : "account"}>
         <span className={`truncate ${chosen ? "" : "text-text-muted"}`}>{chosen ? `${chosen.number} ${chosen.name}` : "Choose an account"}</span>
         <ChevronDown size={16} className="shrink-0 text-text-muted" />
       </button>

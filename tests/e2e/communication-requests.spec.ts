@@ -65,12 +65,12 @@ const clear = async (pool: Pool) => {
   for (const table of ["communication_request", "communication_design", "communication_item", "communication_settings"]) await pool.query(`DELETE FROM ${table}`);
 };
 
-/** The bar at 320 px with one more tab, “To do” (story 22.2): every label on one line and nothing off the side. */
-async function fiveTabsFit(page: Page) {
+/** The bar at 320 px: every label on one line and nothing off the side. */
+async function tabsFit(page: Page) {
   await page.setViewportSize({ width: 320, height: 640 });
   const bar = page.getByRole("navigation", { name: "Sections" });
   await expect(bar.getByRole("link", { name: "Requests" })).toBeVisible();
-  await expect(bar.getByRole("link", { name: "To do" })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "To do" })).toHaveCount(0);
   const fits = await bar.locator("ul").evaluate((ul) => {
     const oneLine = [...ul.querySelectorAll("a")].every((a) => {
       const words = document.createRange();
@@ -80,7 +80,7 @@ async function fiveTabsFit(page: Page) {
     const result = { tabs: ul.children.length, oneLine, inside: ul.scrollWidth <= ul.clientWidth };
     return result;
   });
-  expect(fits).toEqual({ tabs: 5, oneLine: true, inside: true });
+  expect(fits).toEqual({ tabs: 4, oneLine: true, inside: true });
   expect(await noHorizontalScroll(page)).toBe(true);
   await shot(page, "bar-320");
   await page.setViewportSize({ width: 390, height: 844 });
@@ -184,16 +184,16 @@ test("staff ask on a phone, the lead answers, the askers see it", async ({ brows
 
   const lead = await signedIn(browser, LEAD, true);
   await lead.goto("/communications", { waitUntil: "networkidle" });
-  await fiveTabsFit(lead);
+  await tabsFit(lead);
   await lead.goto("/", { waitUntil: "networkidle" });
   await expect(lead.getByTestId("home-communications").filter({ hasText: "3 requests waiting" })).toBeVisible();
   const open = async (what: string) => {
-    await lead.goto("/communications/to-do", { waitUntil: "networkidle" });
-    await lead.getByTestId("waiting-request").filter({ hasText: what }).getByRole("link").click();
+    await lead.goto("/communications/requests", { waitUntil: "networkidle" });
+    await lead.getByTestId("waiting-request").filter({ hasText: what }).getByRole("link", { name: /^(Answer|Open)/ }).click();
     await expect(lead.getByRole("heading", { level: 1, name: what })).toBeVisible();
     await lead.waitForLoadState("networkidle");
   };
-  await lead.goto("/communications/to-do", { waitUntil: "networkidle" });
+  await lead.goto("/communications/requests", { waitUntil: "networkidle" });
   await expect(lead.getByTestId("waiting-request").filter({ hasText: "Sign for the kids hallway" })).toContainText("Short notice");
   await a11y(lead);
   await shot(lead, "waiting");
@@ -271,6 +271,8 @@ test("staff ask on a phone, the lead answers, the askers see it", async ({ brows
   await phone.goto("/communications/requests", { waitUntil: "networkidle" });
   const mine = (what: string) => phone.getByTestId("my-request").filter({ hasText: what });
   await expect(mine("New coffee team")).toContainText("full until spring");
+  await expect(mine("Winter Coat Swap")).toContainText("Telling people");
+  await whole(phone, "mine-phone", 390);
   expect(await noHorizontalScroll(phone)).toBe(true);
   await a11y(phone);
   await mine("Sign for the kids hallway").getByRole("link", { name: /^Answer the question/ }).click();
@@ -284,7 +286,7 @@ test("staff ask on a phone, the lead answers, the askers see it", async ({ brows
   await expect(lead.getByText("says something changed")).toBeVisible();
   await lead.getByRole("button", { name: "It’s taken care of" }).click();
   await expect(lead.getByText("says something changed")).toHaveCount(0);
-  await lead.goto("/communications/to-do", { waitUntil: "networkidle" });
+  await lead.goto("/communications/requests", { waitUntil: "networkidle" });
   await expect(lead.getByTestId("waiting-request")).toHaveCount(1);
 
   // Change one and take it back.
