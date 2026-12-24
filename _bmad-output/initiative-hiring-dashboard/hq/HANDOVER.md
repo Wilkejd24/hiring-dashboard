@@ -165,3 +165,6 @@ Asked 2026-12-24: "i'd love if every time you hover over a button on the menu it
 Migrations: 0086 is 21.11 (#323), 0087 is 19.22, 0088 is 21.12 A (saved filters). Next free: 0089. 21.12 has two threads: A on `claude/receipts-rest`, B on `claude/receipts-photos`. A builder can push only to its own branch: a new branch needs a new thread.
 
 2026-12-24: module logos live (e3b02080). 19.21 sign-in code is built (#324), server side read by HQ, sound. Release order: #321, #323, #324. After #324: the hiring manager tries the full-screen app on their phone (list in the 19.21 thread's report).
+
+2026-12-24, speed round 4: part B of Home dropped (121 to 105 statements, no visible gain); capping read connections stays a later option. Finding: every loading screen holds at least 300 ms, so quick pages wait and change twice. The thread removes the stand-ins where pages are quick and marks the pressed entry at once; the gentle motion thread builds on that. Next in line there: `/api/menu-counts` and Calendar.
+Asked the hiring manager: is the old app's iPhone shortcut still used (skip it is HQ's advice)?
