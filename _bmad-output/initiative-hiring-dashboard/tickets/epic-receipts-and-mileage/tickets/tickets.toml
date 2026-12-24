@@ -81,6 +81,16 @@ risk = "medium"
 size = "S"
 
 [[entry]]
+id = 9
+type = "story"
+title = "Here always works"
+description = "Here keeps the location even when no name is found, with a second way to find the name."
+verify = "With both map services failing, Here keeps the spot, gives miles and saves with a typed name. With only the first failing, it shows the street address."
+after = [3]
+risk = "low"
+size = "S"
+
+[[entry]]
 id = 10
 type = "story"
 title = "Receipts without Finance"

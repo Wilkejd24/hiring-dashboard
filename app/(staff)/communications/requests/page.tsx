@@ -8,9 +8,8 @@ import { SegmentedControl } from "@/app/ui/segmented-control";
 import type { UserActor } from "@/src/access";
 import { listAllJobs, listDoneThisMonth, listMyJobs, type OpenJob } from "@/src/access/communication-answers";
 import { listMyRequests, listUnseenAnswers, listWaitingRequests, type MyRequestRow } from "@/src/access/communication-requests";
-import { getToDo } from "@/src/access/communications";
 import { monthDay } from "@/src/communications/days";
-import { isAway, nextToDo } from "@/src/communications/next";
+import { isAway, toMake } from "@/src/communications/next";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { Refused } from "../../refused";
@@ -43,10 +42,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
   return (
     <section className={`mx-auto flex w-full flex-col gap-5 ${handles ? "max-w-[860px]" : "max-w-[640px]"}`}>
       <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1>{handles ? "Requests" : "My requests"}</h1>
-          {work ? <p className="m-0 text-sm font-semibold text-text-muted">{work.late === 0 ? "Nothing is late" : work.late === 1 ? "1 thing is late" : `${work.late} things are late`}</p> : null}
-        </div>
+        <h1>{handles ? "Requests" : "My requests"}</h1>
         {handles || own!.length > 0 ? (
           <div className="flex max-[759px]:w-full">
             <AskButton />
@@ -80,7 +76,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
       {/* Story 22.6: what someone was given to make, such as a sign-up. */}
       {making ? (
         <>
-          <NextList title="Yours to make" rows={nextToDo([], making.jobs, making.today)} today={making.today} showOwner={false} />
+          <NextList title="Yours to make" rows={toMake(making.jobs)} today={making.today} showOwner={false} />
           <WithDesign jobs={making.jobs.filter(isAway)} />
         </>
       ) : null}
@@ -91,19 +87,19 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
 }
 
 async function workOf(actor: UserActor) {
-  const [plan, jobs, waiting, done] = await Promise.all([getToDo(actor), listAllJobs(actor), listWaitingRequests(actor), listDoneThisMonth(actor)]);
-  return { today: plan.today, me: plan.me, late: plan.late, places: plan.places, jobs: jobs.jobs, waiting: waiting.requests, done };
+  const [jobs, waiting, done] = await Promise.all([listAllJobs(actor), listWaitingRequests(actor), listDoneThisMonth(actor)]);
+  return { today: jobs.today, me: actor.userId, jobs: jobs.jobs, waiting: waiting.requests, done };
 }
 
 function Work({ work, mine }: { work: Awaited<ReturnType<typeof workOf>>; mine: boolean }) {
   const { today } = work;
   const has = (x: { ownerId: string }) => !mine || x.ownerId === work.me;
-  const next = nextToDo(work.places.filter(has), work.jobs.filter(has), today);
+  const next = toMake(work.jobs.filter(has));
   const away = work.jobs.filter((j) => has(j) && isAway(j));
   if (mine) {
     return (
       <>
-        <NextList title="Next to do" rows={next} today={today} showOwner={false} empty="Nothing of yours is waiting." />
+        <NextList title="To make" rows={next} today={today} showOwner={false} empty="You have nothing to make. What goes out is on This week." />
         <WithDesign jobs={away} />
       </>
     );
@@ -114,11 +110,11 @@ function Work({ work, mine }: { work: Awaited<ReturnType<typeof workOf>>; mine: 
     <>
       {nothing ? (
         <Card>
-          <EmptyState icon={<Check size={24} />} title="Everything is done" hint="New requests, and anything on the plan that is not ready yet, show here." />
+          <EmptyState icon={<Check size={24} />} title="Everything is done" hint="New requests, and things to make for them, show here." />
         </Card>
       ) : null}
       <WaitingList title="Needs an answer" today={today} requests={ours} />
-      <NextList title="Next to do" rows={next} today={today} showOwner />
+      <NextList title="To make" rows={next} today={today} showOwner />
       <WithDesign jobs={away} showOwner />
       <WaitingList title="Waiting for the person who asked" today={today} requests={work.waiting.filter((r) => r.turn === "asker")} />
       {work.done.length > 0 ? (

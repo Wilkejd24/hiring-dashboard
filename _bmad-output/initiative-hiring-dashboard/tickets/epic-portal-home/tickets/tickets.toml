@@ -110,6 +110,36 @@ after = [6]
 risk = "low"
 
 [[entry]]
+id = 12
+type = "story"
+title = "Speed round 4"
+description = "Measure what slowed down, fix the biggest first, and guard against it creeping back."
+verify = "Before and after numbers for each page. Home opens clearly faster, fresh and clicked. Nothing changes in what people see or may do."
+after = [8, 10]
+risk = "medium"
+size = "L"
+
+[[entry]]
+id = 13
+type = "story"
+title = "The staff portal at staff.ccconbell.com"
+description = "Staff pages move to their own address; job pages stay where they are."
+verify = "With the setting off nothing changes. With it on, staff pages, sign-in and staff emails use the staff address, old staff links go there, and job pages stay."
+after = []
+risk = "high"
+size = "M"
+
+[[entry]]
+id = 14
+type = "story"
+title = "Gentle motion between pages"
+description = "Pages, dialogs, menus and saved messages in the staff portal ease in and out; the menu and top bar stay still."
+verify = "Press through the menu on a laptop and a phone, light and dark: the page eases in, the frame's color eases, nothing jumps, and a second press at once still counts. Ask the device for less motion: nothing moves. Public job pages are as they were."
+after = [6]
+risk = "medium"
+size = "M"
+
+[[entry]]
 id = 19
 type = "story"
 title = "Start the walkthrough over"

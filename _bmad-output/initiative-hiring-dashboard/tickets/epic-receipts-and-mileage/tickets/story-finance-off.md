@@ -12,7 +12,7 @@ The hiring manager, 2026-12-24: "we aren't going to be suing the ifnance functio
   - Something sent back before Finance was turned off still shows its note and can be handed in again.
 - **Nothing is deleted or changed in the data.** When someone gets finance access again, every word and state comes back as it was.
 - Undoing a hand-in works as today.
-- What handing in does without Finance (a PDF to send, or no handing in) is a separate question the hiring manager is answering. Not part of this story until HQ says so.
+- What handing in does without Finance is story 21.11.
 
 ## Tests
 
