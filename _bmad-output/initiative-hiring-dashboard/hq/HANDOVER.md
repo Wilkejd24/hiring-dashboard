@@ -184,3 +184,5 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-24: 19.21 sign-in code and full screen (#337) are live; not yet tried on a real phone. Its thread starts the agreed follow-up PR. 22.11 (#334, head be7e0215, 0089) is in HQ's full tests. #336 (faster page changes) is read; its thread merges main and sends a new head. After those: menu counts and Calendar reads as a separate PR, then the softer motion.
 
 2026-12-24: 22.11 the Add window (#338, migration 0089) is live. Next free migration: 0090. Next release: #336 faster page changes.
+
+2026-12-24, hiring manager: "Remove the four buttons" (the module tiles on Home; the menu has them). Story 19.26, own thread, branch `claude/home-without-buttons`. #339 (sign-in follow-up, 4c4c05e7) is approved and in HQ's full tests.
