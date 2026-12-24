@@ -232,15 +232,12 @@ test("the lead briefs the design team and follows the work", async ({ browser })
   await expect(desk.getByTestId("requests-waiting")).toContainText("Sign for the kids hallway");
   await expect(desk.getByTestId("with-design")).toContainText("Winter retreatSent");
   await expect(desk.getByTestId("done-this-month")).toContainText("Trivia Night");
-  const next = desk.getByTestId("next-row").filter({ hasText: "Winter retreat" }).first();
-  await expect(next).toContainText("more after this");
+  // What goes out is got ready on This week, not here.
+  await expect(desk.getByRole("button", { name: /^Mark ready/ })).toHaveCount(0);
   await expect(desk.getByRole("group", { name: "Show" }).getByRole("link", { name: "Everything" })).toHaveAttribute("aria-current", "page");
   await a11y(desk);
   await whole(desk, "list-desktop", 1280);
   await whole(desk, "list-phone", 390);
-  const before = await next.textContent();
-  await next.getByRole("button", { name: /^Mark ready/ }).click();
-  await expect(desk.getByTestId("next-row").filter({ hasText: before! })).toHaveCount(0);
   await desk.getByRole("group", { name: "Show" }).getByRole("link", { name: "My jobs" }).click();
   await expect(desk).toHaveURL(/show=jobs/);
   await expect(desk.getByTestId("requests-waiting")).toHaveCount(0);
