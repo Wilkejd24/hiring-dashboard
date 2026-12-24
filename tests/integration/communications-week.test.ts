@@ -1,6 +1,7 @@
 // Story 22.10: This week by channel, soonest first. Every name and event is made up.
 import { describe, expect, it } from "vitest";
-import { channelsOf, partOf, type PlanRow } from "@/app/(staff)/communications/week";
+import { channelsOf, type PlanRow } from "@/app/(staff)/communications/week";
+import { partOf } from "@/src/communications/parts";
 import type { PlaceRule } from "@/src/communications/model";
 
 const TODAY = "2027-01-07"; // A Thursday.

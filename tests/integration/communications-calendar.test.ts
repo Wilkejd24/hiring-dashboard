@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AccessRefusedError, type UserActor } from "@/src/access";
 import { getAskForm, listMyRequests, sendRequest, takeBackRequest } from "@/src/access/communication-requests";
 import { connectPlanningCenter, disconnectPlanningCenter, getCalendar, getPlanningCenterSetup, refreshEvents, skipEvent } from "@/src/access/communications-calendar";
-import { addItem } from "@/src/access/communications";
+import { addItem, addToPlan, getItem } from "@/src/access/communications";
 import { weekWords } from "@/src/communications/days";
 import { eventsOf } from "@/src/communications/planning-center";
 import { blankAnswers } from "@/src/communications/request";
@@ -266,6 +266,26 @@ describe("keeping up to date", () => {
     answer = () => page([{ ...COURSE[0]!, starts: "2027-04-14T17:00:00Z" }]);
     await refreshEvents(later(40));
     expect((await calendar(lead, later(40))).events!.unplanned).toEqual([{ id: "2", name: "Cooking course", day: "2027-04-14" }]);
+  });
+
+  it("takes what was added for an event along to its new day, but not to a new run", async () => {
+    await connect();
+    const stage = (await calendar(lead)).plan.places.find((p) => p.name === "Stage")!.id;
+    const add = async (title: string, eventId: string) => {
+      const added = await addToPlan(lead, { title, places: [{ placeId: stage, days: ["2027-01-03"] }], notes: "", audience: "", eventId }, NOW);
+      if (!added.ok) throw new Error(added.error.message);
+      return added.data.id;
+    };
+    const [snack, aprons] = [await add("Bring a snack", "1"), await add("Bring an apron", "2")];
+    answer = () => page([{ ...PARENTS, starts: "2027-01-24T00:00:00Z", told: undefined }, ...COURSE]);
+    await refreshEvents(later(0, 31));
+    expect((await getItem(lead, snack, NOW))!).toMatchObject({ item: { eventDate: "2027-01-23" }, event: { day: "2027-01-23" } });
+    expect((await getItem(lead, aprons, NOW))!.item.eventDate).toBe("2027-01-13");
+    expect((await calendar(lead)).events!.unplanned).toEqual([]);
+    answer = () => page([{ ...COURSE[0]!, starts: "2027-04-14T17:00:00Z" }]);
+    await refreshEvents(later(40));
+    expect((await getItem(lead, aprons, NOW))!).toMatchObject({ item: { eventDate: "2027-01-13" }, event: null });
+    expect(names((await calendar(lead, later(40))).events!.unplanned)).toEqual(["Cooking course"]);
   });
 
   it("keeps what it has when Planning Center doesn't answer, and says so when the key is refused", async () => {

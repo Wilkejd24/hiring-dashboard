@@ -9,6 +9,7 @@ import { getPlan, type Plan } from "@/src/access/communications";
 import { addDays, longDay, monthDay, weekStart, weekWords } from "@/src/communications/days";
 import { Refused } from "../refused";
 import { SavedMessage } from "../roles/ui";
+import { AddButton, AddWindow } from "./add-window";
 import { load, one } from "./load";
 import { OverNote } from "./over-note";
 import { PlaceGlyph } from "./place-icon";
@@ -34,7 +35,7 @@ export default async function ThisWeekPage({ searchParams }: { searchParams: Pro
   const left = lines.filter((l) => !l.ready).length;
   const late = lines.filter((l) => l.chip?.tone === "danger").length;
 
-  return (
+  const page = (
     <section className="mx-auto flex w-full max-w-[860px] flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
@@ -59,7 +60,7 @@ export default async function ThisWeekPage({ searchParams }: { searchParams: Pro
             {now ? "Next week" : "Week after"}
             <ChevronRight size={18} />
           </Link>
-          <AskButton />
+          {plan.canManage ? <AddButton from={monday} /> : <AskButton />}
         </div>
       </header>
 
@@ -68,7 +69,7 @@ export default async function ThisWeekPage({ searchParams }: { searchParams: Pro
           <EmptyState
             icon={<Megaphone size={24} />}
             title="Nothing is on the plan yet"
-            hint={plan.canManage ? "Everything starts as a request. Once you say yes to one, what goes out shows here." : "Once something is added, you will see here what goes out and where."}
+            hint={plan.canManage ? "Add something, or say yes to a request, and what goes out shows here." : "Once something is added, you will see here what goes out and where."}
             action={null}
           />
         </Card>
@@ -81,6 +82,13 @@ export default async function ThisWeekPage({ searchParams }: { searchParams: Pro
       )}
       <SavedMessage />
     </section>
+  );
+  return plan.canManage ? (
+    <AddWindow today={plan.today} places={plan.places.filter((p) => p.inUse)} counts={plan.counts} events={plan.eventChoices}>
+      {page}
+    </AddWindow>
+  ) : (
+    page
   );
 }
 

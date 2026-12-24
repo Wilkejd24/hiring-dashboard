@@ -2,10 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { addPlace, changePlace, deleteItem, markReady, moveDay, removePlace, takeOff, updateItem, type PlaceChange } from "@/src/access/communications";
+import { addPlace, addToPlan, changePlace, deleteItem, markReady, moveDay, removePlace, takeOff, updateItem, type PlaceChange } from "@/src/access/communications";
 import { skipEvent } from "@/src/access/communications-calendar";
 import { addDesignToItem } from "@/src/access/communications-design";
-import type { ItemInput } from "@/src/communications/model";
+import type { AddInput, ItemInput } from "@/src/communications/model";
 import { errorFields } from "@/src/core/log";
 import { fail, type ActionResult } from "@/src/core/result";
 import { requireStaffSession } from "@/src/identity/session";
@@ -32,6 +32,11 @@ async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Prom
 /** Story 22.9: an event in Planning Center needs no plan, or does after all. */
 export async function skipEventAction(id: string, skip: boolean) {
   return run((actor) => skipEvent(actor, id, skip));
+}
+
+/** Story 22.11: straight on the plan. */
+export async function addToPlanAction(input: AddInput) {
+  return run((actor) => addToPlan(actor, input));
 }
 
 export async function updateItemAction(id: string, input: ItemInput, options: { version: number; moveDays: boolean }) {
