@@ -111,3 +111,4 @@ Migration order changed 2026-12-24, because 22.7 is ready first: 0082 Communicat
 Dark mode (#305) merged as ba8f1b22. Story 21.9 "Here always works" written 2026-12-24 from the hiring manager's report; branch `claude/here-always-works`, no migration.
 
 Order changed again 2026-12-24: 22.7 (#306) is on hold; the hiring manager asked in its thread whether approving drafts in the portal doubles their review with the design team. Now: 0082 leaving step, 0083 22.7, 0084 walkthrough (may go ahead of 22.7 if ready first).
+Final order: 0082 leaving step, 0083 walkthrough (built, waiting only for its number), 0084 22.7 (on hold).
