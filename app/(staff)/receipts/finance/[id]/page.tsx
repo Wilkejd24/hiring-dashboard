@@ -30,7 +30,7 @@ export default async function FinanceHandInPage({ params }: { params: Promise<{ 
   const open = handIn.state === "open";
   const exportUrl = (kind: string) => `/receipts/finance/export?kind=${kind}&handIn=${handIn.id}`;
   const amounts: [string, number][] = [
-    ["Pay me back", totals.ownCents],
+    ["Own money", totals.ownCents],
     ["Mileage", totals.mileageCents],
     ["Church card", totals.cardCents],
     ["Total", totals.totalCents],
