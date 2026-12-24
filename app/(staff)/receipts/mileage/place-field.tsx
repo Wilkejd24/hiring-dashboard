@@ -26,6 +26,7 @@ export function PlaceField({
   here,
   typed = false,
   onDraft,
+  onName,
   error,
   hint,
 }: {
@@ -38,6 +39,8 @@ export function PlaceField({
   here?: () => Promise<TripEnd | { problem: string }>;
   typed?: boolean;
   onDraft?: (text: string) => void;
+  /** What was typed to name a spot "Here" could not name. */
+  onName?: (name: string) => void;
   error?: string;
   hint?: string;
 }) {
@@ -47,6 +50,10 @@ export function PlaceField({
   const [locating, setLocating] = useState(false);
   const [hereProblem, setHereProblem] = useState("");
   const latest = useRef(search);
+  const nameBox = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (error) nameBox.current?.focus();
+  }, [error]);
   useEffect(() => {
     latest.current = search;
   });
@@ -92,13 +99,31 @@ export function PlaceField({
         <div className="flex min-h-14 items-center gap-3 rounded-(--radius) border border-border bg-surface py-2 pl-3 pr-2">
           <MapPin size={18} className="shrink-0 text-text-muted" />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-base font-semibold">{shortPlace(value.label)}</span>
-            {value.label !== shortPlace(value.label) ? <span className="block truncate text-[13px] text-text-muted">{value.label}</span> : null}
+            <span className={`block text-base font-semibold ${value.here ? "" : "truncate"}`}>{value.here ? "Where you are now" : shortPlace(value.label)}</span>
+            {!value.here && value.label !== shortPlace(value.label) ? <span className="block truncate text-[13px] text-text-muted">{value.label}</span> : null}
           </span>
           <button type="button" className="min-h-11 shrink-0 px-2 text-sm font-semibold text-accent" aria-label={`Change ${label}`} onClick={() => onChange(null)}>
             Change
           </button>
         </div>
+        {value.here ? (
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
+            What is this place?
+            <input
+              ref={nameBox}
+              className={`${input} min-h-12 text-base`}
+              maxLength={200}
+              autoComplete="off"
+              enterKeyHint="done"
+              value={value.label}
+              aria-invalid={error ? true : undefined}
+              onChange={(e) => onName?.(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.preventDefault();
+              }}
+            />
+          </label>
+        ) : null}
         {error ? <p role="alert" className="text-[13px] font-semibold text-danger-text">{error}</p> : null}
       </div>
     );
