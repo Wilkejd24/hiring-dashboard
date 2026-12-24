@@ -28,3 +28,9 @@ Checked against the church's guide, one real request and the coming events (read
 - Calendar: an event listed as having no plan no longer shows as promoted. Weekly groups, room use and time off are left out, since repeats are most of what Planning Center holds. Needs the key of story 22.4.
 - Requests: ordered by what is due next, with late work and work waiting on the design team shown; what a staff member sees is drawn too.
 - The number on Requests in the menu (built in 19.8, not here). Proposed, not yet confirmed by the hiring manager. For people with communications access: requests without an answer, the same number for each of them until one answers. For the person who asked: answers they have not opened. Someone who is both sees the sum. Late or coming jobs are not counted; they stand at the top of the list.
+
+## Hiring manager, 2026-12-24, on the second drawings
+"you shouldnt' ask if a file is ready to print, as we aren't printers. This is primarily a design and communciations process. We also don't feature on our webiste or feature on church center anymore so those options are out."
+- Decided: no Print kind and no printing job. A printed piece is a design whose use is "Something printed". Website and Church Center are no longer places to promote in; the live places of those names (seeded by 0078) go out of use in the build, through the app or a new migration, never by editing 0078.
+- Our reading, told to them, not confirmed: the Website kind is gone too, so a page fix goes under Other; Sign-up stays.
+- This replaces the lines on Print and Website above. Still open: whether everything starts from the one form, and the go-ahead to build.
