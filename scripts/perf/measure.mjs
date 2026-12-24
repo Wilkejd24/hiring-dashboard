@@ -521,6 +521,8 @@ try {
     else console.log(`NOT MEASURED ${page.name} ${page.path}: ${fresh.status}`);
   }
   report.pages["session check"] = { fresh: await measureRequest(`${BASE}/api/auth/get-session`, { cookie: seed.cookie }) };
+  const menu = await measureRequest(`${BASE}/api/menu-counts`, { cookie: seed.cookie });
+  if (menu.status === 200) report.pages["menu read"] = { fresh: menu };
   await browse(seed, report);
   for (const entry of Object.values(report.pages)) {
     if (!entry.clickRequest) continue;

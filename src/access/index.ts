@@ -1,4 +1,4 @@
-import { recordAuditEvent, type DbOrTx } from "@/src/core/audit";
+import { auditRow, recordAuditEvent, recordAuditRows, type AuditEventInput, type DbOrTx } from "@/src/core/audit";
 import { NotPermittedError } from "@/src/core/errors";
 import type { AppRole } from "@/src/core/schema";
 import { linkStateTx, applicationOnLinkTx, touchViewerTx, type LinkState } from "@/src/hiring/share-links";
@@ -210,9 +210,9 @@ export async function withAccess<T>(
   actor: Actor | null,
   request: AccessRequest<NoInfer<T>>,
   run: (tx: Tx, actor: UserActor, read: ReadTogether) => Promise<T>,
-  db: Db = getDb(),
+  through: Through = getDb(),
 ): Promise<T> {
-  return gate(actor, request, run, true, db);
+  return through instanceof OneTransaction ? through.take(actor, request, run, true) : gate(actor, request, run, true, through);
 }
 
 /**
@@ -226,9 +226,9 @@ export async function withCountAccess<T extends number | Record<string, number>>
   actor: Actor | null,
   request: { permission: Permission; action: string; record: { type: string } },
   run: (tx: Tx, actor: UserActor, read: ReadTogether) => Promise<T>,
-  db: Db = getDb(),
+  through: Through = getDb(),
 ): Promise<T> {
-  return gate(actor, request, run, false, db);
+  return through instanceof OneTransaction ? through.take(actor, request, run, false) : gate(actor, request, run, false, through);
 }
 
 async function gate<T>(
@@ -245,22 +245,7 @@ async function gate<T>(
       await assertActorStillAllowed(tx, allowed.userId, request.permission);
       const result = await run(tx, allowed, record ? readsBeside(db, tx) : inTurn(tx));
       if (!record || result === null || result === undefined) return result;
-      const { id } = request.record;
-      const recordId = typeof id === "function" ? id(result) : (id ?? null);
-      // An id known only now (a new or looked-up record) is checked here, so a refusal rolls the change back.
-      if (typeof id === "function") {
-        const made = { ...request, record: { type: request.record.type, id: recordId } };
-        if (!(await isRecordAllowed(tx, allowed, made))) throw limitedRefusal();
-      }
-      const details = typeof request.details === "function" ? request.details(result) : request.details;
-      await recordAuditEvent(tx, {
-        actorUserId: allowed.userId,
-        action: request.allowedAction ? request.allowedAction(result) : request.action,
-        outcome: "allowed",
-        recordType: request.record.type,
-        recordId,
-        details: details ?? {},
-      });
+      await recordAuditEvent(tx, await allowedEvent(tx, allowed, request, result));
       return result;
     });
   } catch (error) {
@@ -271,6 +256,111 @@ async function gate<T>(
     if (error !== STALE_ACTOR) throw error;
     await recordRefusal(db, allowed, request);
     throw new AccessRefusedError(request.permission, request.action);
+  }
+}
+
+/** The `allowed` event for what `run` gave back. An id known only from the result is checked here (./role-limit). */
+async function allowedEvent<T>(tx: Tx, allowed: UserActor, request: AccessRequest<T>, result: NonNullable<T>): Promise<AuditEventInput> {
+  const { id } = request.record;
+  const recordId = typeof id === "function" ? id(result) : (id ?? null);
+  // An id known only now (a new or looked-up record) is checked here, so a refusal rolls the change back.
+  if (typeof id === "function") {
+    const made = { ...request, record: { type: request.record.type, id: recordId } };
+    if (!(await isRecordAllowed(tx, allowed, made))) throw limitedRefusal();
+  }
+  const details = typeof request.details === "function" ? request.details(result) : request.details;
+  return {
+    actorUserId: allowed.userId,
+    action: request.allowedAction ? request.allowedAction(result) : request.action,
+    outcome: "allowed",
+    recordType: request.record.type,
+    recordId,
+    details: details ?? {},
+  };
+}
+
+/** What a read is made through: the database, or a transaction a module's reads share (`inOneTransaction`). */
+export type Through = Db | OneTransaction;
+
+/**
+ * Story 19.12: one transaction for one module's reads on a page. Each read passes the same checks as alone, in turn on
+ * the one connection, and gets the same `allowed` row; the actor's row is read once for all of them, and the rows are
+ * written together before the commit. **Reads only**: a domain refusal here rolls nothing back.
+ */
+class OneTransaction {
+  private turns: Promise<unknown> = Promise.resolve();
+  private states = new Map<string, ReturnType<typeof getActorStateTx>>();
+  readonly rows: ReturnType<typeof auditRow>[] = [];
+  /** Set when a read failed for any reason but a refusal: the transaction can no longer be trusted. */
+  broken: { error: unknown } | null = null;
+
+  constructor(
+    private readonly tx: Tx,
+    private readonly refusals: ((db: Db) => Promise<void>)[],
+  ) {}
+
+  take<T>(actor: Actor | null, request: AccessRequest<T>, run: (tx: Tx, actor: UserActor, read: ReadTogether) => Promise<T>, record: boolean): Promise<T> {
+    const turn = this.turns.then(() => this.one(actor, request, run, record));
+    this.turns = turn.catch(() => {});
+    return turn;
+  }
+
+  /** Every read asked for so far has finished, one way or the other. */
+  async settled(): Promise<void> {
+    await this.turns;
+  }
+
+  private async one<T>(actor: Actor | null, request: AccessRequest<T>, run: (tx: Tx, actor: UserActor, read: ReadTogether) => Promise<T>, record: boolean): Promise<T> {
+    if (this.broken) throw this.broken.error;
+    // Written once the transaction is over, so a refusal stays whatever becomes of it.
+    const refused = (rule?: string, message?: string) => {
+      this.refusals.push((db) => recordRefusal(db, actor, request, rule));
+      return new AccessRefusedError(request.permission, request.action, rule, message);
+    };
+    try {
+      if (actor?.kind !== "user" || !can(actor, request.permission)) throw refused();
+      if (!(await isRecordAllowed(this.tx, actor, request))) throw refused(LIMITED_RULE, LIMITED_MESSAGE);
+      let state = this.states.get(actor.userId);
+      if (!state) this.states.set(actor.userId, (state = getActorStateTx(this.tx, actor.userId)));
+      const now = await state;
+      if (!now?.active || !can(now, request.permission)) throw refused();
+      const result = await run(this.tx, actor, inTurn(this.tx));
+      if (record && result !== null && result !== undefined) this.rows.push(auditRow(await allowedEvent(this.tx, actor, request, result)));
+      return result;
+    } catch (error) {
+      if (error instanceof AccessRefusedError) throw error;
+      if (error instanceof NotPermittedError) throw refused(error.rule, error.message);
+      this.broken = { error };
+      throw error;
+    }
+  }
+}
+export type { OneTransaction };
+
+/**
+ * Runs `run`'s reads in one transaction: pass `one` to each as what it reads through. Nothing read is given back unless
+ * its rows are committed. A refused read leaves the others standing; any other failure rolls the lot back.
+ */
+export async function inOneTransaction<T>(run: (one: OneTransaction) => Promise<T>, db: Db = getDb()): Promise<T> {
+  const refusals: ((db: Db) => Promise<void>)[] = [];
+  try {
+    const outcome = await db.transaction(async (tx) => {
+      const one = new OneTransaction(tx, refusals);
+      const done = await run(one).then(
+        (value) => ({ ok: true as const, value }),
+        (error: unknown) => ({ ok: false as const, error }),
+      );
+      await one.settled();
+      if (one.broken) throw one.broken.error;
+      // A refusal reported by one read still keeps the rows of the others, as reads alone would.
+      if (!done.ok && !isAccessRefused(done.error)) throw done.error;
+      await recordAuditRows(tx, one.rows);
+      return done;
+    });
+    if (!outcome.ok) throw outcome.error;
+    return outcome.value;
+  } finally {
+    for (const write of refusals) await write(db);
   }
 }
 
