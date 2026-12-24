@@ -11,7 +11,7 @@ import { button, input, select } from "@/app/ui/styles";
 import type { ReceiptListRow } from "@/src/access/receipts-add";
 import type { ActionResult } from "@/src/core/result";
 import { formatCents } from "@/src/receipts/money";
-import type { PaidBy } from "@/src/receipts/model";
+import { shownState, type PaidBy } from "@/src/receipts/model";
 import { Dialog, ErrorBox, announceSaved } from "../../roles/ui";
 import { SwipeRow } from "../swipe-row";
 import { WaitingUploads } from "../waiting-uploads";
@@ -29,8 +29,11 @@ type Filters = { year: string; paidBy: "" | PaidBy; account: string; noAccount: 
 
 const NO_FILTERS: Filters = { year: "", paidBy: "", account: "", noAccount: false };
 
-const tabOf = (r: ReceiptListRow): Tab => (r.state === "to_hand_in" ? "to_hand_in" : r.state === "handed_in" ? "handed_in" : "paid_back");
-const stateWords = (r: ReceiptListRow) => (r.state === "to_hand_in" ? "Not handed in" : r.state === "handed_in" ? "Handed in" : r.state === "paid_back" ? "Paid back" : "Done");
+const tabOf = (r: ReceiptListRow, financeInUse: boolean): Tab => {
+  const state = shownState(r.state, financeInUse);
+  return state === "done" ? "paid_back" : state;
+};
+const stateWords = (r: ReceiptListRow, financeInUse: boolean) => ({ to_hand_in: "Not handed in", handed_in: "Handed in", paid_back: "Paid back", done: "Done" })[shownState(r.state, financeInUse)];
 const accountWords = (r: ReceiptListRow) =>
   r.accounts.length === 0 ? null : r.accounts.length === 1 ? `${r.accounts[0]!.number} ${r.accounts[0]!.name}` : `Split: ${r.accounts.map((a) => a.number).join(", ")}`;
 const titleOf = (r: ReceiptListRow) => r.vendor || "Untitled";
@@ -66,7 +69,7 @@ function Draft({ row }: { row: ReceiptListRow }) {
   );
 }
 
-function Row({ row, onMore, onPaidBy, onDelete }: { row: ReceiptListRow; onMore: () => void; onPaidBy: () => void; onDelete: () => void }) {
+function Row({ row, financeInUse, onMore, onPaidBy, onDelete }: { row: ReceiptListRow; financeInUse: boolean; onMore: () => void; onPaidBy: () => void; onDelete: () => void }) {
   const open = row.state === "to_hand_in";
   return (
     <li data-testid="receipt-row">
@@ -84,7 +87,7 @@ function Row({ row, onMore, onPaidBy, onDelete }: { row: ReceiptListRow; onMore:
           <Link href={`/receipts/check/${row.id}`} className="flex min-w-0 flex-1 flex-col justify-center self-stretch py-3 pl-4 text-text no-underline hover:no-underline">
             <span className="flex min-w-0 items-center gap-1.5">
               <span className="truncate text-base font-semibold">{titleOf(row)}</span>
-              {row.paidBy === "own" ? <span className="shrink-0 rounded-(--radius) bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent-soft-text">Pay me back</span> : null}
+              {row.paidBy === "own" ? <span className="shrink-0 rounded-(--radius) bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent-soft-text">{financeInUse ? "Pay me back" : "My own money"}</span> : null}
             </span>
             <span className="block truncate text-[13px] text-text-muted">{subOf(row)}</span>
             {row.sentBackNote ? <span className="block text-[13px] font-semibold text-warning-text">Sent back: {row.sentBackNote}</span> : null}
@@ -96,8 +99,8 @@ function Row({ row, onMore, onPaidBy, onDelete }: { row: ReceiptListRow; onMore:
           </Link>
           <div className="flex shrink-0 flex-col items-end py-1">
             <span className="text-base font-semibold tabular-nums">{amount(row.totalCents)}</span>
-            <button type="button" aria-haspopup="dialog" aria-label={`${stateWords(row)}. More for ${titleOf(row)}`} onClick={onMore} className="inline-flex min-h-11 items-center">
-              <Chip variant={open ? "neutral" : "success"}>{stateWords(row)} ▾</Chip>
+            <button type="button" aria-haspopup="dialog" aria-label={`${stateWords(row, financeInUse)}. More for ${titleOf(row)}`} onClick={onMore} className="inline-flex min-h-11 items-center">
+              <Chip variant={open ? "neutral" : "success"}>{stateWords(row, financeInUse)} ▾</Chip>
             </button>
           </div>
         </div>
@@ -260,7 +263,7 @@ function FilterSheet({ value, years, accounts, onApply, onClose }: { value: Filt
 }
 
 /** `practice` (story 19.10): made-up rows, so what waits on this phone is neither shown nor sent. */
-export function ReceiptList({ rows, userId, practice = false }: { rows: ReceiptListRow[]; userId: string; practice?: boolean }) {
+export function ReceiptList({ rows, userId, financeInUse, practice = false }: { rows: ReceiptListRow[]; userId: string; financeInUse: boolean; practice?: boolean }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("to_hand_in");
   const [query, setQuery] = useState("");
@@ -283,7 +286,7 @@ export function ReceiptList({ rows, userId, practice = false }: { rows: ReceiptL
       (!q || [r.vendor, r.purpose, accountWords(r) ?? "", ...r.accounts.map((a) => a.name), amount(r.totalCents), dayWords(r.date)].join(" ").toLowerCase().includes(q)),
   );
   const saved = shown.filter((r) => !r.draft);
-  const list = saved.filter((r) => tabOf(r) === tab);
+  const list = saved.filter((r) => tabOf(r, financeInUse) === tab);
   // What still needs checking has no date, account or state to filter by: only the plain first tab shows it, as before.
   const drafts = tab === "to_hand_in" && !narrowed ? rows.filter((r) => r.draft) : [];
   const toHandIn = rows.filter((r) => !r.draft && r.state === "to_hand_in").length;
@@ -307,7 +310,7 @@ export function ReceiptList({ rows, userId, practice = false }: { rows: ReceiptL
           segments={[
             { key: "to_hand_in", label: toHandIn ? `To hand in · ${toHandIn}` : "To hand in" },
             { key: "handed_in", label: "Handed in" },
-            { key: "paid_back", label: "Paid back" },
+            ...(financeInUse ? [{ key: "paid_back", label: "Paid back" }] : []),
           ]}
         />
       </div>
@@ -322,7 +325,7 @@ export function ReceiptList({ rows, userId, practice = false }: { rows: ReceiptL
           <span className="font-semibold text-text">{list.length}</span> {list.length === 1 ? "receipt" : "receipts"} · <span className="font-semibold text-text">{formatCents(sum(list))}</span>
         </p>
       ) : null}
-      {tab === "handed_in" && list.length ? (
+      {tab === "handed_in" && list.some((r) => r.state === "handed_in") ? (
         <Link href="/receipts/hand-in" className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent">
           Undo or get the PDF
         </Link>
@@ -335,7 +338,7 @@ export function ReceiptList({ rows, userId, practice = false }: { rows: ReceiptL
         <Card className="overflow-hidden" bodyClassName="p-0">
           <ul className="divide-y divide-divider">
             {list.map((r) => (
-              <Row key={r.id} row={r} onMore={() => setSheet({ id: r.id, step: "more" })} onPaidBy={() => void flip(r)} onDelete={() => setSheet({ id: r.id, step: "delete" })} />
+              <Row key={r.id} row={r} financeInUse={financeInUse} onMore={() => setSheet({ id: r.id, step: "more" })} onPaidBy={() => void flip(r)} onDelete={() => setSheet({ id: r.id, step: "delete" })} />
             ))}
           </ul>
         </Card>
@@ -343,7 +346,7 @@ export function ReceiptList({ rows, userId, practice = false }: { rows: ReceiptL
         <Card>
           <div className="py-4 text-center">
             <p className="text-base font-semibold">
-              {narrowed ? "No receipts match these filters" : tab === "handed_in" ? "Nothing handed in and waiting" : tab === "paid_back" ? "Nothing paid back yet" : "Nothing to hand in"}
+              {narrowed ? "No receipts match these filters" : tab === "handed_in" ? (financeInUse ? "Nothing handed in and waiting" : "Nothing handed in yet") : tab === "paid_back" ? "Nothing paid back yet" : "Nothing to hand in"}
             </p>
             <p className="mt-1 text-sm text-text-muted">{narrowed ? "Try removing a filter or a word." : "Tap the add button to snap a photo of a receipt. We’ll fill in the details."}</p>
           </div>

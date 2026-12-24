@@ -12,6 +12,7 @@ import { expectNoSeriousA11yIssues } from "./axe";
  */
 
 const EMAIL = "riley.shoebox.e2e@example.org";
+const FINANCE = "casey.receipts-add.e2e@example.org";
 const SHOTS = process.env.SHOTS;
 
 async function emailsTo(address: string): Promise<{ to: string; text: string }[]> {
@@ -87,6 +88,7 @@ async function clear(pool: Pool) {
 test.afterAll(async () => {
   const pool = new Pool({ connectionString: E2E_DATABASE_URL });
   await clear(pool);
+  await pool.query(`UPDATE "user" SET active = false WHERE email = $1`, [FINANCE]);
   await pool.end();
 });
 
@@ -100,6 +102,11 @@ test("a phone adds a receipt, checks and saves it, also with no connection", asy
     await pool.query(`INSERT INTO receipt_account (id, year, number, name) VALUES ($1, 2026, $2, $3)`, [uuidv7(), number, name]);
   }
   await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, 'Riley Shoebox', $2, true, 'staff', true) ON CONFLICT (email) DO NOTHING`, [uuidv7(), EMAIL]);
+  // Story 21.10: "Pay me back" is said only while someone has finance access.
+  await pool.query(
+    `INSERT INTO "user" (id, name, email, email_verified, app_role, active, finance_access) VALUES ($1, 'Casey Ledger', $2, true, 'staff', true, true) ON CONFLICT (email) DO UPDATE SET active = true, finance_access = true`,
+    [uuidv7(), FINANCE],
+  );
 
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SHOTS ? 2 : 1, isMobile: true, hasTouch: true });
   let page = await context.newPage();

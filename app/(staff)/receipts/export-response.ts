@@ -13,8 +13,8 @@ export async function exportResponse(data: ExportData, query: URLSearchParams): 
   const kind = query.get("kind");
   const name = `receipts-${churchDate(new Date())}`;
   const headers = (type: string, disposition: string, ext: string) => ({ ...PRIVATE, "Content-Type": type, "Content-Disposition": `${disposition}; filename="${name}.${ext}"` });
-  if (kind === "csv") return new Response(toCsv(data.groups), { headers: headers("text/csv; charset=utf-8", "attachment", "csv") });
-  if (kind === "xlsx") return new Response(new Uint8Array(toXlsx(data.groups)), { headers: headers("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "attachment", "xlsx") });
+  if (kind === "csv") return new Response(toCsv(data.groups, data.financeInUse), { headers: headers("text/csv; charset=utf-8", "attachment", "csv") });
+  if (kind === "xlsx") return new Response(new Uint8Array(toXlsx(data.groups, data.financeInUse)), { headers: headers("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "attachment", "xlsx") });
   const [group] = data.groups;
   if (kind !== "pdf" || !group) return notFound();
   const body = await buildPacket({
@@ -23,6 +23,7 @@ export async function exportResponse(data: ExportData, query: URLSearchParams): 
     trips: group.trips,
     summary: query.get("summary") !== "0",
     order: query.get("sort") === "account" ? "account" : "date",
+    financeInUse: data.financeInUse,
   });
   return new Response(body, { headers: headers("application/pdf", "inline", "pdf") });
 }

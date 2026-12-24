@@ -22,6 +22,8 @@ export type PacketFile = {
 };
 
 export type PacketInput = {
+  /** Story 21.10: false says "own money", not "pay me back". */
+  financeInUse?: boolean;
   personName: string;
   receipts: (HandInReceipt & { files: PacketFile[] })[];
   trips: HandInTrip[];
@@ -148,7 +150,7 @@ export async function buildPacket(input: PacketInput): Promise<ReadableStream<Ui
     text(`${input.personName}  |  prepared ${prepared}`, MARGIN, 11, regular, MUTED);
     y -= 28;
     const lines: [string, string][] = [
-      ["Pay me back (receipts, own money)", formatCents(totals.ownCents)],
+      [input.financeInUse === false ? "Receipts, own money" : "Pay me back (receipts, own money)", formatCents(totals.ownCents)],
       ["Church card", formatCents(totals.cardCents)],
       [`Mileage (${many(totals.trips, "trip")}, ${formatMiles(totals.milesX100)} miles)`, formatCents(totals.mileageCents)],
     ];
@@ -161,7 +163,7 @@ export async function buildPacket(input: PacketInput): Promise<ReadableStream<Ui
     text("Total", MARGIN + 6, 13, bold);
     right(formatCents(totals.totalCents), RIGHT - 6, 13, bold);
     y -= 34;
-    for (const [title, group] of [["Pay me back", receipts.filter((r) => r.paidBy === "own")], ["Church card", receipts.filter((r) => r.paidBy === "church_card")]] as const) {
+    for (const [title, group] of [[input.financeInUse === false ? "Own money" : "Pay me back", receipts.filter((r) => r.paidBy === "own")], ["Church card", receipts.filter((r) => r.paidBy === "church_card")]] as const) {
       if (!group.length) continue;
       const head = tableHead([["Date", MARGIN + 6], [title, MARGIN + 76], ["Account", MARGIN + 260], ["Amount", RIGHT - 6, true]]);
       room(60, "Summary");
@@ -252,7 +254,7 @@ export async function buildPacket(input: PacketInput): Promise<ReadableStream<Ui
       text(fit(safe(`${r.vendor || "Untitled"}${items.length > 1 ? ` (page ${i + 1} of ${items.length})` : ""}`), bold, 13, WIDTH - 110), MARGIN, 13, bold);
       right(formatCents(r.cents), RIGHT, 13, bold);
       y -= 16;
-      text(`${day(r.date)}  |  ${r.paidBy === "own" ? "Pay me back (own money)" : "Church card"}`, MARGIN, 10, regular, MUTED);
+      text(`${day(r.date)}  |  ${r.paidBy === "own" ? (input.financeInUse === false ? "Own money" : "Pay me back (own money)") : "Church card"}`, MARGIN, 10, regular, MUTED);
       y -= 14;
       if (r.purpose) {
         text(fit(safe(r.purpose), regular, 10, WIDTH), MARGIN, 10);

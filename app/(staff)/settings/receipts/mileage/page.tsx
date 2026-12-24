@@ -4,6 +4,7 @@ import { getMileageSetup, type MileageSetup } from "@/src/access/receipts-setup"
 import { churchDate } from "@/src/core/church-date";
 import { requireStaffSession } from "@/src/identity/session";
 import { rateForDate, rateReminder } from "@/src/receipts/mileage";
+import { financeInUse } from "../../../receipts-open";
 import { Refused } from "../../../refused";
 import { SavedMessage } from "../../../roles/ui";
 import { SettingHeading } from "../../setting-heading";
@@ -26,7 +27,7 @@ export default async function MileageRatePage() {
   const today = churchDate(new Date());
   return (
     <section className="flex flex-col gap-4">
-      <SettingHeading name="Mileage rate">What a mile driven for the church is paid back at.</SettingHeading>
+      <SettingHeading name="Mileage rate">{(await financeInUse()) ? "What a mile driven for the church is paid back at." : "What a mile driven for the church is worth."}</SettingHeading>
       <Rates
         rates={data.rates}
         currentId={rateForDate(data.rates, today)?.id ?? null}

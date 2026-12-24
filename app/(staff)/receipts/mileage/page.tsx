@@ -4,6 +4,7 @@ import Link from "@/app/ui/link";
 import { button } from "@/app/ui/styles";
 import { requireStaffSession } from "@/src/identity/session";
 import { SavedMessage } from "../../roles/ui";
+import { financeInUse } from "../../receipts-open";
 import { AddReceipt } from "../add-receipt";
 import { HandInBar } from "../hand-in-bar";
 import { loadMileage } from "./load";
@@ -45,7 +46,7 @@ export default async function MileagePage() {
       {data.rates.length === 0 ? (
         <p className="rounded-(--radius) bg-warning-bg px-3 py-2 text-sm font-semibold text-warning-text">No mileage rate yet. Trips save; dollars show once it’s set.</p>
       ) : null}
-      <TripList trips={data.trips} today={data.today}>
+      <TripList trips={data.trips} today={data.today} financeInUse={await financeInUse()}>
         {data.usual.length > 0 ? <UsualTrips usual={data.usual} /> : null}
       </TripList>
       <Link href="/receipts/mileage/places" className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-accent">

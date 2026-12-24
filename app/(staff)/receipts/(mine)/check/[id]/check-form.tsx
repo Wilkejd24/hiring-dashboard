@@ -10,7 +10,7 @@ import { SegmentedControl } from "@/app/ui/segmented-control";
 import { link, textarea } from "@/app/ui/styles";
 import type { ReceiptView, SaveReceiptInput } from "@/src/access/receipts-add";
 import { pickChartYear, yearOfDate } from "@/src/receipts/chart-year";
-import { PAYMENT_MAX, PURPOSE_MAX, SPLIT_MAX, VENDOR_MAX, type PaidBy } from "@/src/receipts/model";
+import { PAYMENT_MAX, PURPOSE_MAX, SPLIT_MAX, VENDOR_MAX, shownState, type PaidBy } from "@/src/receipts/model";
 import { centsToInput, formatCents, parseCents } from "@/src/receipts/money";
 import { suggestAccounts } from "@/src/receipts/suggest";
 import { normalizeVendor } from "@/src/receipts/vendor";
@@ -97,7 +97,7 @@ const chipClass = (on: boolean) =>
  */
 export type CheckPractice = { srcOf: (id: string) => string; back: string; onSave: (input: SaveReceiptInput) => void };
 
-export function CheckReceipt({ view, userId, practice }: { view: ReceiptView; userId: string; practice?: CheckPractice }) {
+export function CheckReceipt({ view, userId, practice, financeInUse }: { view: ReceiptView; userId: string; practice?: CheckPractice; financeInUse: boolean }) {
   const router = useRouter();
   // Only what the person typed is kept here, so a reading that comes back later never replaces it.
   const [edits, setEdits] = useState<Partial<Record<Field, string>>>({});
@@ -198,7 +198,7 @@ export function CheckReceipt({ view, userId, practice }: { view: ReceiptView; us
         <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-4">
           {locked ? (
             <p className={`${banner} bg-neutral-bg text-neutral-text`}>
-              {view.state === "handed_in" && view.handedInDay ? `Handed in ${dayWords(view.handedInDay)}, so it can’t be changed. ` : "This receipt has been handed in, so it can’t be changed. "}
+              {shownState(view.state, financeInUse) === "handed_in" && view.handedInDay ? `Handed in ${dayWords(view.handedInDay)}, so it can’t be changed. ` : "This receipt has been handed in, so it can’t be changed. "}
               {view.state === "handed_in" ? (
                 <Link href="/receipts/hand-in" className={link}>
                   Undo or get the PDF
@@ -334,7 +334,7 @@ export function CheckReceipt({ view, userId, practice }: { view: ReceiptView; us
                   { key: "own", label: "My own money" },
                 ]}
               />
-              <p className="mt-1 text-[13px] text-text-muted">“My own money” means the church pays you back.</p>
+              {financeInUse ? <p className="mt-1 text-[13px] text-text-muted">“My own money” means the church pays you back.</p> : null}
             </div>
                 <div className="grid grid-cols-2 gap-3">
                   {text("tax", "Tax", { inputMode: "decimal" }, unsure("tax", "tax"))}
