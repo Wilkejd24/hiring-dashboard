@@ -101,6 +101,7 @@ test("a new page eases in once, a press on the way still counts, and going back 
   await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
   await expect(page.getByTestId("home-modules")).toBeVisible();
   await page.waitForLoadState("networkidle");
+  await expect(marks(page)).toHaveCount(0);
   const home = (await seen(page)).filter((s) => s.path === "/" && s.name === "ui-enter");
   expect(home.length).toBeGreaterThan(0);
   expect(Math.max(...home.map((s) => s.from)) - Math.min(...home.map((s) => s.from))).toBeLessThan(150);
