@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   if (!isSameOrigin(request)) return json(fail("forbidden", "That did not come from this app."), 403);
   const session = await staffSessionFrom(request.headers);
   if (!session) return json(fail("signed_out", "You were signed out. Sign in again, then start the move again; it carries on."), 401);
-  if (!can(session, "receipts.set_up")) return json(fail("forbidden", "You do not have permission to do that."), 403);
+  if (!can(session, "receipts.move")) return json(fail("forbidden", "You do not have permission to do that."), 403);
   const length = Number(request.headers.get("content-length") ?? "");
   if (!Number.isFinite(length) || length <= 0) return json(fail("invalid", "The file was empty."), 411);
   if (length > MAX_BODY) return json(fail("too_large", "A file is larger than the limit."), 413);

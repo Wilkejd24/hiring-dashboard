@@ -21,12 +21,12 @@ import { readReceiptSettings } from "@/src/receipts/settings";
 import { assertAccess, isAccessRefused, withAccess, type Actor, type UserActor } from "./index";
 
 /**
- * Moving from the old receipt app (story 21.6), for `receipts.set_up` only, checked on every request. The backup is
+ * Moving from the old receipt app (story 21.6), for `receipts.move` (admins) only, checked on every request. The backup is
  * opened in the browser; what arrives here is checked again. Events and logs hold ids, counts and kinds: never an
  * amount, a vendor, a place or a file name.
  */
 
-const PERMISSION = "receipts.set_up" as const;
+const PERMISSION = "receipts.move" as const;
 
 export type { PortalChoice, TakeBackCounts, YearTotals };
 

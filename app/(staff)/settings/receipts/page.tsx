@@ -4,6 +4,7 @@ import { SegmentedControl } from "@/app/ui/segmented-control";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getReceiptsSetup, type ReceiptsSetup } from "@/src/access/receipts-setup";
 import { churchDate } from "@/src/core/church-date";
+import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { rateForDate, rateReminder } from "@/src/receipts/mileage";
 import { Refused } from "../../refused";
@@ -29,7 +30,8 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 /** Story 21.1: the chart of accounts, mileage rates and who the module is open to. `receipts.set_up` only. */
 export default async function ReceiptSettingsPage({ searchParams }: { searchParams: Promise<{ section?: string | string[]; year?: string | string[] }> }) {
   const params = await searchParams;
-  const actor = actorFromSession(await requireStaffSession());
+  const session = await requireStaffSession();
+  const actor = actorFromSession(session);
   let data: ReceiptsSetup;
   try {
     data = await getReceiptsSetup(actor, Number(one(params.year)) || undefined);
@@ -61,9 +63,11 @@ export default async function ReceiptSettingsPage({ searchParams }: { searchPara
       ) : null}
       {section === "church" ? <ChurchPlace church={data.church} /> : null}
       {section === "open" ? <OpenTo openTo={data.openTo} /> : null}
-      <Link href="/settings/receipts/move" className={`${textButton} -ml-3 self-start`}>
-        Move from the old app
-      </Link>
+      {can(session, "receipts.move") ? (
+        <Link href="/settings/receipts/move" className={`${textButton} -ml-3 self-start`}>
+          Move from the old app
+        </Link>
+      ) : null}
       <SavedMessage />
     </section>
   );
