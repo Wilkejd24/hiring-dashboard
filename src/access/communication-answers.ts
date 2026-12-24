@@ -1,0 +1,242 @@
+import { eq } from "drizzle-orm";
+import { v7 as uuidv7 } from "uuid";
+import * as z from "zod";
+import { churchDate } from "@/src/core/church-date";
+import { can, type Permission } from "@/src/identity/permissions";
+import type { Tx } from "@/src/platform/db";
+import { chosenPlaces } from "@/src/communications/dates";
+import { addDays, isDay } from "@/src/communications/days";
+import { REASON_MAX, REQUEST_NOTE_MAX, TIME_MAX, type Level, type PlaceRule, type RequestStatus } from "@/src/communications/model";
+import { isActivePerson, listActivePeople, listItemPlaces, listPlaces, listPlanRows } from "@/src/communications/plan";
+import { JOB_KINDS, JOB_NAMES, readAnswers, statusOf, type Answers, type JobKind } from "@/src/communications/request";
+import { askerName, findJob, listJobsOf, listNotes, listOpenJobs, lockRequestTx, readRequest, type JobRow, type RequestRow } from "@/src/communications/request-queries";
+import { communicationJob, communicationRequest, communicationRequestNote } from "@/src/communications/schema";
+import { after, answerBy, answerTx, change, hasNews, lockWaitingTx, read, REQUEST_CHANGED, REQUEST_GONE, stampOf } from "./communication-requests";
+import { cleanItem, invalid, putOnPlanTx, Refusal } from "./communications";
+import type { Actor, UserActor } from "./index";
+
+/**
+ * Story 22.6: one request, its answer, and what is being made for it. The asker, whoever handles requests and whoever
+ * has a job on it may read it; to anyone else it isn't there. Answering needs `communications.manage`. A job is marked
+ * done by its owner or by whoever handles requests. Events hold ids and counts only. Nothing is emailed.
+ */
+
+const VIEW: Permission = "communications.view";
+const MANAGE: Permission = "communications.manage";
+const LINK_MAX = 500;
+
+const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
+const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+const gone = () => new Refusal("not_found", REQUEST_GONE);
+
+export type RequestView = {
+  today: string;
+  id: string;
+  stamp: string;
+  what: string;
+  audience: string;
+  date: string | null;
+  note: string;
+  answers: Answers;
+  asker: string;
+  mine: boolean;
+  canManage: boolean;
+  me: string;
+  status: RequestStatus;
+  /** Something changed after a yes, and nobody has dealt with it. */
+  changed: boolean;
+  answerBy: string;
+  answeredBy: string;
+  reply: string;
+  unseen: boolean;
+  notes: { id: string; by: string; mine: boolean; body: string; day: string }[];
+  jobs: JobRow[];
+  itemId: string | null;
+  places: { id: string; name: string; days: string[] }[];
+  /** What answering needs; null once answered, and for anyone who may not. */
+  answering: { places: PlaceRule[]; people: { id: string; name: string }[]; taken: Record<string, Record<string, number>> } | null;
+};
+
+/** One request, or null when there is none the person may read. */
+export async function getRequest(actor: Actor | null, id: string, now: Date = new Date()): Promise<RequestView | null> {
+  return read<RequestView | null>(actor, VIEW, "communication_request.viewed", (r) => (r ? 1 : 0), async (tx, a) => {
+    const row = isId(id) ? await readRequest(tx, id) : null;
+    if (!row) return null;
+    const jobs = await listJobsOf(tx, id);
+    const canManage = can(a, MANAGE);
+    const mine = row.requestedBy === a.userId;
+    if (!mine && !canManage && !jobs.some((j) => j.ownerId === a.userId)) return null;
+    const today = churchDate(now);
+    const rules = await listPlaces(tx);
+    const itemPlaces = row.itemId ? await listItemPlaces(tx, row.itemId) : [];
+    const answering = canManage && row.state === "new";
+    const taken: Record<string, Record<string, number>> = {};
+    if (answering) for (const r of await listPlanRows(tx, today, null)) (taken[r.placeId] ??= {})[r.day] = (taken[r.placeId][r.day] ?? 0) + 1;
+    return {
+      today,
+      id: row.id,
+      stamp: stampOf(row),
+      what: row.what,
+      audience: row.audience,
+      date: row.onDate,
+      note: row.details,
+      answers: readAnswers(row.answers, row.onDate),
+      asker: await askerName(tx, row.requestedBy),
+      mine,
+      canManage,
+      me: a.userId,
+      status: statusOf(row),
+      changed: row.waitingOn === "us",
+      answerBy: answerBy(row),
+      answeredBy: row.handledBy ? await askerName(tx, row.handledBy) : "",
+      reply: row.reply,
+      unseen: mine && hasNews(row) && row.answerSeenAt === null,
+      // What was said is between the asker and whoever answers.
+      notes: mine || canManage ? (await listNotes(tx, id)).map((n) => ({ id: n.id, by: n.by, mine: n.byId === a.userId, body: n.body, day: churchDate(n.at) })) : [],
+      jobs,
+      itemId: row.itemId,
+      places: itemPlaces.map((p) => ({ id: p.id, name: rules.find((r) => r.id === p.placeId)?.name ?? "", days: p.days.map((d) => d.day) })),
+      answering: answering ? { places: rules.filter((p) => p.inUse && p.weekday !== null), people: await listActivePeople(tx), taken } : null,
+    };
+  });
+}
+
+export type YesInput = {
+  /** For telling people: how big it is and where it goes. */
+  level: number;
+  placeIds: string[];
+  /** When the request has no date: the event's, or the first day and a number of weeks. */
+  when: "event" | "ongoing";
+  date: string;
+  weeks: string;
+  jobs: { kind: JobKind; ownerId: string; dueOn: string }[];
+  line: string;
+};
+
+async function cleanJobs(tx: Tx, needs: readonly string[], given: YesInput["jobs"], today: string) {
+  const problems: Record<string, string> = {};
+  const jobs: { kind: JobKind; ownerId: string; dueOn: string | null }[] = [];
+  for (const kind of JOB_KINDS.filter((k) => needs.includes(k))) {
+    const job = Array.isArray(given) ? given.find((j) => j?.kind === kind) : undefined;
+    const ownerId = text(job?.ownerId), dueOn = text(job?.dueOn);
+    if (!isId(ownerId) || !(await isActivePerson(tx, ownerId))) problems[`${kind}-owner`] = `Choose who has it.`;
+    if (dueOn && (!isDay(dueOn) || dueOn < today || dueOn > addDays(today, 3 * 365))) problems[`${kind}-due`] = "Choose today or a later day.";
+    jobs.push({ kind, ownerId, dueOn: dueOn || null });
+  }
+  return { jobs, problems };
+}
+
+/** Yes: puts it on the plan when people are to be told, gives each thing to make to a person, and answers the asker. */
+export async function sayYes(actor: Actor | null, id: string, stamp: string, input: YesInput, now: Date = new Date()) {
+  return change(actor, MANAGE, "communication_request.accepted", async (tx, a) => {
+    const row = await lockWaitingTx(tx, id, stamp);
+    const today = churchDate(now);
+    const answers = readAnswers(row.answers, row.onDate);
+    const { jobs, problems } = await cleanJobs(tx, answers.needs, input?.jobs, today);
+    const line = text(input?.line);
+    if (line.length > REASON_MAX) problems.line = `Keep this under ${REASON_MAX} characters.`;
+    let itemId: string | null = null;
+    if (answers.needs.includes("tell")) {
+      const places = await listPlaces(tx);
+      const ids = Array.isArray(input?.placeIds) ? places.filter((p) => p.inUse && input.placeIds.includes(p.id)).map((p) => p.id) : [];
+      if (ids.length === 0) problems.places = "Choose at least one place.";
+      const ongoing = row.onDate === null && input?.when === "ongoing";
+      const day = row.onDate ?? text(input?.date);
+      const clean = await cleanItem(
+        tx,
+        // A request asks for the time in more words than the plan has room for.
+        { title: row.what, level: input?.level, when: ongoing ? "ongoing" : "event", eventDate: day, eventTime: answers.time.slice(0, TIME_MAX), startDate: day, weeks: text(input?.weeks), ownerId: a.userId, audience: row.audience, notes: "" },
+        today,
+        null,
+      ).catch((error: unknown) => {
+        if (error instanceof Refusal && error.fields) return void Object.assign(problems, error.fields);
+        throw error;
+      });
+      if (Object.keys(problems).length > 0 || !clean) throw invalid(problems);
+      itemId = await putOnPlanTx(tx, a, clean, today, chosenPlaces(places, clean.level as Level, ids));
+    }
+    if (Object.keys(problems).length > 0) throw invalid(problems);
+    for (const job of jobs) await tx.insert(communicationJob).values({ id: uuidv7(), requestId: id, ...job });
+    await answerTx(tx, row, a, { state: "accepted", itemId, reply: line });
+    return id;
+  });
+}
+
+async function addNoteTx(tx: Tx, by: UserActor, requestId: string, body: string) {
+  await tx.insert(communicationRequestNote).values({ id: uuidv7(), requestId, byId: by.userId, body });
+}
+
+const cleanNote = (value: unknown, needed: string) => {
+  const body = text(value);
+  if ((!body && needed) || body.length > REQUEST_NOTE_MAX) throw invalid({ note: body ? `Keep this under ${REQUEST_NOTE_MAX} characters.` : needed });
+  return body;
+};
+
+const set = (tx: Tx, row: RequestRow, values: Partial<RequestRow>) =>
+  tx.update(communicationRequest).set({ ...values, updatedAt: after(row) }).where(eq(communicationRequest.id, row.id));
+
+/** Asks the asker something before answering. It waits on them until they write back or change their request. */
+export async function askTheAsker(actor: Actor | null, id: string, stamp: string, question: string) {
+  return change(actor, MANAGE, "communication_request.asked", async (tx, a) => {
+    const row = await lockWaitingTx(tx, id, stamp);
+    await addNoteTx(tx, a, id, cleanNote(question, "Write your question."));
+    await set(tx, row, { waitingOn: "asker", answerSeenAt: null });
+    return id;
+  });
+}
+
+/** The asker writes: an answer to our question, or, after a yes, that something changed. */
+export async function writeBack(actor: Actor | null, id: string, stamp: string, body: string) {
+  return change(actor, VIEW, "communication_request.written_back", async (tx, a) => {
+    const row = isId(id) ? await lockRequestTx(tx, id) : null;
+    if (!row || row.requestedBy !== a.userId) throw gone();
+    if (stampOf(row) !== stamp) throw new Refusal("conflict", REQUEST_CHANGED);
+    if (row.state === "declined") throw new Refusal("conflict", "This one was answered. Send a new request instead.");
+    await addNoteTx(tx, a, id, cleanNote(body, "Write what we should know."));
+    await set(tx, row, { waitingOn: row.state === "new" ? null : "us" });
+    return id;
+  });
+}
+
+/** What changed after a yes has been dealt with, with a line to the asker if there is something to say. */
+export async function settleChange(actor: Actor | null, id: string, stamp: string, body: string) {
+  return change(actor, MANAGE, "communication_request.change_settled", async (tx, a) => {
+    const row = isId(id) ? await lockRequestTx(tx, id) : null;
+    if (!row) throw gone();
+    if (stampOf(row) !== stamp || row.waitingOn !== "us") throw new Refusal("conflict", REQUEST_CHANGED);
+    const line = cleanNote(body, "");
+    if (line) await addNoteTx(tx, a, id, line);
+    await set(tx, row, { waitingOn: null, ...(line && row.requestedBy !== a.userId ? { answerSeenAt: null } : {}) });
+    return id;
+  });
+}
+
+/** Marks a job done, or not done after all. The asker is told when there is a link to use. */
+export async function setJobDone(actor: Actor | null, jobId: string, input: { done: boolean; link: string }, now: Date = new Date()) {
+  return change(actor, VIEW, "communication_request.job_changed", async (tx, a) => {
+    const found = isId(jobId) ? await findJob(tx, jobId) : null;
+    const row = found ? await lockRequestTx(tx, found.requestId) : null;
+    if (!found || !row || (found.ownerId !== a.userId && !can(a, MANAGE))) throw new Refusal("not_found", "This isn't there any more.");
+    const link = input?.done ? text(input.link) : "";
+    if (link && (link.length > LINK_MAX || !/^https?:\/\/[^\s]+\.[^\s]+$/i.test(link))) throw invalid({ link: "Paste the whole link, starting with https://" });
+    if (input?.done && !link && found.kind === "signup") throw invalid({ link: "Paste the link people sign up with." });
+    await tx.update(communicationJob).set({ doneOn: input?.done ? churchDate(now) : null, link, updatedAt: new Date() }).where(eq(communicationJob.id, jobId));
+    if (link && row.requestedBy !== a.userId) await tx.update(communicationRequest).set({ answerSeenAt: null }).where(eq(communicationRequest.id, row.id));
+    return row.id;
+  });
+}
+
+export type OpenJob = JobRow & { what: string; name: string };
+export type OpenJobs = { today: string; me: string; jobs: OpenJob[] };
+
+const named = (jobs: (JobRow & { what: string })[]): OpenJob[] => jobs.map((j) => ({ ...j, name: JOB_NAMES[j.kind] }));
+
+/** What the signed-in person has to make. */
+export async function listMyJobs(actor: Actor | null, now: Date = new Date()): Promise<OpenJobs> {
+  return read<OpenJobs>(actor, VIEW, "communication_request.own_jobs_listed", (r) => r.jobs.length, async (tx, a) => ({ today: churchDate(now), me: a.userId, jobs: named(await listOpenJobs(tx, a.userId)) }));
+}
+
+/** Everyone's, for whoever handles requests. */
+export async function listAllJobs(actor: Actor | null, now: Date = new Date()): Promise<OpenJobs> {
+  return read<OpenJobs>(actor, MANAGE, "communication_request.jobs_listed", (r) => r.jobs.length, async (tx, a) => ({ today: churchDate(now), me: a.userId, jobs: named(await listOpenJobs(tx, null)) }));
+}

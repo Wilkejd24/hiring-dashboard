@@ -57,7 +57,8 @@ describe("migration 0078", () => {
     await withPool(url, async (pool) => {
       await migrate(drizzle({ client: pool }), { migrationsFolder: "db/migrations" });
       const tables = await pool.query("SELECT count(*)::int AS n FROM pg_tables WHERE schemaname = 'public' AND tablename LIKE 'communication%'");
-      expect(tables.rows[0].n).toBe(8);
+      // Eight of its own, and two of 0081.
+      expect(tables.rows[0].n).toBe(10);
       // The app's own role reaches the new tables.
       const rights = await pool.query("SELECT has_table_privilege('hiring_app', 'communication_settings', 'SELECT, INSERT, UPDATE, DELETE') AS ok");
       expect(rights.rows[0].ok).toBe(true);

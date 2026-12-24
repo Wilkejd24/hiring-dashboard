@@ -1,3 +1,5 @@
+import type { Answers, RequestWhen } from "./request";
+
 /** Words and shapes shared by the server and the browser (epic 22). No database here. */
 
 export const communicationsOpenTo = ["nobody", "admins", "everyone"] as const;
@@ -60,28 +62,33 @@ export type ItemInput = {
 
 /* Story 22.3: a staff member asking for something. */
 
-/** The church's notice for promotion: a closer date still goes through, with a kind word. */
-export const NOTICE_WEEKS = 6;
 export const WHAT_MAX = TITLE_MAX;
 export const REQUEST_NOTE_MAX = 1000;
 export const REASON_MAX = 500;
+/** An answer comes within this many business days. */
+export const ANSWER_WORKDAYS = 3;
 
 export type RequestInput = {
   what: string;
   audience: string;
-  when: "date" | "unsure";
+  when: RequestWhen;
   date: string;
+  /** Only on requests from before story 22.5, which had one note. */
   note: string;
+  answers: Answers;
+  /** Who asked, when someone who handles requests writes it down for them. Empty: the person signed in. */
+  askedBy: string;
 };
 
 export type RequestState = "new" | "accepted" | "declined";
 
-/** What the asker reads. `removed`: it was put on the plan and the item has since been deleted. */
-export type RequestStatus = "sent" | "planned" | "removed" | "declined";
+/** What the asker reads. `asked`: we have a question. `removed`: it was on the plan and the item has since been deleted. */
+export type RequestStatus = "sent" | "asked" | "planned" | "removed" | "declined";
 
 export const REQUEST_STATUS_WORDS: Record<RequestStatus, string> = {
   sent: "Sent",
-  planned: "On the plan",
+  asked: "We have a question",
+  planned: "Yes",
   removed: "Taken off the plan",
   declined: "Not this time",
 };

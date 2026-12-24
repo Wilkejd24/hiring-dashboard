@@ -2,8 +2,10 @@ import { Megaphone } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { button } from "@/app/ui/styles";
 import { actorFromSession, isAccessRefused } from "@/src/access";
+import { listMyJobs } from "@/src/access/communication-answers";
 import { listUnseenAnswers, listWaitingRequests } from "@/src/access/communication-requests";
 import { getToDo, type ToDo } from "@/src/access/communications";
+import { monthDay } from "@/src/communications/days";
 import { dueWords } from "@/src/communications/due";
 import { REQUEST_STATUS_WORDS } from "@/src/communications/model";
 import { can } from "@/src/identity/permissions";
@@ -12,6 +14,7 @@ import { moduleAccent } from "../module-colors";
 
 const ANSWERS = 3;
 const DUE = 3;
+const JOBS = 3;
 
 /** One's own work that is due within two days or late (story 22.2), by day. */
 function ownDue(work: ToDo) {
@@ -28,19 +31,24 @@ export async function communicationRows(staff: StaffSession): Promise<React.Reac
   const actor = actorFromSession(staff);
   try {
     const manages = can(staff, "communications.manage");
-    const [waiting, work, unseen] = await Promise.all([manages ? listWaitingRequests(actor) : null, manages ? getToDo(actor) : null, listUnseenAnswers(actor)]);
-    const count = waiting?.requests.length ?? 0;
+    const [waiting, work, unseen, making] = await Promise.all([manages ? listWaitingRequests(actor) : null, manages ? getToDo(actor) : null, listUnseenAnswers(actor), listMyJobs(actor)]);
+    const count = waiting?.requests.filter((r) => r.turn !== "asker").length ?? 0;
     const due = work ? ownDue(work) : [];
     return [
       ...(count > 0
         ? [<Row key="waiting" title={count === 1 ? "1 request waiting" : `${count} requests waiting`} line="Communications" href="/communications/to-do" action="Review" of="requests waiting" />]
         : []),
+      // Told as soon as they are given: the person may have nothing else in this module (story 22.6).
+      ...making.jobs.slice(0, JOBS).map((j) => (
+        <Row key={`job-${j.id}`} title={`${j.name}: ${j.what}`} line={`${j.dueOn ? (j.dueOn < making.today ? `Late, was ${monthDay(j.dueOn)}` : `By ${monthDay(j.dueOn)}`) : "No day set"} · Communications`} href={`/communications/requests/${j.requestId}`} action="Open" of={`${j.name} for ${j.what}`} />
+      )),
+      ...(making.jobs.length > JOBS ? [<Row key="more-jobs" title={`${making.jobs.length - JOBS} more to make`} line="Communications" href="/communications/requests" action="Open" of="everything you have to make" />] : []),
       ...due.slice(0, DUE).map((j) => (
         <Row key={j.key} title={j.title} line={`${j.what} · ${dueWords(j.due, work!.today)} · Communications`} href="/communications/to-do" action="Open" of={`To do for ${j.title}`} />
       )),
       ...(due.length > DUE ? [<Row key="more-due" title={`${due.length - DUE} more to do`} line="Communications" href="/communications/to-do" action="Open" of="your other work in To do" />] : []),
       ...unseen.slice(0, ANSWERS).map((r) => (
-        <Row key={r.id} title={`${REQUEST_STATUS_WORDS[r.status]}: ${r.what}`} line="Your request · Communications" href="/communications/requests" action="See" of={`the answer about ${r.what}`} />
+        <Row key={r.id} title={`${REQUEST_STATUS_WORDS[r.status]}: ${r.what}`} line="Your request · Communications" href={`/communications/requests/${r.id}`} action="See" of={`the answer about ${r.what}`} />
       )),
       ...(unseen.length > ANSWERS
         ? [<Row key="more" title={`${unseen.length - ANSWERS} more answered`} line="Your requests · Communications" href="/communications/requests" action="See" of="your other answers" />]

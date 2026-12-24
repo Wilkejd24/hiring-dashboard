@@ -1,0 +1,6 @@
+- (dynamic) Communications request form, first night: John thinks the form was never the problem and wants a one-line add; Sally defends the form but conceded Promotion and Design are the same need to most staff.
+- (callback by bmad-agent-analyst) Mary caught that the form for telling people about an event never asks where it is.
+- (outcome) The hiring manager approves every design draft. John won that one and was insufferable; Sally still got the asker a look at the draft on the table.
+- (outcome) The hiring manager chose to show askers where their thing goes. Mary called the old green yes a lie; John still predicts a complaint machine and is waiting to be proved right.
+- (moment) Sally had the marker on Sign-up when the hiring manager said staff are told to ask first and the office manager makes it. She put the box back and now asks before crossing things out.
+- (callback) The room asked the hiring manager something the written policy already answered. Read the policy before asking.

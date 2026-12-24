@@ -41,6 +41,13 @@ export function planDates(places: PlaceRule[], timing: Timing, level: Level, tod
   return planned.filter((p) => p.days.length > 0 || p.missed > 0);
 }
 
+/** Weeks for a place the level does not use, when a person adds it. */
+const ADDED_WEEKS = 2;
+
+/** Story 22.6: only these places, each with a number of weeks even where the level gives none. */
+export const chosenPlaces = (places: PlaceRule[], level: Level, ids: readonly string[]): PlaceRule[] =>
+  places.filter((p) => ids.includes(p.id)).map((p) => ((p.weeks[level] ?? 0) > 0 ? p : { ...p, weeks: { ...p.weeks, [level]: ADDED_WEEKS } }));
+
 /** What no longer fits, one line a place. */
 export function missedNotes(places: PlaceRule[], planned: PlannedPlace[]): string[] {
   return planned.flatMap((p) => {
