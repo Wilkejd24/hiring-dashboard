@@ -392,7 +392,8 @@ describe("story 4.2: the applicant's own page", () => {
     const sam = await freshToken();
     const page = await getApplicantPage(sam, { ip: null });
     expect(page).toMatchObject({ state: "ok", view: { roleTitle: "Youth Pastor", documents: [{ name: RESUME_NAME }] } });
-    expect(JSON.stringify(page)).not.toMatch(/Organist|Bea|Hana|Applied|stage/i);
+    // The random id is left out: its letters can spell "bea".
+    expect(JSON.stringify(page, (key, value) => (key === "applicationId" ? undefined : value))).not.toMatch(/Organist|Bea|Hana|Applied|stage/i);
   });
 
   it("E04-REQ-21: /my and /my/* are private, no-store; every page stays noindex", async () => {
