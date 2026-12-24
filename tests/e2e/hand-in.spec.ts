@@ -48,6 +48,8 @@ const settled = (page: Page) => expect(page.getByTestId("saved-message")).toHave
 const a11y = async (page: Page) => {
   await expect(page).toHaveTitle(/\S/);
   await settled(page);
+  // A sheet or button still fading in is read once it has arrived.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((x) => x.finished.catch(() => null))));
   await expectNoSeriousA11yIssues(page);
 };
 /** The + in the middle of the tab bar sticks up above it; nothing of `locator` may sit under it. */
@@ -158,6 +160,21 @@ test("hand in on a phone, finance sends a trip back and pays the rest", async ({
   await a11y(page);
   await card.scrollIntoViewIfNeeded();
   await shot(page, "home-phone");
+
+  // One receipt can be handed in from its own sheet, as in the old app; one with no account cannot yet. Then undone.
+  await page.goto("/receipts");
+  const sheet = page.getByTestId("receipt-sheet");
+  await page.getByRole("button", { name: "Not handed in. More for Corner Hardware" }).click();
+  await expect(sheet.getByRole("button", { name: "Handed in", exact: true })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Not handed in. More for Paper Lane" }).click();
+  await a11y(page);
+  await shot(page, "sheet-phone");
+  await sheet.getByRole("button", { name: "Handed in", exact: true }).click();
+  await expect(bar).toContainText("4 to hand in · $86.85");
+  await page.goto("/receipts/hand-in");
+  await page.getByTestId("waiting-hand-in").getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByTestId("waiting-hand-in")).toHaveCount(0);
 
   // Two presses: the bar, then the big button. The one with no account gets it in its row and ticks itself.
   await page.goto("/receipts");

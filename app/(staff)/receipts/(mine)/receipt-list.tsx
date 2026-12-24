@@ -15,6 +15,7 @@ import type { PaidBy } from "@/src/receipts/model";
 import { Dialog, ErrorBox, announceSaved } from "../../roles/ui";
 import { SwipeRow } from "../swipe-row";
 import { WaitingUploads } from "../waiting-uploads";
+import { handInAction } from "../hand-in/actions";
 import { dayWords } from "../words";
 import { deleteReceiptAction, setReceiptPaidByAction } from "./check/[id]/actions";
 
@@ -114,6 +115,7 @@ function MoreSheet({ row, step, onStep, onClose, onDone }: { row: ReceiptListRow
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
   const open = row.state === "to_hand_in";
+  const ready = !row.draft && row.totalCents !== null && row.date !== null && row.accounts.length > 0;
 
   function act(run: () => Promise<ActionResult<unknown>>, done: string, after?: () => void) {
     setError("");
@@ -146,6 +148,23 @@ function MoreSheet({ row, step, onStep, onClose, onDone }: { row: ReceiptListRow
           </>
         ) : (
           <>
+            {open ? (
+              <div>
+                <p id="sheet-status" className="mb-1.5 text-sm font-semibold">
+                  Status
+                </p>
+                <div role="group" aria-labelledby="sheet-status" className="flex flex-wrap gap-2">
+                  <button type="button" aria-pressed="true" className={choice(true)}>
+                    Not handed in
+                  </button>
+                  {/* As the old app: this one receipt can be handed in from here (story 21.4). */}
+                  <button type="button" aria-pressed="false" className={`${choice(false)} disabled:opacity-50`} disabled={pending || !ready} onClick={() => act(() => handInAction({ receiptIds: [row.id], tripIds: [], totalCents: row.totalCents! }), "Handed in", onClose)}>
+                    Handed in
+                  </button>
+                </div>
+                {ready ? null : <p className="mt-1.5 text-[13px] text-text-muted">It needs an account before it can be handed in.</p>}
+              </div>
+            ) : null}
             {open ? (
               <div>
                 <p id="sheet-paid" className="mb-1.5 text-sm font-semibold">
