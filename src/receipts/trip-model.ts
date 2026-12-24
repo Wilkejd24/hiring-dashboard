@@ -2,8 +2,11 @@
 
 import type { TripState } from "./model";
 
-/** One end of a trip. A place typed by hand has no point, and neither does Home, which stays private. */
-export type TripEnd = { label: string; lat: number | null; lon: number | null };
+/**
+ * One end of a trip. A place typed by hand has no point, and neither does Home, which stays private. `here` marks a
+ * spot from "Here" that no service could name: its label is what the person types, and it is never stored.
+ */
+export type TripEnd = { label: string; lat: number | null; lon: number | null; here?: true };
 
 export type TripInput = {
   date: string;
