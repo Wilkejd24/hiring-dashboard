@@ -118,5 +118,7 @@ Next, from the hiring manager: "We'll want ot reveiw the this week tab. It's con
 Drawings: `week-1-by-channel.jpg`, `week-2-requests.jpg`.
 - Hiring manager, on a first drawing sorted by day: "I'd like things organized by communciation channel. makes it easier to see exactly what is going where."
 - What seems to confuse today: seven boxes in columns, with email and slides each split over several; and Requests has the same "Mark ready" list.
-- Drawn: each channel once, down the page, in the calendar's order, with its day, what goes in it and exactly where. Late is marked on its line and counted at the top. An empty channel says "Nothing this week". Lobby and pre-service slides share a line, and one press marks both ready. Too many in a place is said in words.
+- Then: "sort by channel and by date so the first upcomign item shows up first".
+- Order: channels with something late first, then by the next day still ahead; the same inside a channel. A channel that has gone out and is ready moves to the bottom, above the empty ones. Staff see only what is still to come.
+- Drawn: each channel once, down the page, with its day (on each line when it has several), what goes in it and exactly where. Late is marked on its line and counted at the top. An empty channel says "Nothing this week". Lobby and pre-service slides share a line, and one press marks both ready. Too many in a place is said in words.
 - Things to mark ready leave Requests, which keeps new requests and things to make.
