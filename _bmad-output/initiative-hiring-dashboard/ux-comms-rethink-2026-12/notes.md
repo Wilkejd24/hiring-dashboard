@@ -51,3 +51,20 @@ Also raised, not decided: the asker sees the draft and is asked only whether the
 Hiring manager, on whether people ask for sign-ups and videos: "yes we had asked staff not to make PCO registrations but to ask us first so oru office manager could make it."
 - Decided: Sign-up stays, as a job for the office manager, who makes the registration. Staff do not make their own.
 - Raised, not decided: what a sign-up needs to ask (opens and closes, cost, how many spaces, what to ask people, who gets the list); promotion waits for the link; whether it goes straight to the office manager or through the lead first; video as its own choice or under "Something else".
+
+## Checked against the church's written communications policy (2026-12-24)
+The hiring manager pointed to the policy every staff member gets: "might be slightly out of date, but we still try to use it as much as possible". Use it before asking anything. Where it differs from what the hiring manager says, the hiring manager wins (no print jobs, no website, no Church Center).
+
+What it settles:
+- Every request goes to communications first. It is reviewed, approved, then given to the right person. So sign-ups go through the lead, then to the office manager.
+- An answer within three business days.
+- Notice: promotion 6 weeks before it starts; design 3 weeks, 6 for a large job; video 6 weeks. A late request can still be sent.
+- Video stays a choice. So does "Something else".
+- The five levels decide the usual places and who plans it: level 1 communications, level 2 together, levels 3 to 5 the ministry leader with help. They are guidelines; the lead can add or remove places.
+- Stage: giving, a visitor step and one feature a week. Friday email: one feature and up to two more.
+- The form asks: why someone would want to come, the one thing to do, when, where, cost, who it is for, who answers questions, and whether someone else has read it over.
+- One destination for each promotion: the sign-up link, when there is one, is the link used everywhere.
+- One request per project, holding every job that project needs.
+
+Drawn: the form again (1), "You approve" on the design steps (2), and answering a request with what the asker sees (5).
+Not settled by the policy: level 2 does not list social, so it is off unless the lead adds it.
