@@ -11,7 +11,7 @@ import { requireStaffSession } from "@/src/identity/session";
 import { many } from "@/src/receipts/hand-in-model";
 import { ReceiptsOffer } from "../../getting-started/offer";
 import { offers } from "../../getting-started/steps";
-import { receiptsOpenTo } from "../../receipts-open";
+import { financeInUse, receiptsOpenTo } from "../../receipts-open";
 import { HandInBar } from "../hand-in-bar";
 import { receiptPages } from "../menu";
 import { ListHeader } from "./list-header";
@@ -46,7 +46,7 @@ export default async function ReceiptsPage() {
           <ChevronRight size={16} className="shrink-0 text-text-muted" />
         </Link>
       )}
-      <ReceiptList rows={rows} userId={staff.userId} />
+      <ReceiptList rows={rows} userId={staff.userId} financeInUse={await financeInUse()} />
       <HandInBar />
     </section>
   );

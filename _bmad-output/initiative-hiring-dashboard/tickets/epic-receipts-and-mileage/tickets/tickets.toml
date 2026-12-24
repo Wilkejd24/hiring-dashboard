@@ -79,3 +79,33 @@ verify = "As ordinary staff, Everyone shows only categories they have spent in, 
 after = [5]
 risk = "medium"
 size = "S"
+
+[[entry]]
+id = 9
+type = "story"
+title = "Here always works"
+description = "Here keeps the location even when no name is found, with a second way to find the name."
+verify = "With both map services failing, Here keeps the spot, gives miles and saves with a typed name. With only the first failing, it shows the street address."
+after = [3]
+risk = "low"
+size = "S"
+
+[[entry]]
+id = 10
+type = "story"
+title = "Receipts without Finance"
+description = "While nobody has finance access, no page mentions finance or being paid back; a receipt is handed in or not."
+verify = "With finance access off for everyone, no staff page says paid back or finance, and turning it on brings every word and state back."
+after = [9]
+risk = "low"
+size = "S"
+
+[[entry]]
+id = 11
+type = "story"
+title = "Hand in the way the old app did"
+description = "Create PDF or Email it, and the receipts are marked handed in, with Undo; mileage has its own report."
+verify = "Tick receipts, email them to a test address, see them under Handed in and undo it; the same with a mileage report."
+after = [10]
+risk = "medium"
+size = "L"

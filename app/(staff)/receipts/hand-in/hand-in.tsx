@@ -89,7 +89,7 @@ function Waiting({ handIn, onTakeBack, pending }: { handIn: HandInSummary; onTak
 /** Story 19.10: made-up things to hand in. The press is answered here; there is no file to get. */
 export type HandInPractice = { back: string; onDone: () => void };
 
-export function HandIn({ data, practice }: { data: HandInScreen; practice?: HandInPractice }) {
+export function HandIn({ data, financeInUse, practice }: { data: HandInScreen; financeInUse: boolean; practice?: HandInPractice }) {
   const router = useRouter();
   const { receipts, trips, years, accounts } = data;
   const ready = [...receipts.filter((r) => !r.problem), ...trips.filter((t) => !t.problem)].map((x) => x.id);
@@ -211,7 +211,7 @@ export function HandIn({ data, practice }: { data: HandInScreen; practice?: Hand
             <p className="text-lg font-bold">
               Handed in {many(done.count, "item")} · {formatCents(done.totalCents)}
             </p>
-            <p className="text-sm text-text-muted">Finance can see them now.</p>
+            {financeInUse ? <p className="text-sm text-text-muted">Finance can see them now.</p> : null}
             <div className="flex flex-wrap gap-2" hidden={!!practice}>
               <button type="button" className={button({ variant: "secondary" })} disabled={pending} onClick={() => takeBack(done.id, "Undone. Everything is back to hand in.")}>
                 Undo
@@ -322,7 +322,7 @@ export function HandIn({ data, practice }: { data: HandInScreen; practice?: Hand
 
       {waiting.length ? (
         <section aria-labelledby="waiting-heading" className="flex flex-col gap-2">
-          <h2 id="waiting-heading">Handed in, waiting for finance</h2>
+          <h2 id="waiting-heading">{financeInUse ? "Handed in, waiting for finance" : "Handed in"}</h2>
           <Card className="overflow-hidden" bodyClassName="p-0">
             <ul className="divide-y divide-divider">
               {waiting.map((h) => (
