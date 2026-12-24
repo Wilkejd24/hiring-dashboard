@@ -3,8 +3,9 @@
  * (`magic-link:…`, made and used up by Better Auth's plugin) decides whether that request still stands: a code signs in
  * only if it is the one to delete that row. So whichever is used first ends the other, also when both come at once.
  *
- * Beside it, one row per address (`sign-in-code:<email>`) holds a keyed hash of the code, a hash of the token in the
- * asking browser's cookie, and the wrong tries. A new request replaces that row and deletes the earlier link's.
+ * Beside it, one row per request (`sign-in-code:<email>:<hash of the token in the asking browser's cookie>`) holds a
+ * keyed hash of the code and the wrong tries. A new request ends the same browser's earlier one for that address;
+ * signing in, or being turned off, ends all of a person's requests (`endSignInRequests`).
  * Unknown addresses get the same rows and the same cookie, so nothing here tells them apart.
  */
 import { constantTimeEqual, generateRandomString } from "better-auth/crypto";
@@ -28,11 +29,12 @@ export const WRONG_CODES_PER_EMAIL = 20;
 /** Every refused code counts here. Higher: the church office shares one network address. */
 export const REFUSED_CODES_PER_ADDRESS = 60;
 
-export type CodeRefusal = "wrong_code" | "too_many_tries" | "expired" | "used_or_replaced" | "other_browser" | "no_request" | "limit_email" | "limit_address";
+export type CodeRefusal = "wrong_code" | "too_many_tries" | "expired" | "used_or_replaced" | "no_request" | "limit_email" | "limit_address";
 export type CodeResult = { ok: true; email: string } | { ok: false; reason: CodeRefusal; email: string | null };
 
-const rowSchema = z.object({ token: z.string(), code: z.string(), tries: z.number(), link: z.string() });
-const identifierFor = (email: string) => `sign-in-code:${email}`;
+const rowSchema = z.object({ code: z.string(), tries: z.number(), link: z.string() });
+const lockFor = (email: string) => `sign-in-code:${email}`;
+const identifierFor = (email: string, hashedToken: string) => `${lockFor(email)}:${hashedToken}`;
 
 const tokenHash = (token: string, secret: string) => intakeKeyHash(`sign-in-browser:${token}`, secret);
 /** Made with the token too, so equal codes never have equal hashes. */
@@ -50,24 +52,42 @@ export function readRequestCookie(value: string | null | undefined): { token: st
 
 const lock = (tx: Tx, key: string) => tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`);
 
-const findRow = async (tx: Tx, email: string) =>
-  (await tx.select().from(verification).where(eq(verification.identifier, identifierFor(email))).limit(1).for("update"))[0];
+const findRow = async (tx: Tx, identifier: string) =>
+  (await tx.select().from(verification).where(eq(verification.identifier, identifier)).limit(1).for("update"))[0];
 
-/** Starts a request beside the link just made, and ends the one before it. The code and token are returned once and kept nowhere. */
-export async function startCode(db: Db, { email: typed, link, secret, expiresAt }: { email: string; link: string; secret: string; expiresAt: Date }) {
+/** Ends every open request for this address, codes and links, whichever browser asked. */
+export async function endSignInRequests(tx: Tx, typed: string): Promise<void> {
+  const email = normalizeEmail(typed);
+  await lock(tx, lockFor(email));
+  // The plugin keeps a link's address in its row's JSON; the CASE keeps the cast to those rows.
+  await tx.delete(verification).where(
+    sql`CASE WHEN ${verification.identifier} LIKE 'magic-link:%'
+      THEN lower(${verification.value}::jsonb->>'email') = ${email}
+      ELSE starts_with(${verification.identifier}, ${`${lockFor(email)}:`}) END`,
+  );
+}
+
+/**
+ * Starts a request beside the link just made. `cookie` is what the asking browser held: its earlier request for the
+ * same address ends. The code and token are returned once and kept nowhere.
+ */
+export async function startCode(db: Db, { email: typed, cookie, link, secret, expiresAt }: { email: string; cookie: string | null; link: string; secret: string; expiresAt: Date }) {
   const email = normalizeEmail(typed);
   const code = generateRandomString(6, "0-9");
   const token = generateRandomString(43);
-  const value = JSON.stringify({ token: await tokenHash(token, secret), code: await codeHash(token, code, secret), tries: 0, link });
+  const value = JSON.stringify({ code: await codeHash(token, code, secret), tries: 0, link });
+  const identifier = identifierFor(email, await tokenHash(token, secret));
+  const asked = readRequestCookie(cookie);
+  const earlier = asked?.email === email ? identifierFor(email, await tokenHash(asked.token, secret)) : null;
   await db.transaction(async (tx) => {
-    await lock(tx, identifierFor(email));
-    const before = await findRow(tx, email);
+    await lock(tx, lockFor(email));
+    const before = earlier && (await findRow(tx, earlier));
     if (before) {
       const old = parseRow(before.value);
       if (old) await tx.delete(verification).where(eq(verification.identifier, old.link));
-      await tx.delete(verification).where(eq(verification.identifier, identifierFor(email)));
+      await tx.delete(verification).where(eq(verification.id, before.id));
     }
-    await tx.insert(verification).values({ id: uuidv7(), identifier: identifierFor(email), value, expiresAt });
+    await tx.insert(verification).values({ id: uuidv7(), identifier, value, expiresAt });
   });
   return { code, cookie: requestCookieValue(token, email) };
 }
@@ -91,12 +111,12 @@ export async function takeCode(db: Db, { cookie, code, ip, secret, now = new Dat
   // The kinds are the sending limit's; the keys are this check's own, so the counts never mix.
   const byEmail = email ? { kind: "sign_in_email" as const, keyHash: await intakeKeyHash(`sign-in-code-email:${email}`) } : null;
   const byAddress = ip ? { kind: "sign_in_address" as const, keyHash: await intakeKeyHash(`sign-in-code-ip:${ip}`) } : null;
-  const given = asked ? { token: await tokenHash(asked.token, secret), code: await codeHash(asked.token, code, secret) } : null;
+  const given = asked ? { identifier: identifierFor(asked.email, await tokenHash(asked.token, secret)), code: await codeHash(asked.token, code, secret) } : null;
 
   return db.transaction(async (tx): Promise<CodeResult> => {
     // Always the address first, then the email, so two requests cannot wait on each other.
     if (byAddress) await lock(tx, `sign_in_code:${byAddress.keyHash}`);
-    if (email) await lock(tx, identifierFor(email));
+    if (email) await lock(tx, lockFor(email));
 
     const over = async (key: { kind: "sign_in_email" | "sign_in_address"; keyHash: string } | null, max: number) => {
       if (!key) return false;
@@ -113,11 +133,10 @@ export async function takeCode(db: Db, { cookie, code, ip, secret, now = new Dat
     // Over a limit nothing is counted, so the window always frees.
     if (await over(byAddress, REFUSED_CODES_PER_ADDRESS)) return { ok: false, reason: "limit_address", email };
     if (!email || !given) return refuse("no_request");
-    const row = await findRow(tx, email);
+    // Found by the cookie's token, so another browser gets no further and uses up none of this request's tries.
+    const row = await findRow(tx, given.identifier);
     const kept = row && parseRow(row.value);
-    if (!row || !kept) return refuse("no_request");
-    // Someone who only knows the address gets no further, and uses up none of that person's tries.
-    if (!constantTimeEqual(kept.token, given.token)) return refuse("other_browser");
+    if (!row || !kept) return refuse("used_or_replaced");
     if (await over(byEmail, WRONG_CODES_PER_EMAIL)) return { ok: false, reason: "limit_email", email };
     if (row.expiresAt <= now) return refuse("expired");
     if (kept.tries >= CODE_TRIES) return refuse("too_many_tries");
