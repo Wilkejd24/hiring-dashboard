@@ -173,6 +173,9 @@ export function createAuth(db: Db, { rateLimit }: { rateLimit?: { enabled: boole
         active: { type: "boolean", required: false, input: false, defaultValue: true },
         financeAccess: { type: "boolean", required: false, input: false, defaultValue: false },
         communicationsAccess: { type: "boolean", required: false, input: false, defaultValue: false },
+        onboardingLevel: { type: "string", required: false, input: false },
+        receiptsLevel: { type: "string", required: false, input: false },
+        communicationsLevel: { type: "string", required: false, input: false },
       },
     },
     session: {

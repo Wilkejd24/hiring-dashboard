@@ -9,7 +9,7 @@ import { expectNoSeriousA11yIssues } from "./axe";
 import { putOnPlan } from "./on-the-plan";
 
 /**
- * Story 22.1: the lead opens Communications to everyone, sees one Sunday's stage over
+ * Story 22.1: the lead sees one Sunday's stage over
  * its spots and moves one; plain staff then see the same plan with nothing to change. Made-up people and events.
  * Set SHOTS to a folder to keep the pictures.
  */
@@ -79,7 +79,7 @@ test("the lead plans a week and sorts out a full stage; staff see it", async ({ 
     [JAMIE, "Jamie Park", false],
     [STAFF, "Morgan Reed", false],
   ] as const) {
-    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, communications_access) VALUES ($1, $2, $3, true, 'staff', true, $4) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, access]);
+    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, communications_access, communications_level) VALUES ($1, $2, $3, true, 'staff', true, $4, CASE WHEN $4 THEN 'manage' ELSE 'view' END) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, access]);
   }
   // The Sunday this week ends on: both things below have the stage that day.
   const sunday = dayInWeek(weekStart(churchDate(new Date())), 0);
@@ -87,15 +87,8 @@ test("the lead plans a week and sorts out a full stage; staff see it", async ({ 
   const phone = await signedIn(browser, LEAD, true);
   const desk = await signedIn(browser, LEAD, false);
 
-  // Closed to everyone at first; the settings open it.
-  await phone.goto("/communications");
-  await expect(phone.getByTestId("refused")).toBeVisible();
   await desk.goto("/settings/communications");
-  await expect(desk).toHaveURL(/\/settings\/communications\/access$/);
-  await desk.getByRole("radio", { name: /Everyone/ }).check();
-  await desk.getByRole("button", { name: "Save" }).click();
-  await expect(desk.getByTestId("saved-message")).toBeVisible();
-  await desk.getByRole("navigation", { name: "Communications settings" }).getByRole("link", { name: "Places" }).click();
+  await expect(desk).toHaveURL(/\/settings\/communications\/places$/);
   await desk.getByRole("button", { name: named("Change", "Stage") }).click();
   await expect(desk.getByLabel("Spots a week")).toHaveValue("1");
   await desk.getByRole("button", { name: "Cancel" }).click();

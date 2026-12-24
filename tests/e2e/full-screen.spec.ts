@@ -23,9 +23,9 @@ const PAGES = [
   "/onboarding",
   "/communications", "/communications/calendar", "/communications/to-do", "/communications/requests", "/communications/requests/new",
   "/receipts", "/receipts/hand-in", "/receipts/mileage", "/receipts/mileage/places", "/receipts/spending", "/receipts/finance",
-  "/settings", "/settings/access-log", "/settings/calendar", "/settings/communications", "/settings/communications/access", "/settings/communications/design-site", "/settings/communications/places", "/settings/communications/planning-center",
-  "/settings/home", "/settings/interviews", "/settings/onboarding", "/settings/onboarding/good-to-know", "/settings/receipts", "/settings/receipts/access", "/settings/receipts/accounts", "/settings/receipts/church", "/settings/receipts/mileage", "/settings/receipts/move", "/settings/receipts/reports",
-  "/settings/records", "/settings/templates", "/settings/users", "/settings/website",
+  "/settings", "/settings/access-log", "/settings/calendar", "/settings/communications", "/settings/communications/design-site", "/settings/communications/places", "/settings/communications/planning-center",
+  "/settings/home", "/settings/interviews", "/settings/onboarding", "/settings/onboarding/good-to-know", "/settings/receipts", "/settings/receipts/accounts", "/settings/receipts/church", "/settings/receipts/mileage", "/settings/receipts/move", "/settings/receipts/reports",
+  "/settings/records", "/settings/templates", "/settings/users", "/settings/users/add", "/settings/website",
   ...["", "/boards", "/committee", "/compare", "/decisions", "/import", "/review", "/setup", `/applications/${ids.application}`].map((p) => `/roles/${ids.role}${p}`),
   `/receipts/check/${ids.receipt}`, `/settings/users/${ids.user}`, `/receipts/mileage/${ids.trip}`,
   ...["", "/brief", "/edit"].map((p) => `/communications/requests/${ids.request}${p}`),
@@ -40,7 +40,6 @@ let app: Awaited<ReturnType<typeof openAppWindow>>;
 let page: Page;
 let pool: Pool;
 let madeYear = false;
-let openTo: { receipts?: string; communications?: string } = {};
 
 async function pdfFile(receipt: string) {
   const maker = await page.context().newPage();
@@ -60,12 +59,7 @@ test.describe.configure({ timeout: 240_000 });
 
 test.beforeAll(async () => {
   pool = new Pool({ connectionString: E2E_DATABASE_URL });
-  await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, finance_access, communications_access) VALUES ($1, 'Robin Vale', $2, true, 'admin', true, true, true)`, [ids.user, EMAIL]);
-  openTo = {
-    receipts: (await pool.query(`SELECT open_to FROM receipt_settings WHERE id = 1`)).rows[0]?.open_to,
-    communications: (await pool.query(`SELECT open_to FROM communication_settings WHERE id = 1`)).rows[0]?.open_to,
-  };
-  for (const table of ["receipt_settings", "communication_settings"]) await pool.query(`INSERT INTO ${table} (id, open_to) VALUES (1, 'everyone') ON CONFLICT (id) DO UPDATE SET open_to = 'everyone'`);
+  await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, finance_access, communications_access, onboarding_level, receipts_level, communications_level) VALUES ($1, 'Robin Vale', $2, true, 'admin', true, true, true, 'manage', 'setup', 'manage')`, [ids.user, EMAIL]);
   await pool.query(`INSERT INTO role (id, title, status, created_by) VALUES ($1, 'Window Organist', 'open', $2)`, [ids.role, ids.user]);
   await pool.query(`INSERT INTO role_setup_version (id, role_id, version, definition, created_by) VALUES ($1, $2, 1, $4, $3)`, [ids.version, ids.role, ids.user, JSON.stringify(SETUP)]);
   await pool.query(`INSERT INTO person (id, name) VALUES ($1, 'Sky Applicant')`, [ids.person]);
@@ -98,10 +92,6 @@ test.afterAll(async () => {
   await pool.query(`DELETE FROM role_setup_version WHERE id = $1`, [ids.version]);
   await pool.query(`DELETE FROM role WHERE id = $1`, [ids.role]);
   await pool.query(`UPDATE "user" SET active = false WHERE id = $1`, [ids.user]);
-  for (const [table, value] of [["receipt_settings", openTo.receipts], ["communication_settings", openTo.communications]]) {
-    if (value) await pool.query(`UPDATE ${table} SET open_to = $1 WHERE id = 1`, [value]);
-    else await pool.query(`DELETE FROM ${table} WHERE id = 1`);
-  }
   await pool.end();
 });
 

@@ -54,7 +54,7 @@ test("a bounced message shows on the profile and in Needs you; an unsigned event
   const pool = new Pool({ connectionString: E2E_DATABASE_URL });
   try {
     await pool.query(
-      `INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, 'Bea Bounce Manager', $2, true, 'hiring_manager', true)
+      `INSERT INTO "user" (id, name, email, email_verified, app_role, active, onboarding_level) VALUES ($1, 'Bea Bounce Manager', $2, true, 'hiring_manager', true, 'manage')
        ON CONFLICT (email) DO NOTHING`,
       [uuidv7(), HM_EMAIL],
     );

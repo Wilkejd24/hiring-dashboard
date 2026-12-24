@@ -1,8 +1,7 @@
 import { recordAuditEvent, type DbOrTx } from "@/src/core/audit";
 import { NotPermittedError } from "@/src/core/errors";
-import type { AppRole } from "@/src/core/schema";
 import { linkStateTx, applicationOnLinkTx, touchViewerTx, type LinkState } from "@/src/hiring/share-links";
-import { can, type Permission } from "@/src/identity/permissions";
+import { can, type Access, type Permission } from "@/src/identity/permissions";
 import { getActorStateTx } from "@/src/identity/users";
 import type { StaffSession } from "@/src/identity/session";
 import { getDb, inTurn, readsBeside, type Db, type ReadTogether, type Tx } from "@/src/platform/db";
@@ -20,12 +19,7 @@ export type UserActor = {
   userId: string;
   name: string;
   email: string;
-  appRole: AppRole;
-  /** Left out means off (story 21.1). */
-  financeAccess?: boolean;
-  /** Left out means off (story 22.1). */
-  communicationsAccess?: boolean;
-};
+} & Access;
 
 /**
  * A job with no signed-in user (AD-17): text extraction, E04's automatic
@@ -83,6 +77,9 @@ export function actorFromSession(session: StaffSession): UserActor {
     name: session.name,
     email: session.email,
     appRole: session.appRole,
+    onboardingLevel: session.onboardingLevel,
+    receiptsLevel: session.receiptsLevel,
+    communicationsLevel: session.communicationsLevel,
     financeAccess: session.financeAccess,
     communicationsAccess: session.communicationsAccess,
   };
@@ -178,15 +175,17 @@ export async function assertAccess(
 /** Thrown inside `withAccess`'s transaction when the actor's row no longer allows the request. */
 const STALE_ACTOR = Symbol("stale actor");
 
-/** Reads the actor's row in the transaction; throws STALE_ACTOR if it no longer allows `permission`. */
-async function assertActorStillAllowed(tx: Tx, userId: string, permission: Permission): Promise<void> {
-  const state = await getActorStateTx(tx, userId);
+/** The actor with their access as it is now, read in the transaction; throws STALE_ACTOR if it no longer allows `permission`. */
+async function actorNowTx(tx: Tx, actor: UserActor, permission: Permission): Promise<UserActor> {
+  const state = await getActorStateTx(tx, actor.userId);
   if (!state?.active || !can(state, permission)) throw STALE_ACTOR;
+  const { active: _, ...access } = state;
+  return { ...actor, ...access };
 }
 
 /**
  * Runs `run` only when `actor` (a user: system and public actors are refused) has
- * `permission`. `run` receives the transaction and the allowed user.
+ * `permission`. `run` receives the transaction and the allowed user, with their access as it is now.
  *
  * - Refused: writes a `refused` event, throws AccessRefusedError; `run` never runs.
  * - Inside the transaction, before `run`, the actor's row is read again: a
@@ -242,15 +241,15 @@ async function gate<T>(
 
   try {
     return await db.transaction(async (tx) => {
-      await assertActorStillAllowed(tx, allowed.userId, request.permission);
-      const result = await run(tx, allowed, record ? readsBeside(db, tx) : inTurn(tx));
+      const now = await actorNowTx(tx, allowed, request.permission);
+      const result = await run(tx, now, record ? readsBeside(db, tx) : inTurn(tx));
       if (!record || result === null || result === undefined) return result;
       const { id } = request.record;
       const recordId = typeof id === "function" ? id(result) : (id ?? null);
       // An id known only now (a new or looked-up record) is checked here, so a refusal rolls the change back.
       if (typeof id === "function") {
         const made = { ...request, record: { type: request.record.type, id: recordId } };
-        if (!(await isRecordAllowed(tx, allowed, made))) throw limitedRefusal();
+        if (!(await isRecordAllowed(tx, now, made))) throw limitedRefusal();
       }
       const details = typeof request.details === "function" ? request.details(result) : request.details;
       await recordAuditEvent(tx, {

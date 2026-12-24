@@ -75,7 +75,7 @@ test("a hired candidate shows 'Kept: hired' with no purge date; a declined one i
       await expect.poll(async () => (await pool.query(`SELECT 1 FROM "user" WHERE email = $1`, [E2E_ADMIN_EMAIL])).rowCount).toBe(1);
     }
     await pool.query(
-      `INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, 'Hedy Hired', $2, true, 'hiring_manager', true) ON CONFLICT (email) DO NOTHING`,
+      `INSERT INTO "user" (id, name, email, email_verified, app_role, active, onboarding_level) VALUES ($1, 'Hedy Hired', $2, true, 'hiring_manager', true, 'manage') ON CONFLICT (email) DO NOTHING`,
       [uuidv7(), HM_EMAIL],
     );
 

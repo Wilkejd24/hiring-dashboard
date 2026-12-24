@@ -103,7 +103,7 @@ export async function getCalendarPage(actor: UserActor | null): Promise<Calendar
           connectedByName: row.connectedByName,
           connectedAt: row.connectedAt,
           reconnectNeededAt: row.reconnectNeededAt,
-          canDisconnect: row.connectedBy === allowed.userId || can(allowed.appRole, "user.manage"),
+          canDisconnect: row.connectedBy === allowed.userId || can(allowed, "user.manage"),
         }
       : null,
     settings: await readSchedulingSettingsTx(db),
@@ -116,7 +116,7 @@ export async function startCalendarConnect(actor: UserActor | null): Promise<{ o
   const [row] = await getDb().select({ status: calendarConnection.status, connectedBy: calendarConnection.connectedBy }).from(calendarConnection).limit(1);
   if (row?.status === "connected") return { ok: false, notice: "disconnect_first" };
   // Reconnect replaces the connection, so it is held to Disconnect's rule: the connecting user or a user manager.
-  if (row && row.connectedBy !== allowed.userId && !can(allowed.appRole, "user.manage")) return { ok: false, notice: "not_connector" };
+  if (row && row.connectedBy !== allowed.userId && !can(allowed, "user.manage")) return { ok: false, notice: "not_connector" };
   return { ok: true, userId: allowed.userId };
 }
 
@@ -237,7 +237,7 @@ export async function completeCalendarConnection(actor: UserActor | null, input:
       async (tx) => {
         const [existing] = await tx.select({ status: calendarConnection.status, connectedBy: calendarConnection.connectedBy }).from(calendarConnection).for("update").limit(1);
         if (existing?.status === "connected") throw new NotPermittedError("already_connected", CALENDAR_NOTICES.disconnect_first.text);
-        if (existing && existing.connectedBy !== allowed.userId && !can(allowed.appRole, "user.manage")) throw new NotPermittedError("not_connector", CALENDAR_NOTICES.not_connector.text);
+        if (existing && existing.connectedBy !== allowed.userId && !can(allowed, "user.manage")) throw new NotPermittedError("not_connector", CALENDAR_NOTICES.not_connector.text);
         if (existing) await tx.delete(calendarConnection);
         const at = new Date();
         await tx.insert(calendarConnection).values({
@@ -283,7 +283,7 @@ export async function disconnectCalendar(actor: UserActor | null): Promise<Actio
   if (!row) return ok({ disconnected: false });
 
   const request = { permission: "role.manage", action: "calendar.disconnected", record: { type: "calendar_connection", id: row.id } } as const;
-  if (row.connectedBy !== allowed.userId && !can(allowed.appRole, "user.manage")) {
+  if (row.connectedBy !== allowed.userId && !can(allowed, "user.manage")) {
     // The rule refusal is recorded by withAccess, which throws AccessRefusedError.
     await withAccess(allowed, request, async () => {
       throw new NotPermittedError("not_connector", "Only the person who connected the calendar, or an admin, can disconnect it.");

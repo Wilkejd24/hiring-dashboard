@@ -442,6 +442,23 @@ describe("candidate export", () => {
     expect(Object.keys(zip).filter((n) => n.startsWith("documents/"))).toHaveLength(3);
   });
 
+  it("leaves the new hire's own details out for someone who doesn't manage onboarding, and says so (story 19.22)", async () => {
+    const { hm, alma, tokensA } = await setup();
+    const read = async () => {
+      const result = await exportCandidate(actorFor({ id: hm.userId, name: hm.name, email: hm.email, appRole: "hiring_manager", onboardingLevel: level }), alma);
+      if (!result.ok) throw new Error(result.message);
+      return strFromU8(unzipSync(await bodyBytes(result.body))["record.json"]);
+    };
+    let level: "off" | "view" | "manage" = "manage";
+    expect(await read()).toContain(`${tokensA.get("onboarding_task")![1]}`);
+    for (level of ["off", "view"] as const) {
+      await ownerDb().execute(sql`UPDATE "user" SET onboarding_level = ${level} WHERE id = ${hm.userId}`);
+      const raw = await read();
+      for (const table of ["onboarding", "onboarding_task", "onboarding_answer", "new_hire_details"]) for (const token of tokensA.get(table) ?? []) expect(raw, table).not.toContain(token);
+      expect(raw).toContain("onboardingNote");
+    }
+  });
+
   it("E06-REQ-21: an interviewer is refused and the refusal recorded; nothing read", async () => {
     const { chad, alma } = await setup();
     expect(await exportCandidate(chad, alma)).toMatchObject({ ok: false, status: 403 });

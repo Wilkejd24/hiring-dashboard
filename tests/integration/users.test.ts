@@ -6,19 +6,7 @@ import { staffSessionFrom } from "@/src/identity/session";
 import { requestSignInLink } from "@/src/identity/sign-in";
 import { createUser, getUser, listUsers, setUserActive, updateUser } from "@/src/access/users";
 import { getDb } from "@/src/platform/db";
-import {
-  actorFor,
-  addUser,
-  auditEvents,
-  clearEmails,
-  getSessionWith,
-  linkFrom,
-  openLink,
-  readEmails,
-  resetDatabase,
-  sessionCookie,
-  signIn,
-} from "./helpers";
+import { accessFor, actorFor, addUser, auditEvents, clearEmails, getSessionWith, linkFrom, openLink, readEmails, resetDatabase, sessionCookie, signIn } from "./helpers";
 
 const ADMIN = "admin@example.org";
 
@@ -35,7 +23,7 @@ describe("users and app roles", () => {
 
   it("E01-REQ-08: admin adds an active interviewer; user.created names the admin and the new user", async () => {
     const { admin } = await setup();
-    const result = await createUser(admin, { email: "  Test@Example.org ", appRole: "interviewer", name: "Terry Test" });
+    const result = await createUser(admin, { email: "  Test@Example.org ", access: accessFor("interviewer"), name: "Terry Test" });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.data).toMatchObject({ email: "test@example.org", name: "Terry Test", appRole: "interviewer", active: true });
@@ -49,16 +37,16 @@ describe("users and app roles", () => {
 
   it("the name is optional and comes from the email address", async () => {
     const { admin } = await setup();
-    const result = await createUser(admin, { email: "jane.doe@example.org", appRole: "interviewer" });
+    const result = await createUser(admin, { email: "jane.doe@example.org", access: accessFor("interviewer") });
     expect(result).toMatchObject({ ok: true, data: { name: "Jane Doe" } });
   });
 
   it("invalid email or role: field errors, nothing created, no event", async () => {
     const { admin } = await setup();
-    const result = await createUser(admin, { email: "not an email", appRole: "owner" });
+    const result = await createUser(admin, { email: "not an email", access: { ...accessFor("staff"), appRole: "owner" } });
     expect(result).toMatchObject({ ok: false, error: { code: "invalid_input" } });
     if (result.ok) return;
-    expect(Object.keys(result.error.fields ?? {}).sort()).toEqual(["appRole", "email"]);
+    expect(Object.keys(result.error.fields ?? {}).sort()).toEqual(["access", "email"]);
     expect(await getDb().select().from(user)).toHaveLength(1);
     expect(await auditEvents()).toHaveLength(0);
   });
@@ -66,7 +54,7 @@ describe("users and app roles", () => {
   it("duplicate email (any case or spaces): refused naming the existing user; no row, no event", async () => {
     const { admin } = await setup();
     await addUser({ email: "taken@example.org", name: "Tina Taken", appRole: "interviewer" });
-    const result = await createUser(admin, { email: " TAKEN@example.org ", appRole: "hiring_manager" });
+    const result = await createUser(admin, { email: " TAKEN@example.org ", access: accessFor("hiring_manager") });
     expect(result).toEqual({
       ok: false,
       error: {
@@ -82,7 +70,7 @@ describe("users and app roles", () => {
   it("a duplicate-email race gives the same answer", async () => {
     const { admin } = await setup();
     const results = await Promise.all(
-      Array.from({ length: 4 }, () => createUser(admin, { email: "race@example.org", name: "Rae Race", appRole: "interviewer" })),
+      Array.from({ length: 4 }, () => createUser(admin, { email: "race@example.org", name: "Rae Race", access: accessFor("interviewer") })),
     );
     expect(results.filter((r) => r.ok)).toHaveLength(1);
     for (const r of results.filter((r) => !r.ok)) {
@@ -97,7 +85,7 @@ describe("users and app roles", () => {
     const cookie = await signIn("i@example.org");
     expect((await getSessionWith(cookie)).body?.user.appRole).toBe("interviewer");
 
-    const result = await updateUser(admin, row.id, { name: "Ivy", appRole: "hiring_manager" });
+    const result = await updateUser(admin, row.id, { name: "Ivy", access: accessFor("hiring_manager") });
     expect(result).toMatchObject({ ok: true, data: { appRole: "hiring_manager" } });
     expect((await getSessionWith(cookie)).body?.user.appRole).toBe("hiring_manager");
 
@@ -130,7 +118,7 @@ describe("users and app roles", () => {
     const row = await addUser({ email: "i@example.org", name: "Ivy", appRole: "interviewer" });
     const [before] = await getDb().select().from(user).where(eq(user.id, row.id));
 
-    const result = await updateUser(admin, row.id, { name: " Ivy ", appRole: "interviewer" });
+    const result = await updateUser(admin, row.id, { name: " Ivy ", access: accessFor("interviewer") });
     expect(result).toMatchObject({ ok: true, data: { id: row.id, name: "Ivy", appRole: "interviewer" } });
     const [after] = await getDb().select().from(user).where(eq(user.id, row.id));
     expect(after.updatedAt).toEqual(before.updatedAt);
@@ -165,7 +153,7 @@ describe("users and app roles", () => {
   it("E01-REQ-10: the sole admin cannot demote or deactivate themself", async () => {
     const { admin, adminRow } = await setup();
     const before = await auditEvents();
-    expect(await updateUser(admin, adminRow.id, { name: "Ada Admin", appRole: "hiring_manager" })).toMatchObject({
+    expect(await updateUser(admin, adminRow.id, { name: "Ada Admin", access: accessFor("hiring_manager") })).toMatchObject({
       ok: false,
       error: { code: "last_admin" },
     });
@@ -178,19 +166,19 @@ describe("users and app roles", () => {
   it("E01-REQ-10: with another active admin, demotion works; an inactive admin does not count", async () => {
     const { admin, adminRow } = await setup();
     await addUser({ email: "old@example.org", appRole: "admin", active: false });
-    expect(await updateUser(admin, adminRow.id, { name: "Ada", appRole: "interviewer" })).toMatchObject({
+    expect(await updateUser(admin, adminRow.id, { name: "Ada", access: accessFor("interviewer") })).toMatchObject({
       error: { code: "last_admin" },
     });
     await addUser({ email: "second@example.org", appRole: "admin" });
-    expect(await updateUser(admin, adminRow.id, { name: "Ada", appRole: "interviewer" })).toMatchObject({ ok: true });
+    expect(await updateUser(admin, adminRow.id, { name: "Ada", access: accessFor("interviewer") })).toMatchObject({ ok: true });
   });
 
   it("E01-REQ-10: concurrent demotions of the last two admins leave one admin", async () => {
     const a = await addUser({ email: "a@example.org", name: "A", appRole: "admin" });
     const b = await addUser({ email: "b@example.org", name: "B", appRole: "admin" });
     const results = await Promise.all([
-      updateUser(actorFor(a), a.id, { name: "A", appRole: "interviewer" }),
-      updateUser(actorFor(b), b.id, { name: "B", appRole: "interviewer" }),
+      updateUser(actorFor(a), a.id, { name: "A", access: accessFor("interviewer") }),
+      updateUser(actorFor(b), b.id, { name: "B", access: accessFor("interviewer") }),
       setUserActive(actorFor(a), b.id, false),
     ]);
     expect(results.some((r) => r.ok)).toBe(true);
@@ -216,9 +204,9 @@ describe("users and app roles", () => {
       const actor = actorFor(await addUser({ email: `${appRole}@example.org`, appRole }));
       await expect(listUsers(actor)).rejects.toBeInstanceOf(AccessRefusedError);
       await expect(getUser(actor, adminRow.id)).rejects.toBeInstanceOf(AccessRefusedError);
-      expect(await createUser(actor, { email: "x@example.org", appRole: "admin" })).toMatchObject({ ok: false, error: { code: "forbidden" } });
+      expect(await createUser(actor, { email: "x@example.org", access: accessFor("admin") })).toMatchObject({ ok: false, error: { code: "forbidden" } });
       expect(await createUser(actor, { email: "bad" })).toMatchObject({ ok: false, error: { code: "forbidden" } });
-      expect(await updateUser(actor, actor.userId, { name: "Me", appRole: "admin" })).toMatchObject({ ok: false, error: { code: "forbidden" } });
+      expect(await updateUser(actor, actor.userId, { name: "Me", access: accessFor("admin") })).toMatchObject({ ok: false, error: { code: "forbidden" } });
       expect(await setUserActive(actor, adminRow.id, false)).toMatchObject({ ok: false, error: { code: "forbidden" } });
 
       const refused = (await auditEvents()).filter((e) => e.actorUserId === actor.userId);
@@ -244,7 +232,7 @@ describe("users and app roles", () => {
     expect(before.appRole).toBe("admin");
     expect(await listUsers(before)).toHaveLength(2);
 
-    expect(await updateUser(admin, other.id, { name: "B", appRole: "interviewer" })).toMatchObject({ ok: true });
+    expect(await updateUser(admin, other.id, { name: "B", access: accessFor("interviewer") })).toMatchObject({ ok: true });
     // The next request builds its actor from the same cookie, through the real path.
     const session = await staffSessionFrom(new Headers({ cookie }));
     expect(session).toMatchObject({ userId: other.id, appRole: "interviewer" });
@@ -311,7 +299,7 @@ describe("users and app roles", () => {
         // Then, before the change runs, the admin is ${change.name}.
         await getDb().update(user).set(change.set).where(eq(user.id, adminRow.id));
         expect(await setUserActive(admin, target.id, false)).toMatchObject({ ok: false, error: { code: "forbidden" } });
-        expect(await updateUser(admin, target.id, { name: "X", appRole: "admin" })).toMatchObject({
+        expect(await updateUser(admin, target.id, { name: "X", access: accessFor("admin") })).toMatchObject({
           ok: false,
           error: { code: "forbidden" },
         });

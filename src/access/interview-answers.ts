@@ -118,7 +118,7 @@ async function recordAnswerTx(tx: Tx, a: UserActor, interviewId: string, answer:
 
   const userId = options.forUserId ?? a.userId;
   const onBehalf = userId !== a.userId;
-  if (onBehalf && !can(a.appRole, "message.send")) throw new NotPermittedError("on_behalf", "Only the person, or someone who can schedule, can answer for them.");
+  if (onBehalf && !can(a, "message.send")) throw new NotPermittedError("on_behalf", "Only the person, or someone who can schedule, can answer for them.");
   if (!required.some((s) => s.id === userId)) {
     if (!onBehalf) throw new NotPermittedError("not_interviewer", "You aren't one of this interview's interviewers.");
     throw new HiringInputError("not_requested", REQUEST_GONE);

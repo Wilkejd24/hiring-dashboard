@@ -40,7 +40,7 @@ test("a manager lands on Today with a new applicant to review; Later is not offe
   const seed = new Pool({ connectionString: E2E_DATABASE_URL });
   try {
     await seed.query(
-      `INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, 'Nora Needs Manager', $2, true, 'hiring_manager', true)
+      `INSERT INTO "user" (id, name, email, email_verified, app_role, active, onboarding_level) VALUES ($1, 'Nora Needs Manager', $2, true, 'hiring_manager', true, 'manage')
        ON CONFLICT (email) DO NOTHING`,
       [uuidv7(), HM_EMAIL],
     );
@@ -107,7 +107,7 @@ test("a manager lands on Today with a new applicant to review; Later is not offe
       [roleId],
     );
     await pool.query(
-      `INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, 'Ivy Interviewer', $2, true, 'interviewer', true)
+      `INSERT INTO "user" (id, name, email, email_verified, app_role, active, onboarding_level) VALUES ($1, 'Ivy Interviewer', $2, true, 'interviewer', true, 'view')
        ON CONFLICT (email) DO NOTHING`,
       [uuidv7(), "ivy.needs.e2e@example.org"],
     );

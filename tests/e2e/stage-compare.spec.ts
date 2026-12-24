@@ -62,7 +62,7 @@ test("tick two to four and compare them: side by side, one at a time on a phone"
     await expect(setup.getByRole("status")).toContainText(CONFIRMATION);
     await setup.close();
     await expect.poll(async () => (await pool.query(`SELECT 1 FROM "user" WHERE email = $1`, [E2E_ADMIN_EMAIL])).rowCount).toBe(1);
-    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role) VALUES ($1, 'Cora Compare', $2, true, 'hiring_manager') ON CONFLICT (email) DO NOTHING`, [uuidv7(), HM_EMAIL]);
+    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, onboarding_level) VALUES ($1, 'Cora Compare', $2, true, 'hiring_manager', 'manage') ON CONFLICT (email) DO NOTHING`, [uuidv7(), HM_EMAIL]);
 
     const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: SHOTS ? 2 : 1 });
     const page = await context.newPage();
@@ -103,7 +103,7 @@ test("tick two to four and compare them: side by side, one at a time on a phone"
     // Assessment results for two, and an interview that has happened with two scorecards.
     const by = (await pool.query(`SELECT id FROM "user" WHERE email = $1`, [HM_EMAIL])).rows[0].id as string;
     const panel = uuidv7();
-    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role) VALUES ($1, 'Piet Compare', 'piet.compare@example.org', true, 'interviewer') ON CONFLICT (email) DO NOTHING`, [panel]);
+    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, onboarding_level) VALUES ($1, 'Piet Compare', 'piet.compare@example.org', true, 'interviewer', 'view') ON CONFLICT (email) DO NOTHING`, [panel]);
     const panelId = (await pool.query(`SELECT id FROM "user" WHERE email = 'piet.compare@example.org'`)).rows[0].id as string;
     const result = (id: string, assessment: string, fields: object) =>
       pool.query(`INSERT INTO assessment_result (id, application_id, assessment, fields, source, recorded_by, recorded_at) VALUES ($1, $2, $3, $4, 'staff', $5, now())`, [uuidv7(), id, assessment, JSON.stringify(fields), by]);

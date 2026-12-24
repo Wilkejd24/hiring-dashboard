@@ -231,7 +231,7 @@ export async function getApplication(
       // Only this staff view counts as opening; share-link and applicant pages never come through here (E09-REQ-04).
       const firstOpen = await markFirstOpenedTx(tx, app.id, viewer.userId);
       const scope = await roleScopeTx(tx, viewer);
-      const keeps = can(viewer.appRole, "candidate.manage") && !scope.hiddenRoleIds.has(app.role.id);
+      const keeps = can(viewer, "candidate.manage") && !scope.hiddenRoleIds.has(app.role.id);
       const [writeup, committeeFeedback, votes, notes, mentionable, unseen, history, steps, formAnswers, assessments, shareLinkLabels, records, archived, keptInMind] = await read(
         (on) => getWriteupTx(on, app.id),
         (on) => listFeedbackTx(on, app.id),
@@ -244,7 +244,7 @@ export async function getApplication(
         (on) => formAnswersTx(on, app.id),
         (on) => resultsOfApplicationTx(on, app.id),
         (on) => activeLinkLabelsTx(on, app.id),
-        (on) => applicationRecordsTx(on, app, can(viewer.appRole, "record.manage")),
+        (on) => applicationRecordsTx(on, app, can(viewer, "record.manage")),
         (on) => archiveStateTx(on, app.person.id),
         async (on) => {
           const kept = keeps ? await keepInMindOfTx(on, app.person.id) : null;

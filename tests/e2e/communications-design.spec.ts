@@ -79,11 +79,11 @@ test("the lead briefs the design team and follows the work", async ({ browser })
     [LEAD, "Priya Nand", true],
     [ASKER, "Noel Brandt", false],
   ] as const) {
-    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, communications_access) VALUES ($1, $2, $3, true, 'staff', true, $4) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, access]);
+    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, communications_access, communications_level) VALUES ($1, $2, $3, true, 'staff', true, $4, CASE WHEN $4 THEN 'manage' ELSE 'view' END) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, access]);
   }
   const idOf = async (email: string) => (await pool.query<{ id: string }>(`SELECT id FROM "user" WHERE email = $1`, [email])).rows[0]!.id;
   const [leadId, askerId] = [await idOf(LEAD), await idOf(ASKER)];
-  await pool.query(`INSERT INTO communication_settings (id, open_to, design_url, updated_by) VALUES (1, 'everyone', 'https://design.example.org/new', $1)`, [leadId]);
+  await pool.query(`INSERT INTO communication_settings (id, design_url, updated_by) VALUES (1, 'https://design.example.org/new', $1)`, [leadId]);
   const today = churchDate(new Date());
   const sunday = dayInWeek(weekStart(today), 0);
 

@@ -12,8 +12,7 @@ import { canSee, roleScopeTx } from "./role-limit";
 import { hiringResult } from "./roles";
 
 /**
- * Story 20.2: the Onboarding module through the data access layer. Both reads need `candidate.view` (hiring managers,
- * admins and interviewers; not Staff) and show only the hires the viewer may see (limited roles). Changes go through
+ * Story 20.2: the Onboarding module through the data access layer. Both reads need `onboarding.view` and show only the hires the viewer may see (limited roles). Changes go through
  * `src/access/onboarding.ts`, as they did from the profile.
  */
 
@@ -29,14 +28,14 @@ async function visibleHiresTx(tx: Tx, a: UserActor, now: Date) {
 
 /** The menu's number beside New hires: the list's late tasks, for those who manage onboarding. */
 export function countLateTasksForMenu(actor: Actor | null, now: Date = new Date()): Promise<number> {
-  return withCountAccess(actor, { permission: "candidate.view", action: "onboarding.menu_counted", record: { type: "onboarding" } }, async (tx, a) =>
-    can(a.appRole, "onboarding.manage") ? (await visibleHiresTx(tx, a, now)).late : 0,
+  return withCountAccess(actor, { permission: "onboarding.view", action: "onboarding.menu_counted", record: { type: "onboarding" } }, async (tx, a) =>
+    can(a, "onboarding.manage") ? (await visibleHiresTx(tx, a, now)).late : 0,
   );
 }
 
 /** The New hires list, and the Home tile's counts: one read, so the two always agree. Event `onboarding.list_viewed`. */
 export function listNewHires(actor: Actor | null, now: Date = new Date()): Promise<NewHires> {
-  return withAccess<NewHires>(actor, { permission: "candidate.view", action: "onboarding.list_viewed", record: { type: "onboarding" } }, async (tx, a) => {
+  return withAccess<NewHires>(actor, { permission: "onboarding.view", action: "onboarding.list_viewed", record: { type: "onboarding" } }, async (tx, a) => {
     const { rows, current, late } = await visibleHiresTx(tx, a, now);
     return {
       current,
@@ -64,13 +63,13 @@ export type NewHire = NewHireHeader & {
 export async function getNewHire(actor: Actor | null, applicationId: string, now: Date = new Date()): Promise<NewHire | null> {
   return withAccess<NewHire | null>(
     actor,
-    { permission: "candidate.view", action: "onboarding.person_viewed", record: { type: "application", id: applicationId } },
+    { permission: "onboarding.view", action: "onboarding.person_viewed", record: { type: "application", id: applicationId } },
     async (tx, a) => {
       if (!z.uuid().safeParse(applicationId).success) return null;
       const header = await newHireHeaderTx(tx, applicationId);
       if (!header) return null;
       const invitedOnly = (await roleScopeTx(tx, a)).hiddenRoleIds.has(header.roleId);
-      const manage = !invitedOnly && !header.archived && can(a.appRole, "onboarding.manage");
+      const manage = !invitedOnly && !header.archived && can(a, "onboarding.manage");
       const view = await getOnboardingViewTx(tx, applicationId, manage, now);
       if (!view) return null;
       return { ...header, view, openedPageAt: await openedPageAtTx(tx, applicationId), invitedOnly, answers: invitedOnly ? null : await quickWordAnswersTx(tx, applicationId) };

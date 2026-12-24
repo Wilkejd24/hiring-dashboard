@@ -7,7 +7,7 @@ import { Refused } from "../../refused";
 export const dynamic = "force-dynamic";
 
 /** The old addresses: `?section=` named a part of one page, and each part is now a page of its own (story 19.7). */
-const SECTIONS: Record<string, string> = { accounts: "accounts", mileage: "mileage", church: "church", open: "access" };
+const SECTIONS: Record<string, string> = { accounts: "accounts", mileage: "mileage", church: "church" };
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
@@ -20,7 +20,7 @@ export default async function ReceiptSettingsPage({ searchParams }: { searchPara
     throw error;
   }
   const section = one(params.section) ?? "";
-  const to = Object.hasOwn(SECTIONS, section) ? SECTIONS[section]! : "access";
+  const to = Object.hasOwn(SECTIONS, section) ? SECTIONS[section]! : "accounts";
   const year = to === "accounts" && one(params.year) ? `?year=${encodeURIComponent(one(params.year)!)}` : "";
   redirect(`/settings/receipts/${to}${year}`);
 }

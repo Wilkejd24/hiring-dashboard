@@ -81,7 +81,7 @@ test("sign in from the emailed link, see name, role and banner, sign out, link r
   await expect(tab).toHaveURL(/\/(roles)?$/);
   expect(landing?.headers()["x-robots-tag"]).toBe("noindex, nofollow");
   await expect(tab.getByTestId("today-greeting")).toBeVisible();
-  await expect(tab.getByTestId("app-role")).toHaveText("Admin");
+  await expect(tab.getByTestId("header-menu")).toContainText("Portal admin");
 
   // Banner on every staff page (E01-REQ-15).
   for (const path of STAFF_PAGES) {
@@ -163,7 +163,7 @@ test("E01-REQ-06: a page render does not slide the session; the keep-alive route
     // Full page load (no RSC header): renders, but must not move the expiry.
     const home = await page.request.get("/", { headers: { cookie }, maxRedirects: 0 });
     expect(home.status()).toBe(200);
-    expect(await home.text()).toMatch(/data-testid="app-role"[^>]*>Admin</);
+    expect(await home.text()).toMatch(/data-testid="app-role"[^>]*>Portal admin</);
     expect(await expiresAt()).toBe(aged.getTime());
 
     // The keep-alive route slides the row and re-sends the cookie.

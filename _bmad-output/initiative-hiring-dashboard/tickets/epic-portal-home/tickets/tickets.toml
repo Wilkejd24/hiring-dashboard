@@ -170,6 +170,16 @@ risk = "high"
 size = "M"
 
 [[entry]]
+id = 22
+type = "story"
+title = "Access by person and module"
+description = "Each person's page in Settings, People says how far they may go in each module; the one app role and the two Who can use it settings go away."
+verify = "Everyone sees exactly what they saw before. Turn a module off for a test person: what is still in their hands is shown first, and the module is gone from their next page. Add three people from a pasted list. The last admin can't be turned off."
+after = [10]
+risk = "high"
+size = "L"
+
+[[entry]]
 id = 23
 type = "story"
 title = "Module logos"

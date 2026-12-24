@@ -13,21 +13,22 @@ const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled])";
 /**
  * E07-REQ-95/98/99, E10-REQ-0201/0203. One menu, two places: the avatar in the
  * phone top bar, and from 760px the user block pinned to the foot of the
- * sidebar (avatar, name, app role). The panel holds name, app role and Sign
+ * sidebar (avatar, name, a line). The panel holds name, that line and Sign
  * out; navigation lives in the sidebar and tab bar. Focus stays inside the
  * open panel, Escape closes it and focus returns to the button.
  */
 export function HeaderMenu({
   userId,
   name,
-  roleLabel,
+  line,
   signOut,
   jobs,
   appearance,
 }: {
   userId: string;
   name: string;
-  roleLabel: string;
+  /** Under the name: "Portal admin", or their address. */
+  line: string;
   signOut: () => void | Promise<void>;
   /** Where the job listings are; null for someone who takes no part in hiring: no listings, no email alerts (story 19.1). */
   jobs: string | null;
@@ -88,7 +89,7 @@ export function HeaderMenu({
         <Avatar name={name} id={userId} size={28} />
         <span aria-hidden="true" className="hidden min-w-0 flex-1 flex-col leading-tight min-[760px]:flex">
           <span className="truncate text-sm font-semibold text-(--frame-text)">{name}</span>
-          <span className="truncate text-xs font-semibold text-(--frame-muted)">{roleLabel}</span>
+          <span className="truncate text-xs font-semibold text-(--frame-muted)">{line}</span>
         </span>
         <ChevronDown size={16} className="hidden text-(--frame-muted) min-[760px]:block" />
       </button>
@@ -100,7 +101,7 @@ export function HeaderMenu({
         <p className="mb-3 px-2 text-sm text-text">
           {name} ·{" "}
           <span data-testid="app-role" className="text-[13px] font-semibold">
-            {roleLabel}
+            {line}
           </span>
         </p>
         {jobs ? (

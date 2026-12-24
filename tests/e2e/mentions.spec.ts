@@ -44,7 +44,7 @@ test("mention by keyboard and by tap, reply, and the mentioned person opens it",
       [HM_EMAIL, "Mo Manager", "hiring_manager"],
       [IVY, "Ivy Mentioned", "interviewer"],
     ]) {
-      await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, $2, $3, true, $4, true) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, role]);
+      await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, onboarding_level) VALUES ($1, $2, $3, true, $4, true, CASE $4::app_role WHEN 'staff' THEN 'off' WHEN 'interviewer' THEN 'view' ELSE 'manage' END) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, role]);
     }
   } finally {
     await pool.end();

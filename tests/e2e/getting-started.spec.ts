@@ -62,16 +62,13 @@ const ringed = (page: Page, guide: string) =>
   page.locator(`[data-guide="${guide}"]`).filter({ visible: true }).evaluate((el) => getComputedStyle(el).boxShadow.includes("6px"));
 
 let pool: Pool;
-let openTo: string | undefined;
 const EMAILS = ["riley.start.e2e@example.org", "casey.start.e2e@example.org"];
 
 test.beforeAll(async () => {
   pool = new Pool({ connectionString: E2E_DATABASE_URL });
-  openTo = (await pool.query(`SELECT open_to FROM receipt_settings WHERE id = 1`)).rows[0]?.open_to;
-  await pool.query(`INSERT INTO receipt_settings (id, open_to) VALUES (1, 'everyone') ON CONFLICT (id) DO UPDATE SET open_to = 'everyone'`);
   for (const [i, email] of EMAILS.entries()) {
     const made = await pool.query(
-      `INSERT INTO "user" (id, name, email, email_verified, app_role, active, finance_access) VALUES ($1, $2, $3, true, 'staff', true, $4) ON CONFLICT (email) DO UPDATE SET active = true, finance_access = $4 RETURNING id`,
+      `INSERT INTO "user" (id, name, email, email_verified, app_role, active, finance_access, receipts_level) VALUES ($1, $2, $3, true, 'staff', true, $4, 'own') ON CONFLICT (email) DO UPDATE SET active = true, finance_access = $4 RETURNING id`,
       [uuidv7(), i ? "Casey Lane" : "Riley Harper", email, i === 1],
     );
     await pool.query(`DELETE FROM getting_started WHERE user_id = $1`, [made.rows[0].id]);
@@ -79,8 +76,6 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  if (openTo) await pool.query(`UPDATE receipt_settings SET open_to = $1 WHERE id = 1`, [openTo]);
-  else await pool.query(`DELETE FROM receipt_settings WHERE id = 1`);
   await pool.end();
 });
 

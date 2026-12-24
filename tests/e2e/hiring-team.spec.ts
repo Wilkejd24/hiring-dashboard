@@ -49,8 +49,8 @@ test("hiring lead and team: set, shown on the role page, and a limited role refu
   // Added after the first sign-in, which creates the admin only while there are no users.
   const pool = new Pool({ connectionString: E2E_DATABASE_URL });
   await pool.query(
-    `insert into "user" (id, name, email, email_verified, app_role, active, created_at, updated_at)
-     values ($1, 'Olive Outsider', $2, true, 'hiring_manager', true, now(), now()) on conflict (email) do nothing`,
+    `insert into "user" (id, name, email, email_verified, app_role, active, created_at, updated_at, onboarding_level)
+     values ($1, 'Olive Outsider', $2, true, 'hiring_manager', true, now(), now(), 'manage') on conflict (email) do nothing`,
     [uuidv7(), OUTSIDER],
   );
   await pool.end();

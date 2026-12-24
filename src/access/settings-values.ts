@@ -1,6 +1,6 @@
 import { count, eq, isNull } from "drizzle-orm";
 import { readConnection } from "@/src/communications/planning-center";
-import { listPlaces, readDesignUrl, readOpenTo } from "@/src/communications/plan";
+import { listPlaces, readDesignUrl } from "@/src/communications/plan";
 import { churchDate } from "@/src/core/church-date";
 import { errorFields } from "@/src/core/log";
 import * as core from "@/src/core/schema";
@@ -26,12 +26,10 @@ export type SettingValueKey =
   | "interviewTemplates"
   | "calendar"
   | "checklists"
-  | "receiptsAccess"
   | "accounts"
   | "mileageRate"
   | "churchAddress"
   | "reportEmails"
-  | "communicationsAccess"
   | "places"
   | "designSite"
   | "planningCenter";
@@ -39,7 +37,6 @@ export type SettingValueKey =
 export type SettingValue = { text: string; warn?: boolean };
 
 const notSet: SettingValue = { text: "Not set", warn: true };
-const openTo = { nobody: "Nobody", admins: "Admins", everyone: "Everyone" } as const;
 const none = "None yet";
 const many = (n: number, one: string, plural: string) => (n === 0 ? none : `${n} ${n === 1 ? one : plural}`);
 const active = (n: number) => (n === 0 ? none : `${n} active`);
@@ -59,7 +56,6 @@ const READS: Record<SettingValueKey, (now: Date) => Promise<SettingValue>> = {
     return row.status === "connected" ? { text: "Connected" } : { text: "Reconnect needed", warn: true };
   },
   checklists: async () => ({ text: active(await counted(getDb().select({ n: count() }).from(onboardingTemplate).where(isNull(onboardingTemplate.retiredAt)))) }),
-  receiptsAccess: async () => ({ text: openTo[(await readReceiptSettings(getDb())).openTo] }),
   accounts: async (now) => {
     const db = getDb();
     const year = pickChartYear((await listChartYears(db)).map((y) => y.year), Number(churchDate(now).slice(0, 4)));
@@ -73,7 +69,6 @@ const READS: Record<SettingValueKey, (now: Date) => Promise<SettingValue>> = {
   },
   churchAddress: async () => ((await readChurchPlace(getDb())) ? { text: "Set" } : notSet),
   reportEmails: async () => ((await readChurchReportEmails(getDb())) ? { text: "Set" } : notSet),
-  communicationsAccess: async () => ({ text: openTo[await readOpenTo(getDb())] }),
   places: async () => ({ text: many((await listPlaces(getDb())).filter((p) => p.inUse).length, "place", "places") }),
   planningCenter: async () => {
     const found = await readConnection(getDb());

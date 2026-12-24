@@ -92,14 +92,13 @@ test("an admin sees what someone left, hands it in and finishes up", async ({ br
     const admin = (await pool.query(`UPDATE "user" SET finance_access = true WHERE email = $1 RETURNING id`, [E2E_ADMIN_EMAIL])).rows[0].id as string;
     const leaver = (
       await pool.query(
-        `INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, 'Robin Example', $2, true, 'hiring_manager', true)
+        `INSERT INTO "user" (id, name, email, email_verified, app_role, active, onboarding_level, receipts_level) VALUES ($1, 'Robin Example', $2, true, 'hiring_manager', true, 'manage', 'own')
          ON CONFLICT (email) DO UPDATE SET active = true RETURNING id`,
         [uuidv7(), LEAVER],
       )
     ).rows[0].id as string;
 
     // Receipts: one ready, one only a photo, and a trip.
-    await pool.query(`INSERT INTO receipt_settings (id, open_to) VALUES (1, 'everyone')`);
     const year = Number(today.slice(0, 4));
     const account = uuidv7();
     await pool.query(`INSERT INTO receipt_chart_year (year) VALUES ($1)`, [year]);
@@ -142,11 +141,12 @@ test("an admin sees what someone left, hands it in and finishes up", async ({ br
 
     // Still active: one line above the button, and nothing of the list.
     await page.goto(`/settings/users/${leaver}`);
-    await expect(page.getByText("Deactivating signs them out everywhere at once")).toBeVisible();
+    await expect(page.getByText("Signs them out everywhere at once")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Before you’re done" })).toHaveCount(0);
     await expect(page.getByText("Paper Lantern")).toHaveCount(0);
     await shots(page, "active");
 
+    await page.getByText("Deactivate", { exact: true }).click();
     await page.getByRole("button", { name: "Deactivate person" }).click();
     await expect(page.getByRole("heading", { name: "Before you’re done" })).toBeVisible();
     const receipts = page.getByTestId("leaving-receipts");
@@ -164,7 +164,7 @@ test("an admin sees what someone left, hands it in and finishes up", async ({ br
 
     // Finance who don't keep people have their own way in, to the same part and nothing else.
     await pool.query(
-      `INSERT INTO "user" (id, name, email, email_verified, app_role, active, finance_access) VALUES ($1, 'Blair Bookkeeper', $2, true, 'staff', true, true)
+      `INSERT INTO "user" (id, name, email, email_verified, app_role, active, finance_access, receipts_level) VALUES ($1, 'Blair Bookkeeper', $2, true, 'staff', true, true, 'own')
        ON CONFLICT (email) DO UPDATE SET active = true, finance_access = true`,
       [uuidv7(), BOOKKEEPER],
     );

@@ -42,7 +42,7 @@ async function signIn(page: Page, email: string) {
 
 async function addUser(pool: Pool, email: string, name: string, appRole: string) {
   await pool.query(
-    `INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, $2, $3, true, $4, true)
+    `INSERT INTO "user" (id, name, email, email_verified, app_role, active, onboarding_level) VALUES ($1, $2, $3, true, $4, true, CASE $4::app_role WHEN 'staff' THEN 'off' WHEN 'interviewer' THEN 'view' ELSE 'manage' END)
      ON CONFLICT (email) DO NOTHING`,
     [uuidv7(), name, email, appRole],
   );

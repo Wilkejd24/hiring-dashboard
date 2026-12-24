@@ -12,25 +12,27 @@ const SAID: Record<WelcomeResult, string> = {
   refused: "It was not sent. You can't send it, or their access is off.",
 };
 
-/** Story 19.24: the "Welcome email" row of a person's details. `sent` is when it last went, already in words. */
+/** Story 19.24: the "Welcome email" row of a person's page. `sent` is when it last went, already in words. */
 export function WelcomeRow({ id, sent }: { id: string; sent: string | null }) {
   const [result, formAction, pending] = useActionState<WelcomeResult | null, FormData>(sendWelcomeAction, null);
 
   return (
-    <>
-      <dt className="eyebrow self-start pt-2.5">Welcome email</dt>
-      <dd data-testid="welcome-row">
-        <form action={formAction} className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <input type="hidden" name="id" value={id} />
-          <span>{sent ? `Sent ${sent}` : "Not sent yet"}</span>
-          <button type="submit" disabled={pending} className={buttonClass({ variant: "secondary" })}>
-            {pending ? "Sending…" : sent ? "Send again" : "Send it"}
-          </button>
-          <span role="status" aria-live="polite">
-            {result ? SAID[result] : ""}
-          </span>
-        </form>
-      </dd>
-    </>
+    <form
+      action={formAction}
+      data-testid="welcome-row"
+      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-(--radius-lg) border border-border bg-surface px-5 py-4 shadow-card max-[759px]:px-4"
+    >
+      <input type="hidden" name="id" value={id} />
+      <div className="flex min-w-0 flex-col">
+        <h2 className="text-base font-semibold">Welcome email</h2>
+        <p className="text-[13px] font-medium text-text-muted">{sent ? `Sent ${sent}` : "Not sent yet"}</p>
+        <p role="status" className="text-sm">
+          {result ? SAID[result] : ""}
+        </p>
+      </div>
+      <button type="submit" disabled={pending} className={buttonClass({ variant: "secondary" })}>
+        {pending ? "Sending…" : sent ? "Send again" : "Send it"}
+      </button>
+    </form>
   );
 }

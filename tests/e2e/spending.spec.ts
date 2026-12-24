@@ -81,7 +81,7 @@ const day = (n: number) => `${today.slice(0, 8)}${String(n).padStart(2, "0")}`;
 
 async function person(pool: Pool, name: string, email: string, finance = false): Promise<string> {
   const made = await pool.query(
-    `INSERT INTO "user" (id, name, email, email_verified, app_role, active, finance_access) VALUES ($1, $2, $3, true, 'staff', true, $4)
+    `INSERT INTO "user" (id, name, email, email_verified, app_role, active, finance_access, receipts_level) VALUES ($1, $2, $3, true, 'staff', true, $4, 'own')
      ON CONFLICT (email) DO UPDATE SET finance_access = $4, active = true RETURNING id`,
     [uuidv7(), name, email, finance],
   );
@@ -101,7 +101,6 @@ test("spending by account: one switch for mine and everyone, and finance by pers
   const staff = await person(pool, "Quinn Tally", STAFF);
   const other = await person(pool, "Harper Sums", OTHER);
   const finance = await person(pool, "Casey Books", FINANCE, true);
-  await pool.query(`INSERT INTO receipt_settings (id, open_to) VALUES (1, 'everyone')`);
   await pool.query(`INSERT INTO receipt_mileage_rate (id, starts_on, rate_ten_thousandths) VALUES ($1, '2020-01-01', 5000)`, [uuidv7()]);
   const year = Number(today.slice(0, 4));
   await pool.query(`INSERT INTO receipt_chart_year (year) VALUES ($1)`, [year]);

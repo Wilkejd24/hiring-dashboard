@@ -485,7 +485,7 @@ when the name is next to it.
 Then nav items (logo 20px or line icon 18px, in a 20px column, + label, 8px × 10px, `--radius`, 600): Needs you (with a
 count pill in `--accent`), Roles, Settings. Active item: `--accent-soft` background,
 `--accent-soft-text`. Then "Open roles", up to five open roles with active counts as
-shortcuts. At the bottom: the user (avatar, name, app role) opening a menu with Sign out.
+shortcuts. At the bottom: the user (avatar, name, and "Portal admin" or their address) opening a menu with Sign out.
 
 **Numbers (story 19.8).** What waits for the person, at the right end of an entry, or on the icon in the
 bottom bar: a 20px round badge, 11px bold, "99+" over 99, nothing at zero. In the sidebar it takes the
@@ -523,6 +523,10 @@ Text tabs, 600, `--text-muted`; active `--text` with a 2px `--brand` underline; 
 as a small `neutral` pill. A list filter (Active / Needs you / Declined / All) is a
 segmented control: `--surface-sunken` track, `--radius`, the selected segment white with
 `--shadow-card` and `--accent-soft-text`.
+
+**Choosing a level** (a person's page, story 19.22) is the same control made of radio buttons, with the chosen
+segment in `--accent` and `--on-accent` text: it is a choice that gets saved, not a view of a list. 32px high, 44px and
+full width on a phone. The line under the module's name says what the chosen level gives.
 
 ### Stepper (candidate stage)
 
