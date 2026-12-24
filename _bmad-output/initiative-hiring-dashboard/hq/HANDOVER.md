@@ -194,3 +194,5 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-24: 22.12 deadlines page (#344, 0090) is live. Next free migration: 0091. #343 (19.26, Home) went back for one correction: when "Nothing needs you right now." shows. #345 (softer motion, b562d680) is read and approved as code, in HQ's full tests, and waits for the hiring manager's word on the new recording. The speed thread first fixes a new page opening at the old scroll position on phones, then menu counts, Calendar, and the Worker's start-up.
 
 2026-12-24: live: the scroll fix (#347: a new page starts at its top, Back returns to the list's place) and 19.26 Home without the module buttons (#349; #343 closed, its last commit was not wanted). The hiring manager answered the new motion recording in its thread: "Go live"; #345 (softer motion) and #348 (tests only) are in HQ's full tests together. Next: speed thread's menu counts and Calendar, then the Worker's start-up.
+
+2026-12-24: 19.14 softer motion is live (#350, with #348). To turn it off again: revert that merge. The motion thread stays open for the hiring manager's first impression.
