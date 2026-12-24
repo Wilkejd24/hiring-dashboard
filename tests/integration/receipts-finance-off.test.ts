@@ -84,7 +84,8 @@ async function html(page: Promise<React.ReactNode> | React.ReactNode): Promise<s
   return (await new Response(stream).text()).replaceAll("<!-- -->", "");
 }
 
-const FORBIDDEN = /financ|paid back|pay me|pays? (you )?back|you’re paid|waiting to be paid/i;
+// "Pay me back" stays: it says whose money bought it, not what Finance did.
+const FORBIDDEN = /financ|paid back|you’re paid|waiting to be paid/i;
 
 /** Every page of a staff member's that says anything about Receipts. */
 async function pages() {
@@ -135,8 +136,7 @@ describe("the pages", () => {
     const without = await pages();
     for (const [name, page] of Object.entries(without)) expect(page, name).not.toMatch(FORBIDDEN);
     expect(without.receipts).toContain("Handed in");
-    expect(without.receipts).toContain("My own money");
-    expect(without.handIn).toContain("My own money $29.99");
+    expect(without.handIn).toContain("Pay me back $29.99");
     expect(without.mileage).toContain("Handed in");
     expect(without.trip).toContain("Handed in");
     expect(without.gettingStarted).toContain("So they’re all in one place");
@@ -155,9 +155,12 @@ describe("the pages", () => {
     request.cookie = await signIn("admin@example.org");
     expect(await html(MileageRatePage())).not.toMatch(FORBIDDEN);
 
-    const data = (await getMyExport(sam, { handInId }))!;
-    expect(data.financeInUse).toBe(false);
-    expect(JSON.stringify(sheetRows(data.groups, data.financeInUse))).not.toMatch(FORBIDDEN);
+    const [finished] = (await ownerDb().execute<{ id: string }>(sql`SELECT id FROM receipt_hand_in WHERE state = 'finished'`)).rows;
+    for (const id of [handInId, finished!.id]) {
+      const data = (await getMyExport(sam, { handInId: id }))!;
+      expect(data.groups[0]!.state).toBe("Handed in");
+      expect(JSON.stringify(sheetRows(data.groups))).not.toMatch(FORBIDDEN);
+    }
   });
 
   it("count a finished hand-in's money once in Spending, as before", async () => {

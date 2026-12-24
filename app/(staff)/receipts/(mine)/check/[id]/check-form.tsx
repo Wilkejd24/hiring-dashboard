@@ -334,7 +334,7 @@ export function CheckReceipt({ view, userId, practice, financeInUse }: { view: R
                   { key: "own", label: "My own money" },
                 ]}
               />
-              {financeInUse ? <p className="mt-1 text-[13px] text-text-muted">“My own money” means the church pays you back.</p> : null}
+              <p className="mt-1 text-[13px] text-text-muted">“My own money” means the church pays you back.</p>
             </div>
                 <div className="grid grid-cols-2 gap-3">
                   {text("tax", "Tax", { inputMode: "decimal" }, unsure("tax", "tax"))}

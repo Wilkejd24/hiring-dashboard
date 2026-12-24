@@ -331,11 +331,7 @@ export async function findHandedInFile(actor: Actor | null, fileId: string) {
 // --- The PDF and the spreadsheet ------------------------------------------------
 
 export type ExportReceipt = HandInReceipt & { files: PacketFile[] };
-export type ExportData = {
-  groups: (SheetGroup & { receipts: ExportReceipt[] })[];
-  /** Story 21.10: false leaves out the words about being paid back. Finance's own exports don't say. */
-  financeInUse?: boolean;
-};
+export type ExportData = { groups: (SheetGroup & { receipts: ExportReceipt[] })[] };
 
 export type OwnSelection = { handInId: string } | { all: true } | { receiptIds: string[]; tripIds: string[] };
 
@@ -372,17 +368,16 @@ export async function getMyExport(actor: Actor | null, selection: OwnSelection):
     "receipt.export_made",
     null,
     async (tx, a) => {
-      const financeInUse = await financeInUseTx(tx);
       if ("handInId" in selection) {
         if (!isId(selection.handInId)) return null;
         const [found] = await readHandIns(tx, { id: selection.handInId, ownerId: a.userId });
-        return found ? { financeInUse, groups: [await groupOf(tx, found, financeInUse)] } : null;
+        return found ? { groups: [await groupOf(tx, found, await financeInUseTx(tx))] } : null;
       }
       const all = await toHandIn(tx, a.userId);
       const wanted = "all" in selection ? null : new Set([...selection.receiptIds, ...selection.tripIds]);
       const pick = (x: { id: string; problem: string | null }) => (wanted ? wanted.has(x.id) : !x.problem);
       const receipts = all.receipts.filter((r) => r.problem !== "check" && pick(r));
-      return { financeInUse, groups: [{ person: a.name, state: stateWords.to_hand_in!, handedInAt: null, receipts: await withFiles(tx, receipts), trips: all.trips.filter(pick) }] };
+      return { groups: [{ person: a.name, state: stateWords.to_hand_in!, handedInAt: null, receipts: await withFiles(tx, receipts), trips: all.trips.filter(pick) }] };
     },
     (r) => ({ count: r.groups.reduce((n, g) => n + g.receipts.length + g.trips.length, 0) }),
   );

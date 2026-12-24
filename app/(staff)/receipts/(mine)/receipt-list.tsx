@@ -87,7 +87,7 @@ function Row({ row, financeInUse, onMore, onPaidBy, onDelete }: { row: ReceiptLi
           <Link href={`/receipts/check/${row.id}`} className="flex min-w-0 flex-1 flex-col justify-center self-stretch py-3 pl-4 text-text no-underline hover:no-underline">
             <span className="flex min-w-0 items-center gap-1.5">
               <span className="truncate text-base font-semibold">{titleOf(row)}</span>
-              {row.paidBy === "own" ? <span className="shrink-0 rounded-(--radius) bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent-soft-text">{financeInUse ? "Pay me back" : "My own money"}</span> : null}
+              {row.paidBy === "own" ? <span className="shrink-0 rounded-(--radius) bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent-soft-text">Pay me back</span> : null}
             </span>
             <span className="block truncate text-[13px] text-text-muted">{subOf(row)}</span>
             {row.sentBackNote ? <span className="block text-[13px] font-semibold text-warning-text">Sent back: {row.sentBackNote}</span> : null}

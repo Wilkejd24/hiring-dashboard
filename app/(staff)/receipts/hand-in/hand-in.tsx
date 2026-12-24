@@ -28,7 +28,7 @@ const MAX_EXPORT = 150;
 const big = (variant: "primary" | "secondary") => `${button({ variant })} min-h-12 w-full text-base`;
 const tripCents = (t: HandInTrip) => (t.rate === null ? null : Math.round((t.totalMiles * t.rate) / 10000));
 
-function Row({ id, title, sub, amount, ready, ticked, onToggle, note, own, children }: { id: string; title: string; sub: string; amount: string; ready: boolean; ticked: boolean; onToggle: () => void; note: string | null; own?: string; children?: React.ReactNode }) {
+function Row({ id, title, sub, amount, ready, ticked, onToggle, note, own, children }: { id: string; title: string; sub: string; amount: string; ready: boolean; ticked: boolean; onToggle: () => void; note: string | null; own?: boolean; children?: React.ReactNode }) {
   return (
     <li className="px-4 py-3" data-testid="hand-in-row">
       <label htmlFor={`tick-${id}`} className={`flex min-h-11 items-center gap-3 ${ready ? "cursor-pointer" : ""}`}>
@@ -36,7 +36,7 @@ function Row({ id, title, sub, amount, ready, ticked, onToggle, note, own, child
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-center gap-1.5">
             <span className="truncate text-base font-semibold">{title}</span>
-            {own ? <span className="shrink-0 rounded-(--radius) bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent-soft-text">{own}</span> : null}
+            {own ? <span className="shrink-0 rounded-(--radius) bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent-soft-text">Pay me back</span> : null}
           </span>
           <span className="block truncate text-[13px] text-text-muted">{sub}</span>
         </span>
@@ -92,7 +92,6 @@ export type HandInPractice = { back: string; onDone: () => void };
 export function HandIn({ data, financeInUse, practice }: { data: HandInScreen; financeInUse: boolean; practice?: HandInPractice }) {
   const router = useRouter();
   const { receipts, trips, years, accounts } = data;
-  const ownWords = financeInUse ? "Pay me back" : "My own money";
   const ready = [...receipts.filter((r) => !r.problem), ...trips.filter((t) => !t.problem)].map((x) => x.id);
   // Held as what was unticked, so that something made ready here ticks itself.
   const [unticked, setUnticked] = useState<Set<string>>(new Set());
@@ -175,7 +174,7 @@ export function HandIn({ data, financeInUse, practice }: { data: HandInScreen; f
         ticked={isTicked(r.id)}
         onToggle={() => toggle(r.id)}
         note={r.note}
-        own={r.paidBy === "own" ? ownWords : undefined}
+        own={r.paidBy === "own"}
       >
         {r.problem === "check" ? (
           <Link href={`/receipts/check/${r.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
@@ -342,7 +341,7 @@ export function HandIn({ data, financeInUse, practice }: { data: HandInScreen; f
               {totals.count ? `Hand in · ${many(totals.count, "item")} · ${formatCents(totals.totalCents)}` : "Tick something to hand in"}
             </button>
             <p className="mt-1.5 text-center text-[13px] text-text-muted" data-testid="hand-in-split">
-              <span className="whitespace-nowrap">Church card {formatCents(totals.cardCents)}</span> · <span className="whitespace-nowrap">{ownWords} {formatCents(totals.ownCents)}</span> ·{" "}
+              <span className="whitespace-nowrap">Church card {formatCents(totals.cardCents)}</span> · <span className="whitespace-nowrap">Pay me back {formatCents(totals.ownCents)}</span> ·{" "}
               <span className="whitespace-nowrap">Mileage {formatCents(totals.mileageCents)}</span>
             </p>
           </div>

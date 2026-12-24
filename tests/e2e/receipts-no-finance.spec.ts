@@ -13,7 +13,7 @@ import { expectNoSeriousA11yIssues } from "./axe";
 const STAFF = "jordan.nofinance.e2e@example.org";
 const FINANCE = "drew.nofinance.e2e@example.org";
 const SHOTS = process.env.SHOTS;
-const FORBIDDEN = /financ|paid back|pay me|pays? (you )?back|you’re paid|waiting to be paid/i;
+const FORBIDDEN = /financ|paid back|you’re paid|waiting to be paid/i;
 
 async function signIn(page: Page, email: string) {
   const sent = async () => {

@@ -23,7 +23,7 @@ const money = (cents: number): Cell => ({ n: cents / 100, dp: 2 });
 
 export const COLUMNS = ["Person", "Type", "Date", "Vendor or trip", "Account #", "Account", "Paid with", "Miles", "Rate ($/mile)", "Amount", "Purpose", "State", "Handed in"];
 
-export function sheetRows(groups: SheetGroup[], financeInUse = true): Cell[][] {
+export function sheetRows(groups: SheetGroup[]): Cell[][] {
   const rows: Cell[][] = [];
   const totals = { card: 0, own: 0, mileage: 0 };
   for (const g of groups) {
@@ -50,7 +50,7 @@ export function sheetRows(groups: SheetGroup[], financeInUse = true): Cell[][] {
     totals.mileage += sum.mileageCents;
   }
   const line = (label: string, cents: number): Cell[] => ["", "", "", label, "", "", "", "", "", money(cents), "", "", ""];
-  return [...rows, line("Church card", totals.card), line(financeInUse ? "Pay me back" : "Own money", totals.own), line("Mileage (rounded once)", totals.mileage), line("Total", totals.card + totals.own + totals.mileage)];
+  return [...rows, line("Church card", totals.card), line("Pay me back", totals.own), line("Mileage (rounded once)", totals.mileage), line("Total", totals.card + totals.own + totals.mileage)];
 }
 
 /** A value a spreadsheet would read as a formula is kept as text. */
@@ -61,9 +61,9 @@ const csvCell = (c: Cell) => {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
-export function toCsv(groups: SheetGroup[], financeInUse = true): string {
+export function toCsv(groups: SheetGroup[]): string {
   // The mark at the start makes Excel read it as UTF-8.
-  return `\uFEFF${[COLUMNS, ...sheetRows(groups, financeInUse)].map((r) => r.map(csvCell).join(",")).join("\r\n")}\r\n`;
+  return `\uFEFF${[COLUMNS, ...sheetRows(groups)].map((r) => r.map(csvCell).join(",")).join("\r\n")}\r\n`;
 }
 
 const xml = (s: string) =>
@@ -76,8 +76,8 @@ const xml = (s: string) =>
     .replace(/"/g, "&quot;");
 
 /** The smallest workbook that opens: one sheet, text written in the cell (never a formula), two number formats. */
-export function toXlsx(groups: SheetGroup[], financeInUse = true): Uint8Array {
-  const rows = [COLUMNS as Cell[], ...sheetRows(groups, financeInUse)];
+export function toXlsx(groups: SheetGroup[]): Uint8Array {
+  const rows = [COLUMNS as Cell[], ...sheetRows(groups)];
   const sheet = rows
     .map((row, i) => {
       const cells = row.map((c) => {
