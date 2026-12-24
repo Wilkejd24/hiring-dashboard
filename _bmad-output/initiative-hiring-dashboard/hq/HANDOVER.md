@@ -99,7 +99,7 @@ Merged 2026-12-24: #302 (two regression checks), #299 (21.7 Finance review), #29
 19.9 (leaving step) starts now; it may use migration 0083. Dark mode's look is agreed ("Build this look") and is being built: staff screens only, choice kept in a cookie, no migration. Walkthrough order agreed: Home and Receipts first; each later module gets its own story.
 #301 (22.5, 22.6 Communications) waits for HQ's review. 19.8 (menu numbers) starts after it.
 
-Merged 2026-12-24: #303 (release tests in three parts: one machine hit the 15-minute limit and stopped 4d3d659b; nothing was deployed) and #301 (22.5, 22.6 Communications, migration 0081). 19.8 (menu numbers) starts now; Communications' count is `countRequestsForMenu`.
+Merged 2026-12-24: #303 (release tests in three parts: one machine hit the 15-minute limit and stopped 4d3d659b; nothing was deployed) and 22.5, 22.6 Communications (#301, migration 0081), which came in through HQ's branch because GitHub saw a conflict that git did not. 19.8 (menu numbers) starts now; Communications' count is `countRequestsForMenu`.
 19.9: Finance also gets a card "Not handed in, from people who have left", since only admins can open Settings > People.
 Communications is open to admins only: someone given a job there who isn't an admin can't see it until it opens to everyone.
 Branch `claude/bmad-hq-portal-ci` was pushed by mistake and can be deleted; its one commit is in main.
