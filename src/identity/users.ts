@@ -22,6 +22,7 @@ export type UserSummary = {
   appRole: AppRole;
   active: boolean;
   financeAccess: boolean;
+  communicationsAccess: boolean;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -33,6 +34,7 @@ const columns = {
   appRole: schema.user.appRole,
   active: schema.user.active,
   financeAccess: schema.user.financeAccess,
+  communicationsAccess: schema.user.communicationsAccess,
   createdAt: schema.user.createdAt,
   updatedAt: schema.user.updatedAt,
 };
@@ -139,10 +141,10 @@ async function lockUser(tx: Tx, id: string) {
  * `FOR UPDATE` later in the same transaction, and a share lock here first
  * would let two admins deadlock. Null when the user row is gone.
  */
-export async function getActorStateTx(tx: Tx, userId: string): Promise<{ appRole: AppRole; active: boolean; financeAccess: boolean } | null> {
+export async function getActorStateTx(tx: Tx, userId: string): Promise<{ appRole: AppRole; active: boolean; financeAccess: boolean; communicationsAccess: boolean } | null> {
   if (!userIdSchema.safeParse(userId).success) return null;
   const [found] = await tx
-    .select({ appRole: schema.user.appRole, active: schema.user.active, financeAccess: schema.user.financeAccess })
+    .select({ appRole: schema.user.appRole, active: schema.user.active, financeAccess: schema.user.financeAccess, communicationsAccess: schema.user.communicationsAccess })
     .from(schema.user)
     .where(eq(schema.user.id, userId));
   return found ?? null;
@@ -276,4 +278,19 @@ export async function setFinanceAccessTx(tx: Tx, actorUserId: string, id: string
     .where(eq(schema.user.id, id))
     .returning(columns);
   return { changed: true, user: row, from: before.financeAccess };
+}
+
+/** Story 22.1: communications access, switched the same way as finance access. */
+export async function setCommunicationsAccessTx(tx: Tx, actorUserId: string, id: string, on: boolean): Promise<SetActiveResult | null> {
+  if (!userIdSchema.safeParse(id).success) return null;
+  assertActorStillAdmin(await lockActiveAdmins(tx), actorUserId);
+  const before = await lockUser(tx, id);
+  if (!before) return null;
+  if (before.communicationsAccess === on) return { changed: false, user: before };
+  const [row] = await tx
+    .update(schema.user)
+    .set({ communicationsAccess: on, updatedAt: new Date() })
+    .where(eq(schema.user.id, id))
+    .returning(columns);
+  return { changed: true, user: row, from: before.communicationsAccess };
 }

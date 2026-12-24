@@ -1,0 +1,39 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { actorFromSession, isAccessRefused } from "@/src/access";
+import { moveCommunicationsPlace, savePlaceSettings, setCommunicationsOpenTo, type PlaceSettings } from "@/src/access/communications-settings";
+import { errorFields } from "@/src/core/log";
+import { fail, type ActionResult } from "@/src/core/result";
+import { requireStaffSession } from "@/src/identity/session";
+
+/** Server actions for Settings > Communications (story 22.1). */
+
+async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+  const actor = actorFromSession(await requireStaffSession());
+  try {
+    const result = await call(actor);
+    if (result.ok) {
+      revalidatePath("/settings/communications");
+      // The menu, Home and the module's pages follow these.
+      revalidatePath("/", "layout");
+    }
+    return result;
+  } catch (error) {
+    if (isAccessRefused(error)) return fail("forbidden", "You do not have permission to do that.");
+    console.error("communications settings action failed", errorFields(error));
+    return fail("save_failed", "Couldn't save. Check your connection and try again.");
+  }
+}
+
+export async function setCommunicationsOpenToAction(openTo: string) {
+  return run((actor) => setCommunicationsOpenTo(actor, openTo));
+}
+
+export async function savePlaceAction(placeId: string, input: PlaceSettings) {
+  return run((actor) => savePlaceSettings(actor, placeId, input));
+}
+
+export async function movePlaceAction(placeId: string, direction: "up" | "down") {
+  return run((actor) => moveCommunicationsPlace(actor, placeId, direction));
+}
