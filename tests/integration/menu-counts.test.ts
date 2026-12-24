@@ -179,9 +179,8 @@ describe("Requests", () => {
     request.cookie = await signIn("admin@example.org");
     let found: unknown;
     expect(await logged(async () => (found = await (await GET()).json()))).toEqual([]);
-    // Whoever answers finds it on To do; the asker has nothing to read yet.
-    expect(found).toMatchObject({ "comms-todo": 1 });
-    expect(found).not.toHaveProperty("my-requests");
+    // Whoever answers finds it on Requests; the asker has nothing to read yet.
+    expect(found).toMatchObject({ "my-requests": 1 });
 
     unwrap(await setCommunicationsOpenTo(admin, "admins"));
     request.cookie = await signIn("sam@example.org");

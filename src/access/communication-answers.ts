@@ -9,9 +9,12 @@ import { addDays, isDay } from "@/src/communications/days";
 import { REASON_MAX, REQUEST_NOTE_MAX, TIME_MAX, type Level, type PlaceRule, type RequestStatus } from "@/src/communications/model";
 import { isActivePerson, listActivePeople, listItemPlaces, listPlaces, listPlanRows } from "@/src/communications/plan";
 import { JOB_KINDS, JOB_NAMES, readAnswers, statusOf, type Answers, type JobKind } from "@/src/communications/request";
-import { askerName, findJob, listJobsOf, listNotes, listOpenJobs, lockRequestTx, readRequest, type JobRow, type RequestRow } from "@/src/communications/request-queries";
+import { askerName, findJob, listDoneSince, listJobsOf, listNotes, listOpenJobs, lockRequestTx, readRequest, type JobRow, type RequestRow } from "@/src/communications/request-queries";
 import { communicationJob, communicationRequest, communicationRequestNote } from "@/src/communications/schema";
+import type { DesignStep } from "@/src/communications/design";
+import { listDesignJobs, stepOf } from "@/src/communications/work";
 import { after, answerBy, answerTx, change, hasNews, lockWaitingTx, read, REQUEST_CHANGED, REQUEST_GONE, stampOf } from "./communication-requests";
+import { readDesignTx, type DesignView } from "./communications-design";
 import { cleanItem, invalid, putOnPlanTx, Refusal } from "./communications";
 import type { Actor, UserActor } from "./index";
 
@@ -28,6 +31,14 @@ const LINK_MAX = 500;
 const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 const gone = () => new Refusal("not_found", REQUEST_GONE);
+
+/** A job as lists show it: a design one says which step it is at. */
+export type ShownJob = JobRow & { step: DesignStep | null };
+
+async function withSteps<T extends JobRow>(tx: Tx, jobs: T[], today: string): Promise<(T & { step: DesignStep | null })[]> {
+  const steps = new Map((await listDesignJobs(tx, { requestIds: jobs.filter((j) => j.kind === "design").map((j) => j.requestId) }, today)).map((d) => [d.jobId, stepOf(d)]));
+  return jobs.map((j) => ({ ...j, step: steps.get(j.id) ?? null }));
+}
 
 export type RequestView = {
   today: string;
@@ -50,7 +61,9 @@ export type RequestView = {
   reply: string;
   unseen: boolean;
   notes: { id: string; by: string; mine: boolean; body: string; day: string }[];
-  jobs: JobRow[];
+  jobs: ShownJob[];
+  /** Story 22.7: the design job up close. */
+  design: DesignView | null;
   itemId: string | null;
   places: { id: string; name: string; days: string[] }[];
   /** What answering needs; null once answered, and for anyone who may not. */
@@ -93,7 +106,8 @@ export async function getRequest(actor: Actor | null, id: string, now: Date = ne
       unseen: mine && hasNews(row) && row.answerSeenAt === null,
       // What was said is between the asker and whoever answers.
       notes: mine || canManage ? (await listNotes(tx, id)).map((n) => ({ id: n.id, by: n.by, mine: n.byId === a.userId, body: n.body, day: churchDate(n.at) })) : [],
-      jobs,
+      jobs: await withSteps(tx, jobs, today),
+      design: await readDesignTx(tx, a, row, jobs.find((j) => j.kind === "design")?.ownerId, today),
       itemId: row.itemId,
       places: itemPlaces.map((p) => ({ id: p.id, name: rules.find((r) => r.id === p.placeId)?.name ?? "", days: p.days.map((d) => d.day) })),
       answering: answering ? { places: rules.filter((p) => p.inUse && p.weekday !== null), people: await listActivePeople(tx), taken } : null,
@@ -226,17 +240,29 @@ export async function setJobDone(actor: Actor | null, jobId: string, input: { do
   });
 }
 
-export type OpenJob = JobRow & { what: string; name: string };
+export type OpenJob = ShownJob & { what: string; itemId: string | null; name: string };
 export type OpenJobs = { today: string; me: string; jobs: OpenJob[] };
 
-const named = (jobs: (JobRow & { what: string })[]): OpenJob[] => jobs.map((j) => ({ ...j, name: JOB_NAMES[j.kind] }));
+async function openJobs(tx: Tx, a: UserActor, ownerId: string | null, now: Date): Promise<OpenJobs> {
+  const today = churchDate(now);
+  return { today, me: a.userId, jobs: (await withSteps(tx, await listOpenJobs(tx, ownerId), today)).map((j) => ({ ...j, name: JOB_NAMES[j.kind] })) };
+}
 
 /** What the signed-in person has to make. */
 export async function listMyJobs(actor: Actor | null, now: Date = new Date()): Promise<OpenJobs> {
-  return read<OpenJobs>(actor, VIEW, "communication_request.own_jobs_listed", (r) => r.jobs.length, async (tx, a) => ({ today: churchDate(now), me: a.userId, jobs: named(await listOpenJobs(tx, a.userId)) }));
+  return read<OpenJobs>(actor, VIEW, "communication_request.own_jobs_listed", (r) => r.jobs.length, (tx, a) => openJobs(tx, a, a.userId, now));
 }
 
 /** Everyone's, for whoever handles requests. */
 export async function listAllJobs(actor: Actor | null, now: Date = new Date()): Promise<OpenJobs> {
-  return read<OpenJobs>(actor, MANAGE, "communication_request.jobs_listed", (r) => r.jobs.length, async (tx, a) => ({ today: churchDate(now), me: a.userId, jobs: named(await listOpenJobs(tx, null)) }));
+  return read<OpenJobs>(actor, MANAGE, "communication_request.jobs_listed", (r) => r.jobs.length, (tx, a) => openJobs(tx, a, null, now));
+}
+
+export type DoneJob = { id: string; requestId: string; what: string; name: string; owner: string; doneOn: string };
+
+/** What was finished this month, for whoever handles requests. */
+export async function listDoneThisMonth(actor: Actor | null, now: Date = new Date()): Promise<DoneJob[]> {
+  return read<DoneJob[]>(actor, MANAGE, "communication_request.done_listed", (r) => r.length, async (tx) =>
+    (await listDoneSince(tx, `${churchDate(now).slice(0, 7)}-01`)).map((j) => ({ id: j.id, requestId: j.requestId, what: j.what, name: JOB_NAMES[j.kind], owner: j.owner, doneOn: j.doneOn! })),
+  );
 }

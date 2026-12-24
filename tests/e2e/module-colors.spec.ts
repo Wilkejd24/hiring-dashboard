@@ -130,7 +130,7 @@ test("the frame is filled inside a module, Settings is at the top and the + is i
     }
     await page.goto("/communications");
     expect(await page.getByTestId("top-bar-home").locator("span").last().evaluate((el) => el.scrollWidth <= el.clientWidth), `name at ${width}`).toBe(true);
-    await expect(bar.getByRole("link")).toHaveText(["Home", "This week", "Calendar", "To do", "Requests"]);
+    await expect(bar.getByRole("link")).toHaveText(["Home", "This week", "Calendar", "Requests"]);
   }
   await page.goto("/onboarding");
   await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link")).toHaveText(["Home", "New hires", "Checklists", "Good to know"]);

@@ -27,10 +27,9 @@ export type Tone = "success" | "warning" | "neutral" | "design";
 export function placeChip(state: "to_do" | "ready", due: Due, today: string, design?: PlaceDesign | null): { words: string; tone: Tone } {
   if (state === "ready") return { words: "Ready", tone: "success" };
   if (due.kind !== "late" && design) {
-    // A design step whose day has passed: not sent in time, no draft when due, or not approved.
+    // A design step whose day has passed: not sent in time, or not done when due.
     if (design.late) return { words: "Design late", tone: "warning" };
     if (design.state === "with_design") return { words: "With design", tone: "design" };
-    if (design.state === "draft_back") return { words: "Draft back", tone: "design" };
   }
   return { words: dueWords(due, today), tone: due.kind === "later" ? "neutral" : "warning" };
 }
