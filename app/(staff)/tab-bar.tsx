@@ -42,7 +42,7 @@ function barFor(items: NavItem[], section: ReturnType<typeof sectionOf>): NavIte
  */
 export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) {
   const pathname = usePathname();
-  // Story 19.12: the pressed tab takes its selected look at once, before its page is here.
+  // Story 19.12: the pressed tab takes its selected look at once; `aria-current` stays with the page on screen.
   const to = usePageChange().to?.split(/[?#]/)[0];
   const section = sectionOf(pathname);
   const counts = useMenuCounts();
@@ -64,7 +64,6 @@ export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) 
   }
   // Only a press on one of these tabs moves the mark: a link inside the page leaves it where it is.
   const pressed = tabs.find((t) => t.href === to);
-  if (pressed) for (const t of tabs) t.active = t === pressed;
   // The + has a fifth of the bar in the very middle; each side shares its two fifths, however many tabs it has.
   const left = inReceipts ? Math.ceil(tabs.length / 2) : 0;
   const basis = (at: number) => (inReceipts ? { flex: `0 0 ${40 / (at < left ? left : tabs.length - left)}%` } : undefined);
@@ -73,24 +72,28 @@ export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) 
       <nav data-frame aria-label="Sections" className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] min-[760px]:hidden">
         <ul className="flex h-16">
           {inReceipts ? <li aria-hidden="true" className="order-2 basis-1/5" /> : null}
-          {tabs.map(({ key, href, label, Icon, active, count }, at) => (
+          {tabs.map(({ key, href, label, Icon, active, count }, at) => {
+            const selected = pressed ? href === pressed.href : active;
+            return (
             <li key={key} style={basis(at)} className={`min-w-0 flex-1 ${inReceipts && at >= left ? "order-3" : "order-1"}`}>
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
+                data-pressed={pressed?.href === href || undefined}
                 aria-label={countLabel(label, count)}
                 className={`flex h-full flex-col items-center justify-center gap-0.5 text-[11px] font-semibold whitespace-nowrap max-[359px]:text-[10px] no-underline hover:no-underline ${
-                  active ? "font-bold text-text" : "text-text-muted"
+                  selected ? "font-bold text-text" : "text-text-muted"
                 }`}
               >
-                <span className={`relative flex h-7 w-11 items-center justify-center rounded-(--radius) ${active ? "bg-(--tab-pill-bg) text-(--tab-pill-text)" : ""}`}>
+                <span className={`relative flex h-7 w-11 items-center justify-center rounded-(--radius) ${selected ? "bg-(--tab-pill-bg) text-(--tab-pill-text)" : ""}`}>
                   <Icon size={key in LOGO ? 22 : 20} />
                   <CountBadge count={count} className="absolute -top-1.5 left-6 bg-(--tab-pill-bg) text-(--tab-pill-text) ring-2 ring-surface" />
                 </span>
                 {label}
               </Link>
             </li>
-          ))}
+            );
+          })}
         </ul>
       </nav>
       {/* Story 19.10: practice draws its own +, so this one can never add a real receipt there. */}

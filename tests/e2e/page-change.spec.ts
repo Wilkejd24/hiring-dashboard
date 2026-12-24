@@ -54,8 +54,9 @@ for (const [screen, viewport, menuName, entry, heading] of [
     await link.focus();
     await page.keyboard.press("Enter");
 
-    // At once: the entry is selected, and the page before is all still there.
-    await expect(link).toHaveAttribute("aria-current", "page", { timeout: 1_000 });
+    // At once: the entry is marked as pressed, and the page before is all still there, still the current one.
+    await expect(link).toHaveAttribute("data-pressed", "true", { timeout: 1_000 });
+    await expect(link).not.toHaveAttribute("aria-current", "page");
     await expect(page.getByTestId("home")).toBeVisible();
     // After a moment: the mark, the words for a screen reader, and the content marked busy.
     await expect(link.getByTestId("link-working")).toBeVisible({ timeout: 2_000 });
@@ -66,6 +67,7 @@ for (const [screen, viewport, menuName, entry, heading] of [
 
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading, { timeout: 8_000 });
     await expect(page.getByTestId("home")).toHaveCount(0);
+    await expect(link).not.toHaveAttribute("data-pressed", "true");
     await expect(page.getByTestId("link-working")).toHaveCount(0);
     await expect(page.getByTestId("page-change-status")).toHaveText("");
     await expect(page.locator("main")).not.toHaveAttribute("aria-busy", "true");
@@ -86,7 +88,7 @@ test("a link inside a page gets the same sign, and a second press takes over", a
 
   const home = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home", exact: true });
   await home.click();
-  await expect(home).toHaveAttribute("aria-current", "page", { timeout: 1_000 });
+  await expect(home).toHaveAttribute("data-pressed", "true", { timeout: 1_000 });
   await expect(page).toHaveURL(/\/$/, { timeout: 8_000 });
   await expect(page.getByTestId("home")).toBeVisible();
   await expect(page.getByTestId("link-working")).toHaveCount(0);
