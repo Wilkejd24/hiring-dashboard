@@ -21,7 +21,7 @@ export function SettingsFrame({ settings, children }: { settings: Pick<Setting, 
   const title = `${SETTINGS_GROUPS.find((g) => g.key === key)!.title} settings`;
   return (
     <div className="flex flex-col gap-4">
-      <Link href="/settings" className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-accent no-underline">
+      <Link href="/settings" className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-accent no-underline hover:underline">
         <ChevronLeft size={16} />
         All settings
       </Link>
@@ -39,7 +39,7 @@ export function SettingsFrame({ settings, children }: { settings: Pick<Setting, 
                       href={s.href}
                       aria-current={s === current ? "page" : undefined}
                       className={`flex min-h-11 items-center rounded-(--radius) px-3 py-2 text-sm font-semibold no-underline hover:no-underline ${
-                        s === current ? "bg-accent-soft text-accent-soft-text" : "text-text hover:bg-surface-sunken max-[899px]:border max-[899px]:border-border max-[899px]:bg-surface"
+                        s === current ? "bg-accent-soft text-accent-soft-text hover:bg-[color-mix(in_srgb,var(--accent-soft),var(--accent)_8%)]" : "text-text hover:bg-surface-sunken max-[899px]:border max-[899px]:border-border max-[899px]:bg-surface"
                       }`}
                     >
                       {s.name}

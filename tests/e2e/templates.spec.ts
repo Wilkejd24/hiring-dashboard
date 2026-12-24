@@ -100,7 +100,7 @@ test("the hiring manager adds, edits, retires and restores templates; Send messa
   expect(await offered(hm, profileUrl)).toContain("Next step");
 
   // The header link, for message.send holders.
-  await hm.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings" }).click();
+  await hm.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings", exact: true }).click();
   await expect(hm).toHaveURL(/\/settings$/);
   await hm.getByRole("main").getByRole("link", { name: /^Message templates/ }).click();
   await expect(hm).toHaveURL(/\/settings\/templates$/);
@@ -203,7 +203,7 @@ test("the hiring manager adds, edits, retires and restores templates; Send messa
   // E05-REQ-40: the interviewer has no link and is refused the page.
   const ian = await (await browser.newContext()).newPage();
   await signIn(ian, IAN_EMAIL);
-  await expect(ian.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings" })).toHaveCount(0);
+  await expect(ian.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings", exact: true })).toHaveCount(0);
   await ian.goto("/templates");
   await expect(ian.getByTestId("refused")).toBeVisible();
   await expect(ian.getByRole("button", { name: "+ New template" })).toHaveCount(0);

@@ -209,7 +209,7 @@ test("E01-REQ-06 / retro A10: client-side navigation between staff pages calls t
   });
 
   // Within the hour the auth route would change nothing, so it is not asked.
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings", exact: true }).click();
   await expect(page).toHaveURL(/\/settings$/);
   await page.waitForLoadState("networkidle");
   expect(refreshes).toBe(0);
