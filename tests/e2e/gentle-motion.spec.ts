@@ -160,6 +160,41 @@ test("dialogs, sheets and the menu under the name leave as they came", async ({ 
   }
 });
 
+test("the picture of a dialog that leaves asks for no file again", async ({ browser }) => {
+  const { context, page } = await open(browser, { width: 1280, height: 800 });
+  const asked: string[] = [];
+  await context.route("**/made-up-file/**", (route) => {
+    asked.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ contentType: "text/html", headers: { "cache-control": "private, no-store" }, body: "A made-up file" });
+  });
+  await page.goto("/receipts", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Add a receipt" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.locator("h2 + div").evaluate((at) => {
+    const files = ["iframe:src", "img:src", "embed:src", "object:data", "video:src"].map((f) => {
+      const [tag, from] = f.split(":") as [string, string];
+      const el = document.createElement(tag);
+      el.setAttribute(from, `/made-up-file/${tag}`);
+      Object.assign(el.style, { width: "40px", height: "30px" });
+      return el;
+    });
+    at.append(...files);
+    // Every copy that joins the page is looked at then, with the size of the first box in it.
+    new MutationObserver((records) => {
+      for (const n of records.flatMap((r) => [...r.addedNodes])) if (n instanceof HTMLElement && "leave" in n.dataset && n.textContent) Object.assign(window, { copy: { files: n.querySelectorAll("iframe,img,embed,object,video").length, box: n.querySelector<HTMLElement>('span[style*="40px"]')?.style.height } });
+    }).observe(document.querySelector("[data-staff]")!, { childList: true });
+  });
+  await expect.poll(() => new Set(asked).size).toBe(5);
+  await page.waitForLoadState("networkidle");
+  asked.length = 0;
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(marks(page)).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { copy: unknown }).copy)).toEqual({ files: 0, box: "30px" });
+  expect(asked).toEqual([]);
+  await context.close();
+});
+
 test("nothing moves for someone who asked for less motion, and public pages are as they were", async ({ browser }) => {
   test.setTimeout(120_000);
   const { context, page } = await open(browser, { width: 1280, height: 800 }, "reduce");

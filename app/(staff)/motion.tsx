@@ -13,6 +13,25 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 const OVER = 260;
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** What asks the server for a file, and a canvas, whose copy is blank. */
+const FILES = "iframe,object,embed,video,audio,img,image,canvas";
+
+/**
+ * A copy never asks for a file again: opening a candidate's document or a receipt is logged as someone viewing it.
+ * It is made in a document that loads nothing, and files are empty boxes of their size before it joins the page.
+ */
+function copyOf(el: HTMLElement) {
+  const copy = document.implementation.createHTMLDocument().importNode(el, true);
+  const real = el.querySelectorAll(FILES);
+  copy.querySelectorAll(FILES).forEach((file, i) => {
+    const { width, height } = real[i]!.getBoundingClientRect();
+    const box = document.createElement("span");
+    Object.assign(box.style, { display: "inline-block", width: `${width}px`, height: `${height}px` });
+    file.replaceWith(box);
+  });
+  return copy;
+}
+
 /** Not for people: a picture of what was there. No id, name or label of its own, so nothing finds it twice. */
 function still(copy: HTMLElement) {
   copy.inert = true;
@@ -63,7 +82,7 @@ export function PageMotion() {
         // The loading screen fades away over the page that takes its place.
         if (was && !moved && pages[0]) {
           const { left, top, width } = pages[0].getBoundingClientRect();
-          pin(was.cloneNode(true) as HTMLElement, { left, top, width });
+          pin(copyOf(was as HTMLElement), { left, top, width });
         }
         loading = pages.flatMap((p) => [p, ...p.querySelectorAll('[aria-busy="true"]')]).find((n) => n.ariaBusy === "true" && n.parentElement?.matches("main,[data-pages]"));
         pages.forEach(enter);
@@ -73,7 +92,7 @@ export function PageMotion() {
         const kind = [".ui-menu", ".ui-toast"].find((k) => n.matches(k));
         // Another one in its place shows itself.
         if (!kind || !r.target.isConnected || (r.target as Element).querySelector(kind)) continue;
-        r.target.insertBefore(still(n.cloneNode(true) as HTMLElement), r.nextSibling?.parentNode === r.target ? r.nextSibling : null);
+        r.target.insertBefore(still(copyOf(n)), r.nextSibling?.parentNode === r.target ? r.nextSibling : null);
       }
     });
     watch.observe(root, { childList: true, subtree: true });
@@ -94,7 +113,7 @@ export function DialogLeaves() {
       const box = dialog.getBoundingClientRect();
       const copy = document.createElement("div");
       copy.className = `${dialog.className} overflow-hidden`;
-      copy.append(...dialog.cloneNode(true).childNodes);
+      copy.append(...copyOf(dialog).childNodes);
       const typed = dialog.querySelectorAll<HTMLTextAreaElement | HTMLSelectElement>("textarea,select");
       copy.querySelectorAll<HTMLTextAreaElement | HTMLSelectElement>("textarea,select").forEach((el, i) => (el.value = typed[i]!.value));
       const behind = document.createElement("div");
