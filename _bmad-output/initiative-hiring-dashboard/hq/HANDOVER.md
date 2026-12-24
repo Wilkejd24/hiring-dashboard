@@ -134,3 +134,5 @@ Receipts: the hiring manager confirmed only two people used the old app, and bot
 
 2026-12-24, hiring manager: "we aren't going to be suing the ifnance function right now so lets disable it." Finance access is off for everyone on the live site, so the page, its menu entry and its counts are gone. Nothing deleted; back on through Settings, People, the person, finance access. 19.17 (Finance walkthrough) is on hold. Open question put to them: staff screens still say finance sees hand-ins and pays people back; how is that done meanwhile?
 Portal logo (19.20): "the clipboard" chosen, name "CCC Staff"; the saved icon opens in the browser until sign-in works in its own window. Question put to them: a sign-in code in the email (own story, own security review).
+
+Receipts without Finance (21.10, branch `claude/receipts-no-finance`): also "for staff it should not show paid back since that is a finance function". Correction: the three imported hand-ins are finished, none waits. HQ's log entry for turning Finance off is named `user.finance_access_changed`; the app's own name for it is `user.finance_access_off`. Requests list (22.7, 22.8, #306) is live with 0084.
