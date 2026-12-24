@@ -519,13 +519,6 @@
       "when": 1800700000000,
       "tag": "0081_communication_requests_and_jobs",
       "breakpoints": true
-    },
-    {
-      "idx": 82,
-      "version": "7",
-      "when": 1800800000000,
-      "tag": "0082_getting_started",
-      "breakpoints": true
     }
   ]
 }
