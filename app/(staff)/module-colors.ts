@@ -125,7 +125,7 @@ export function frameVars(section: Section): Record<string, string> {
 
 const vars = (set: Record<string, string>) => Object.entries(set).map(([name, value]) => `--${name}:${value}`).join(";");
 
-/** Each module's own colors, for what shows a module outside itself: its icon in the menu and its tile on Home. */
+/** Each module's own colors, for what shows a module outside itself: its icon in the menu and in its rows on Home. */
 const moduleVars = (): Record<string, string> =>
   Object.fromEntries(
     Object.entries(SECTION_COLORS).flatMap(([key, c]) =>

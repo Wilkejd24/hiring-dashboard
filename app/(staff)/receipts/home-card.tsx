@@ -20,6 +20,12 @@ export function readReceiptsHome(staff: StaffSession, now: Date) {
   return Promise.all([getHandInSummary(actor, { glance: true }), can(staff, "receipts.finance") ? countWaiting(actor) : null, getHomeSpending(actor, now)]);
 }
 
+/** Whether the card below says something needs checking or was sent back: then Home does not say nothing needs the person (story 19.26). */
+export async function receiptsNeedChecking(read: ReturnType<typeof readReceiptsHome>): Promise<boolean> {
+  const [summary] = await read;
+  return Boolean(summary?.check.length || summary?.sentBack.length);
+}
+
 /** Story 21.12: a few receipts to open, as on the old app's Home. */
 function Receipts({ title, rows, fallback, all }: { title: string; rows: GlanceReceipt[]; fallback: string; all?: boolean }) {
   if (!rows.length) return null;

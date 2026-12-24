@@ -142,13 +142,13 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   await admin.getByRole("button", { name: "Filter" }).click();
   await expect(admin).toHaveURL(/user=/);
   const rows = admin.getByTestId("access-log-row");
-  // Sign-in lands on Home, then Hiring opens Today: the Today read once each, and the Onboarding tile's list once.
-  await expect(rows).toHaveCount(6);
+  // Sign-in lands on Home, then Hiring opens Today: the Today read once each.
+  await expect(rows).toHaveCount(5);
   const logged = await rows.getByTestId("access-log-action").allTextContents();
   expect(logged.slice(0, 2)).toEqual(["access_log.viewed", "user.listed"]);
   expect(logged.at(-1)).toBe("sign_in.succeeded");
-  expect(logged.slice(2, -1).sort()).toEqual(["onboarding.list_viewed", "today.listed", "today.listed"]);
-  await expect(rows.getByTestId("access-log-outcome")).toHaveText(["Refused", "Refused", ...Array<string>(4).fill("Allowed")]);
+  expect(logged.slice(2, -1).sort()).toEqual(["today.listed", "today.listed"]);
+  await expect(rows.getByTestId("access-log-outcome")).toHaveText(["Refused", "Refused", ...Array<string>(3).fill("Allowed")]);
   for (const r of await rows.all()) await expect(r).toContainText(INTERVIEWER_NAME);
   const times = await rows.locator("time").evaluateAll((els) => els.map((e) => Date.parse(e.getAttribute("datetime")!)));
   expect([...times].sort((a, b) => b - a)).toEqual(times);

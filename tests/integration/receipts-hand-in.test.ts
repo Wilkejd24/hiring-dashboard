@@ -34,6 +34,7 @@ import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
 import { buildPacket } from "@/src/receipts/packet";
 import { receipt, receiptHandIn, receiptHandInItem, receiptTrip } from "@/src/receipts/schema";
 import { sheetRows, toCsv, toXlsx } from "@/src/receipts/spreadsheet";
+import { receiptsNeedChecking } from "@/app/(staff)/receipts/home-card";
 import { actorFor, addUser, auditEvents, giveReceiptsTo, nonIdDetails, ownerDb, resetDatabase, setFinance, signIn } from "./helpers";
 
 const ORIGIN = new URL(process.env.BETTER_AUTH_URL ?? "http://localhost:3000").origin;
@@ -262,6 +263,8 @@ describe("taking back, paying back and sending back", () => {
     expect(await tripRow(h.trip)).toMatchObject({ state: "to_hand_in" });
     expect((await tripsOf(staff))[0]).toMatchObject({ sentBackNote: "Which hospital?" });
     expect((await getHandInSummary(staff))!.sentBack).toEqual([{ id: h.trip, kind: "trip", note: "Which hospital?" }]);
+    // So Home does not say that nothing needs them (story 19.26).
+    expect(await receiptsNeedChecking(Promise.resolve([await getHandInSummary(staff), null, null]))).toBe(true);
     expect((await getFinanceHandIn(finance, h.id))!.content.trips).toEqual([]);
     unwrap(await markPaidBack(finance, h.id));
     expect(await tripRow(h.trip)).toMatchObject({ state: "to_hand_in" });

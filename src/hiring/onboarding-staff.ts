@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, max, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, lt, max, ne } from "drizzle-orm";
 import { auditEvent, person } from "@/src/core/schema";
 import { churchDate } from "@/src/core/church-date";
 import type { Tx } from "@/src/platform/db";
@@ -94,6 +94,16 @@ export async function newHireRowsTx(tx: Tx, now: Date = new Date()): Promise<New
       finished,
     };
   });
+}
+
+/** The open tasks past their due date of these hires, with who each is for. */
+export async function lateTaskRowsTx(tx: Tx, applicationIds: string[], today: string) {
+  if (applicationIds.length === 0) return [];
+  return tx
+    .select({ id: schema.onboardingTask.id, applicationId: schema.onboarding.applicationId, assigneeKind: schema.onboardingTask.assigneeKind, assigneeUserId: schema.onboardingTask.assigneeUserId })
+    .from(schema.onboardingTask)
+    .innerJoin(schema.onboarding, eq(schema.onboarding.id, schema.onboardingTask.onboardingId))
+    .where(and(inArray(schema.onboarding.applicationId, applicationIds), eq(schema.onboardingTask.state, "open"), lt(schema.onboardingTask.dueDate, today)));
 }
 
 export type NewHireHeader = {

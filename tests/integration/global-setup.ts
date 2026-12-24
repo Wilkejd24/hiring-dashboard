@@ -12,8 +12,10 @@ import { TEST_APP_ROLE, TEST_APP_ROLE_PASSWORD, TEST_DATABASE_URL } from "./test
 export default async function setup() {
   const pool = new Pool({ connectionString: TEST_DATABASE_URL });
   try {
-    await pool.query("DROP SCHEMA IF EXISTS public CASCADE; DROP SCHEMA IF EXISTS drizzle CASCADE; CREATE SCHEMA public;");
+    await pool.query("DROP SCHEMA IF EXISTS public CASCADE; DROP SCHEMA IF EXISTS drizzle CASCADE; DROP SCHEMA IF EXISTS starters CASCADE; CREATE SCHEMA public;");
     await migrate(drizzle({ client: pool }), { migrationsFolder: "db/migrations" });
+    // The places as the migrations leave them, for `resetDatabase` to put back: nothing else has them written down.
+    await pool.query("CREATE SCHEMA starters; CREATE TABLE starters.communication_place AS TABLE public.communication_place; CREATE TABLE starters.communication_level AS TABLE public.communication_level;");
     await pool.query(`ALTER ROLE ${TEST_APP_ROLE} WITH LOGIN PASSWORD '${TEST_APP_ROLE_PASSWORD}'`);
   } finally {
     await pool.end();

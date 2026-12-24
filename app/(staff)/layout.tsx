@@ -12,6 +12,7 @@ import { FileOpener } from "./file-opener";
 import { UploadSender } from "./receipts/upload-sender";
 import { HeaderMenu } from "./header-menu";
 import { HeaderSearch } from "./header-search";
+import { PageMotion } from "./motion";
 import { MenuCountsReader } from "./menu-counts";
 import { PageChangeStatus } from "./page-change-status";
 import { PageStartsAtTop } from "@/app/ui/page-top";
@@ -90,7 +91,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
 
   return (
     // --tabbar-h is the phone tab bar's height plus the home-indicator inset (E10-REQ-0203).
-    <div className={`app-frame min-h-dvh bg-bg pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] ${tabbed ? "max-[759px]:[--tabbar-h:calc(64px_+_env(safe-area-inset-bottom))]" : "max-[759px]:[--tabbar-h:0px]"}`}>
+    <div data-staff className={`app-frame min-h-dvh bg-bg pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] ${tabbed ? "max-[759px]:[--tabbar-h:calc(64px_+_env(safe-area-inset-bottom))]" : "max-[759px]:[--tabbar-h:0px]"}`}>
       <SectionColors menu={items.map((i) => i.key)} appearance={appearance} />
       {isLaunchChecked() || !hiring ? null : (
         <div role="note" data-testid="test-data-banner" className="bg-warning-bg px-4 py-2 text-center text-sm font-semibold text-warning-text min-[760px]:px-6">
@@ -115,6 +116,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       {modules.some((m) => m.key === "receipts") ? <UploadSender userId={staff.userId} /> : null}
       {/* Story 19.8: one read of the numbers for both menus. */}
       <MenuCountsReader drawn={{}} />
+      <PageMotion />
       <PageChangeStatus />
       <PageStartsAtTop />
       <FileOpener />

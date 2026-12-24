@@ -4,13 +4,12 @@ import { button } from "@/app/ui/styles";
 import Link from "@/app/ui/link";
 import { LOGO } from "@/app/ui/icons";
 import type { TodayData } from "@/src/access/today";
-import { needsYouTotal } from "@/src/hiring/needs-you-total";
+import { HOME_ROWS as ROWS, homeWaiting, needsYouTotal } from "@/src/hiring/needs-you-total";
 import { formatChurchClock } from "@/src/hiring/slots";
 import { TodayDialogs } from "./dialogs";
 import { InterviewButtons, InterviewWhere, useInterviewFiles } from "./interviews";
 import { WaitingRow } from "./waiting";
 
-const ROWS = 5;
 const rowClass = "flex gap-3 min-[760px]:items-center";
 const bodyClass = "flex min-w-0 flex-1 flex-col gap-3 min-[760px]:flex-row min-[760px]:items-center min-[760px]:justify-between";
 
@@ -19,17 +18,17 @@ export const moduleIcon = <LOGO.hiring size={20} className="mt-0.5 shrink-0 text
 
 /**
  * Story 19.2: "Needs you today" on Home, from the Today read: today's interviews, then what waits on the person, then
- * new applicants per role, five rows at most, with Today's own buttons and dialogs. The dialogs stay mounted when the
+ * new applicants per role, five rows at most (other rows of the portal follow them), with Today's own buttons and dialogs. The dialogs stay mounted when the
  * list empties, so one stays up after its row has gone; with nothing to list, no section is shown.
  */
-export function NeedsYou({ today, waiting, newByRole, rateDue = false, others = [] }: Pick<TodayData, "today" | "waiting" | "newByRole"> & { rateDue?: boolean; /** Other modules' rows, ready drawn. */ others?: React.ReactElement[] }) {
+export function NeedsYou({ today, waiting, newByRole, late = 0, rateDue = false, others = [] }: Pick<TodayData, "today" | "waiting" | "newByRole"> & { /** Late onboarding tasks, for those who manage onboarding (story 19.26). */ late?: number; rateDue?: boolean; /** Other modules' rows, ready drawn. */ others?: React.ReactElement[] }) {
   const interviews = today.slice(0, ROWS);
-  const rows = waiting.slice(0, ROWS - interviews.length);
+  const rows = homeWaiting(interviews, waiting);
   const fresh = newByRole.slice(0, ROWS - interviews.length - rows.length);
   const total = needsYouTotal({ today, waiting, newByRole });
   return (
     <TodayDialogs>
-      {total > 0 || rateDue || others.length > 0 ? (
+      {total > 0 || late > 0 || rateDue || others.length > 0 ? (
         <section aria-labelledby="home-needs-you" className="flex flex-col gap-2.5" data-testid="home-needs-you">
           <h2 id="home-needs-you">Needs you today</h2>
           <ul className="m-0 list-none divide-y divide-divider rounded-(--radius-lg) border border-border bg-surface p-0 shadow-card">
@@ -57,6 +56,7 @@ export function NeedsYou({ today, waiting, newByRole, rateDue = false, others = 
                 </div>
               </li>
             ))}
+            {late > 0 ? <LateRow late={late} /> : null}
             {rateDue ? <RateCheckRow /> : null}
             {others}
           </ul>
@@ -70,6 +70,26 @@ export function NeedsYou({ today, waiting, newByRole, rateDue = false, others = 
         </section>
       ) : null}
     </TodayDialogs>
+  );
+}
+
+/** Story 19.26: what the Onboarding tile said. The number is the one beside New hires in the menu. */
+function LateRow({ late }: { late: number }) {
+  return (
+    <li className="px-5 py-3.5 max-[759px]:px-4" data-testid="home-late">
+      <div className={rowClass}>
+        <LOGO.onboarding size={20} className="mt-0.5 shrink-0 text-text-muted min-[760px]:mt-0" />
+        <div className={bodyClass}>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <p className="m-0 break-words font-semibold">{late === 1 ? "1 onboarding task is late" : `${late} onboarding tasks are late`}</p>
+            <p className="m-0 text-sm text-text-muted">Onboarding</p>
+          </div>
+          <Link href="/onboarding" prefetch={false} className={`${button({ variant: "secondary" })} shrink-0`}>
+            Open<span className="sr-only"> New hires</span>
+          </Link>
+        </div>
+      </div>
+    </li>
   );
 }
 
