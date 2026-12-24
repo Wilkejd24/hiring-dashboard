@@ -128,3 +128,6 @@ Staff address (19.13, #310), read by HQ. DNS and the Pages domain are done. Chec
 2026-12-24: the old receipt app's button is removed from Home on the live site (the hiring manager: "Remove the old button"). To put it back: Settings, Home page, add a button. The old app itself is untouched and still takes receipts; making it read-only is still to be decided.
 
 2026-12-24: walkthrough (19.10) is live, 0083 applied. Finance: "just me for the finance page"; already so on the live site, nothing to change. Only two active people have portal accounts, so everyone else must be added in Settings before any message to staff; the moved receipts and trips belong to those two only.
+
+Asked for 2026-12-24: "we'll need a new logo for the app. Especially since it's a saved webapp on phones." Story 19.20, own thread "Portal logo and app icon", branch `claude/portal-logo`: drawings first, then the build (staff portal only; the public pages keep the church's symbol). Best chosen before the rest of the staff are invited, since a saved icon does not always update by itself.
+Receipts: the hiring manager confirmed only two people used the old app, and both have everything in the portal.
