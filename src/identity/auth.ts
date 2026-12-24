@@ -100,6 +100,7 @@ export function createAuth(db: Db, { rateLimit }: { rateLimit?: { enabled: boole
         appRole: { type: "string", required: false, input: false },
         active: { type: "boolean", required: false, input: false, defaultValue: true },
         financeAccess: { type: "boolean", required: false, input: false, defaultValue: false },
+        communicationsAccess: { type: "boolean", required: false, input: false, defaultValue: false },
       },
     },
     session: {

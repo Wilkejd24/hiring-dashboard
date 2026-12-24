@@ -1,6 +1,7 @@
 import { signOutAction } from "@/src/identity/actions";
 import { can } from "@/src/identity/permissions";
 import { appRoleLabel, isLaunchChecked, requireStaffSession } from "@/src/identity/session";
+import { communicationsOpenTo } from "./communications-open";
 import { settingsTabsFor } from "./settings/tabs";
 import { receiptsOpenTo } from "./receipts-open";
 import { HeaderMenu } from "./header-menu";
@@ -51,9 +52,17 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     { key: "mileage", href: "/receipts/mileage", label: "Mileage" },
     { key: "spending", href: "/receipts/spending", label: "Spending" },
   ];
+  // Story 22.1: This week and Calendar sit under Communications.
+  const communicationPages: NavItem[] = [
+    { key: "this-week", href: "/communications", label: "This week" },
+    { key: "comms-calendar", href: "/communications/calendar", label: "Calendar" },
+  ];
+  const pagesOf = { hiring: hiringPages, onboarding: onboardingPages, receipts: receiptPages, communications: communicationPages };
+  // Both "open to" rows are read at once.
+  const [receipts, communications] = await Promise.all([receiptsOpenTo(), communicationsOpenTo()]);
   const items: NavItem[] = [
     { key: "home", href: "/", label: "Home" },
-    ...modulesFor(staff, await receiptsOpenTo()).map((m) => ({ key: m.key, href: m.href, label: m.title, pages: m.key === "hiring" ? hiringPages : m.key === "onboarding" ? onboardingPages : receiptPages })),
+    ...modulesFor(staff, receipts, communications).map((m) => ({ key: m.key, href: m.href, label: m.title, pages: pagesOf[m.key] })),
     ...(settingsTabs[0] ? [{ key: "settings" as const, href: settingsTabs[0].href, label: "Settings" }] : []),
   ];
   // Someone with Home only has nothing to switch between, so no tab bar (story 19.2).
