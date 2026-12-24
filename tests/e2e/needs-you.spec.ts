@@ -79,8 +79,10 @@ test("a manager lands on Today with a new applicant to review; Later is not offe
   // Story 18.1: Today (/today): a greeting, the new applicant as one line for the role, and the role with its stages.
   await admin.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Hiring" }).click();
   await expect(admin).toHaveURL(/\/today$/);
-  await expect(admin.getByTestId("today-greeting")).toBeVisible();
-  const line = admin.getByTestId("today-new").filter({ hasText: title });
+  // Home stays until Today is ready (story 19.12), so what follows is read inside Today.
+  const todayPage = admin.getByTestId("today");
+  await expect(todayPage.getByTestId("today-greeting")).toBeVisible();
+  const line = todayPage.getByTestId("today-new").filter({ hasText: title });
   await expect(line).toContainText(`1 new applicant for ${title}`);
   // The link names the first new applicant, so Review opens without a redirect.
   await expect(line.getByTestId("today-review")).toHaveAttribute("href", new RegExp(`^/roles/${roleId}/review\\?a=[0-9a-f-]+&n=1$`));
