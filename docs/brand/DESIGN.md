@@ -266,6 +266,36 @@ Avatar tints rotate by a stable hash of the person's id through five pairs:
 
 Chart series order is unchanged: Terracotta, Seafoam, Espresso, Wheat, Sage, Clay.
 
+### Dark mode
+
+Approved 2026-12-24 (story 19.11,
+[drawings](../../_bmad-output/initiative-hiring-dashboard/ux-dark-mode-2026-12/)). Staff pages only.
+Light mode is the values above, unchanged. The dark values live in one place,
+`app/(staff)/dark-colors.ts`, and a test checks every pair: 4.5:1 for text, 3:1 for edges, icons
+and focus.
+
+- **The choice** is in the user menu, "Light or dark": Same as my device (the default), Light, Dark.
+  It is kept in the cookie `appearance` on that browser. The server writes the colors into the first
+  HTML, so nothing flashes.
+- **Always light:** public job pages, sign-in, applicant, new hire and committee pages, the listing
+  preview, printed pages, PDFs and emails.
+- **Grounds** are warm charcoal, never black: page `#1C1917`, card `#282321`, line `#3D3632`; Receipts
+  keeps a warmer set. Text is cream `#F2EBE2`. Cards stand out by being lighter than the page, not by shadow.
+- **Modules** split into three jobs: a mid tone for buttons, a light tint for links, icons and the
+  focus ring, and a deep fill for the frame. Onboarding's Wheat becomes a dark gold. The open page is a cream pill.
+- **Chips** turn over: a deep ground with light text. The Spending wheel's dark slots are lifted.
+- **Photos and PDF pages keep their own colors.**
+
+Writing a screen so that it works in both:
+
+- Use the variables (`bg-surface`, `text-text-muted`, `border-border-strong`, a chip). Never a hex value,
+  `white` or `black`: `tests/integration/dark-colors.test.ts` fails on one.
+- Text on `bg-accent` is `text-on-accent`, not `text-white`: on Home the dark button is cream.
+- `text-accent` and `bg-accent` are different colors in dark mode, so don't use one to match the other.
+- A dark bar over the page is `bg-inverse text-on-inverse`. A tint is `color-mix(in_srgb, <color> 12%, var(--tint))`.
+- The palette names (`text-espresso`, `border-sage`, `bg-alabaster`…) adapt by themselves.
+- A new variable needs its light value in `globals.css` and its dark one in `dark-colors.ts`.
+
 ### Spacing
 
 A 4px scale. Use only these steps (Tailwind's defaults match):

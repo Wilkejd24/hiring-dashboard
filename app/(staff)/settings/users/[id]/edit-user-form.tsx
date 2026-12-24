@@ -116,7 +116,7 @@ export function FinanceSwitch({ id, on }: { id: string; on: boolean }) {
           className="flex min-h-11 min-w-14 shrink-0 cursor-pointer items-center justify-end border-0 bg-transparent p-0 disabled:opacity-50"
         >
           <span aria-hidden="true" className={`flex h-7 w-12 items-center rounded-full p-0.5 ${on ? "justify-end bg-accent" : "justify-start bg-border-strong"}`}>
-            <span className="size-6 rounded-full bg-white shadow-card" />
+            <span className="size-6 rounded-full bg-(--knob) shadow-card" />
           </span>
         </button>
       </div>
@@ -157,7 +157,7 @@ export function CommunicationsSwitch({ id, on }: { id: string; on: boolean }) {
           className="flex min-h-11 min-w-14 shrink-0 cursor-pointer items-center justify-end border-0 bg-transparent p-0 disabled:opacity-50"
         >
           <span aria-hidden="true" className={`flex h-7 w-12 items-center rounded-full p-0.5 ${on ? "justify-end bg-accent" : "justify-start bg-border-strong"}`}>
-            <span className="size-6 rounded-full bg-white shadow-card" />
+            <span className="size-6 rounded-full bg-(--knob) shadow-card" />
           </span>
         </button>
       </div>

@@ -24,7 +24,9 @@ describe("module colors", () => {
   it("every module names its color", () => {
     for (const key of moduleKeys) {
       expect(SECTION_COLORS[key], key).toBeDefined();
-      expect(moduleAccent(key), key).toBe(SECTION_COLORS[key].accent);
+      // Shown outside the module through a variable, which dark mode sets differently (story 19.11).
+      expect(moduleAccent(key), key).toBe(`var(--mod-${key}-ink)`);
+      expect(sectionCss("home"), key).toContain(`--mod-${key}-ink:${SECTION_COLORS[key].accent};`);
     }
   });
 

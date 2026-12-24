@@ -31,7 +31,7 @@ export const SECTION_COLORS: Record<Section, Palette> = {
 /** The accent behind or on a module's icon; none for Home, Settings and pages inside a module. */
 export function moduleAccent(key: string): string | undefined {
   if (key === "home" || key === "settings" || !Object.hasOwn(SECTION_COLORS, key)) return undefined;
-  return SECTION_COLORS[key as Section].accent;
+  return `var(--mod-${key}-ink)`;
 }
 
 /**
@@ -112,6 +112,14 @@ export function frameVars(section: Section): Record<string, string> {
 
 const vars = (set: Record<string, string>) => Object.entries(set).map(([name, value]) => `--${name}:${value}`).join(";");
 
+/** Each module's own colors, for what shows a module outside itself: its icon in the menu and its tile on Home. */
+const moduleVars = (): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(SECTION_COLORS).flatMap(([key, c]) =>
+      c.frame ? [[`mod-${key}-fill`, c.frame.fill], [`mod-${key}-on`, c.frame.onFill], [`mod-${key}-ink`, c.accent], [`mod-${key}-deep`, c.hover]] : [],
+    ),
+  );
+
 /**
  * The portal's own variables for one section. Set on the root element, so the page body, portals, dialogs and toasts
  * all have them; `html:root` outranks the defaults in `globals.css`, which public pages keep.
@@ -121,5 +129,5 @@ export function sectionCss(section: Section): string {
   const ground = section === "receipts" ? `html:root{${vars(RECEIPTS_GROUND)}}html:root [data-frame]{${vars(PORTAL_GROUND)}}` : "";
   // On a fill the initials in the top bar sit on a white circle.
   const initials = c.frame ? `html:root [data-frame]{${vars(Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`avatar-${n}-bg`, "#FFFFFF"])))}}` : "";
-  return `${ground}${initials}html:root{${vars(frameVars(section))};--accent:${c.accent};--accent-hover:${c.hover};--accent-soft:${c.soft};--accent-soft-text:${c.softText};--brand:${c.accent};--callout-bg:color-mix(in srgb, ${c.soft} 50%, white);--callout-border:color-mix(in srgb, ${c.accent} 22%, white)}`;
+  return `${ground}${initials}html:root{${vars(moduleVars())};${vars(frameVars(section))};--accent:${c.accent};--accent-hover:${c.hover};--accent-soft:${c.soft};--accent-soft-text:${c.softText};--brand:${c.accent};--callout-bg:color-mix(in srgb, ${c.soft} 50%, white);--callout-border:color-mix(in srgb, ${c.accent} 22%, white)}`;
 }

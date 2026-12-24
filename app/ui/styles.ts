@@ -11,7 +11,7 @@ const BUTTON_BASE =
 
 // `not-disabled`, not `enabled`: a link or a summary styled as a button is never `:enabled`, and it needs the hover too.
 const BUTTON_VARIANT: Record<ButtonVariant, string> = {
-  primary: "border border-accent bg-accent text-white not-disabled:hover:border-accent-hover not-disabled:hover:bg-accent-hover",
+  primary: "border border-accent bg-accent text-on-accent not-disabled:hover:border-accent-hover not-disabled:hover:bg-accent-hover",
   secondary: "border border-border-strong bg-surface text-text not-disabled:hover:bg-surface-subtle",
   ghost: "border border-transparent bg-transparent text-text not-disabled:hover:bg-surface-sunken",
   danger: "border border-danger-solid bg-danger-solid text-white not-disabled:hover:border-danger-solid-hover not-disabled:hover:bg-danger-solid-hover",

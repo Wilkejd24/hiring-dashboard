@@ -86,6 +86,45 @@
 
   /* Height of the phone bottom tab bar; story 2 sets it below 760px. */
   --tabbar-h: 0px;
+
+  /* Story 19.11: names for what light and dark mode set differently. These are light mode's values, the same colors as
+     before; `app/(staff)/dark-colors.ts` holds the dark ones. */
+  --accent-ink: var(--accent);
+  --on-accent: #FFFFFF;
+  --danger-edge: var(--danger-solid);
+  --paper: #FFFFFF;
+  --tint: #FFFFFF;
+  --mark-tile: #FFFFFF;
+  --inverse-bg: var(--text);
+  --inverse-text: #FFFFFF;
+  --inverse-surface: var(--surface);
+  --inverse-muted: var(--accent-soft);
+  --charcoal-ink: var(--ccc-charcoal);
+  --charcoal-fill: var(--ccc-charcoal);
+  --espresso-ink: var(--ccc-espresso);
+  --sage-ink: var(--ccc-sage);
+  --sage-edge: var(--ccc-sage);
+  --sage-deep: #3F5A42;
+  --wheat-deep: #A88F5C;
+  --clay-ink: #7D4033;
+  --clay-edge: var(--ccc-clay);
+  --wheat-ink: #6E5D3A;
+  --wheat-edge: var(--ccc-wheat);
+  --porcelain-fill: var(--ccc-porcelain);
+  --alabaster-fill: var(--ccc-alabaster);
+  --alabaster-edge: var(--ccc-alabaster);
+  --backdrop-viewer: rgba(48, 47, 46, 0.55);
+  --knob: #FFFFFF;
+  --mod-receipts-link: #8F4D2A;
+  --chart-1: #945733;
+  --chart-2: #93A9A6;
+  --chart-3: #5F483D;
+  --chart-4: #CDB587;
+  --chart-5: #607962;
+  --chart-6: #DEB7A0;
+  --chart-7: #302F2E;
+  --chart-8: #CBCC96;
+  --chart-other: #C1C1C0;
 }
 
 /* Tailwind utilities (bg-porcelain, text-charcoal, ...) map to the tokens. */
@@ -139,6 +178,30 @@
   --color-callout-bg: var(--callout-bg);
   --color-callout-border: var(--callout-border);
 
+  /* Story 19.11: a color used as text, edge or ground may differ in dark mode, so each use has its own variable. */
+  --text-color-accent: var(--accent-ink);
+  --text-color-charcoal: var(--charcoal-ink);
+  --background-color-charcoal: var(--charcoal-fill);
+  --border-color-charcoal: var(--charcoal-ink);
+  --text-color-espresso: var(--espresso-ink);
+  --border-color-espresso: var(--espresso-ink);
+  --text-color-sage: var(--sage-ink);
+  --border-color-sage: var(--sage-edge);
+  --border-color-clay: var(--clay-edge);
+  --border-color-wheat: var(--wheat-edge);
+  --background-color-porcelain: var(--porcelain-fill);
+  --background-color-alabaster: var(--alabaster-fill);
+  --border-color-alabaster: var(--alabaster-edge);
+  --color-on-accent: var(--on-accent);
+  --color-paper: var(--paper);
+  --color-inverse: var(--inverse-bg);
+  --color-on-inverse: var(--inverse-text);
+  --color-inverse-muted: var(--inverse-muted);
+  --color-clay-ink: var(--clay-ink);
+  --color-wheat-ink: var(--wheat-ink);
+  --color-backdrop: var(--backdrop);
+  --color-backdrop-viewer: var(--backdrop-viewer);
+
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius);
   --radius-lg: var(--radius-lg);
@@ -148,6 +211,8 @@
 }
 
 @layer base {
+  /* Light, and no recoloring by the browser. Staff pages say otherwise when dark is chosen (story 19.11). */
+  :root { color-scheme: light; color-scheme: only light; }
   body { font-family: var(--font-sans); font-size: var(--text-body); line-height: 1.5; color: var(--text); background: var(--bg-public); }
   h1 { font-family: var(--font-sans); font-weight: 700; font-size: var(--text-title); line-height: 1.2; letter-spacing: -0.01em; }
   h2 { font-family: var(--font-sans); font-weight: 650; font-size: var(--text-heading); line-height: 1.35; }
