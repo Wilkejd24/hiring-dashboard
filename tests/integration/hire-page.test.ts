@@ -339,7 +339,7 @@ describe("the new hire's page (story 20.1)", () => {
     await saveGoodToKnow(hm, { items: [{ question: "Exported question", answer: "Exported answer" }], updatedAt: null });
     expect(JSON.stringify(await auditEvents())).not.toContain("Note to export");
     const [{ personId }] = await getDb().select({ personId: application.personId }).from(application).where(eq(application.id, id));
-    const record = JSON.stringify((await getDb().transaction((tx) => candidateRecordTx(tx, personId)))!.data);
+    const record = JSON.stringify((await getDb().transaction((tx) => candidateRecordTx(tx, personId, { withOnboarding: true })))!.data);
     for (const text of ["Note to export", "Pastor Lee", "Morgan Reed", "Taylor Moss"]) expect(record).toContain(text);
     expect(JSON.stringify((await getDb().transaction((tx) => systemSnapshotTx(tx))).goodToKnow)).toContain("Exported answer");
     await getDb().transaction((tx) => deleteApplicationDataTx(tx, id));

@@ -7,7 +7,7 @@ import { errorFields } from "@/src/core/log";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { storageDeletedTx, storageDeleteFailedTx } from "@/src/hiring/purge";
 import { storageDeletion } from "@/src/hiring/schema";
-import { receiptsOpenFor } from "@/src/identity/permissions";
+import { can } from "@/src/identity/permissions";
 import { AI_DRAFT_MODEL, AiReceiptError, getAiReceiptService, type ReceiptInputFile } from "@/src/platform/ai";
 import { getDb, type Tx } from "@/src/platform/db";
 import { getFileStore } from "@/src/platform/files";
@@ -65,7 +65,7 @@ function own<T>(actor: Actor | null, action: string, id: string | null, run: (tx
       record: { type: "receipt", id },
       details: (r) => (details ? details(r as T) : {}),
     },
-    async (tx, a) => (receiptsOpenFor((await readReceiptSettings(tx)).openTo, a) ? run(tx, a) : null),
+    async (tx, a) => (can(a, "receipts.use") ? run(tx, a) : null),
   );
 }
 
@@ -346,7 +346,7 @@ export async function addReceiptFile(actor: Actor | null, input: AddReceiptFile)
 
   // Checked before anything is stored, so a closed module or another person's receipt stores nothing.
   const user = await assertAccess(actor, { permission: "receipts.use", action: "receipt.file_added", record: { type: "receipt", id: receiptId } });
-  if (!receiptsOpenFor((await readReceiptSettings(getDb())).openTo, user)) return gone();
+  if (!can(user, "receipts.use")) return gone();
   const [there] = await getDb().select({ ownerId: receipt.ownerId }).from(receipt).where(eq(receipt.id, receiptId));
   if (there ? there.ownerId !== user.userId : input.append) return gone();
 

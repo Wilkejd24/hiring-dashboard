@@ -105,7 +105,7 @@ export async function listInterviewsThisWeek(actor: Actor | null, now: Date = ne
     { permission: "candidate.view", action: "interviews_this_week.listed", record: { type: "role" }, details: (r) => ({ count: r.length }) },
     async (tx, a) => {
       const scope = await roleScopeTx(tx, a);
-      const week = await interviewsThisWeekTx(tx, a.userId, can(a.appRole, "candidate.manage"), now);
+      const week = await interviewsThisWeekTx(tx, a.userId, can(a, "candidate.manage"), now);
       return week.filter((i) => canSee(scope, i.roleId, i.applicationId));
     },
   );

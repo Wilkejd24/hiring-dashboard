@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { PORTAL_GROUND, RECEIPTS_GROUND, SECTION_COLORS, frameSection, frameVars, moduleAccent, sectionCss, type Section } from "@/app/(staff)/module-colors";
+import { PORTAL_GROUND, RECEIPTS_GROUND, SECTION_COLORS, frameSection, frameVars, moduleAccent, moduleTint, sectionCss, type Section } from "@/app/(staff)/module-colors";
 import { MODULES } from "@/app/(staff)/modules";
 import { sectionOf } from "@/app/(staff)/nav-items";
 
@@ -71,6 +71,20 @@ describe("module colors", () => {
       [v["tab-pill-text"], v["tab-pill-bg"]],
     ] as const;
     for (const [fg, bg] of marks) expect(contrast(fg!, bg!), `${fg} on ${bg}`).toBeGreaterThanOrEqual(3);
+  });
+
+  it("on the white menu each entry has its module's color under the pointer, and it reads (story 19.25)", () => {
+    for (const key of moduleKeys) {
+      expect(moduleTint(key), key).toEqual({ "--tint": `var(--mod-${key}-fill)`, "--tint-on": `var(--mod-${key}-on)` });
+      expect(contrast(SECTION_COLORS[key].frame!.onFill, SECTION_COLORS[key].frame!.fill), key).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const key of ["home", "settings"]) expect(moduleTint(key), key).toEqual({ "--tint": "var(--nav-plain-fill)", "--tint-on": "var(--nav-plain-on)" });
+    expect(moduleTint("roles")).toBeUndefined();
+    const globals = readFileSync("app/globals.css", "utf8");
+    const [plain, on] = ["fill", "on"].map((n) => globals.match(new RegExp(`--nav-plain-${n}: (#[0-9A-F]{6});`))![1]!);
+    expect(contrast(on!, plain!)).toBeGreaterThanOrEqual(4.5);
+    // Home open and Settings under the pointer are not the same.
+    expect(plain).not.toBe(SECTION_COLORS.home.accent);
   });
 
   it("the fills are the approved ones", () => {

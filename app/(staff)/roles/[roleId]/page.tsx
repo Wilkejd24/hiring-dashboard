@@ -54,12 +54,12 @@ export default async function RoleCandidatesPage({
   }
   if (!page) return <NotAvailable message={ROLE_NOT_FOUND} />;
   const { role } = page;
-  const manages = can(staff.appRole, "role.manage");
-  const addsCandidates = can(staff.appRole, "candidate.manage") && acceptsCandidates(role.status);
+  const manages = can(staff, "role.manage");
+  const addsCandidates = can(staff, "candidate.manage") && acceptsCandidates(role.status);
   // E02-UX-28a: Import CSV on every role past Draft, Filled and Closed included.
   // Story 7.2 (E07-REQ-75): a Filled or Closed role has no tools for adding people.
   const ended = role.status === "filled" || role.status === "closed";
-  const imports = can(staff.appRole, "candidate.import") && acceptsImport(role.status) && !ended;
+  const imports = can(staff, "candidate.import") && acceptsImport(role.status) && !ended;
   const importButton = imports ? (
     <Link href={`/roles/${role.id}/import`} className={button({ variant: "secondary" })} data-testid="import-csv">
       Import CSV
@@ -67,9 +67,9 @@ export default async function RoleCandidatesPage({
   ) : null;
 
   // Story 7.15 (E07-REQ-88): managers of share links can tick open candidates on an Open or On hold role.
-  const canShare = can(staff.appRole, "share_link.manage") && acceptsCandidates(role.status);
-  const canMove = can(staff.appRole, "application.move") && role.status !== "draft";
-  const canSend = can(staff.appRole, "message.send") && role.status !== "draft";
+  const canShare = can(staff, "share_link.manage") && acceptsCandidates(role.status);
+  const canMove = can(staff, "application.move") && role.status !== "draft";
+  const canSend = can(staff, "message.send") && role.status !== "draft";
   // Both are asked only of someone allowed them, so neither can be refused; they are read at once.
   const [shareLinks, templates] = await Promise.all([
     canShare ? listShareLinks(actorFromSession(staff), role.id) : null,
@@ -83,7 +83,7 @@ export default async function RoleCandidatesPage({
     : null;
   // Story 16.4: move and decline, and send, on several ticked candidates. Every call is checked again on the server.
   // Story 17.2: two to four ticked candidates can be compared.
-  const compare = can(staff.appRole, "candidate.view") && page.applications.filter((a) => a.outcome === null).length >= 2;
+  const compare = can(staff, "candidate.view") && page.applications.filter((a) => a.outcome === null).length >= 2;
   const bulk =
     canShare || canMove || canSend || compare
       ? {
@@ -126,7 +126,7 @@ export default async function RoleCandidatesPage({
     hasEmail: a.hasEmail,
     stageId: a.stage.stageId,
     stageText: stageLabelText(a.stage),
-    actions: rowActions({ appRole: staff.appRole, archived: Boolean(chip.archived), outcome: a.outcome, hasEmail: a.hasEmail, hasResume: resumes.has(a.id) }),
+    actions: rowActions({ who: staff, archived: Boolean(chip.archived), outcome: a.outcome, hasEmail: a.hasEmail, hasResume: resumes.has(a.id) }),
   });
   // Story 17.1: the board shows the same rows as the list, one column per stage, older stages still holding someone included.
   const columns = stages.map((s) => ({ id: s.id, name: s.name }));
@@ -149,7 +149,7 @@ export default async function RoleCandidatesPage({
 
   return (
     <section className="flex min-w-0 flex-col gap-4">
-      <RoleHeader role={role} tab="candidates" manages={manages} decisionReadout={page.decisionReadout} sends={can(staff.appRole, "message.send")} canImport={imports} canShare={canShare} waiting={page.decisionWaiting} needYou={needsChip?.count} reviewHref={reviewHref(role.id, page.applications.filter((a) => needsOf(a)?.some((x) => x.key === "new")))} />
+      <RoleHeader role={role} tab="candidates" manages={manages} decisionReadout={page.decisionReadout} sends={can(staff, "message.send")} canImport={imports} canShare={canShare} waiting={page.decisionWaiting} needYou={needsChip?.count} reviewHref={reviewHref(role.id, page.applications.filter((a) => needsOf(a)?.some((x) => x.key === "new")))} />
       <HiringTeamLine team={page.team} />
 
       {one(search.deleted) === "1" ? (
@@ -239,7 +239,7 @@ export default async function RoleCandidatesPage({
                 votesOf={votesOf}
                 needsOf={needsOf}
                 personOf={personOf}
-                rates={can(staff.appRole, "rating.set") && !chip.archived}
+                rates={can(staff, "rating.set") && !chip.archived}
                 bulk={bulk}
                 profileQuery={profileQuery}
               />

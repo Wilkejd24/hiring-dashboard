@@ -160,6 +160,16 @@ risk = "low"
 size = "S"
 
 [[entry]]
+id = 22
+type = "story"
+title = "Access by person and module"
+description = "Each person's page in Settings, People says how far they may go in each module; the one app role and the two Who can use it settings go away."
+verify = "Everyone sees exactly what they saw before. Turn a module off for a test person: what is still in their hands is shown first, and the module is gone from their next page. Add three people from a pasted list. The last admin can't be turned off."
+after = [10]
+risk = "high"
+size = "L"
+
+[[entry]]
 id = 23
 type = "story"
 title = "Module logos"
@@ -177,4 +187,14 @@ description = "Adding someone emails them what the portal is and how to sign in;
 verify = "Add a person with the box ticked and unticked; send it again from their page; the email names only what they can open and holds no sign-in link."
 after = [13]
 risk = "medium"
+size = "S"
+
+[[entry]]
+id = 25
+type = "story"
+title = "A module's color on hover in the menu"
+description = "On the white menu, the button under the mouse or with the keyboard on it fades to its module's color. Inside a module the menu stays as it was."
+verify = "On a laptop, light and dark: on Home, move the mouse down the menu, then Tab through it; each button takes its module's color and stays readable. Inside a module a button only changes shade."
+after = [6, 23]
+risk = "low"
 size = "S"

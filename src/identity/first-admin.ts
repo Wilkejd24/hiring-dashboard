@@ -4,6 +4,7 @@ import { v7 as uuidv7 } from "uuid";
 import { recordAuditEvent } from "@/src/core/audit";
 import { user } from "@/src/core/schema";
 import type { Db } from "@/src/platform/db";
+import { adminAccess } from "./permissions";
 
 const emailSchema = emailAddressSchema;
 
@@ -42,7 +43,8 @@ export async function ensureFirstAdmin(
         id: uuidv7(),
         email: parsed.data,
         name: nameFromEmail(parsed.data),
-        appRole: "admin",
+        ...adminAccess(false),
+        communicationsAccess: true,
         active: true,
         emailVerified: false,
         createdAt: now,

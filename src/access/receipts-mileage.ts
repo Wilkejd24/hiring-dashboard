@@ -1,7 +1,7 @@
 import * as z from "zod";
 import { churchDate } from "@/src/core/church-date";
 import { fail, ok, type ActionResult } from "@/src/core/result";
-import { receiptsOpenFor } from "@/src/identity/permissions";
+import { can } from "@/src/identity/permissions";
 import { getDb, type Tx } from "@/src/platform/db";
 import { mapGet, type MapGet } from "@/src/platform/places";
 import type { Rate } from "@/src/receipts/mileage";
@@ -49,7 +49,7 @@ export const PLACE_BUSY = "That is a lot of searches. Wait a minute, or type the
 const PERMISSION = "receipts.use" as const;
 const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
 
-const openTx = async (tx: Tx, actor: UserActor) => receiptsOpenFor((await readReceiptSettings(tx)).openTo, actor);
+const openTx = async (tx: Tx, actor: UserActor) => can(actor, "receipts.use");
 
 export type Mileage = {
   today: string;
@@ -215,7 +215,7 @@ async function mapRequest<T>(actor: Actor | null, action: string, run: (userId: 
     throw error;
   }
   const db = getDb();
-  if (!receiptsOpenFor((await readReceiptSettings(db)).openTo, user)) return fail("not_found", "Receipts isn't available.");
+  if (!can(user, "receipts.use")) return fail("not_found", "Receipts isn't available.");
   if (!(await takePlaceRequest(db, user.userId))) return fail("busy", PLACE_BUSY);
   return ok(await run(user.userId));
 }

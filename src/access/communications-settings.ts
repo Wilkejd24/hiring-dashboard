@@ -2,14 +2,14 @@ import { eq } from "drizzle-orm";
 import * as z from "zod";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { getDb, type Tx } from "@/src/platform/db";
-import { communicationsOpenTo, DESIGN_URL_MAX, LEVELS, PLACE_NAME_MAX, WEEKS_MAX, type CommunicationsOpenTo, type PlaceRule } from "@/src/communications/model";
-import { listPlaces, readDesignUrl, readOpenTo, saveDesignUrlTx, saveOpenToTx } from "@/src/communications/plan";
+import { DESIGN_URL_MAX, LEVELS, PLACE_NAME_MAX, WEEKS_MAX, type PlaceRule } from "@/src/communications/model";
+import { listPlaces, readDesignUrl, saveDesignUrlTx } from "@/src/communications/plan";
 import { communicationLevel, communicationPlace } from "@/src/communications/schema";
 import { assertAccess, isAccessRefused, withAccess, type Actor } from "./index";
 
 /**
- * Settings → Communications (story 22.1): who it is open to, the places and the weeks per level. All need
- * `communications.manage`, and none needs the module open, so it can be set up and opened. Events hold ids, enum values
+ * Settings → Communications (story 22.1): the places and the weeks per level. All need
+ * `communications.manage`. Events hold ids, enum values
  * and numbers only.
  */
 
@@ -18,11 +18,6 @@ const PERMISSION = "communications.manage" as const;
 /** Each settings page reads only what it shows (story 19.7). A refusal is recorded; the read itself is not. */
 export async function assertCommunicationsSetup(actor: Actor | null): Promise<void> {
   await assertAccess(actor, { permission: PERMISSION, action: "communication_setup.viewed", record: { type: "communication_setup" } });
-}
-
-export async function getCommunicationsAccess(actor: Actor | null): Promise<CommunicationsOpenTo> {
-  await assertCommunicationsSetup(actor);
-  return readOpenTo(getDb());
 }
 
 export async function getCommunicationPlaces(actor: Actor | null): Promise<PlaceRule[]> {
@@ -54,14 +49,6 @@ async function change(actor: Actor | null, action: string, details: Record<strin
     if (error instanceof Invalid) return fail("invalid_input", error.message, error.fields);
     throw error;
   }
-}
-
-export async function setCommunicationsOpenTo(actor: Actor | null, openTo: unknown) {
-  const value = communicationsOpenTo.find((v) => v === openTo);
-  return change(actor, "communication_setup.opened_to", { openTo: value ?? null }, async (tx, userId) => {
-    if (!value) throw new Invalid({ openTo: "Choose who it is open to." });
-    await saveOpenToTx(tx, value, userId);
-  });
 }
 
 /** An https address, or empty to hide the button. The address itself is not put in the log. */

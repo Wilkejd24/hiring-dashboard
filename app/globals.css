@@ -115,6 +115,10 @@
   --alabaster-edge: var(--ccc-alabaster);
   --backdrop-pages: rgba(36, 34, 31, 0.6);
   --backdrop-viewer: rgba(48, 47, 46, 0.55);
+  /* Under the pointer on the white menu (story 19.25): Home and Settings, and an edge that only dark mode draws. */
+  --nav-plain-fill: #5A5653;
+  --nav-plain-on: #FFFFFF;
+  --nav-edge: transparent;
   --set-head-fill: #302F2E;
   --set-head-on: #FFFFFF;
   --knob: #FFFFFF;
@@ -234,6 +238,9 @@
   :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   /* Story 19.6: the frame changes color with the module at once, never through a blend of two. */
   [data-frame] :is(a, button) { transition: none; }
+  /* Story 19.25: a module's color under the pointer fades. Words and logo fade in only: at rest they would blend when the frame changes. */
+  [data-frame] a[data-tint] { transition: background-color 120ms ease-out, box-shadow 120ms ease-out; }
+  [data-frame] a[data-tint]:is(:hover, :focus-visible), [data-frame] a[data-tint]:is(:hover, :focus-visible) > span { transition: background-color 120ms ease-out, box-shadow 120ms ease-out, color 120ms ease-out; }
 
   /* DESIGN.md "Motion": hover transitions 120ms, all motion off for reduced motion. */
   a, button, summary, [role="button"], [role="menuitem"], input, select, textarea { transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out; }

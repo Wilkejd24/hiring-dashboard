@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { connectPlanningCenter, disconnectPlanningCenter } from "@/src/access/communications-calendar";
-import { moveCommunicationsPlace, savePlaceSettings, setCommunicationsOpenTo, setDesignUrl, type PlaceSettings } from "@/src/access/communications-settings";
+import { moveCommunicationsPlace, savePlaceSettings, setDesignUrl, type PlaceSettings } from "@/src/access/communications-settings";
 import { errorFields } from "@/src/core/log";
 import { fail, type ActionResult } from "@/src/core/result";
 import { requireStaffSession } from "@/src/identity/session";
@@ -25,10 +25,6 @@ async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Prom
     console.error("communications settings action failed", errorFields(error));
     return fail("save_failed", "Couldn't save. Check your connection and try again.");
   }
-}
-
-export async function setCommunicationsOpenToAction(openTo: string) {
-  return run((actor) => setCommunicationsOpenTo(actor, openTo));
 }
 
 export async function savePlaceAction(placeId: string, input: PlaceSettings) {

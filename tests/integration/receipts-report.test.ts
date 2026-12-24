@@ -11,8 +11,7 @@ import { addReceiptFile, deleteReceipt, saveReceipt, type SaveReceiptInput } fro
 import { getHandInScreen, getHandInSummary, handIn, takeBack } from "@/src/access/receipts-hand-in";
 import { addTrip, deleteTrip, getMileage } from "@/src/access/receipts-mileage";
 import { EMAIL_PDF_BYTES, EMAIL_WORDS, emailMileage, emailReceipts, getMileageHandIns, getMileageReport, getReportEmails, handInMileage, setMyReportEmails } from "@/src/access/receipts-report";
-import { addAccount, addChartYear, getChurchReportEmails, saveMileageRate, setChurchReportEmails, setReceiptsOpenTo } from "@/src/access/receipts-setup";
-import { setFinanceAccess } from "@/src/access/users";
+import { addAccount, addChartYear, getChurchReportEmails, saveMileageRate, setChurchReportEmails } from "@/src/access/receipts-setup";
 import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
 import { summarizeTrips } from "@/src/receipts/mileage";
 import { MILEAGE_COLUMNS, mileagePdf, mileageRows } from "@/src/receipts/mileage-report";
@@ -21,7 +20,7 @@ import { inRange, periodHolding, periodLabel } from "@/src/receipts/periods";
 import { parseReportEmails, sendsTo } from "@/src/receipts/report-emails";
 import { receipt, receiptFile, receiptHandIn, receiptTrip } from "@/src/receipts/schema";
 import { REPORT_EMAILS_PER_HOUR } from "@/src/receipts/search-limit";
-import { actorFor, addUser, auditEvents, nonIdDetails, ownerDb, resetDatabase, signIn } from "./helpers";
+import { actorFor, addUser, auditEvents, giveReceiptsTo, nonIdDetails, ownerDb, resetDatabase, setFinance, signIn } from "./helpers";
 
 type Payload = { to: string[]; cc?: string[]; reply_to: string; subject: string; text: string; html: string; attachments: { filename: string; content: string; content_type: string }[] };
 type Answer = { data: { id: string } | null; error: { name: string; message: string; statusCode: number | null } | null };
@@ -87,11 +86,11 @@ beforeEach(async () => {
   await resetDatabase();
   files = memoryFileStore();
   setFileStoreForTests(files);
+  await giveReceiptsTo("everyone");
   admin = actorFor(await addUser({ email: "admin@example.org", name: "Ada Admin", appRole: "admin" }));
   sam = actorFor(await addUser({ email: "sam@example.org", name: "Sam Staff", appRole: "staff" }));
   lee = actorFor(await addUser({ email: "lee@example.org", name: "Lee Other", appRole: "staff" }));
   finId = (await addUser({ email: "fin@example.org", name: "Fin Money", appRole: "staff" })).id;
-  unwrap(await setReceiptsOpenTo(admin, "everyone"));
   unwrap(await addChartYear(admin, { year: 2026, copyFrom: null }));
   account = unwrap(await addAccount(admin, { year: 2026, number: "5120", name: "Office supplies", group: "" })).accountId;
   unwrap(await saveMileageRate(admin, null, { rate: "0.70", from: "2026-01-01", to: "" }));
@@ -165,7 +164,7 @@ describe("Create PDF", () => {
   it("needs an account as before while Finance is in use, and nothing is emailed", async () => {
     const { ids, press } = await two();
     const trip = await tripOf(sam);
-    unwrap(await setFinanceAccess(admin, finId, true));
+    await setFinance(finId, true);
     expect(refusal(await handIn(sam, { receiptIds: ids, tripIds: [], totalCents: 6010 }))).toMatch(/isn't ready/);
     expect(refusal(await emailReceipts(sam, press))).toMatch(/Finance is in use/);
     expect(refusal(await handInMileage(sam, { from: "", to: "", tripIds: [trip], totalCents: 1498 }))).toMatch(/Finance is in use/);
@@ -184,7 +183,7 @@ describe("Create PDF", () => {
     const done = unwrap(await handIn(sam, { receiptIds: [ids[0]!], tripIds: [], totalCents: 4210, asBefore: true }));
     expect(await titleOf(done.handInId)).toBe("Receipts");
     unwrap(await takeBack(sam, done.handInId));
-    unwrap(await setFinanceAccess(admin, finId, true));
+    await setFinance(finId, true);
     expect(refusal(await handIn(sam, { receiptIds: [ids[0]!], tripIds: [], totalCents: 4210, asBefore: true }))).toMatch(/Finance is in use/);
     expect(await states(ids)).toEqual(["to_hand_in", "to_hand_in"]);
     expect(await titleOf(unwrap(await handIn(sam, { receiptIds: [ids[0]!], tripIds: [], totalCents: 4210 })).handInId)).toBe("Receipts and mileage");

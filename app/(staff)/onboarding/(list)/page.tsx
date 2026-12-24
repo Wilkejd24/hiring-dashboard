@@ -27,7 +27,7 @@ export default async function NewHiresPage() {
     if (isAccessRefused(error)) return <Refused />;
     throw error;
   }
-  const manages = can(staff.appRole, "onboarding.manage");
+  const manages = can(staff, "onboarding.manage");
   const { current, finished, today } = hires;
   return (
     <section className="flex flex-col gap-6" data-testid="new-hires">
