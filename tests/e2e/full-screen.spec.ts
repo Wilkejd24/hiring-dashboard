@@ -24,7 +24,7 @@ const PAGES = [
   "/communications", "/communications/calendar", "/communications/to-do", "/communications/requests", "/communications/requests/new",
   "/receipts", "/receipts/hand-in", "/receipts/mileage", "/receipts/mileage/places", "/receipts/spending", "/receipts/finance",
   "/settings", "/settings/access-log", "/settings/calendar", "/settings/communications", "/settings/communications/access", "/settings/communications/design-site", "/settings/communications/places", "/settings/communications/planning-center",
-  "/settings/home", "/settings/interviews", "/settings/onboarding", "/settings/onboarding/good-to-know", "/settings/receipts", "/settings/receipts/access", "/settings/receipts/accounts", "/settings/receipts/church", "/settings/receipts/mileage", "/settings/receipts/move",
+  "/settings/home", "/settings/interviews", "/settings/onboarding", "/settings/onboarding/good-to-know", "/settings/receipts", "/settings/receipts/access", "/settings/receipts/accounts", "/settings/receipts/church", "/settings/receipts/mileage", "/settings/receipts/move", "/settings/receipts/reports",
   "/settings/records", "/settings/templates", "/settings/users", "/settings/website",
   ...["", "/boards", "/committee", "/compare", "/decisions", "/import", "/review", "/setup", `/applications/${ids.application}`].map((p) => `/roles/${ids.role}${p}`),
   `/receipts/check/${ids.receipt}`, `/settings/users/${ids.user}`, `/receipts/mileage/${ids.trip}`,
@@ -199,16 +199,31 @@ test("a file opens over the page with Close, and never takes the window over", a
   const before = page.context().pages().length;
   const sheet = page.getByTestId("file-sheet");
   await page.getByRole("main").getByText("More options").click();
-  for (const [link, shown] of [["PDF", "img"], ["CSV", "text=can’t be shown here"], ["XLSX", "text=can’t be shown here"]] as const) {
+  for (const [link, shown] of [["CSV", "text=can’t be shown here"], ["XLSX", "text=can’t be shown here"]] as const) {
     const at = page.getByRole("main").getByRole("link", { name: link, exact: true });
     await at.click();
     await expect(sheet.locator(shown).first(), link).toBeVisible({ timeout: 20_000 });
     await expect(sheet.getByRole("button", { name: "Save or share" }).or(sheet.getByRole("link", { name: "Save" }))).toBeVisible();
     expect((await sheet.getByRole("button", { name: "Close" }).boundingBox())!.y).toBeGreaterThanOrEqual(47);
-    if (link === "PDF") await shot("full-screen-pdf");
-    await sheet.getByRole("button", { name: "Close" }).click();
+    // By its button, or by the phone's back gesture: the page under it stays.
+    if (link === "CSV") await page.goBack();
+    else await sheet.getByRole("button", { name: "Close" }).click();
     await expect(sheet).toHaveCount(0);
   }
+  // Hand in's PDF has a viewer of its own. Its Download opens the sheet on top; back closes only that.
+  await page.getByRole("main").getByRole("link", { name: "PDF", exact: true }).click();
+  const viewer = page.getByTestId("receipt-viewer");
+  await expect(viewer.locator("img").first()).toBeVisible({ timeout: 20_000 });
+  await expect(sheet).toHaveCount(0);
+  await shot("full-screen-pdf");
+  await viewer.getByRole("link", { name: "Download" }).click();
+  await expect(sheet.locator("img").first()).toBeVisible({ timeout: 20_000 });
+  await page.goBack();
+  await expect(sheet).toHaveCount(0);
+  await expect(viewer).toBeVisible();
+  await viewer.getByRole("button", { name: "Close" }).click();
+  await expect(viewer).toHaveCount(0);
+  await expect(page).toHaveURL(/\/receipts\/hand-in$/);
   // A receipt's own PDF, which opens a new tab in a browser.
   await page.goto(`${E2E_BASE_URL}/receipts/check/${ids.receipt}`);
   await page.getByRole("link", { name: "Open the PDF" }).click();

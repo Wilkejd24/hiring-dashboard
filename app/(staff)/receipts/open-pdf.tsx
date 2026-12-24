@@ -40,6 +40,7 @@ export function PdfLink({ href, title, className = "", children = "Get the PDF" 
         href={href}
         target="_blank"
         rel="noopener"
+        data-own-viewer
         onClick={(e) => {
           if (!onHomeScreen()) return;
           e.preventDefault();

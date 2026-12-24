@@ -1,13 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { sideOf } from "@/src/http/staff-host";
 
 const FileSheet = dynamic(() => import("./file-sheet"), { ssr: false });
 
 /** Routes that answer a file, not a page. A link with `download` is one too. */
-const FILE_ROUTE = /^\/(files\/|records\/export\/|receipts\/export|receipts\/finance\/export|receipts\/(finance\/)?files\/|settings\/onboarding\/files\/)/;
+const FILE_ROUTE = /^\/(files\/|records\/export\/|receipts\/export|receipts\/finance\/export|receipts\/mileage\/report|receipts\/(finance\/)?files\/|settings\/onboarding\/files\/)/;
 
 /** Opened from its icon: no browser bar, so no Back and no way out of a file shown in its place. */
 export const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
@@ -33,13 +33,15 @@ export function linkKind(href: string, here: string, { download, target }: { dow
  */
 export function FileOpener() {
   const [file, setFile] = useState<{ response: Promise<Response>; name: string; key: number } | null>(null);
+  /** What was pressed, while the sheet is open. */
+  const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (!isStandalone()) return;
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element | null)?.closest?.<HTMLAnchorElement>("a[href]");
-      // The sheet's own saving link is the way out, not something to catch again.
-      if (!a || a.dataset.saves !== undefined) return;
+      // The sheet's own saving link is the way out, and a PDF that brings its own viewer (`receipts/open-pdf.tsx`) has one.
+      if (!a || a.dataset.saves !== undefined || a.dataset.ownViewer !== undefined) return;
       const kind = linkKind(a.href, window.location.origin, { download: a.hasAttribute("download"), target: a.target });
       if (!kind) return;
       e.preventDefault();
@@ -47,11 +49,27 @@ export function FileOpener() {
       // Asked for at once: a link made for this press may stop working right after it.
       const response = fetch(a.href);
       response.catch(() => {});
+      // A step in the history, so the phone's back gesture closes the sheet and stays on the page.
+      window.history.pushState({ fileSheet: true }, "");
+      opener.current = a;
       setFile({ response, name: a.download, key: Date.now() });
     };
+    const onPop = (e: PopStateEvent) => {
+      const from = opener.current;
+      if (!from) return;
+      // Only the sheet closes. A viewer under it listens too, but later: listeners on `window` run in the order they came.
+      e.stopImmediatePropagation();
+      opener.current = null;
+      setFile(null);
+      if (from.isConnected) from.focus({ preventScroll: true });
+    };
+    window.addEventListener("popstate", onPop);
     // Before the page's own handlers, so a client-side link does not go there first.
     document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      document.removeEventListener("click", onClick, true);
+    };
   }, []);
-  return file ? <FileSheet key={file.key} response={file.response} name={file.name} onClose={() => setFile(null)} /> : null;
+  return file ? <FileSheet key={file.key} response={file.response} name={file.name} onClose={() => window.history.back()} /> : null;
 }

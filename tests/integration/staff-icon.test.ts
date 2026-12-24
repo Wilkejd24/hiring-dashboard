@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { STAFF_APP_NAME, staffAppMetadata } from "@/app/ui/staff-icon";
 import { CHURCH_MARK_PATH } from "@/app/ui/church-mark";
@@ -29,10 +29,23 @@ describe("the staff portal's icon", () => {
     expect(staffAppMetadata.appleWebApp).toEqual({ capable: true, title: STAFF_APP_NAME, statusBarStyle: "default" });
   });
 
+  it("every staff address that answers something other than a page is known as a file, or listed here as not one", () => {
+    // These send the browser on to a page.
+    const NOT_FILES = ["/interviews/confirm/[token]", "/interviews/decline/[token]", "/settings/calendar/callback"];
+    const routes = ["app/(staff)", "app/files"]
+      .flatMap((dir) => readdirSync(dir, { recursive: true, encoding: "utf8" }).map((f) => `${dir}/${f}`))
+      .filter((f) => /\/route\.tsx?$/.test(f) && /export (async function|function|const) GET\b/.test(readFileSync(f, "utf8")))
+      .map((f) => f.replace(/^app/, "").replace("/(staff)", "").replace(/\/route\.tsx?$/, ""));
+    expect(routes.length).toBeGreaterThan(8);
+    const here = "https://staff.example.org";
+    const unknown = routes.filter((r) => linkKind(here + r.replace(/\[[^\]]+\]/g, "x"), here, { download: false, target: "" }) !== "file");
+    expect(unknown.sort()).toEqual(NOT_FILES);
+  });
+
   it("in its own window, files and new-tab staff pages stay inside it; other sites are left to the phone", () => {
     const here = "https://staff.example.org";
     const kind = (path: string, target = "", download = false) => linkKind(new URL(path, here).href, here, { download, target });
-    for (const file of ["/receipts/export?kind=pdf", "/receipts/finance/export?kind=xlsx", "/receipts/files/1", "/receipts/finance/files/1", "/settings/onboarding/files/1", "/files/token", "/records/export/system"]) {
+    for (const file of ["/receipts/export?kind=pdf", "/receipts/finance/export?kind=xlsx", "/receipts/mileage/report?kind=pdf", "/receipts/files/1", "/receipts/finance/files/1", "/settings/onboarding/files/1", "/files/token", "/records/export/system"]) {
       expect(kind(file, "_blank"), file).toBe("file");
       expect(kind(file), file).toBe("file");
     }

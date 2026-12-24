@@ -47,7 +47,7 @@ export function welcomeEmail({ to, firstName, addedBy, portalUrl, areas }: Welco
   const greeting = `Hi ${firstName},`;
   const intro = `${addedBy} added you to our staff portal. It's one place for the things we use at work.`;
   const open = "Here is what you can open today:";
-  const steps = [`Open ${portalUrl}`, `Type this email address: ${to}`, "The portal emails you a way to sign in. Open that email and sign in. There is no password to remember."];
+  const steps = [`Open ${portalUrl}`, `Type this email address: ${to}`, "The portal emails you a 6-digit code. Type it on that same page. There is no password to remember."];
   const after = "After you sign in, “Getting started” on Home shows you around, and how to put the portal on your phone.";
   const ignore = "If you weren't expecting this, you can ignore it.";
   const signIn = `${portalUrl}/sign-in`;
