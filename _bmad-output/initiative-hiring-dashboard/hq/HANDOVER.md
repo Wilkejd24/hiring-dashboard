@@ -159,3 +159,9 @@ Quick add in Communications, hiring manager: "i need to be able to add things th
 Asked 2026-12-24: "i'd love if every time you hover over a button on the menu it would change to that moduels color." Story 19.25, with the Module logos thread after #319: a page to try first, only the button under the pointer, a soft color fade.
 
 2026-12-24: motion off (#320) and speed part A (#316) are live. Module logos (#319) go out with steadier tests: `textOf` in `tests/integration/helpers.ts` leaves out random ids and times, which twice stopped a release by looking like a name or an amount. Next: welcome email (#321). Connections in Home's read are not capped, by choice.
+
+2026-12-24: 21.11 (#323) read by HQ, good; waits its turn after #321. Then 21.12, the other differences from the old app, with the same thread. Emailing near the size limit uses most of the server's memory: part B's smaller photos help; watch the first large email.
+
+Migrations: 0086 is 21.11 (#323), 0087 is 19.22, 0088 is 21.12 A (saved filters). Next free: 0089. 21.12 has two threads: A on `claude/receipts-rest`, B on `claude/receipts-photos`. A builder can push only to its own branch: a new branch needs a new thread.
+
+2026-12-24: module logos live (e3b02080). 19.21 sign-in code is built (#324), server side read by HQ, sound. Release order: #321, #323, #324. After #324: the hiring manager tries the full-screen app on their phone (list in the 19.21 thread's report).
