@@ -47,7 +47,7 @@ Hiring manager, 2026-12-24: "i think each module shoudl have a walkthrough the f
 - Unit: which steps each permission and "open to" setting gives, with Home only, with finance access, and with nothing.
 - Database: one's own progress only; hiding; a step twice is one row.
 - Browser, phone and laptop: do every step; stop and carry on; hide and find again; axe on each screen. Count receipts, trips, hand-ins and files before and after: no change, and no request to their upload, read, lookup or save addresses. Spending and Finance show nothing of it (HQ, 2026-12-24).
-- Migration 0082 is reserved for the progress table (HQ, 2026-12-24). If another lands first, regenerate on top of it.
+- Migration 0083 is reserved for the progress table (HQ, 2026-12-24). If another lands first, regenerate on top of it.
 
 ## To check on real phones before staff are invited
 
@@ -56,7 +56,7 @@ Hiring manager, 2026-12-24: "i think each module shoudl have a walkthrough the f
 
 ## As built (2026-12-24)
 
-- Steps: `app/(staff)/getting-started/steps.ts`, one entry each. Progress: table `getting_started` (migration 0082), read and written in `src/access/getting-started.ts`; the person comes from the session, and it writes no log entry.
+- Steps: `app/(staff)/getting-started/steps.ts`, one entry each. Progress: table `getting_started` (migration 0083), read and written in `src/access/getting-started.ts`; the person comes from the session, and it writes no log entry.
 - Practice: `app/(staff)/receipts/practice/`. The check form, trip form, hand in, list and add dialog take an optional `practice`; without it they do what they did. A new action in one of them needs its harmless answer there; the browser test fails on any request that is not the note that a step was done.
 - The ring follows `data-guide` on the real controls.
 - Skip on the phone step passes over it on the card but does not tick it. The offer is not shown to someone who did any step of Receipts.
