@@ -4,10 +4,10 @@ import Link from "@/app/ui/link";
 import { ChurchMark } from "@/app/ui/church-mark";
 import { usePathname } from "next/navigation";
 import { Bookmark, BookOpen, BriefcaseBusiness, Calendar, Car, ChartColumn, ChartPie, ClipboardCheck, ExternalLink, House, Inbox, List, ListChecks, ListTodo, Megaphone, Receipt, Settings, Users, Wallet } from "@/app/ui/icons";
-import { moduleAccent, SECTION_COLORS } from "./module-colors";
+import { frameSection, moduleAccent, SECTION_COLORS } from "./module-colors";
 import { isActive, sectionOf, type NavItem } from "./nav-items";
 
-export const ICON = { home: House, hiring: Users, today: Inbox, roles: BriefcaseBusiness, reports: ChartColumn, "keep-in-mind": Bookmark, onboarding: ClipboardCheck, receipts: Receipt, "my-receipts": Receipt, mileage: Car, spending: ChartPie, finance: Wallet, communications: Megaphone, "this-week": ListChecks, "comms-calendar": Calendar, "comms-todo": ListTodo, "my-requests": Inbox, "new-hires": Users, checklists: List, "good-to-know": BookOpen, settings: Settings } as const;
+export const ICON = { home: House, hiring: Users, today: Inbox, roles: BriefcaseBusiness, reports: ChartColumn, "keep-in-mind": Bookmark, onboarding: ClipboardCheck, receipts: Receipt, "my-receipts": Receipt, mileage: Car, spending: ChartPie, finance: Wallet, communications: Megaphone, "this-week": ListChecks, "comms-calendar": Calendar, "comms-todo": ListTodo, "my-requests": Inbox, "new-hires": Users, checklists: List, "good-to-know": BookOpen, "hiring-settings": Settings, "receipts-settings": Settings, "comms-settings": Settings, settings: Settings } as const;
 
 /** Laptop sidebar (E10-REQ-0201). The user menu is rendered by the top bar and pinned to this column's foot. */
 export function Sidebar({ items }: { items: NavItem[] }) {
@@ -16,7 +16,7 @@ export function Sidebar({ items }: { items: NavItem[] }) {
   const section = sectionOf(pathname);
   const inHiring = section === "hiring" && items.some((i) => i.key === "hiring");
   // Story 19.6: inside a module the whole menu is filled with its color.
-  const filled = SECTION_COLORS[section].frame !== null;
+  const filled = SECTION_COLORS[frameSection(section, items.map((i) => i.key))].frame !== null;
   return (
     <aside data-frame className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-r border-(--frame-border) bg-(--frame-bg) min-[760px]:flex">
       <Link href="/" className="flex shrink-0 items-center gap-2.5 px-4 py-4 text-(--frame-text) no-underline hover:bg-(--frame-hover) hover:no-underline focus-visible:-outline-offset-2 focus-visible:outline-(--frame-focus)">

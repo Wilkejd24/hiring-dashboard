@@ -64,7 +64,7 @@ export function AddUserForm() {
         disabled={pending}
         className={`${buttonClass()} self-start`}
       >
-        {pending ? "Adding…" : "Add user"}
+        {pending ? "Adding…" : "Add person"}
       </button>
       <p role="status" aria-live="polite" className="text-base">
         {state?.ok ? `Added ${state.data.name}.` : ""}

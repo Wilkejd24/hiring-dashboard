@@ -58,7 +58,7 @@ test("a saved setup fills the schedule form, at phone width", async ({ browser }
   const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   await signIn(page, HM_EMAIL);
   await page.goto("/settings/interviews");
-  await expect(page.getByRole("heading", { name: "Interview templates", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Interview templates", level: 2 })).toBeVisible();
   await page.getByRole("button", { name: "New template" }).click();
   const form = page.getByTestId("template-dialog");
   await form.getByLabel("Name").fill("Coffee chat");

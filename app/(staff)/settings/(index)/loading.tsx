@@ -1,5 +1,5 @@
 import { SettingsSkeleton } from "../../skeletons";
 
-export default function ReceiptSettingsLoading() {
+export default function SettingsIndexLoading() {
   return <SettingsSkeleton gap="gap-4" />;
 }
