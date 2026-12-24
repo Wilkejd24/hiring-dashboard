@@ -8,7 +8,7 @@ Drawings: `ux-comms-rethink-2026-12/add-1-window.jpg` and `add-2-calendar.jpg`. 
 - Folded away and optional: what it should say, who it is for, and which published Planning Center event it is for.
 - On the Calendar, an empty spot from today on says Add, with its channel and week filled in. It takes the place of Open. A phone has the Add button at the top only.
 - It goes on the plan at once, held by whoever added it. Nothing is made in Requests. A design can be started from the item later, and takes along what it should say.
-- An event something was added for counts as having a plan. It is told under Happening by its own name.
+- An event something was added for counts as having a plan. It is told under Happening by its own name. When the event moves in Planning Center, what was added for it follows to the new day. A new run of it starts without them.
 - Such an item has no level, so nothing fills or moves its days. Its Edit screen asks for neither level nor date.
 
 Migration 0089: `communication_item.level` may be null, and such an item needs no date; more than one item may be for the same event. Existing items are untouched. No new permission.

@@ -94,7 +94,15 @@ export async function keepEventsTx(tx: Tx, events: FoundEvent[], today: string) 
       .update(planningCenterEvent)
       .set({ name: e.name, place: e.place, listed: e.listed, ...day, ...(again ? { skippedAt: null, requestId: null } : {}), updatedAt: at })
       .where(eq(planningCenterEvent.id, e.id));
+    // What was added for the last run is not a plan for the new one, and keeps the day it had.
+    if (again) await tx.update(communicationItem).set({ planningCenterEventId: null }).where(eq(communicationItem.planningCenterEventId, e.id));
   }
+  // Something added for an event (story 22.11) follows it to its new day.
+  await tx
+    .update(communicationItem)
+    .set({ eventDate: sql`${planningCenterEvent.onDate}` })
+    .from(planningCenterEvent)
+    .where(and(eq(communicationItem.planningCenterEventId, planningCenterEvent.id), sql`${communicationItem.eventDate} is distinct from ${planningCenterEvent.onDate}`));
   // Taken off the calendar there, routine and over, or long past.
   const kept = events.map((e) => e.id);
   await tx.delete(planningCenterEvent).where(and(gte(planningCenterEvent.onDate, today), kept.length > 0 ? notInArray(planningCenterEvent.id, kept) : undefined));
