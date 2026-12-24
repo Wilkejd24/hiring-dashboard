@@ -114,11 +114,13 @@ const choice = (on: boolean) =>
   `inline-flex min-h-11 items-center rounded-(--radius) border px-3.5 text-sm ${on ? "border-text bg-text font-semibold text-surface" : "border-border bg-surface text-text hover:bg-surface-sunken"}`;
 
 /** Every action of a row, so nothing is swipe-only: paid with, open, delete. */
-function MoreSheet({ row, step, onStep, onClose, onDone }: { row: ReceiptListRow; step: "more" | "delete"; onStep: (s: "more" | "delete") => void; onClose: () => void; onDone: () => void }) {
+function MoreSheet({ row, financeInUse, step, onStep, onClose, onDone }: { row: ReceiptListRow; financeInUse: boolean; step: "more" | "delete"; onStep: (s: "more" | "delete") => void; onClose: () => void; onDone: () => void }) {
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
   const open = row.state === "to_hand_in";
-  const ready = !row.draft && row.totalCents !== null && row.date !== null && row.accounts.length > 0;
+  const checked = !row.draft && row.totalCents !== null && row.date !== null;
+  // Story 21.11: as in the old app, only Finance needs the account.
+  const ready = checked && (row.accounts.length > 0 || !financeInUse);
 
   function act(run: () => Promise<ActionResult<unknown>>, done: string, after?: () => void) {
     setError("");
@@ -165,7 +167,7 @@ function MoreSheet({ row, step, onStep, onClose, onDone }: { row: ReceiptListRow
                     Handed in
                   </button>
                 </div>
-                {ready ? null : <p className="mt-1.5 text-[13px] text-text-muted">It needs an account before it can be handed in.</p>}
+                {ready ? null : <p className="mt-1.5 text-[13px] text-text-muted">{checked || financeInUse ? "It needs an account before it can be handed in." : "Check it before it can be handed in."}</p>}
               </div>
             ) : null}
             {open ? (
@@ -366,7 +368,7 @@ export function ReceiptList({ rows, userId, financeInUse, practice = false }: { 
         />
       ) : null}
       {current && sheet ? (
-        <MoreSheet row={current} step={sheet.step} onStep={(step) => setSheet({ id: sheet.id, step })} onClose={() => setSheet(null)} onDone={() => router.refresh()} />
+        <MoreSheet row={current} financeInUse={financeInUse} step={sheet.step} onStep={(step) => setSheet({ id: sheet.id, step })} onClose={() => setSheet(null)} onDone={() => router.refresh()} />
       ) : null}
     </div>
   );

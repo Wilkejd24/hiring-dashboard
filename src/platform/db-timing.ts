@@ -37,6 +37,7 @@ export const STAFF_ROUTES = [
   // Before "[id]": the first pattern that fits is the one used.
   "/receipts/mileage/new",
   "/receipts/mileage/places",
+  "/receipts/send-to",
   "/receipts/mileage/[id]",
   "/receipts/practice/[step]",
   "/receipts/spending",
@@ -71,6 +72,7 @@ export const STAFF_ROUTES = [
   "/settings/receipts/access",
   "/settings/receipts/accounts",
   "/settings/receipts/church",
+  "/settings/receipts/reports",
   "/settings/receipts/mileage",
   "/settings/receipts/move",
   "/settings/records",

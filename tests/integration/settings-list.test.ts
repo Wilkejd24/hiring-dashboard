@@ -112,6 +112,7 @@ describe("the settings table", () => {
     expect(admin["/settings/calendar"]).toEqual({ text: "Not connected", warn: true });
     expect(admin["/settings/receipts/access"]).toEqual({ text: "Nobody" });
     expect(admin["/settings/receipts/church"]).toEqual({ text: "Not set", warn: true });
+    expect(admin["/settings/receipts/reports"]).toEqual({ text: "Not set", warn: true });
     expect(admin["/settings/communications/design-site"]).toEqual({ text: "Not set", warn: true });
     expect(admin["/settings/communications/planning-center"]).toEqual({ text: "Not connected" });
     for (const s of SETTINGS) expect(s.href in admin, s.href).toBe(s.value !== undefined);
