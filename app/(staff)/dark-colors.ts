@@ -156,6 +156,8 @@ export function darkRules(section: Section, frameOf: Section = section): string 
   if (filled) for (const n of [1, 2, 3, 4, 5]) Object.assign(inFrame, { [`avatar-${n}-bg`]: CREAM, [`avatar-${n}-text`]: frame.pillText });
   return [
     `html:root:root{color-scheme:dark;${vars(all)}}`,
+    // Behind the page: a phone shows it when scrolled past the edge.
+    `html:root:root body{background:var(--bg)}`,
     `html:root:root [data-frame]{${vars(inFrame)}}`,
     // A control's edge is 3:1; a card's hairline, which shares the variable, stays faint.
     `html:root:root :is(input,select,textarea,button,header form,dialog a).border-border{border-color:var(--border-strong)}`,

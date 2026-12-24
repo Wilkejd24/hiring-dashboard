@@ -6,7 +6,7 @@ import { expectNoSeriousA11yIssues } from "./axe";
 
 /** Story 19.11: staff pages follow the device, or the choice in the user menu; everything else stays light. */
 
-const LIGHT = "rgb(245, 244, 242)";
+const LIGHT = "rgb(247, 242, 235)";
 const DARK = "rgb(28, 25, 23)";
 
 async function linksFor(address: string): Promise<string[]> {
@@ -29,6 +29,7 @@ async function signIn(page: Page, email: string) {
   await expect(page).toHaveURL(/\/(roles)?$/);
 }
 
+/** Behind everything; a phone shows it when scrolled past the edge. */
 const ground = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 const scheme = (page: Page) => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
 
@@ -55,6 +56,7 @@ test("staff pages follow the device or the choice, and public pages and prints s
   // Nothing chosen: the device decides, and a change there shows at once.
   await page.goto("/");
   expect(await ground(page)).toBe(DARK);
+  expect(await page.locator("div.bg-bg").first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(DARK);
   expect(await scheme(page)).toBe("dark");
   await page.emulateMedia({ colorScheme: "light" });
   expect(await ground(page)).toBe(LIGHT);
@@ -68,7 +70,7 @@ test("staff pages follow the device or the choice, and public pages and prints s
   await page.getByRole("complementary").getByRole("link", { name: "Hiring" }).first().click();
   await expect(page).toHaveURL(/\/(today|roles)$/);
   expect(await ground(page)).toBe(LIGHT);
-  expect(await (await page.request.get("/")).text()).not.toContain("prefers-color-scheme:dark");
+  expect(await (await page.request.get("/")).text()).not.toContain("html:root:root");
   await page.reload();
   expect(await ground(page)).toBe(LIGHT);
   await page.getByTestId("header-menu-button").click();
@@ -106,6 +108,8 @@ test("dark pages read, on a laptop and a phone", async ({ browser }) => {
     for (const path of ["/", "/today", "/roles", "/onboarding", "/receipts", "/receipts/spending", "/communications", "/settings"]) {
       await page.goto(path);
       expect(await scheme(page), path).toBe("dark");
+      // Parts of Home stream in after the page.
+      await expect(page.locator('[aria-label^="Loading"]')).toHaveCount(0);
       await expectNoSeriousA11yIssues(page);
     }
     await page.getByTestId("header-menu-button").click();
