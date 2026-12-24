@@ -100,6 +100,7 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/receipts/mileage/new/page.tsx": "closed",
   "app/(staff)/receipts/mileage/[id]/page.tsx": "closed",
   "app/(staff)/receipts/mileage/places/page.tsx": "closed",
+  "app/(staff)/receipts/spending/page.tsx": "closed",
   "app/(staff)/reports/page.tsx": "refused",
   "app/(staff)/roles/page.tsx": "refused",
   "app/(staff)/roles/[roleId]/page.tsx": "refused",

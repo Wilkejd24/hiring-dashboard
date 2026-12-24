@@ -26,7 +26,7 @@ Today a hand-in is a PDF that the person sends to finance, and people mark their
 3. **Mileage.** Log a trip, usual trips, rates, trips list.
 4. **Hand in and Finance.** Hand in receipts and trips together, PDF and spreadsheet, Finance page.
 5. **Spending.** By account, own and everyone.
-6. **Moving the data.** Import from the old app's own backup file; a trial with a copy first, totals compared per person and per year; then the switch.
+6. **Moving the data.** Import from the old app's own backup file; a trial with a copy first, totals compared per person and per year; then the switch. The old app never recorded whether a trip was handed in. Hiring manager, 2026-12-24: "all the current trips were handed in". So every trip added to the old app up to 2026-12-24 comes over as handed in, and does not appear in Finance as waiting; trips added after that day come over as to hand in, and each person can check them.
 
 The module opens to nobody, then to admins to try, then to everyone (a setting, story 1). It opens to everyone only when story 4 is live, the hiring manager has tried it and the data has moved. Until the switch, the Receipts button keeps opening the old app, so nobody works in two places.
 

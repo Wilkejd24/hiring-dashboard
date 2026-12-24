@@ -74,6 +74,8 @@ test("an admin sets up receipts and gives finance access", async ({ browser }) =
   await clear(pool);
   const adminContext = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: SHOTS ? 2 : 1 });
   const admin = await adminContext.newPage();
+  // The app makes its first admin only while there are no users, and another spec may have added some.
+  await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, 'Admin', $2, true, 'admin', true) ON CONFLICT (email) DO NOTHING`, [uuidv7(), E2E_ADMIN_EMAIL]);
   await signIn(admin, E2E_ADMIN_EMAIL);
   await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, 'Jordan Ledger', $2, true, 'staff', true) ON CONFLICT (email) DO NOTHING`, [uuidv7(), STAFF_EMAIL]);
   const staffContext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SHOTS ? 2 : 1, isMobile: true, hasTouch: true });
