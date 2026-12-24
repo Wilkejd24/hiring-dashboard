@@ -84,12 +84,12 @@
   --text-body: 0.875rem;
   --text-small: 0.8125rem;
 
-  /* Story 19.14: every time and easing for motion (DESIGN.md "Motion"). Nothing runs longer than 200ms. */
+  /* Story 19.14: every time and easing for motion (DESIGN.md "Motion"). Soft: slow to start and to stop. */
   --motion-quick: 120ms;
-  --motion-enter: 160ms;
-  --motion-move: 200ms;
-  --motion-leave: 140ms;
-  --motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --motion-leave: 180ms;
+  --motion-move: 220ms;
+  --motion-page: 260ms;
+  --motion-ease: cubic-bezier(0.4, 0, 0.2, 1);
 
   /* Height of the phone bottom tab bar; story 2 sets it below 760px. */
   --tabbar-h: 0px;
@@ -255,38 +255,37 @@
     dialog[open].ui-dialog { animation: ui-sheet 160ms ease-out; }
   }
 
+  /* The frame changes color with the module at once; a picture of how it was dissolves over it. */
+  [data-frame] :is(a, button) { transition: none; }
+
   /* Story 19.14: staff pages only (`data-staff`); `app/(staff)/motion.tsx` sets the marks. */
-  /* The page's blocks, one just after the other. */
-  @keyframes ui-enter { from { opacity: 0; transform: translateY(10px); } }
   @keyframes ui-leave { to { opacity: 0; transform: var(--leave, none); } }
-  [data-enter] { animation: ui-enter var(--motion-enter) var(--motion-ease) backwards; }
-  [data-enter="1"] { animation-delay: 20ms; }
-  [data-enter="2"] { animation-delay: 40ms; }
-  [data-enter="fade"] { animation-name: ui-fade; }
-  [data-staff] [data-leave][data-leave] { animation: ui-leave var(--motion-leave) ease-out forwards; pointer-events: none; }
-  /* The frame's color eases with the module; words and marks in it a little ahead. */
-  [data-frame], [data-frame] [class*="(--frame-"] { transition: background-color var(--motion-move) ease-out, border-color var(--motion-move) ease-out, color var(--motion-quick) ease-out; }
-  [data-frame] :is(a, button)[class] { transition: color var(--motion-quick) ease-out; }
-  /* The mark behind the open page. While it glides, the entry's own ground is off. */
-  @keyframes ui-glide { from { translate: var(--from); } }
-  [data-glide] { position: absolute; inset: 0; z-index: -1; border-radius: var(--radius); background: var(--pill-bg); animation: ui-glide var(--motion-move) var(--motion-ease); }
-  [data-pill="tab"] > [data-glide] { background: var(--tab-pill-bg); }
-  @keyframes ui-dialog { from { opacity: 0; transform: scale(0.95); } }
-  @keyframes ui-sheet-up { from { opacity: 0; transform: translateY(90px); } }
-  @keyframes ui-toast-up { from { opacity: 0; transform: translateY(20px); } }
+  /* A part of the page that loaded later. */
+  [data-enter] { animation: ui-fade var(--motion-page) var(--motion-ease); }
+  /* Pictures of what was there: over the page, never in the way. */
+  [data-staff] [data-leave] *, [data-staff] [data-leave="hold"] { animation: none; transition: none; }
+  [data-staff] [data-leave][data-leave] { pointer-events: none; }
+  [data-staff] [data-leave=""][data-leave] { animation: ui-leave var(--motion-leave) var(--motion-ease) forwards; }
+  /* A page or a bar can hold something fixed to the window, which a transform would move: opacity only. */
+  @keyframes ui-dissolve { to { opacity: 0; } }
+  [data-staff] > [data-leave=""][data-leave]:is(.bg-bg, [data-frame]) { animation-name: ui-dissolve; animation-duration: var(--motion-page); }
+  /* A loading screen is still at first; it only breathes when the wait is long. */
+  [data-staff] .animate-pulse { animation-delay: 1s; }
+  @keyframes ui-dialog { from { opacity: 0; transform: scale(0.985); } }
+  @keyframes ui-near { from { opacity: 0; transform: translateY(var(--near)); } }
   [data-staff] dialog[open] { animation: ui-dialog var(--motion-move) var(--motion-ease); }
-  [data-staff] dialog[open]::backdrop { animation: ui-fade var(--motion-move) ease-out; }
-  [data-staff] .ui-menu { animation: ui-enter var(--motion-enter) var(--motion-ease); }
-  [data-staff] .ui-toast { animation: ui-toast-up var(--motion-move) var(--motion-ease); }
-  [data-staff] .ui-dialog { --leave: scale(0.95); }
+  [data-staff] dialog[open]::backdrop { animation: ui-fade var(--motion-move) var(--motion-ease); }
+  [data-staff] .ui-menu { --near: 3px; animation: ui-near var(--motion-leave) var(--motion-ease); }
+  [data-staff] .ui-toast { --near: 6px; animation: ui-near var(--motion-move) var(--motion-ease); }
+  [data-staff] .ui-dialog { --leave: scale(0.985); }
   @media (max-width: 759.98px) {
-    [data-staff] dialog[open].ui-dialog { animation-name: ui-sheet-up; }
-    [data-staff] .ui-dialog { --leave: translateY(90px); }
+    [data-staff] dialog[open].ui-dialog { --near: 14px; animation-name: ui-near; }
+    [data-staff] .ui-dialog { --leave: translateY(14px); }
   }
   /* The menu under the name stays on the page, so the browser eases it both ways. */
-  .ui-panel { transition: opacity var(--motion-enter) var(--motion-ease), translate var(--motion-enter) var(--motion-ease), display var(--motion-leave) allow-discrete; }
-  .ui-panel[hidden] { opacity: 0; translate: 0 10px; pointer-events: none; transition-duration: var(--motion-leave); }
-  @starting-style { .ui-panel:not([hidden]) { opacity: 0; translate: 0 10px; } }
+  .ui-panel { transition: opacity var(--motion-leave) var(--motion-ease), translate var(--motion-leave) var(--motion-ease), display var(--motion-leave) allow-discrete; }
+  .ui-panel[hidden] { opacity: 0; translate: 0 3px; pointer-events: none; }
+  @starting-style { .ui-panel:not([hidden]) { opacity: 0; translate: 0 3px; } }
   /* Rows that open. A browser that can't ease to a height opens them as before; menus (`relative`) are not rows. */
   @supports (interpolate-size: allow-keywords) and selector(::details-content) {
     [data-staff] details:not(.relative) { interpolate-size: allow-keywords; }

@@ -7,10 +7,13 @@ function Block({ className }: { className: string }) {
   return <div className={`animate-pulse rounded bg-surface-sunken ${className}`} />;
 }
 
+/** As wide as the page that is coming, so nothing moves sideways. */
+type PageWidth = "" | "max-w-[680px]" | "max-w-[860px]" | "max-w-[900px]";
+
 /** A page title over a card of rows, where the page will have them: Roles, a role and its sub-pages, search. */
-export function ListPageSkeleton({ label = "Loading" }: { label?: string }) {
+export function ListPageSkeleton({ label = "Loading", width = "" }: { label?: string; width?: PageWidth }) {
   return (
-    <section className="flex flex-col gap-6" aria-busy="true" aria-label={label} data-testid="page-loading">
+    <section className={`mx-auto flex w-full flex-col gap-6 ${width}`} aria-busy="true" aria-label={label} data-testid="page-loading">
       <Block className="h-9 w-64 max-w-full max-[759px]:h-11" />
       <CardRows rows={5} title />
     </section>
@@ -148,9 +151,9 @@ export function KeptSkeleton() {
 }
 
 /** A Settings tab, under the tabs: title and description (with its button), then a card. */
-export function SettingsSkeleton({ gap = "gap-8", button = false, panel: filter = false }: { gap?: "gap-4" | "gap-6" | "gap-8"; button?: boolean; panel?: boolean }) {
+export function SettingsSkeleton({ gap = "gap-8", button = false, panel: filter = false, width = "" }: { gap?: "gap-4" | "gap-6" | "gap-8"; button?: boolean; panel?: boolean; width?: PageWidth }) {
   return (
-    <section className={`flex flex-col ${gap}`} aria-busy="true" aria-label="Loading settings" data-testid="page-loading">
+    <section className={`mx-auto flex w-full flex-col ${width} ${gap}`} aria-busy="true" aria-label="Loading settings" data-testid="page-loading">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex w-full max-w-[60ch] flex-col gap-2">
           <Block className="h-7 w-56" />
