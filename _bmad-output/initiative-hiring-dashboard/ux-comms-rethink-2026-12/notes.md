@@ -1,6 +1,6 @@
 # Communications rethink: handover from HQ, 2026-12-24
 
-Status: draft drawings, **not yet shown to the hiring manager and not approved**. Nothing here is to be built before they agree.
+Status: second drawings, shown to the hiring manager 2026-12-24, **not approved yet**. Nothing here is to be built before they agree.
 
 Hiring manager, 2026-12-24, after trying the live module: "Currently it doesn't reflec tour actual communciations state or really work all that well. I tried adding an event and ran into issues when requesting a design. [...] It also doesn't make sense what I am requesting a design for and why that wouldn't come through a communciations request form."
 
@@ -20,3 +20,10 @@ Hiring manager, 2026-12-24, after trying the live module: "Currently it doesn't 
 
 ## Open questions
 What else is going on today that the plan should start with; who answers requests; whether staff see everyone's requests; whether levels stay visible to staff.
+
+## Second drawings, 2026-12-24: what changed and why
+Checked against the church's guide, one real request and the coming events (read only, nothing copied here).
+- Form: the lead can fill it in for someone else ("Who asked?"), because requests arrive by email and in conversation. "Other" and "Not an event" added. Each part has its own needed-by date and its own notice. Print asks if the file is ready; if not, it needs design.
+- Request page: shows the moment design is sent, each answer in the design team's order with its own copy button.
+- Calendar: an event listed as having no plan no longer shows as promoted. Weekly groups, room use and time off are left out, since repeats are most of what Planning Center holds. Needs the key of story 22.4.
+- Requests: ordered by what is due next, with late work and work waiting on the design team shown; what a staff member sees is drawn too.
