@@ -46,7 +46,7 @@ function still(copy: HTMLElement) {
   copy.inert = true;
   copy.ariaHidden = "true";
   copy.dataset.leave = "";
-  for (const el of [copy, ...copy.querySelectorAll<HTMLElement>("*")]) for (const name of ["id", "name", "data-testid", "role", "aria-live", "aria-label", "aria-busy"]) el.removeAttribute(name);
+  for (const el of [copy, ...copy.querySelectorAll<HTMLElement>("*")]) for (const name of ["id", "name", "data-testid", "data-guide", "role", "aria-live", "aria-label", "aria-busy"]) el.removeAttribute(name);
   setTimeout(() => copy.remove(), OVER);
   return copy;
 }
@@ -86,7 +86,8 @@ class Watch extends Component<{ path: string }> {
   colors: ReturnType<typeof colorsOf> = [];
   spots = new Map<Element, ReturnType<typeof spot>>();
   scrolled = 0;
-  came = 0;
+  /** Never yet: the first page is simply there. */
+  came = -Infinity;
 
   getSnapshotBeforeUpdate(before: { path: string }) {
     if (before.path === this.props.path || calm()) return null;
@@ -136,10 +137,11 @@ class Watch extends Component<{ path: string }> {
       part.dataset.enter = "";
       setTimeout(() => delete part.dataset.enter, OVER);
     };
-    if (performance.now() - this.came < REST) added.filter((n) => n.parentElement?.parentElement?.matches(PAGES)).forEach(fade);
+    const late = performance.now() - this.came < REST;
+    if (late) added.filter((n) => n.parentElement?.parentElement?.matches(PAGES)).forEach(fade);
     for (const { n, in: from, next } of gone) {
       // A part that was still loading has no words. What takes its place fades in there.
-      if (from.isConnected && from.closest("main") && !n.textContent!.trim()) {
+      if (late && from.isConnected && from.closest("main") && !n.textContent!.trim()) {
         const parts = added.filter((el) => el.parentElement === from);
         (parts.length ? parts : [from]).forEach(fade);
       }
