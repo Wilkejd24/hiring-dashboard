@@ -50,6 +50,8 @@ export const permissions = [
   "communications.view",
   // Change it, and its settings: admins, and anyone with communications access.
   "communications.manage",
+  // Story 22.9: the Planning Center key (Settings → Communications). Admins only: communications access does not bring it.
+  "communications.connect",
 ] as const;
 export type Permission = (typeof permissions)[number];
 
@@ -89,7 +91,7 @@ const HIRING_MANAGER: readonly Permission[] = [
  * and it needs no permission.
  */
 export const ROLE_PERMISSIONS: Readonly<Record<AppRole, readonly Permission[]>> = {
-  admin: ["user.manage", "access_log.read", "record.export_all", "candidate.delete", "document.erase", "portal.manage", "receipts.set_up", "receipts.move", "communications.manage", ...HIRING_MANAGER],
+  admin: ["user.manage", "access_log.read", "record.export_all", "candidate.delete", "document.erase", "portal.manage", "receipts.set_up", "receipts.move", "communications.manage", "communications.connect", ...HIRING_MANAGER],
   hiring_manager: HIRING_MANAGER,
   interviewer: ["candidate.view", "note.write_own", "candidate.search", "receipts.use", "communications.view"],
   staff: ["receipts.use", "communications.view"],

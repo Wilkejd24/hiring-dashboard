@@ -78,7 +78,7 @@ test("the calendar shows what is happening, what goes out for it, and what has n
     [JAMIE, "Jamie Park", false],
     [STAFF, "Morgan Reed", false],
   ] as const) {
-    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, communications_access) VALUES ($1, $2, $3, true, 'staff', true, $4) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, access]);
+    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, communications_access) VALUES ($1, $2, $3, true, $5, true, $4) ON CONFLICT (email) DO UPDATE SET app_role = $5`, [uuidv7(), name, email, access, email === LEAD ? "admin" : "staff"]);
   }
   await pool.query("INSERT INTO communication_settings (id, open_to) VALUES (1, 'everyone')");
   const today = churchDate(new Date());
@@ -94,7 +94,7 @@ test("the calendar shows what is happening, what goes out for it, and what has n
   const desk = await signedIn(browser, LEAD, false);
   const phone = await signedIn(browser, LEAD, true);
 
-  // Not connected yet: the calendar works, and says what is missing.
+  // Connecting is for admins, so the lead is one here. Not connected yet: the calendar works, and says what is missing.
   await desk.goto("/communications/calendar");
   await expect(desk.getByTestId("calendar-grid").getByRole("link", { name: /Pancake breakfast.*needs an answer/ })).toBeVisible();
   await desk.getByRole("link", { name: "Connect Planning Center" }).click();

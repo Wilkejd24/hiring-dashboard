@@ -4,6 +4,7 @@ CREATE TABLE "planning_center_connection" (
 	"connected_by" uuid NOT NULL,
 	"connected_at" timestamp with time zone NOT NULL,
 	"checked_at" timestamp with time zone,
+	"read_at" timestamp with time zone NOT NULL,
 	"refused" boolean DEFAULT false NOT NULL,
 	CONSTRAINT "planning_center_connection_one_row" CHECK ("planning_center_connection"."id" = 1)
 );

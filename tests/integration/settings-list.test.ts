@@ -31,7 +31,8 @@ const LEVELS: [string, string[]][] = [
   ["staff@example.org", []],
   // Moving from the old app is for admins alone.
   ["finance@example.org", only("receipts").filter((href) => href !== "/settings/receipts/move")],
-  ["comms@example.org", only("communications")],
+  // The Planning Center key is for admins alone.
+  ["comms@example.org", only("communications").filter((href) => href !== "/settings/communications/planning-center")],
 ];
 
 beforeAll(async () => {

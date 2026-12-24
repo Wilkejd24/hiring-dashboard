@@ -15,19 +15,20 @@ const blank = { id: "", secret: "" };
 /** Story 22.9: the key goes in once and is never shown again. */
 export function PlanningCenter({ setup }: { setup: PlanningCenterSetup }) {
   const [value, setValue] = useState(blank);
+  const [replacing, setReplacing] = useState(false);
   const [asking, setAsking] = useState(false);
   const { save, pending, error, fixed } = useSave();
   const { connection } = setup;
 
   if (!setup.ready) return <Card>The portal can’t keep a connection safely yet. Ask whoever looks after it to finish setting it up.</Card>;
 
-  if (connection && !connection.refused)
+  if (connection && !connection.refused && !replacing)
     return (
       <Card>
         <div className="flex flex-col gap-3">
           <p className="m-0 font-semibold">Connected</p>
           <p className="m-0 text-sm text-text-muted">
-            By {connection.by} on {longDayYear(connection.at)}. New and changed events show within about half an hour of someone opening the calendar.
+            By {connection.by} on {longDayYear(connection.at)}. Events last read {connection.readAt}. They are read again when someone opens the calendar, at most every half hour.
           </p>
           {error ? <ErrorBox>{error.message}</ErrorBox> : null}
           {asking ? (
@@ -43,9 +44,14 @@ export function PlanningCenter({ setup }: { setup: PlanningCenterSetup }) {
               </div>
             </div>
           ) : (
-            <button type="button" className={`${button({ variant: "secondary" })} self-start`} onClick={() => setAsking(true)}>
-              Disconnect
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={button({ variant: "secondary" })} onClick={() => setReplacing(true)}>
+                Use a new key
+              </button>
+              <button type="button" className={button({ variant: "secondary" })} onClick={() => setAsking(true)}>
+                Disconnect
+              </button>
+            </div>
           )}
         </div>
       </Card>
@@ -58,10 +64,13 @@ export function PlanningCenter({ setup }: { setup: PlanningCenterSetup }) {
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          save(() => connectPlanningCenterAction(value), "Connected", () => setValue(blank));
+          save(() => connectPlanningCenterAction(value), "Connected", () => {
+            setValue(blank);
+            setReplacing(false);
+          });
         }}
       >
-        {connection ? (
+        {connection?.refused ? (
           <p role="status" className="m-0 rounded-(--radius) bg-warning-bg px-4 py-3 text-sm font-semibold text-warning-text">
             Planning Center stopped accepting the key we had. Make a new one below.
           </p>
@@ -106,9 +115,16 @@ export function PlanningCenter({ setup }: { setup: PlanningCenterSetup }) {
           </label>
         ))}
         {error ? <ErrorBox>{error.message}</ErrorBox> : null}
-        <button type="submit" className={`${button()} min-h-11 self-start`} disabled={pending}>
-          {pending ? "Connecting…" : "Connect"}
-        </button>
+        <div className="flex gap-2">
+          <button type="submit" className={`${button()} min-h-11`} disabled={pending}>
+            {pending ? "Connecting…" : "Connect"}
+          </button>
+          {replacing ? (
+            <button type="button" className={`${button({ variant: "secondary" })} min-h-11`} disabled={pending} onClick={() => setReplacing(false)}>
+              Keep the one we have
+            </button>
+          ) : null}
+        </div>
       </form>
     </Card>
   );

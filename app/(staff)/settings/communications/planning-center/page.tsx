@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Planning Center · Settings" };
 
-/** Story 22.9: connecting the church's calendar. `communications.manage` only. */
+/** Story 22.9: connecting the church's calendar. `communications.connect` (admins) only. */
 export default async function PlanningCenterPage() {
   const actor = actorFromSession(await requireStaffSession());
   let data: PlanningCenterSetup;

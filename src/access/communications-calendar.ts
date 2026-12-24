@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
-import { churchDate } from "@/src/core/church-date";
+import { recordAuditEventSafely } from "@/src/core/audit";
+import { CHURCH_TIME_ZONE, churchDate } from "@/src/core/church-date";
 import { errorFields } from "@/src/core/log";
 import { user } from "@/src/core/schema";
 import { fail, ok, type ActionResult } from "@/src/core/result";
@@ -11,9 +12,8 @@ import { addDays, weekStart } from "@/src/communications/days";
 import { ASK_DAYS, claimCheck, COPY_DAYS, eventsOf, keepEventsTx, listEvents, listHappenings, readConnection, type FoundEvent, type Happening } from "@/src/communications/planning-center";
 import { planningCenterConnection, planningCenterEvent } from "@/src/communications/schema";
 import { assertOpenTx, getPlan, Refusal, type Plan } from "./communications";
-import { assertCommunicationsSetup } from "./communications-settings";
 import { runAfterResponse } from "@/src/http/after-response";
-import { isAccessRefused, withAccess, type Actor } from "./index";
+import { assertAccess, isAccessRefused, withAccess, type Actor } from "./index";
 
 /**
  * The calendar (story 22.9): what is happening beside what goes out for it, and the events in Planning Center that
@@ -23,6 +23,11 @@ import { isAccessRefused, withAccess, type Actor } from "./index";
 
 const VIEW = "communications.view" as const;
 const MANAGE = "communications.manage" as const;
+const CONNECT = "communications.connect" as const;
+
+const clock = new Intl.DateTimeFormat("en-US", { timeZone: CHURCH_TIME_ZONE, month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
+/** "December 24 at 3:10 PM". */
+const readWords = (at: Date) => clock.format(at).replace(/\s/g, " ").replace(/, (?=\d+:)/, " at ");
 
 /** The request form, filled in from an event. */
 const planItHref = (id: string) => `/communications/requests/new?event=${encodeURIComponent(id)}`;
@@ -37,6 +42,10 @@ export type CalendarView = {
   /** For whoever plans; null for everyone else. */
   events: {
     connection: "none" | "refused" | "on";
+    /** Whether this person may connect it. */
+    mayConnect: boolean;
+    /** When the events were last read, in church time. Null: not connected. */
+    readAt: string | null;
     unplanned: EventLine[];
     /** Weekly things, room use and time off, and what someone said needs no plan. */
     skipped: EventLine[];
@@ -86,6 +95,8 @@ export async function getCalendar(actor: Actor | null, from: string | undefined,
         happening,
         open,
         events: {
+          mayConnect: can(a, CONNECT),
+          readAt: connection ? readWords(connection.readAt) : null,
           connection: !connection ? "none" : connection.refused ? "refused" : "on",
           unplanned: ahead.filter((e) => e.listed && !e.skippedAt).map(line),
           skipped: ahead.filter((e) => e.skippedAt).map(line),
@@ -138,30 +149,43 @@ export async function refreshEvents(now: Date = new Date()): Promise<void> {
     try {
       if (opened === null) throw new PlanningCenterError("refused");
       const events = await ask(JSON.parse(opened) as PlanningCenterKey, now);
-      await getDb().transaction((tx) => keepEventsTx(tx, events, churchDate(now)));
+      await getDb().transaction(async (tx) => {
+        // Not over a key that was changed or removed while we asked.
+        const [same] = await tx.update(planningCenterConnection).set({ readAt: now }).where(eq(planningCenterConnection.connectedAt, connection.connectedAt)).returning({ id: planningCenterConnection.id });
+        if (same) await keepEventsTx(tx, events, churchDate(now));
+      });
     } catch (error) {
       if (!(error instanceof PlanningCenterError)) throw error;
       const { kind } = error;
       console.error("planning_center.refresh_failed", { kind });
-      if (kind === "refused") await getDb().update(planningCenterConnection).set({ refused: true }).where(eq(planningCenterConnection.connectedAt, connection.connectedAt));
+      if (kind === "refused") {
+        await getDb().update(planningCenterConnection).set({ refused: true }).where(eq(planningCenterConnection.connectedAt, connection.connectedAt));
+        await recordRefused(null, "stopped_working");
+      }
     }
   } catch (error) {
     console.error("planning_center.refresh_failed", errorFields(error));
   }
 }
 
-export type PlanningCenterSetup = { ready: boolean; connection: { by: string; at: string; refused: boolean } | null };
+/** The key was not accepted. The key itself is never recorded. */
+const recordRefused = (actorUserId: string | null, rule: "not_accepted" | "stopped_working") => recordAuditEventSafely(getDb(), { actorUserId, action: "planning_center.key_refused", outcome: "refused", recordType: "communication_setup", details: { rule } });
+
+/** The key is for admins alone: it reaches as far as the account it came from. */
+const assertConnect = (actor: Actor | null) => assertAccess(actor, { permission: CONNECT, action: "planning_center.viewed", record: { type: "communication_setup" } });
+
+export type PlanningCenterSetup = { ready: boolean; connection: { by: string; at: string; readAt: string; refused: boolean } | null };
 
 export async function getPlanningCenterSetup(actor: Actor | null): Promise<PlanningCenterSetup> {
-  await assertCommunicationsSetup(actor);
-  const [row] = await getDb().select({ by: user.name, at: planningCenterConnection.connectedAt, refused: planningCenterConnection.refused }).from(planningCenterConnection).innerJoin(user, eq(user.id, planningCenterConnection.connectedBy));
-  return { ready: isKeyUsable(), connection: row ? { ...row, at: churchDate(row.at) } : null };
+  await assertConnect(actor);
+  const [row] = await getDb().select({ by: user.name, at: planningCenterConnection.connectedAt, readAt: planningCenterConnection.readAt, refused: planningCenterConnection.refused }).from(planningCenterConnection).innerJoin(user, eq(user.id, planningCenterConnection.connectedBy));
+  return { ready: isKeyUsable(), connection: row ? { ...row, at: churchDate(row.at), readAt: readWords(row.readAt) } : null };
 }
 
 /** Checks the key by reading the calendar with it, then keeps it sealed with the events it gave. */
-export async function connectPlanningCenter(actor: Actor | null, input: { id: unknown; secret: unknown }, now: Date = new Date()): Promise<ActionResult<{ events: number }>> {
+export async function connectPlanningCenter(actor: Actor | null, input: { id: unknown; secret: unknown }, now: Date = new Date()): Promise<ActionResult<{ events: number; replaced: boolean }>> {
   try {
-    await assertCommunicationsSetup(actor);
+    const allowed = await assertConnect(actor);
     const part = (v: unknown) => (typeof v === "string" ? v.trim() : "");
     const key = { id: part(input?.id), secret: part(input?.secret) };
     const fields: Record<string, string> = {};
@@ -174,17 +198,19 @@ export async function connectPlanningCenter(actor: Actor | null, input: { id: un
       events = await ask(key, now);
     } catch (error) {
       if (!(error instanceof PlanningCenterError)) throw error;
+      if (error.kind === "refused") await recordRefused(allowed.userId, "not_accepted");
       return error.kind === "refused"
         ? fail("invalid_input", "Planning Center didn’t accept these. Copy both again, and check that the account can see the calendar.")
         : fail("unavailable", "Planning Center didn’t answer. Try again in a minute.");
     }
     const sealed = await seal(JSON.stringify(key), process.env.GOOGLE_TOKEN_KEY, AAD);
     return ok(
-      await withAccess<{ events: number }>(actor, { permission: MANAGE, action: "planning_center.connected", record: { type: "communication_setup" }, details: (r) => ({ count: r.events }) }, async (tx, a) => {
-        const values = { sealed, connectedBy: a.userId, connectedAt: now, checkedAt: now, refused: false };
+      await withAccess<{ events: number; replaced: boolean }>(actor, { permission: CONNECT, action: "planning_center.connected", record: { type: "communication_setup" }, details: (r) => ({ count: r.events, replaced: r.replaced }) }, async (tx, a) => {
+        const values = { sealed, connectedBy: a.userId, connectedAt: now, checkedAt: now, readAt: now, refused: false };
+        const replaced = (await readConnection(tx)) !== null;
         await tx.insert(planningCenterConnection).values(values).onConflictDoUpdate({ target: planningCenterConnection.id, set: values });
         await keepEventsTx(tx, events, churchDate(now));
-        return { events: events.length };
+        return { events: events.length, replaced };
       }),
     );
   } catch (error) {
@@ -197,7 +223,7 @@ export async function connectPlanningCenter(actor: Actor | null, input: { id: un
 export async function disconnectPlanningCenter(actor: Actor | null): Promise<ActionResult<{ done: true }>> {
   try {
     return ok(
-      await withAccess<{ done: true }>(actor, { permission: MANAGE, action: "planning_center.disconnected", record: { type: "communication_setup" } }, async (tx) => {
+      await withAccess<{ done: true }>(actor, { permission: CONNECT, action: "planning_center.disconnected", record: { type: "communication_setup" } }, async (tx) => {
         await tx.delete(planningCenterConnection);
         await tx.delete(planningCenterEvent);
         return { done: true };

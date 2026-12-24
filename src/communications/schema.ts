@@ -282,6 +282,8 @@ export const planningCenterConnection = pgTable(
     connectedAt: timestamp("connected_at", { withTimezone: true }).notNull(),
     /** When its events were last asked for, whether or not that worked. */
     checkedAt: timestamp("checked_at", { withTimezone: true }),
+    /** When they were last read: how old the copy is. */
+    readAt: timestamp("read_at", { withTimezone: true }).notNull(),
     /** Planning Center no longer accepts the key. */
     refused: boolean("refused").notNull().default(false),
   },

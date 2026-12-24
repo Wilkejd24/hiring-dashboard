@@ -59,7 +59,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-const connect = async () => expect(await connectPlanningCenter(lead, KEY, NOW)).toMatchObject({ ok: true, data: { events: 4 } });
+const connect = async () => expect(await connectPlanningCenter(admin, KEY, NOW)).toMatchObject({ ok: true, data: { events: 4 } });
 const calendar = (actor: UserActor, now = NOW, from?: string) => getCalendar(actor, from, 6, now);
 const names = (rows: { name: string }[]) => rows.map((r) => r.name);
 const rows = async (table: string) => (await ownerDb().execute(sql.raw(`SELECT * FROM ${table}`))).rows;
@@ -106,6 +106,9 @@ describe("reading Planning Center", () => {
       expect(String(url)).not.toContain("made-up");
       expect(init?.method ?? "GET").toBe("GET");
       expect((init?.headers as Record<string, string>).Authorization).toBe(`Basic ${btoa("made-up-id:made-up-secret")}`);
+      expect(init?.redirect).toBe("error");
+      fetched.mockResolvedValue(new Response("x".repeat(5_000_001)));
+      await expect(readCalendar(KEY, NOW, later(30))).rejects.toMatchObject({ kind: "unavailable" });
       fetched.mockRejectedValue(new Error("made-up-secret"));
       await expect(readCalendar(KEY, NOW, later(30))).rejects.toMatchObject({ kind: "unavailable", message: "Planning Center call failed: unavailable" });
     } finally {
@@ -115,10 +118,14 @@ describe("reading Planning Center", () => {
 });
 
 describe("connecting", () => {
-  it("is for whoever manages communications", async () => {
-    await expect(getPlanningCenterSetup(sam)).rejects.toThrow(AccessRefusedError);
-    expect(await connectPlanningCenter(sam, KEY, NOW)).toMatchObject({ ok: false, error: { code: "forbidden" } });
-    expect(await disconnectPlanningCenter(sam)).toMatchObject({ ok: false, error: { code: "forbidden" } });
+  it("is for admins alone, not for communications access", async () => {
+    for (const actor of [sam, lead]) {
+      await expect(getPlanningCenterSetup(actor)).rejects.toThrow(AccessRefusedError);
+      expect(await connectPlanningCenter(actor, KEY, NOW)).toMatchObject({ ok: false, error: { code: "forbidden" } });
+      expect(await disconnectPlanningCenter(actor)).toMatchObject({ ok: false, error: { code: "forbidden" } });
+      expect((await calendar(actor)).events?.mayConnect ?? false).toBe(false);
+    }
+    expect((await calendar(admin)).events!.mayConnect).toBe(true);
     expect(await skipEvent(sam, "1", true)).toMatchObject({ ok: false, error: { code: "forbidden" } });
     expect(calls).toEqual([]);
   });
@@ -127,7 +134,7 @@ describe("connecting", () => {
     await connect();
     const [row] = await rows("planning_center_connection");
     expect(Buffer.from(row!.sealed as Buffer).toString("latin1")).not.toContain("made-up");
-    expect(await getPlanningCenterSetup(lead)).toEqual({ ready: true, connection: { by: "Avery Stone", at: "2026-12-24", refused: false } });
+    expect(await getPlanningCenterSetup(admin)).toEqual({ ready: true, connection: { by: "Ada Admin", at: "2026-12-24", readAt: "December 24 at 12:00 PM", refused: false } });
     const told = JSON.stringify(await auditEvents());
     expect(told).toContain("planning_center.connected");
     expect(told).not.toMatch(/made-up|Parent night/);
@@ -137,20 +144,23 @@ describe("connecting", () => {
     answer = () => {
       throw new PlanningCenterError("refused");
     };
-    expect(await connectPlanningCenter(lead, KEY, NOW)).toMatchObject({ ok: false, error: { code: "invalid_input" } });
+    expect(await connectPlanningCenter(admin, KEY, NOW)).toMatchObject({ ok: false, error: { code: "invalid_input" } });
     answer = () => ({ odd: true });
-    expect(await connectPlanningCenter(lead, KEY, NOW)).toMatchObject({ ok: false, error: { code: "unavailable" } });
-    expect(await connectPlanningCenter(lead, { id: " ", secret: "" }, NOW)).toMatchObject({ ok: false, error: { fields: { id: expect.any(String), secret: expect.any(String) } } });
+    expect(await connectPlanningCenter(admin, KEY, NOW)).toMatchObject({ ok: false, error: { code: "unavailable" } });
+    expect(await connectPlanningCenter(admin, { id: " ", secret: "" }, NOW)).toMatchObject({ ok: false, error: { fields: { id: expect.any(String), secret: expect.any(String) } } });
+    const refusals = (await auditEvents()).filter((e) => e.action === "planning_center.key_refused");
+    expect(refusals).toMatchObject([{ outcome: "refused", details: { rule: "not_accepted" } }]);
+    expect(JSON.stringify(refusals)).not.toContain("made-up");
     vi.stubEnv("GOOGLE_TOKEN_KEY", "");
-    expect(await connectPlanningCenter(lead, KEY, NOW)).toMatchObject({ ok: false, error: { code: "not_ready" } });
-    expect(await getPlanningCenterSetup(lead)).toEqual({ ready: false, connection: null });
+    expect(await connectPlanningCenter(admin, KEY, NOW)).toMatchObject({ ok: false, error: { code: "not_ready" } });
+    expect(await getPlanningCenterSetup(admin)).toEqual({ ready: false, connection: null });
     expect(await rows("planning_center_connection")).toEqual([]);
   });
 
   it("forgets the key and the events, and leaves the requests", async () => {
     await connect();
     await planIt();
-    expect(await disconnectPlanningCenter(lead)).toMatchObject({ ok: true });
+    expect(await disconnectPlanningCenter(admin)).toMatchObject({ ok: true });
     expect(await rows("planning_center_event")).toEqual([]);
     expect(await rows("planning_center_connection")).toEqual([]);
     expect(await rows("communication_request")).toHaveLength(1);
@@ -160,7 +170,7 @@ describe("connecting", () => {
 
 describe("events with no plan", () => {
   it("lists published ones that aren't routine, and keeps the rest one press away", async () => {
-    expect((await calendar(lead)).events).toEqual({ connection: "none", unplanned: [], skipped: [], routine: [] });
+    expect((await calendar(lead)).events).toEqual({ connection: "none", mayConnect: false, readAt: null, unplanned: [], skipped: [], routine: [] });
     await connect();
     const { events, happening } = await calendar(lead);
     expect(names(events!.unplanned)).toEqual(["Cooking course", "Parent night"]);
@@ -263,19 +273,20 @@ describe("keeping up to date", () => {
         throw new PlanningCenterError("unavailable");
       };
       await refreshEvents(later(0, 31));
-      expect((await calendar(lead)).events).toMatchObject({ connection: "on", unplanned: [{}, {}] });
+      expect((await calendar(lead)).events).toMatchObject({ connection: "on", readAt: "December 24 at 12:00 PM", unplanned: [{}, {}] });
       answer = () => {
         throw new PlanningCenterError("refused");
       };
       await refreshEvents(later(0, 62));
       expect((await calendar(lead)).events).toMatchObject({ connection: "refused", unplanned: [{}, {}] });
+      expect((await auditEvents()).filter((e) => e.action === "planning_center.key_refused")).toMatchObject([{ details: { rule: "stopped_working" } }]);
       await refreshEvents(later(1));
       expect(calls).toHaveLength(3);
       expect(JSON.stringify(quiet.mock.calls)).not.toMatch(/made-up|Parent/);
       // A new key puts it right, and what was left out stays so.
       answer = () => page([PARENTS, ...COURSE, CHOIR, AWAY]);
       await connect();
-      expect((await getPlanningCenterSetup(lead)).connection!.refused).toBe(false);
+      expect((await getPlanningCenterSetup(admin)).connection!.refused).toBe(false);
     } finally {
       quiet.mockRestore();
     }

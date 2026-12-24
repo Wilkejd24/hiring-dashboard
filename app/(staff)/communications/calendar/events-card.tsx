@@ -19,15 +19,20 @@ export function EventsCard({ events }: { events: NonNullable<CalendarView["event
   const [all, setAll] = useState(false);
   const [left, setLeft] = useState(false);
   const { save, pending, error } = useSave();
-  const { connection, unplanned, routine, skipped } = events;
+  const { connection, mayConnect, readAt, unplanned, routine, skipped } = events;
 
+  if (connection === "none" && !mayConnect) return null;
   if (connection !== "on")
     return (
       <p className={`m-0 rounded-(--radius-lg) px-4 py-3 text-sm ${connection === "refused" ? "bg-warning-bg text-warning-text" : "border border-border bg-surface text-text-muted"}`} data-testid="events-connect">
-        {connection === "refused" ? "Planning Center stopped answering, so its events may be out of date. " : "Events in Planning Center can show here too. "}
-        <Link href="/settings/communications/planning-center" className={`font-semibold ${connection === "refused" ? "text-warning-text" : "text-accent"}`}>
-          {connection === "refused" ? "Connect it again" : "Connect Planning Center"}
-        </Link>
+        {connection === "refused" ? `Planning Center stopped accepting our key. Its events were last read ${readAt}. ` : "Events in Planning Center can show here too. "}
+        {mayConnect ? (
+          <Link href="/settings/communications/planning-center" className={`font-semibold ${connection === "refused" ? "text-warning-text" : "text-accent"}`}>
+            {connection === "refused" ? "Connect it again" : "Connect Planning Center"}
+          </Link>
+        ) : (
+          "An admin can connect it again."
+        )}
       </p>
     );
 
@@ -90,6 +95,7 @@ export function EventsCard({ events }: { events: NonNullable<CalendarView["event
           </button>
         </div>
       ) : null}
+      <p className="m-0 border-t border-divider px-4 py-2 text-[13px] text-text-muted">Events from Planning Center, last read {readAt}.</p>
       {left ? (
         <ul className="m-0 list-none bg-surface-subtle p-0" data-testid="left-out">
           {skipped.map((e) => line(e, skip(e, false)))}

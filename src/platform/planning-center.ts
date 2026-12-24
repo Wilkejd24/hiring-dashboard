@@ -23,6 +23,25 @@ export type PlanningCenterGet = (path: string, key: PlanningCenterKey) => Promis
 const BASE = "https://api.planningcenteronline.com/calendar/v2";
 const TIMEOUT_MS = 10_000;
 
+/** A page of a hundred events is far smaller. */
+const MOST_BYTES = 5_000_000;
+
+async function textUpTo(response: Response, most: number): Promise<string> {
+  const reader = response.body!.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  for (let size = 0; ; ) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.byteLength;
+    if (size > most) {
+      await reader.cancel().catch(() => {});
+      throw new Error("too large");
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+}
+
 const base64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
 
 const real: PlanningCenterGet = async (path, key) => {
@@ -37,7 +56,7 @@ const real: PlanningCenterGet = async (path, key) => {
     throw new PlanningCenterError(response.status === 401 || response.status === 403 ? "refused" : "unavailable");
   }
   try {
-    return (await response.json()) as unknown;
+    return JSON.parse(await textUpTo(response, MOST_BYTES)) as unknown;
   } catch {
     throw new PlanningCenterError("unavailable");
   }
