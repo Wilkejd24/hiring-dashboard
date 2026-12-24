@@ -42,6 +42,7 @@ export const TIME_MAX = 30;
 export const NOTES_MAX = 2000;
 export const DETAIL_MAX = 80;
 export const PLACE_NAME_MAX = 40;
+export const DESIGN_URL_MAX = 300;
 export const WEEKS_MAX = 52;
 
 export type ItemInput = {

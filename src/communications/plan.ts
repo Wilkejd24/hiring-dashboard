@@ -17,6 +17,20 @@ export async function readOpenTo(db: Db | Tx): Promise<CommunicationsOpenTo> {
   return (row?.openTo ?? "nobody") as CommunicationsOpenTo;
 }
 
+/** The design team's own form, "" until someone sets it. */
+export async function readDesignUrl(db: Db | Tx): Promise<string> {
+  const [row] = await db.select({ url: communicationSettings.designUrl }).from(communicationSettings).where(eq(communicationSettings.id, 1));
+  return row?.url ?? "";
+}
+
+export async function saveDesignUrlTx(tx: Tx, designUrl: string, updatedBy: string) {
+  const set = { designUrl, updatedBy, updatedAt: new Date() };
+  await tx
+    .insert(communicationSettings)
+    .values({ id: 1, ...set })
+    .onConflictDoUpdate({ target: communicationSettings.id, set });
+}
+
 export async function saveOpenToTx(tx: Tx, openTo: CommunicationsOpenTo, updatedBy: string) {
   const set = { openTo, updatedBy, updatedAt: new Date() };
   await tx
@@ -105,21 +119,6 @@ export async function nextDays(db: Db | Tx, itemPlaceIds: string[], today: strin
     .where(and(inArray(communicationItemDate.itemPlaceId, itemPlaceIds), gte(communicationItemDate.day, today)))
     .groupBy(communicationItemDate.itemPlaceId);
   return new Map(rows.map((r) => [r.id, r.day]));
-}
-
-/** How many things on the plan have a place that is late: not ready, and every one of its days passed. */
-export async function countLateItems(db: Db | Tx, today: string): Promise<number> {
-  const [row] = await db
-    .select({ n: sql<number>`count(distinct ${communicationItemPlace.itemId})::int` })
-    .from(communicationItemPlace)
-    .where(
-      and(
-        eq(communicationItemPlace.state, "to_do"),
-        sql`exists (select 1 from ${communicationItemDate} d where d.item_place_id = ${communicationItemPlace.id})`,
-        sql`not exists (select 1 from ${communicationItemDate} d where d.item_place_id = ${communicationItemPlace.id} and d.day >= ${today})`,
-      ),
-    );
-  return row.n;
 }
 
 export async function anyItem(db: Db | Tx): Promise<boolean> {

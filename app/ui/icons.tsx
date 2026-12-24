@@ -48,6 +48,9 @@ import {
   BookOpen as LucideBookOpen,
   ChevronUp as LucideChevronUp,
   Church as LucideChurch,
+  Copy as LucideCopy,
+  FileText as LucideFileText,
+  ListTodo as LucideListTodo,
   Folder as LucideFolder,
   KeyRound as LucideKeyRound,
   Palette as LucidePalette,
@@ -119,6 +122,9 @@ export const Users = make(LucideUsers, "Users");
 export const BookOpen = make(LucideBookOpen, "BookOpen");
 export const ChevronUp = make(LucideChevronUp, "ChevronUp");
 export const Church = make(LucideChurch, "Church");
+export const Copy = make(LucideCopy, "Copy");
+export const FileText = make(LucideFileText, "FileText");
+export const ListTodo = make(LucideListTodo, "ListTodo");
 export const Folder = make(LucideFolder, "Folder");
 export const KeyRound = make(LucideKeyRound, "KeyRound");
 export const Palette = make(LucidePalette, "Palette");

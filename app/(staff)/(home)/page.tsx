@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { readPortal } from "@/src/access/portal";
+import { getToDo, type ToDo } from "@/src/access/communications";
 import { listMyTasks, type MyTasks } from "@/src/access/my-tasks";
 import { listNewHires, type NewHires } from "@/src/access/onboarding-staff";
 import { isRateCheckDue } from "@/src/access/receipts-setup";
@@ -17,6 +18,7 @@ import { receiptsOpenTo } from "../receipts-open";
 import { Refused } from "../refused";
 import { HomeListSkeleton } from "../skeletons";
 import { NeedsYou } from "../today/needs-you-list";
+import { CommunicationsNeeds, ownDue } from "./communications-needs";
 import { HomeTasks } from "./my-tasks";
 import { ButtonTile, Notice, Resources } from "./portal";
 
@@ -42,11 +44,14 @@ export default async function Home() {
   read?.catch(() => {});
   const hires = modules.some((m) => m.key === "onboarding") ? readNewHires(staff, now) : null;
   hires?.catch(() => {});
-  const [{ links, notice }, tasks, rateDue] = await Promise.all([
+  // Story 22.2: for those who change the plan, their own work that is due or late.
+  const comms = modules.some((m) => m.key === "communications") && can(staff, "communications.manage") ? readCommunications(staff, now) : null;
+  const [{ links, notice }, tasks, rateDue, commsDue] = await Promise.all([
     readPortal(actorFromSession(staff), now),
     can(staff.appRole, "candidate.manage") ? null : listMyTasks(actorFromSession(staff), now),
     // Story 21.1: for those who set up receipts, once the module is open to everyone.
     isRateCheckDue(actorFromSession(staff), now),
+    comms,
   ]);
   const buttons = links.filter((l) => l.place === "button");
   const tiles = modules.length + buttons.length;
@@ -80,6 +85,7 @@ export default async function Home() {
       ) : rateDue ? (
         <NeedsYou today={[]} waiting={[]} newByRole={[]} rateDue />
       ) : null}
+      {commsDue ? <CommunicationsNeeds jobs={ownDue(commsDue)} today={commsDue.today} /> : null}
       <Resources links={links} />
     </section>
   );
@@ -88,6 +94,15 @@ export default async function Home() {
 async function readToday(staff: StaffSession, now: Date): Read {
   try {
     return await getToday(actorFromSession(staff), now);
+  } catch (error) {
+    if (isAccessRefused(error)) return null;
+    throw error;
+  }
+}
+
+async function readCommunications(staff: StaffSession, now: Date): Promise<ToDo | null> {
+  try {
+    return await getToDo(actorFromSession(staff), now);
   } catch (error) {
     if (isAccessRefused(error)) return null;
     throw error;

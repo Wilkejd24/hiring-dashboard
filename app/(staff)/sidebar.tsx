@@ -3,11 +3,11 @@
 import Link from "@/app/ui/link";
 import { ChurchMark } from "@/app/ui/church-mark";
 import { usePathname } from "next/navigation";
-import { Bookmark, BookOpen, BriefcaseBusiness, Calendar, Car, ChartColumn, ChartPie, ClipboardCheck, ExternalLink, House, Inbox, List, ListChecks, Megaphone, Receipt, Settings, Users } from "@/app/ui/icons";
+import { Bookmark, BookOpen, BriefcaseBusiness, Calendar, Car, ChartColumn, ChartPie, ClipboardCheck, ExternalLink, House, Inbox, List, ListChecks, ListTodo, Megaphone, Receipt, Settings, Users } from "@/app/ui/icons";
 import { moduleAccent } from "./module-colors";
 import { isActive, sectionOf, type NavItem } from "./nav-items";
 
-export const ICON = { home: House, hiring: Users, today: Inbox, roles: BriefcaseBusiness, reports: ChartColumn, "keep-in-mind": Bookmark, onboarding: ClipboardCheck, receipts: Receipt, "my-receipts": Receipt, mileage: Car, spending: ChartPie, communications: Megaphone, "this-week": ListChecks, "comms-calendar": Calendar, "new-hires": Users, checklists: List, "good-to-know": BookOpen, settings: Settings } as const;
+export const ICON = { home: House, hiring: Users, today: Inbox, roles: BriefcaseBusiness, reports: ChartColumn, "keep-in-mind": Bookmark, onboarding: ClipboardCheck, receipts: Receipt, "my-receipts": Receipt, mileage: Car, spending: ChartPie, communications: Megaphone, "this-week": ListChecks, "comms-calendar": Calendar, "comms-todo": ListTodo, "new-hires": Users, checklists: List, "good-to-know": BookOpen, settings: Settings } as const;
 
 /** Laptop sidebar (E10-REQ-0201). The user menu is rendered by the top bar and pinned to this column's foot. */
 export function Sidebar({ items }: { items: NavItem[] }) {

@@ -28,7 +28,6 @@ import {
   addItemPlaceTx,
   anyItem,
   applyMergeTx,
-  countLateItems,
   findDate,
   findItemPlace,
   isActivePerson,
@@ -45,6 +44,8 @@ import {
   type ItemRow,
   type PlanRow,
 } from "@/src/communications/plan";
+import { designStatus, listDesigns, listPlaceDays, openWork, type OpenWork } from "@/src/communications/work";
+import type { PlaceDesign } from "@/src/communications/design";
 import { communicationItem, communicationItemDate, communicationItemPlace } from "@/src/communications/schema";
 import { isAccessRefused, withAccess, type Actor, type UserActor } from "./index";
 
@@ -71,7 +72,7 @@ export async function getCommunicationsOpenTo() {
   return readOpenTo(getDb());
 }
 
-async function assertOpenTx(tx: Tx, actor: UserActor) {
+export async function assertOpenTx(tx: Tx, actor: UserActor) {
   if (!communicationsOpenFor(await readOpenTo(tx), actor)) throw new NotPermittedError("module_closed", CLOSED);
 }
 
@@ -80,8 +81,8 @@ export type Plan = {
   /** Monday of each week shown. */
   weeks: string[];
   places: PlaceRule[];
-  rows: (PlanRow & { due: Due; mine: boolean })[];
-  /** Things with a late place, anywhere on the plan. */
+  rows: (PlanRow & { due: Due; design: PlaceDesign | null; mine: boolean })[];
+  /** Things with something late, anywhere on the plan: a place or a design step. */
   late: number;
   /** For the lead: how many days each place already has, by week, from this week on. */
   counts: Record<string, number>;
@@ -90,6 +91,18 @@ export type Plan = {
   canManage: boolean;
   empty: boolean;
 };
+
+/** Where the design of each place on these items is, by the place on the item. */
+async function designByPlace(tx: Tx, itemIds: string[], today: string): Promise<Map<string, PlaceDesign>> {
+  const designs = await listDesigns(tx, itemIds);
+  const days = await listPlaceDays(tx, [...designs.keys()]);
+  const found = new Map<string, PlaceDesign>();
+  for (const [itemId, design] of designs) {
+    const status = designStatus(design, days.get(itemId) ?? [], today);
+    for (const piece of status?.pieces ?? []) found.set(piece.id, { state: status!.state, late: status!.late });
+  }
+  return found;
+}
 
 /** `count` weeks from the week of `from` (today's when left out), for This week (one) and Calendar (several). */
 export async function getPlan(actor: Actor | null, from?: string, count = 1, now: Date = new Date()): Promise<Plan> {
@@ -105,7 +118,13 @@ export async function getPlan(actor: Actor | null, from?: string, count = 1, now
       const places = await listPlaces(tx);
       const found = await listPlanRows(tx, first, addDays(first, 7 * count - 1));
       const next = await nextDays(tx, [...new Set(found.map((r) => r.itemPlaceId))], today);
-      const rows = found.map((r) => ({ ...r, due: dueOf(next.get(r.itemPlaceId) ?? null, today), mine: r.ownerId === a.userId || r.itemOwnerId === a.userId }));
+      const designs = await designByPlace(tx, [...new Set(found.map((r) => r.itemId))], today);
+      const rows = found.map((r) => ({
+        ...r,
+        due: dueOf(next.get(r.itemPlaceId) ?? null, today),
+        design: designs.get(r.itemPlaceId) ?? null,
+        mine: r.ownerId === a.userId || r.itemOwnerId === a.userId,
+      }));
       const counts: Record<string, number> = {};
       const taken: Record<string, string[]> = {};
       if (canManage) {
@@ -115,7 +134,7 @@ export async function getPlan(actor: Actor | null, from?: string, count = 1, now
           (taken[r.itemPlaceId] ??= []).push(r.day);
         }
       }
-      return { today, weeks, places, rows, late: await countLateItems(tx, today), counts, taken, canManage, empty: found.length === 0 && !(await anyItem(tx)) };
+      return { today, weeks, places, rows, late: (await openWork(tx, today)).lateItems, counts, taken, canManage, empty: found.length === 0 && !(await anyItem(tx)) };
     },
   );
 }
@@ -125,6 +144,8 @@ export type ItemView = {
   item: Omit<ItemRow, "notes" | "createdBy" | "datedOn" | "planningCenterEventId" | "createdAt" | "updatedAt"> & { owner: string; notes: string | null };
   places: PlaceRule[];
   itemPlaces: ItemPlace[];
+  /** Where the design of each place on the item is, by the place's id on the item. */
+  designs: Record<string, PlaceDesign>;
   /** For the lead: who may be given something, and what no longer fitted when the days were filled in. */
   people: { id: string; name: string }[];
   missed: string[];
@@ -150,6 +171,7 @@ export async function getItem(actor: Actor | null, id: string, now: Date = new D
     const item = { id: itemId, title, audience, level, eventDate, eventTime, ongoingStart, ongoingWeeks, ownerId, version };
     return {
       today: churchDate(now),
+      designs: Object.fromEntries(await designByPlace(tx, [id], churchDate(now))),
       item: { ...item, owner, notes: canManage ? notes : null },
       places,
       itemPlaces,
@@ -170,7 +192,7 @@ export async function getAddForm(actor: Actor | null, now: Date = new Date()): P
   });
 }
 
-class Refusal extends Error {
+export class Refusal extends Error {
   constructor(
     readonly code: string,
     message: string,
@@ -179,12 +201,12 @@ class Refusal extends Error {
     super(message);
   }
 }
-const gone = () => new Refusal("not_found", ITEM_GONE);
-const changed = () => new Refusal("conflict", CHANGED);
-const invalid = (fields: Record<string, string>) => new Refusal("invalid_input", "Check the highlighted fields.", fields);
+export const gone = () => new Refusal("not_found", ITEM_GONE);
+export const changed = () => new Refusal("conflict", CHANGED);
+export const invalid = (fields: Record<string, string>) => new Refusal("invalid_input", "Check the highlighted fields.", fields);
 
 /** One recorded change to the plan. `run` throws Refusal to leave everything as it was. */
-async function change(actor: Actor | null, action: string, run: (tx: Tx, actor: UserActor) => Promise<string>): Promise<ActionResult<{ id: string }>> {
+export async function change(actor: Actor | null, action: string, run: (tx: Tx, actor: UserActor) => Promise<string>): Promise<ActionResult<{ id: string }>> {
   try {
     return ok(
       await withAccess<{ id: string }>(actor, { permission: MANAGE, action, record: { type: "communication_item", id: (r) => r.id } }, async (tx, a) => {
@@ -383,5 +405,26 @@ export async function takeOff(actor: Actor | null, dateId: string, from: string)
     if (place.days.length === 0) await tx.delete(communicationItemPlace).where(eq(communicationItemPlace.id, place.id));
     else await touchPlaceTx(tx, place.id);
     return date.itemId;
+  });
+}
+
+/** Ready, without leaving a list: who has it, its line and its days stay. */
+export async function markReady(actor: Actor | null, itemPlaceId: string, version: number) {
+  return change(actor, "communication_item.place_ready", async (tx) => {
+    const place = await lockPlaceTx(tx, itemPlaceId);
+    if (place.version !== version) throw changed();
+    await touchPlaceTx(tx, itemPlaceId, { state: "ready" });
+    return place.itemId;
+  });
+}
+
+export type ToDo = OpenWork & { today: string; me: string };
+
+/** Story 22.2: what is not ready, for the people who change the plan. */
+export async function getToDo(actor: Actor | null, now: Date = new Date()): Promise<ToDo> {
+  return withAccess<ToDo>(actor, { permission: MANAGE, action: "communication_plan.to_do_viewed", record: { type: "communication_plan" }, details: (r) => ({ count: r.places.length + r.design.length }) }, async (tx, a) => {
+    await assertOpenTx(tx, a);
+    const today = churchDate(now);
+    return { today, me: a.userId, ...(await openWork(tx, today)) };
   });
 }

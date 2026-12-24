@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Chip } from "@/app/ui/chip";
 import { Plus } from "@/app/ui/icons";
 import { button, input } from "@/app/ui/styles";
 import type { ItemView } from "@/src/access/communications";
@@ -11,6 +10,7 @@ import { DETAIL_MAX, type ItemPlaceState, type PlaceRule } from "@/src/communica
 import { ErrorBox } from "../../roles/ui";
 import { addPlaceAction, changePlaceAction, removePlaceAction } from "../actions";
 import { PlaceGlyph } from "../place-icon";
+import { StateChip } from "../state-chip";
 import { useSave } from "../use-save";
 
 type ItemPlace = ItemView["itemPlaces"][number];
@@ -40,7 +40,7 @@ export function Places({ view }: { view: ItemView }) {
         {itemPlaces.map((p) => {
           const place = places.find((x) => x.id === p.placeId)!;
           const days = p.days.map((d) => d.day);
-          const chip = placeChip(p.state, dueOf(nextAhead(days, today), today), today);
+          const chip = placeChip(p.state, dueOf(nextAhead(days, today), today), today, view.designs[p.id]);
           const hand = p.days.filter((d) => d.byHand).map((d) => d.day);
           return (
             <li key={p.id} className="flex flex-col gap-3 px-4 py-3" data-testid="item-place" data-place={place.name}>
@@ -54,7 +54,7 @@ export function Places({ view }: { view: ItemView }) {
                   {canManage && hand.length > 0 && place.weekday !== null ? <p className="text-xs text-text-muted">Set by hand: {listDays(hand)}</p> : null}
                 </div>
                 <span className="text-sm text-text-muted">{p.owner}</span>
-                <Chip variant={chip.tone}>{chip.words}</Chip>
+                <StateChip chip={chip} />
                 {canManage ? (
                   <span className="flex gap-2">
                     <button

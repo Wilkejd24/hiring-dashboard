@@ -18,6 +18,8 @@ export const communicationSettings = pgTable(
   {
     id: smallint("id").primaryKey().default(1),
     openTo: text("open_to").notNull().default("nobody"),
+    /** Story 22.2: the design team's own form, empty until someone sets it. Never in the repository. */
+    designUrl: text("design_url").notNull().default(""),
     updatedBy: uuid("updated_by").references(() => user.id),
     updatedAt: stamps.updatedAt,
   },

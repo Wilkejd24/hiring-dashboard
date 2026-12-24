@@ -1,4 +1,5 @@
 import { addDays, WEEKDAY_NAMES, weekdayOf } from "./days";
+import type { PlaceDesign } from "./design";
 
 /**
  * Story 22.2: when something not ready is due, the same words everywhere. Late only once its day has passed; within two
@@ -20,8 +21,16 @@ export function dueWords(due: Due, today: string): string {
   return due.day === today ? "Due today" : `Due ${WEEKDAY_NAMES[weekdayOf(due.day)]}`;
 }
 
-/** The chip for a place: its state first, then when it is due. */
-export function placeChip(state: "to_do" | "ready", due: Due, today: string): { words: string; tone: "success" | "warning" | "neutral" } {
+export type Tone = "success" | "warning" | "neutral" | "design";
+
+/** The chip for a place: ready first, then late, then where its design is, then when it is due. */
+export function placeChip(state: "to_do" | "ready", due: Due, today: string, design?: PlaceDesign | null): { words: string; tone: Tone } {
   if (state === "ready") return { words: "Ready", tone: "success" };
+  if (due.kind !== "late" && design) {
+    // A design step whose day has passed: not sent in time, no draft when due, or not approved.
+    if (design.late) return { words: "Design late", tone: "warning" };
+    if (design.state === "with_design") return { words: "With design", tone: "design" };
+    if (design.state === "draft_back") return { words: "Draft back", tone: "design" };
+  }
   return { words: dueWords(due, today), tone: due.kind === "later" ? "neutral" : "warning" };
 }

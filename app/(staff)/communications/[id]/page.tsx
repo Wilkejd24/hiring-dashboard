@@ -5,11 +5,13 @@ import { Chip } from "@/app/ui/chip";
 import Link from "@/app/ui/link";
 import { button } from "@/app/ui/styles";
 import { getItem } from "@/src/access/communications";
+import { getDesignCard } from "@/src/access/communications-design";
 import { longDay, monthDay } from "@/src/communications/days";
 import { LEVEL_NAMES, type Level } from "@/src/communications/model";
 import { Refused } from "../../refused";
 import { SavedMessage } from "../../roles/ui";
 import { load, one } from "../load";
+import { DesignCard } from "./design-card";
 import { Places } from "./places";
 
 export const dynamic = "force-dynamic";
@@ -24,11 +26,12 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
   if (!found) return <Refused />;
   if (!found.data) notFound();
   const view = found.data;
+  const design = view.canManage ? await load((actor) => getDesignCard(actor, id)) : null;
   const { item, canManage, missed } = view;
   const when = item.eventDate ? [longDay(item.eventDate), item.eventTime].filter(Boolean).join(", ") : `Ongoing from ${monthDay(item.ongoingStart!)}, ${item.ongoingWeeks === 1 ? "1 week" : `${item.ongoingWeeks} weeks`}`;
 
   return (
-    <section className="mx-auto flex w-full max-w-[860px] flex-col gap-4">
+    <section className={`mx-auto flex w-full flex-col gap-4 ${canManage ? "max-w-[1100px]" : "max-w-[860px]"}`}>
       <Link href="/communications/calendar" className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent">
         ‹ Calendar
       </Link>
@@ -63,9 +66,15 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
         </Callout>
       ) : null}
 
-      <h2 className="m-0">Where it’s going</h2>
-      <Places view={view} />
-      {canManage ? <p className="text-sm text-text-muted">Level {item.level} suggested these places and dates. Change anything that doesn’t fit.</p> : null}
+      {/* The design card stands beside the places on a wide screen and under them otherwise. */}
+      <div className={canManage ? "grid items-start gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_320px]" : ""}>
+        <div className="flex min-w-0 flex-col gap-4">
+          <h2 className="m-0">Where it’s going</h2>
+          <Places view={view} />
+          {canManage ? <p className="text-sm text-text-muted">Level {item.level} suggested these places and dates. Change anything that doesn’t fit.</p> : null}
+        </div>
+        {canManage && design ? <DesignCard key={design.data?.version ?? "none"} view={view} card={design.data} /> : null}
+      </div>
 
       {canManage && item.notes ? (
         <div className="rounded-(--radius-lg) border border-border bg-surface px-4 py-3 shadow-card" data-testid="item-notes">

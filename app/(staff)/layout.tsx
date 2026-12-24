@@ -56,6 +56,8 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const communicationPages: NavItem[] = [
     { key: "this-week", href: "/communications", label: "This week" },
     { key: "comms-calendar", href: "/communications/calendar", label: "Calendar" },
+    // Story 22.2: for those who change the plan.
+    ...(can(staff, "communications.manage") ? [{ key: "comms-todo" as const, href: "/communications/to-do", label: "To do" }] : []),
   ];
   const pagesOf = { hiring: hiringPages, onboarding: onboardingPages, receipts: receiptPages, communications: communicationPages };
   // Both "open to" rows are read at once.

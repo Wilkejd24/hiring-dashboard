@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Calendar · Communications" };
 const WEEKS = 6;
 const STEP = 4;
 
-type Entry = { itemId: string; title: string; places: string[]; ready: boolean; words: string; warn: boolean; owner: string; mine: boolean };
+type Entry = { itemId: string; title: string; places: string[]; ready: boolean; words: string; warn: boolean; design: boolean; owner: string; mine: boolean };
 
 /** One line an item, however many of these places it is in. */
 function entries(rows: PlanRow[], places: PlaceRule[], today: string): Entry[] {
@@ -32,9 +32,9 @@ function entries(rows: PlanRow[], places: PlaceRule[], today: string): Entry[] {
   return [...byItem.values()].map((all) => {
     const sorted = [...all].sort((a, b) => order.get(a.placeId)! - order.get(b.placeId)!);
     // The most pressing of its places speaks for it: late, then due soon (the earliest day), then to do.
-    const rank = (r: PlanRow) => (r.state === "ready" ? "3" : r.due.kind === "late" ? "0" : r.due.kind === "soon" ? `1${r.due.day}` : "2");
+    const rank = (r: PlanRow) => (r.state === "ready" ? "5" : r.due.kind === "late" || r.design?.late ? "0" : r.due.kind === "soon" ? `1${r.due.day}` : r.design && r.design.state !== "approved" && r.design.state !== "to_send" ? "2" : "3");
     const open = [...sorted].sort((a, b) => rank(a).localeCompare(rank(b)))[0];
-    const chip = placeChip(open.state, open.due, today);
+    const chip = placeChip(open.state, open.due, today, open.design);
     return {
       itemId: open.itemId,
       title: open.title,
@@ -42,6 +42,7 @@ function entries(rows: PlanRow[], places: PlaceRule[], today: string): Entry[] {
       ready: sorted.every((r) => r.state === "ready"),
       words: chip.words,
       warn: chip.tone === "warning",
+      design: chip.tone === "design",
       owner: open.owner,
       mine: sorted.some((r) => r.mine),
     };
@@ -137,7 +138,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                             >
                               {e.title}
                               <span className={`block font-medium ${e.ready ? "text-success-text" : e.warn ? "text-warning-text" : "text-text-muted"}`}>
-                                {e.ready ? "Ready" : e.warn ? `${e.words} · ${first(e.owner)}` : first(e.owner)}
+                                {e.ready ? "Ready" : e.warn || e.design ? `${e.words} · ${first(e.owner)}` : first(e.owner)}
                               </span>
                             </Link>
                           ))}
@@ -175,7 +176,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                               </Link>
                               <span className="block text-sm text-text-muted">{e.places.join(" · ")}</span>
                               <span className="block text-sm text-text-muted">
-                                {e.ready || e.warn ? e.words : "Being worked on"} · {e.owner}
+                                {e.ready || e.warn || e.design ? e.words : "Being worked on"} · {e.owner}
                               </span>
                             </div>
                             {e.mine ? <span className="inline-flex h-[22px] items-center whitespace-nowrap rounded-full bg-accent-soft px-2 text-xs font-semibold text-accent-soft-text">Yours</span> : null}

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Card } from "@/app/ui/card";
-import { Chip, chipClass } from "@/app/ui/chip";
+import { chipClass } from "@/app/ui/chip";
 import { EmptyState } from "@/app/ui/empty-state";
 import { Megaphone } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
@@ -14,6 +14,7 @@ import { AddButton } from "./add-button";
 import { load, one } from "./load";
 import { OverControls } from "./over-controls";
 import { PlaceGlyph } from "./place-icon";
+import { StateChip } from "./state-chip";
 import { moveOptions, spotsLine, type PlanRow } from "./week";
 import { WeekNav } from "./week-nav";
 
@@ -113,7 +114,7 @@ function Block({ place, monday, rows, plan }: { place: PlaceRule; monday: string
                     {place.weekday === null ? ` · ${shortDay(r.day)}` : ""}
                   </span>
                 </div>
-                <Chip variant={placeChip(r.state, r.due, plan.today).tone}>{placeChip(r.state, r.due, plan.today).words}</Chip>
+                <StateChip chip={placeChip(r.state, r.due, plan.today, r.design)} />
               </div>
               {plan.canManage && spots.over ? <OverControls dateId={r.dateId} day={r.day} title={r.title} options={moveOptions(plan, place, r, plan.taken[r.itemPlaceId] ?? [])} /> : null}
             </li>

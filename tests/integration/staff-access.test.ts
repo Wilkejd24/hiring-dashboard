@@ -101,6 +101,9 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/communications/add/page.tsx": "refused",
   "app/(staff)/communications/[id]/page.tsx": "refused",
   "app/(staff)/communications/[id]/edit/page.tsx": "refused",
+  // Story 22.2: design work and To do, for those who change the plan.
+  "app/(staff)/communications/[id]/brief/page.tsx": "refused",
+  "app/(staff)/communications/to-do/page.tsx": "refused",
   "app/(staff)/receipts/page.tsx": "closed",
   "app/(staff)/receipts/mileage/page.tsx": "closed",
   "app/(staff)/receipts/mileage/new/page.tsx": "closed",
@@ -471,11 +474,17 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     removePlaceAction: () => [X()],
     moveDayAction: () => [X(), "2027-01-05", "2027-01-12"],
     takeOffAction: () => [X(), "2027-01-05"],
+    markReadyAction: () => [X(), 1],
+    setDesignPlacesAction: () => [X(), [X()]],
+    setDesignStateAction: () => [X(), "x", "with_design"],
+    saveBriefAction: () => [X(), { version: "x", values: {} }],
+    refreshBriefAction: () => [X(), "x"],
   },
   [`${APP}/settings/communications/actions.ts`]: {
     setCommunicationsOpenToAction: () => ["everyone"],
     savePlaceAction: () => [X(), { name: "x", weekday: 0, spots: "1", inUse: true, weeks: ["1", "", "", "", ""] }],
     movePlaceAction: () => [X(), "up"],
+    setDesignUrlAction: () => ["https://example.org"],
   },
   [`${APP}/settings/home/actions.ts`]: {
     savePortalLinkAction: () => [null, { place: "tool", name: "Made by staff", line: "", url: "https://example.org", icon: "link" }],
