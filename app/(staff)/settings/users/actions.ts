@@ -3,12 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { actorFromSession } from "@/src/access";
 import type { ActionResult } from "@/src/core/result";
-import { createUser, setUserActive, updateUser, type UpdatedUser } from "@/src/access/users";
+import { createUser, setFinanceAccess, setUserActive, updateUser, type UpdatedUser } from "@/src/access/users";
 import { requireStaffSession } from "@/src/identity/session";
 import { activeFromForm } from "./form-values";
 
 /** Form state for the user forms: null before the first submit. */
-export type UserFormState = ActionResult<Pick<UpdatedUser, "id" | "name" | "email" | "appRole" | "active" | "upcomingInterviews" | "connectedHiringCalendar">> | null;
+export type UserFormState = ActionResult<Pick<UpdatedUser, "id" | "name" | "email" | "appRole" | "active" | "financeAccess" | "upcomingInterviews" | "connectedHiringCalendar">> | null;
 
 const text = (formData: FormData, key: string) => {
   const value = formData.get(key);
@@ -17,8 +17,8 @@ const text = (formData: FormData, key: string) => {
 
 function summary(result: ActionResult<UpdatedUser>): UserFormState {
   if (!result.ok) return result;
-  const { id, name, email, appRole, active, upcomingInterviews, connectedHiringCalendar } = result.data;
-  return { ok: true, data: { id, name, email, appRole, active, ...(upcomingInterviews ? { upcomingInterviews } : {}), ...(connectedHiringCalendar ? { connectedHiringCalendar } : {}) } };
+  const { id, name, email, appRole, active, financeAccess, upcomingInterviews, connectedHiringCalendar } = result.data;
+  return { ok: true, data: { id, name, email, appRole, active, financeAccess, ...(upcomingInterviews ? { upcomingInterviews } : {}), ...(connectedHiringCalendar ? { connectedHiringCalendar } : {}) } };
 }
 
 function revalidate(id?: string) {
@@ -54,5 +54,18 @@ export async function setUserActiveAction(_previous: UserFormState, formData: Fo
   const id = text(formData, "id") ?? "";
   const result = await setUserActive(actor, id, activeFromForm(formData.get("active")));
   if (result.ok) revalidate(id);
+  return summary(result);
+}
+
+/** Story 21.1: switch a user's finance access on or off. */
+export async function setFinanceAccessAction(_previous: UserFormState, formData: FormData): Promise<UserFormState> {
+  const actor = actorFromSession(await requireStaffSession());
+  const id = text(formData, "id") ?? "";
+  const result = await setFinanceAccess(actor, id, activeFromForm(formData.get("on")));
+  if (result.ok) {
+    revalidate(id);
+    // Their own menu and Settings tabs follow the switch.
+    revalidatePath("/", "layout");
+  }
   return summary(result);
 }

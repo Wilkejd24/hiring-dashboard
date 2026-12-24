@@ -99,6 +99,7 @@ export function createAuth(db: Db, { rateLimit }: { rateLimit?: { enabled: boole
         // No default: an insert that forgets the role must fail, not grant hiring access (story 19.1).
         appRole: { type: "string", required: false, input: false },
         active: { type: "boolean", required: false, input: false, defaultValue: true },
+        financeAccess: { type: "boolean", required: false, input: false, defaultValue: false },
       },
     },
     session: {

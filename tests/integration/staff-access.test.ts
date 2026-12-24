@@ -78,9 +78,10 @@ const staffEvents = async () => (await auditEvents()).filter((e) => e.actorUserI
  * `refused`: renders <Refused/>. `redirect`: an old address that only sends on to a
  * refused page. `home`: the portal home, which for Staff is the greeting with nothing of hiring. `own`: open to
  * Staff, but holds only what was given to them: with nothing given, nothing of hiring and nothing recorded
- * (what it shows with a task is staff-tasks.test.ts). `public`: has no staff session at all.
+ * (what it shows with a task is staff-tasks.test.ts). `closed`: a page that does not exist while its module is
+ * closed, as the receipt module starts (receipts.test.ts opens it). `public`: has no staff session at all.
  */
-type PageDecision = "refused" | "home" | "own" | "public" | { redirect: string };
+type PageDecision = "refused" | "home" | "own" | "closed" | "public" | { redirect: string };
 const PAGES: Record<string, PageDecision> = {
   "app/(staff)/(home)/page.tsx": "home",
   "app/(staff)/today/page.tsx": "refused",
@@ -94,6 +95,7 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/onboarding/(list)/page.tsx": "refused",
   "app/(staff)/onboarding/[applicationId]/page.tsx": "refused",
   "app/(staff)/records/page.tsx": { redirect: "/settings/records" },
+  "app/(staff)/receipts/page.tsx": "closed",
   "app/(staff)/reports/page.tsx": "refused",
   "app/(staff)/roles/page.tsx": "refused",
   "app/(staff)/roles/[roleId]/page.tsx": "refused",
@@ -113,6 +115,7 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/settings/interviews/page.tsx": "refused",
   "app/(staff)/settings/onboarding/(list)/page.tsx": "refused",
   "app/(staff)/settings/onboarding/[id]/page.tsx": "refused",
+  "app/(staff)/settings/receipts/page.tsx": "refused",
   "app/(staff)/settings/records/page.tsx": "refused",
   "app/(staff)/settings/templates/page.tsx": "refused",
   "app/(staff)/settings/users/(list)/page.tsx": "refused",
@@ -157,8 +160,8 @@ async function renderPage(file: string, ids: Ids) {
 }
 
 describe("staff role", () => {
-  it("holds no permission at all", () => {
-    expect(ROLE_PERMISSIONS.staff).toEqual([]);
+  it("holds only the use of their own receipts", () => {
+    expect(ROLE_PERMISSIONS.staff).toEqual(["receipts.use"]);
   });
 });
 
@@ -172,6 +175,10 @@ describe("pages, as Staff", () => {
     if (decision === "public") continue;
     it(file, async () => {
       for (const ids of [real, missing]) {
+        if (decision === "closed") {
+          await expect(renderPage(file, ids)).rejects.toMatchObject({ digest: expect.stringContaining("404") });
+          continue;
+        }
         const { tree, redirect } = await renderPage(file, ids);
         const shown = JSON.stringify(tree ?? "");
         for (const secret of SECRETS) expect(shown).not.toContain(secret);
@@ -458,6 +465,18 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     removeTaskAction: () => [X()],
     moveTaskAction: () => [X(), "up"],
   },
+  [`${APP}/settings/receipts/actions.ts`]: {
+    setReceiptsOpenToAction: () => ["everyone"],
+    addAccountAction: () => [{ year: 2027, number: "1000", name: "x", group: "" }],
+    renameAccountAction: () => [X(), { name: "x", group: "" }],
+    setAccountRetiredAction: () => [X(), true],
+    addChartYearAction: () => [{ year: 2027, copyFrom: null }],
+    previewImportAction: () => [{ year: 2027, mode: "add", text: "1000 x" }],
+    applyImportAction: () => [{ year: 2027, mode: "add", text: "1000 x", expected: "x" }],
+    saveMileageRateAction: () => [null, { from: "2027-01-01", to: "", rate: "0.5" }],
+    confirmMileageRateAction: () => [],
+    setRateCheckMonthsAction: () => [3],
+  },
   [`${APP}/settings/templates/actions.ts`]: {
     createTemplateAction: () => [{ name: "n", kind: "other", subject: "s", body: "b" }],
     updateTemplateAction: () => [X(), { name: "n", kind: "other", subject: "s", body: "b" }, AT()],
@@ -472,6 +491,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     addUserAction: () => [null, form({ email: "made@example.org", appRole: "admin" })],
     updateUserAction: () => [null, form({ id: staffId, appRole: "admin" })],
     setUserActiveAction: () => [null, form({ id: real.id, active: "false" })],
+    setFinanceAccessAction: () => [null, form({ id: staffId, on: "true" })],
   },
   [`${APP}/today/actions.ts`]: {
     laterAction: () => [{ subject: "application", id: A(), kinds: ["answer_needed"] }, false],

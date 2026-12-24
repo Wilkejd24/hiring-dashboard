@@ -484,6 +484,13 @@
       "when": 1800200000000,
       "tag": "0076_check_ins",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1800300000000,
+      "tag": "0077_receipts_base",
+      "breakpoints": true
     }
   ]
 }

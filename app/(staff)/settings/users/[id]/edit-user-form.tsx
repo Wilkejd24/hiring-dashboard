@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { button as buttonClass } from "@/app/ui/styles";
 import type { AppRole } from "@/src/identity/permissions";
-import { setUserActiveAction, updateUserAction, type UserFormState } from "../actions";
+import { setFinanceAccessAction, setUserActiveAction, updateUserAction, type UserFormState } from "../actions";
 import { FieldError, inputClass, RoleSelect } from "../fields";
 
 function formError(state: UserFormState): string | null {
@@ -84,6 +84,47 @@ export function ActiveForm({ id, active, isSelf }: { id: string; active: boolean
       >
         {pending ? "Saving…" : label}
       </button>
+    </form>
+  );
+}
+
+/** Story 21.1: finance access, apart from the app role. */
+export function FinanceSwitch({ id, on }: { id: string; on: boolean }) {
+  const [state, formAction, pending] = useActionState<UserFormState, FormData>(setFinanceAccessAction, null);
+  const error = state && !state.ok ? state.error.message : null;
+
+  return (
+    <form action={formAction} className="flex flex-col gap-3 rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card">
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="on" value={on ? "false" : "true"} />
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          <span id="finance-label" className="font-semibold">
+            Finance access
+          </span>
+          <span id="finance-line" className="text-sm text-text-muted">
+            Sees every receipt and trip handed in, and marks them paid back.
+          </span>
+        </div>
+        <button
+          type="submit"
+          role="switch"
+          aria-checked={on}
+          aria-labelledby="finance-label"
+          aria-describedby="finance-line"
+          disabled={pending}
+          className="flex min-h-11 min-w-14 shrink-0 cursor-pointer items-center justify-end border-0 bg-transparent p-0 disabled:opacity-50"
+        >
+          <span aria-hidden="true" className={`flex h-7 w-12 items-center rounded-full p-0.5 ${on ? "justify-end bg-accent" : "justify-start bg-border-strong"}`}>
+            <span className="size-6 rounded-full bg-white shadow-card" />
+          </span>
+        </button>
+      </div>
+      {error ? (
+        <p role="alert" className="border-l-4 border-border-strong pl-2 text-sm font-semibold text-text">
+          {error}
+        </p>
+      ) : null}
     </form>
   );
 }

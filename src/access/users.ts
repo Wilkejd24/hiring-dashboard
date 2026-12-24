@@ -12,6 +12,7 @@ import {
   getUserTx,
   isUniqueViolation,
   listUsersTx,
+  setFinanceAccessTx,
   setUserActiveTx,
   updateUserSchema,
   updateUserTx,
@@ -177,6 +178,40 @@ export async function setUserActive(actor: Actor | null, id: string, input: unkn
       },
       async (tx, allowed) => {
         const change = await setUserActiveTx(tx, allowed.userId, id, active);
+        if (!change) return null;
+        if (!change.changed) {
+          unchanged = change.user;
+          return null;
+        }
+        return { user: change.user, from: change.from };
+      },
+    );
+    if (result) return ok(result.user);
+    return unchanged ? ok(unchanged) : fail("not_found", NOT_FOUND);
+  } catch (error) {
+    return toResult(error);
+  }
+}
+
+/**
+ * Story 21.1: finance access, the switch that lets a person see every receipt and trip handed in and mark them paid
+ * back. Needs `user.manage`; an admin may switch it on for themselves. Events `user.finance_access_on` /
+ * `user.finance_access_off`. Anything but a boolean is `invalid_input`.
+ */
+export async function setFinanceAccess(actor: Actor | null, id: string, input: unknown): Promise<ActionResult<UserSummary>> {
+  const action = input === true ? "user.finance_access_on" : "user.finance_access_off";
+  const permitted = await permissionFirst<UserSummary>(actor, action, id);
+  if (permitted) return permitted;
+  if (typeof input !== "boolean") return fail("invalid_input", "Choose on or off.");
+  if (!userIdSchema.safeParse(id).success) return fail("not_found", NOT_FOUND);
+
+  try {
+    let unchanged: UserSummary | null = null;
+    const result = await withAccess<UserChange<boolean> | null>(
+      actor,
+      { permission: "user.manage", action, record: { type: "user", id }, details: (r) => ({ from: { financeAccess: r.from }, to: { financeAccess: input } }) },
+      async (tx, allowed) => {
+        const change = await setFinanceAccessTx(tx, allowed.userId, id, input);
         if (!change) return null;
         if (!change.changed) {
           unchanged = change.user;
