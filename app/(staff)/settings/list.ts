@@ -52,6 +52,7 @@ export const SETTINGS: readonly Setting[] = [
   { group: "receipts", href: "/settings/receipts/move", name: "Move from the old app", line: "Bring in receipts and trips from the old receipt app", words: "import migrate backup transfer", permission: "receipts.move" },
 
   { group: "communications", href: "/settings/communications/places", name: "Places", line: "Where things go out, and how many weeks each level gets", words: "channels bulletin social email announcements levels lead time", permission: "communications.manage", value: "places" },
+  { group: "communications", href: "/settings/communications/deadlines", name: "Deadlines", line: "How early staff need to ask", words: "weeks notice lead time early late request answer design video sign-up busy seasons", permission: "communications.manage" },
   { group: "communications", href: "/settings/communications/design-site", name: "Design site", line: "Where the design team takes requests", words: "design request form website address link graphics", permission: "communications.manage", value: "designSite" },
   { group: "communications", href: "/settings/communications/planning-center", name: "Planning Center", line: "Brings its events into the calendar", words: "events calendar connect connection key church center", permission: "communications.connect", value: "planningCenter" },
 ];

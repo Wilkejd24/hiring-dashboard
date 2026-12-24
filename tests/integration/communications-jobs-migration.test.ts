@@ -54,7 +54,7 @@ describe("migration 0081", () => {
       const read = () => pool.query("SELECT * FROM communication_request").then((r) => r.rows);
       const [was] = await read();
       await migrate(drizzle({ client: pool }), { migrationsFolder: "db/migrations" });
-      expect(await read()).toEqual([{ ...was, answers: {}, waiting_on: null }]);
+      expect(await read()).toEqual([{ ...was, answers: {}, waiting_on: null, deadlines: null }]);
       const off = await pool.query("SELECT name FROM communication_place WHERE NOT in_use ORDER BY position").then((r) => r.rows.map((x) => x.name));
       expect(off).toEqual(["Website", "Church Center", "Print"]);
     });

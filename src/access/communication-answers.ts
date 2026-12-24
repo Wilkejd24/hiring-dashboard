@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { readDeadlines, type Deadlines } from "@/src/communications/deadlines";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import { churchDate } from "@/src/core/church-date";
@@ -58,6 +59,8 @@ export type RequestView = {
   /** Something changed after a yes, and nobody has dealt with it. */
   changed: boolean;
   answerBy: string;
+  /** The ones it was sent under. */
+  deadlines: Deadlines;
   answeredBy: string;
   reply: string;
   unseen: boolean;
@@ -106,6 +109,7 @@ export async function getRequest(actor: Actor | null, id: string, now: Date = ne
       status: statusOf(row),
       changed: row.waitingOn === "us",
       answerBy: answerBy(row),
+      deadlines: readDeadlines(row.deadlines),
       answeredBy: open && row.handledBy ? await askerName(tx, row.handledBy) : "",
       reply: open ? row.reply : "",
       unseen: mine && hasNews(row) && row.answerSeenAt === null,

@@ -19,6 +19,8 @@ import {
 } from "@/src/access/communication-requests";
 import { deleteItem, getAddForm, getItem } from "@/src/access/communications";
 import { askTheAsker, getRequest, listAllJobs, listDoneThisMonth, listMyJobs, sayYes, setJobDone, settleChange, writeBack, type YesInput } from "@/src/access/communication-answers";
+import { getDeadlines, saveDeadlines } from "@/src/access/communications-settings";
+import { DEFAULT_DEADLINES, type Deadlines } from "@/src/communications/deadlines";
 import type { RequestInput } from "@/src/communications/model";
 import { blankAnswers, type Answers } from "@/src/communications/request";
 import { actorFor, addUser, auditEvents, giveCommunicationsTo, type OpenTo, ownerDb, resetDatabase, setCommunicationsManager } from "./helpers";
@@ -455,5 +457,44 @@ describe("one list (story 22.8)", () => {
     expect(await listDoneThisMonth(lead, NOW)).toEqual([{ id: job!.id, requestId: id, what: "Trunk or Treat", name: "Sign-up", owner: "Riley Fox", doneOn: "2026-12-24" }]);
     expect(await listDoneThisMonth(lead, new Date("2027-01-02T18:00:00Z"))).toEqual([]);
     await expect(listDoneThisMonth(riley, NOW)).rejects.toBeInstanceOf(AccessRefusedError);
+  });
+});
+
+describe("deadlines (story 22.12)", () => {
+  const CHANGED_ONES: Deadlines = { weeks: { ...DEFAULT_DEADLINES.weeks, tell: 4 }, seasons: { ...DEFAULT_DEADLINES.seasons, easter: false }, answerDays: 5 };
+  // Three weeks ahead: enough for one week, not for four.
+  const SOON: Partial<RequestInput> = { answers: { ...TELL, text: { ...TELL.text, tellFrom: "2027-01-14" } } };
+  const waiting = async (id: string) => (await listWaitingRequests(lead, NOW)).requests.find((r) => r.id === id)!;
+
+  it("start as they were, are changed by whoever manages, and are logged", async () => {
+    expect(await getDeadlines(lead)).toEqual(DEFAULT_DEADLINES);
+    await expect(getDeadlines(sam)).rejects.toBeInstanceOf(AccessRefusedError);
+    expect(await saveDeadlines(sam, CHANGED_ONES)).toMatchObject(failed("forbidden"));
+    for (const bad of [null, {}, { ...CHANGED_ONES, answerDays: 0 }, { ...CHANGED_ONES, weeks: { ...CHANGED_ONES.weeks, tell: 99 } }]) expect(await saveDeadlines(lead, bad)).toMatchObject(failed("invalid_input"));
+    expect(await getDeadlines(lead)).toEqual(DEFAULT_DEADLINES);
+    expect(await saveDeadlines(lead, CHANGED_ONES)).toMatchObject({ ok: true });
+    expect(await getDeadlines(lead)).toEqual(CHANGED_ONES);
+    expect((await auditEvents()).filter((e) => e.action === "communication_setup.deadlines_saved").map((e) => e.outcome)).toEqual(["refused", "allowed"]);
+    expect((await getAskForm(sam, null, NOW)).deadlines).toEqual(CHANGED_ONES);
+  });
+
+  it("a request keeps the ones it was sent under, also when it is changed", async () => {
+    const first = await sent(sam, SOON);
+    const before = await waiting(first);
+    expect(before.short).toBe(false);
+    await saveDeadlines(lead, CHANGED_ONES);
+    const second = await sent(sam, SOON);
+    expect(await waiting(first)).toEqual(before);
+    const after = await waiting(second);
+    expect(after.short).toBe(true);
+    expect(after.answerBy > before.answerBy).toBe(true);
+    expect((await getRequest(sam, second, NOW))!.answerBy).toBe(after.answerBy);
+    expect((await getAskForm(sam, first, NOW)).deadlines).toEqual(DEFAULT_DEADLINES);
+    expect(await changeRequest(sam, first, (await own(first)).stamp, ask({ ...SOON, what: "Trunk or Treat, again" }), NOW)).toMatchObject({ ok: true });
+    expect(await waiting(first)).toMatchObject({ short: false, answerBy: before.answerBy });
+    // One from before the setting has none kept, and reads the first ones.
+    await ownerDb().execute(sql`UPDATE communication_request SET deadlines = NULL WHERE id = ${first}`);
+    expect(await waiting(first)).toMatchObject({ short: false, answerBy: before.answerBy });
+    expect((await getRequest(lead, first, NOW))!.deadlines).toEqual(DEFAULT_DEADLINES);
   });
 });
