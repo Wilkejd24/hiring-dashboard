@@ -74,3 +74,5 @@ One real applicant's name was used in import examples, tests and planning notes.
 - Not approved, only proposed: go-live practice run, backup and restore check including files, interview guide, reference checks.
 - Small: `interview.synced` audit events with no actor are noise.
 - With the hiring manager: post both jobs, add a second admin, upload policies, Safari checks.
+
+Threads (hiring manager, 2026-12-24: "This was really meant to be a management thread"): HQ plans, tracks, reviews, merges and brings decisions; it does not design or build. The Communications rethink (`ux-comms-rethink-2026-12/notes.md`) and the security review each have their own thread, where the hiring manager talks to them directly. Security findings that are not fixed yet never go into this public repository.
