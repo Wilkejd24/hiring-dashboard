@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/app/ui/avatar";
 import { button as buttonClass } from "@/app/ui/styles";
+import type { Appearance } from "@/src/core/appearance";
+import { AppearanceChoice } from "./appearance";
 import { ChevronDown, ExternalLink } from "@/app/ui/icons";
 
 const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled])";
@@ -20,6 +22,7 @@ export function HeaderMenu({
   roleLabel,
   signOut,
   hiring,
+  appearance,
 }: {
   userId: string;
   name: string;
@@ -27,6 +30,7 @@ export function HeaderMenu({
   signOut: () => void | Promise<void>;
   /** False for someone who takes no part in hiring: no job listings, no email alerts (story 19.1). */
   hiring: boolean;
+  appearance: Appearance;
 }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -118,6 +122,7 @@ export function HeaderMenu({
             </a>
           </>
         ) : null}
+        <AppearanceChoice fromServer={appearance} />
         <form action={signOut}>
           <button type="submit" className={`${buttonClass({ variant: "secondary" })} w-full`}>
             Sign out

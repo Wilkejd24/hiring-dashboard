@@ -26,7 +26,7 @@ export function StepList({ roleId, current, done }: { roleId: string; current: n
               <span
                 aria-hidden="true"
                 className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-[13px] font-semibold ${
-                  done[s.n - 1] ? "border-accent bg-accent text-white" : s.n === current ? "border-brand text-text" : "border-border-strong text-text-muted"
+                  done[s.n - 1] ? "border-accent bg-accent text-on-accent" : s.n === current ? "border-brand text-text" : "border-border-strong text-text-muted"
                 }`}
               >
                 {done[s.n - 1] ? <Check size={12} strokeWidth={3} /> : s.n}

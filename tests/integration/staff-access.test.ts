@@ -12,10 +12,10 @@ import { ROLE_PERMISSIONS } from "@/src/identity/permissions";
 import { actorFor, addCandidateOk, addUser, auditEvents, openRole, ownerDb, resetDatabase, signIn } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
 
-const request = vi.hoisted(() => ({ cookie: "" }));
+const request = vi.hoisted(() => ({ cookie: "", kept: [] as unknown[][] }));
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ cookie: request.cookie }),
-  cookies: async () => ({ get: () => undefined, set: () => undefined }),
+  cookies: async () => ({ get: () => undefined, set: (...cookie: unknown[]) => void request.kept.push(cookie) }),
 }));
 // The church fonts are build-time only; the preview page imports them.
 vi.mock("next/font/local", () => ({ default: () => ({ className: "", variable: "", style: {} }) }));
@@ -378,6 +378,8 @@ const PROFILE = `${APP}/roles/[roleId]/applications/[applicationId]`;
 const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
   "app/(review)/review/[linkId]/actions.ts": "public",
   "src/identity/actions.ts": "open",
+  // Story 19.11: light or dark, for anyone signed in, in a cookie on their own browser. Checked below.
+  [`${APP}/appearance-action.ts`]: "open",
   [`${APP}/alerts/actions.ts`]: { saveAlertsAction: () => [null, form({ enabled: "on", mentions: "on" })] },
   [`${APP}/keep-in-mind/actions.ts`]: {
     otherRoleOptionsAction: () => [A()],
@@ -610,6 +612,24 @@ describe("server actions, as Staff", () => {
 
   it("every server action file has a decision", () => {
     expect(found.sort()).toEqual(Object.keys(ACTIONS).sort());
+  });
+
+  it("light or dark: signed out is sent to sign in; Staff keep a known choice in their own browser only", async () => {
+    const { setAppearanceAction } = await import("@/app/(staff)/appearance-action");
+    const cookie = request.cookie;
+    request.kept.length = 0;
+    try {
+      request.cookie = "";
+      await expect(setAppearanceAction("dark")).rejects.toMatchObject({ digest: expect.stringContaining("/sign-in") });
+      expect(request.kept).toEqual([]);
+    } finally {
+      request.cookie = cookie;
+    }
+    const before = await snapshot();
+    await setAppearanceAction("dark");
+    await setAppearanceAction("anything else");
+    expect(request.kept.map(([name, value]) => [name, value])).toEqual([["appearance", "dark"], ["appearance", "device"]]);
+    expect(await snapshot()).toEqual(before);
   });
 
   for (const [file, decision] of Object.entries(ACTIONS)) {

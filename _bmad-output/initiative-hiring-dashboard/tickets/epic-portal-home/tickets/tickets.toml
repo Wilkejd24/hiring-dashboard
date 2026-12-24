@@ -89,3 +89,12 @@ verify = "Deactivate a person with receipts, a committee link and an interview: 
 after = [7]
 risk = "high"
 size = "M"
+
+[[entry]]
+id = 11
+type = "story"
+title = "Dark mode"
+description = "Staff pages have their own dark look; it follows the device, with a choice in the user menu."
+verify = "Set the device to dark: staff pages turn dark without a flash, public pages stay light. Choose Light, Dark and Same as my device in the user menu, and reload."
+after = [6]
+risk = "low"

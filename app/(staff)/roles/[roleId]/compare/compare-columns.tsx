@@ -63,7 +63,7 @@ export function CompareColumns({ candidates, sections }: { candidates: Column[];
                 role="tab"
                 aria-selected={i === shown}
                 onClick={() => show(i)}
-                className={`min-h-11 min-w-0 flex-1 rounded-(--radius) border px-2 py-1 text-sm font-semibold break-words ${i === shown ? "border-accent bg-accent text-white" : "border-border-strong bg-surface text-text"}`}
+                className={`min-h-11 min-w-0 flex-1 rounded-(--radius) border px-2 py-1 text-sm font-semibold break-words ${i === shown ? "border-accent bg-accent text-on-accent" : "border-border-strong bg-surface text-text"}`}
                 data-testid="compare-tab"
               >
                 {c.name.split(" ")[0]}
