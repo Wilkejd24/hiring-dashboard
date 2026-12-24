@@ -90,20 +90,20 @@ describe("one's own", () => {
       [null, "No account yet", 1000, 2],
     ]);
     expect(all.totalCents).toBe(4525);
-    expect(all.others).toEqual([]);
+    expect(all.view).toBe("mine");
     expect(all.mileage).toBeNull();
     // Every line starts closed.
     expect(all.open).toBeNull();
 
     const open = (await spending(sam, "5200")).open;
-    expect(open).toMatchObject({ view: "mine", totalCents: 2525, everyone: true });
+    expect(open).toMatchObject({ view: "mine", totalCents: 2525 });
     expect(open).toHaveProperty("receipts", [
       { id: whole, vendor: "Corner Shop", date: "2027-01-31", cents: 525, splitOfCents: null },
       { id: split, vendor: "Maple Diner", date: "2027-01-03", cents: 2000, splitOfCents: 3000 },
     ]);
 
-    const none = (await spending(sam, "none", "everyone")).open;
-    expect(none).toMatchObject({ view: "mine", totalCents: 1000, everyone: false });
+    const none = (await spending(sam, "none")).open;
+    expect(none).toMatchObject({ view: "mine", totalCents: 1000 });
     expect(none).not.toHaveProperty("people");
   });
 
@@ -133,36 +133,72 @@ describe("everyone, without finance access", () => {
     expect(data.open).toStrictEqual({ view: "everyone", key: "5200", number: "5200", name: "Youth ministry", totalCents: 6000, yoursCents: 2000 });
     expect(data).toStrictEqual({
       finance: false,
-      totalCents: 2000,
-      categories: [{ key: "5200", number: "5200", name: "Youth ministry", mineCents: 2000, receipts: 1 }],
-      others: [],
+      view: "everyone",
+      totalCents: 6000,
+      categories: [{ key: "5200", number: "5200", name: "Youth ministry", cents: 6000, mineCents: 2000, receipts: 1 }],
       mileage: null,
       open: data.open,
     });
     expect(JSON.stringify(data)).not.toContain("Lee");
-    // Mine is the same sum.
-    expect((await spending(sam, "5200", "mine")).open).toMatchObject({ totalCents: 2000 });
+    // Mine is the same sum of one's own.
+    const mine = await spending(sam, "5200", "mine");
+    expect(mine.totalCents).toBe(2000);
+    expect(mine.open).toMatchObject({ totalCents: 2000 });
   });
 
-  it("answers for a category one has not spent in as for one that does not exist", async () => {
-    const missing = await spending(sam, "9999", "everyone");
-    expect(missing.open).toBeNull();
-    // Someone else's, one spent in only in another period, a bad key, and mileage.
-    for (const key of ["5300", "5100", "5200 or 1=1", "mileage", "none"]) {
-      for (const view of ["mine", "everyone"] as const) expect(await spending(sam, key, view), key).toStrictEqual(missing);
+  it("totals exactly the lines shown: no category one has not spent in, no names, no mileage, no receipts with no account", async () => {
+    await rate();
+    await trip(sam, "2027-01-07", 1000);
+    await trip(lee, "2027-01-08", 3000);
+    await receipt(sam, "2027-01-09", 300, [["2027/5100", 300]]);
+    await receipt(sam, "2027-01-10", 100); // no account, one's own
+    await receipt(lee, "2027-01-11", 900, [["2027/5100", 900]]);
+
+    const data = await spending(sam, undefined, "everyone");
+    expect(data.categories.map((c) => [c.number, c.cents, c.mineCents, c.receipts])).toEqual([
+      ["5200", 6000, 2000, 1],
+      ["5100", 1200, 300, 1],
+    ]);
+    expect(data.mileage).toBeNull();
+    expect(data.totalCents).toBe(data.categories.reduce((sum, c) => sum + c.cents, 0));
+    expect(data.totalCents).toBe(7200);
+    expect(data.open).toBeNull();
+    expect(JSON.stringify(data)).not.toMatch(/Lee|Other|Hospitality|5300|No account/);
+
+    // Mine still has all of one's own.
+    const mine = await spending(sam);
+    expect(mine.totalCents).toBe(2000 + 300 + 100 + 500);
+    expect(mine.categories.map((c) => c.key)).toEqual(["5200", "5100", "none"]);
+    expect(mine.mileage).toMatchObject({ trips: 1, cents: 500, yoursCents: 500 });
+  });
+
+  it("shows no more when the address is edited by hand", async () => {
+    await rate();
+    await trip(lee, "2027-01-08", 3000);
+    const list = await spending(sam, undefined, "everyone");
+    // Someone else's, one spent in only in another period, one that does not exist, a bad key, and the own-only lines.
+    for (const key of ["5300", "5100", "9999", "5200 or 1=1", "mileage", "none"]) {
+      expect(await spending(sam, key, "everyone"), key).toStrictEqual(list);
     }
+    const missing = await spending(sam, "9999");
+    for (const key of ["5300", "5100", "5200 or 1=1", "mileage", "none"]) {
+      expect(await spending(sam, key), key).toStrictEqual(missing);
+      expect(await spending(sam, key, "mine"), key).toStrictEqual(missing);
+    }
+    expect(missing.open).toBeNull();
+    expect(JSON.stringify([list, missing])).not.toMatch(/Lee|5300|1500/);
   });
 
-  it("gives no total for receipts with no account", async () => {
+  it("does not offer receipts with no account to Everyone", async () => {
     await receipt(sam, "2027-01-08", 100);
-    const open = (await spending(sam, "none", "everyone")).open;
-    expect(open).toMatchObject({ view: "mine", totalCents: 100, everyone: false });
+    expect((await spending(sam, "none", "everyone")).open).toBeNull();
+    expect((await spending(sam, "none")).open).toMatchObject({ view: "mine", totalCents: 100 });
   });
 
   it("stops when finance access has been switched off, whatever the request still says", async () => {
     await ownerDb().execute(sql`UPDATE "user" SET finance_access = false WHERE id = ${fin.userId}`);
     const data = await spending(fin, "5200", "everyone");
-    expect(data).toMatchObject({ finance: false, open: null, categories: [], others: [] });
+    expect(data).toMatchObject({ finance: false, open: null, categories: [], totalCents: 0 });
   });
 });
 
@@ -176,10 +212,15 @@ describe("with finance access", () => {
     const data = await spending(fin);
     expect(data.finance).toBe(true);
     expect(rows(data)).toEqual([["5100", "Office supplies", 100, 1]]);
-    expect(data.others).toEqual([
-      { key: "5200", number: "5200", name: "Youth ministry", everyoneCents: 6000 },
-      { key: "5300", number: "5300", name: "Hospitality", everyoneCents: 1000 },
+    expect(data.totalCents).toBe(100);
+
+    const all = await spending(fin, undefined, "everyone");
+    expect(all.categories.map((c) => [c.number, c.cents, c.mineCents])).toEqual([
+      ["5200", 6000, 0],
+      ["5300", 1000, 0],
+      ["5100", 100, 100],
     ]);
+    expect(all.totalCents).toBe(7100);
     // Another's category opens on Everyone.
     expect((await spending(fin, "5200")).open).toStrictEqual({
       view: "everyone",
@@ -193,8 +234,10 @@ describe("with finance access", () => {
         { name: "Sam Staff", cents: 2000 },
       ],
     });
-    expect((await spending(fin, "5200", "mine")).open).toMatchObject({ view: "mine", totalCents: 0, receipts: [] });
+    // Under Mine it is not there.
+    expect((await spending(fin, "5200", "mine")).open).toBeNull();
     expect((await spending(fin, "none")).open).toBeNull();
+    expect((await spending(fin, "none", "everyone")).open).toBeNull();
   });
 });
 
@@ -206,16 +249,19 @@ describe("mileage", () => {
     await trip(lee, "2027-01-04", 3000); // $15.00
   });
 
-  it("is one's own line, without a total for all staff", async () => {
-    const data = await spending(sam, "mileage", "everyone");
-    expect(data.mileage).toEqual({ trips: 1, totalMilesX100: 1000, unrated: 0, cents: 500 });
+  it("is one's own line, under Mine only", async () => {
+    const data = await spending(sam, "mileage");
+    expect(data.mileage).toEqual({ trips: 1, totalMilesX100: 1000, unrated: 0, cents: 500, yoursCents: 500 });
     expect(data.totalCents).toBe(500);
     expect(data.open).toBeNull();
+    expect(await spending(sam, "mileage", "everyone")).toMatchObject({ mileage: null, totalCents: 0, open: null });
   });
 
   it("is everyone's for finance access, by person", async () => {
-    expect((await spending(fin)).mileage).toMatchObject({ trips: 0, cents: 0 });
-    expect((await spending(fin, "mileage", "everyone")).open).toMatchObject({
+    expect(await spending(fin)).toMatchObject({ mileage: null, totalCents: 0 });
+    const data = await spending(fin, "mileage", "everyone");
+    expect(data).toMatchObject({ totalCents: 2000, mileage: { cents: 2000, yoursCents: 0 } });
+    expect(data.open).toMatchObject({
       view: "everyone",
       summary: { trips: 2, cents: 2000 },
       yoursCents: 0,
@@ -274,7 +320,7 @@ describe("Home's card (story 19.6)", () => {
     await everyone();
     const card = await home(fin);
     expect(card.month.totalCents).toBe(111);
-    expect(card.month.others).toEqual([]);
+    expect(card.month.view).toBe("mine");
     expect(card.month.finance).toBe(false);
     expect(card.month.mileage).toBeNull();
     expect(JSON.stringify(await home(sam))).not.toMatch(/99999|Lee/);
