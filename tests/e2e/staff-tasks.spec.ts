@@ -53,7 +53,7 @@ test("a Staff person is given a task, sees it on Home and finishes it, on a comp
   await setup.close();
   await expect.poll(async () => (await pool.query(`SELECT 1 FROM "user" WHERE email = $1`, [E2E_ADMIN_EMAIL])).rowCount).toBe(1);
   for (const [email, name, role] of [[HM_EMAIL, "Taylor Moss", "hiring_manager"], [STAFF_EMAIL, "Morgan Reed", "staff"]]) {
-    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, $2, $3, true, $4, true) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, role]);
+    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, onboarding_level) VALUES ($1, $2, $3, true, $4, true, CASE $4::app_role WHEN 'staff' THEN 'off' WHEN 'interviewer' THEN 'view' ELSE 'manage' END) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, role]);
   }
   await pool.end();
 
@@ -92,7 +92,7 @@ test("a Staff person is given a task, sees it on Home and finishes it, on a comp
     await dialog.getByLabel("Title").fill(title);
     await dialog.getByLabel("Details").fill(details);
     await dialog.getByLabel("Who does it").selectOption({ label: "A staff member" });
-    await dialog.getByLabel("Staff member", { exact: true }).selectOption({ label: "Morgan Reed · Staff" });
+    await dialog.getByLabel("Staff member", { exact: true }).selectOption({ label: "Morgan Reed · sees only their tasks" });
     await expect(dialog.getByTestId("staff-owner-note")).toHaveText("Morgan Reed will see Robin Vale’s name, role and start date.");
     await dialog.getByLabel("Due date").fill(startDateIn(days));
   }

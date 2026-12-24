@@ -13,17 +13,19 @@ import { cleanAnswers, noticeFor, readAnswers, statusOf, type Answers, type JobK
 import { countRequestNews, listDraftsToCheck, listNewRequests, listPartsOf, listRequestsOf, listUnseenOf, lockRequestTx, type RequestRow } from "@/src/communications/request-queries";
 import { findEvent, linkEventTx } from "@/src/communications/planning-center";
 import { communicationRequest } from "@/src/communications/schema";
-import { assertOpenTx, Refusal } from "./communications";
+import { assertOpen, Refusal } from "./communications";
 import { isAccessRefused, withAccess, withCountAccess, type Actor, type UserActor } from "./index";
 
 /**
  * Staff requests through the data access layer (story 22.3). Asking and reading one's own need `communications.view`;
- * answering and reading everyone's need `communications.manage`. All need the module open to the person. Someone else's
+ * answering and reading everyone's need `communications.manage`. A job one was given needs neither (story 19.22). Someone else's
  * request answers like one that isn't there. Events hold ids and counts only. Nothing is emailed.
  */
 
 const VIEW: Permission = "communications.view";
 const MANAGE: Permission = "communications.manage";
+/** Reading or changing a job one was given. `run` itself checks whose it is, and what else the person may see. */
+const OWN_JOB: Permission = "communications.own_job";
 
 export const REQUEST_GONE = "This request isn't there any more.";
 export const ALREADY_ANSWERED = "This has already been answered. Reload the page to see how.";
@@ -67,13 +69,18 @@ const mine = (r: RequestRow): MyRequest => ({
   unseen: hasNews(r) && r.answerSeenAt === null,
 });
 
+const assertOpenFor = (permission: Permission, a: UserActor) => (permission === OWN_JOB ? assertOpen(a) : undefined);
+
 export async function read<T>(actor: Actor | null, permission: Permission, action: string, count: (result: T) => number, run: (tx: Tx, actor: UserActor) => Promise<T>) {
   return withAccess<{ value: T }>(
     actor,
     { permission, action, record: { type: "communication_request" }, details: (r) => ({ count: count(r.value) }) },
     async (tx, a) => {
-      await assertOpenTx(tx, a);
-      return { value: await run(tx, a) };
+      if (permission !== OWN_JOB) assertOpen(a);
+      const value = await run(tx, a);
+      // Not a job of theirs, so without the module it is refused like the rest of it, there or not.
+      if (value === null) assertOpenFor(permission, a);
+      return { value };
     },
   ).then((r) => r.value);
 }
@@ -101,7 +108,7 @@ export async function listUnseenAnswers(actor: Actor | null): Promise<MyRequest[
 /** The menu's number on Requests: waiting for an answer (for whoever answers), one's own unseen answers and drafts to check, each request once. Late work is not in them: it always means someone is waiting for an answer, or has one. */
 export async function countRequestsForMenu(actor: Actor | null): Promise<number> {
   return withCountAccess(actor, { permission: VIEW, action: "communication_request.menu_counted", record: { type: "communication_request" } }, async (tx, a) => {
-    await assertOpenTx(tx, a);
+    assertOpen(a);
     return countRequestNews(tx, a.userId, can(a, MANAGE));
   });
 }
@@ -177,8 +184,13 @@ export async function change(actor: Actor | null, permission: Permission, action
   try {
     return ok(
       await withAccess<{ id: string }>(actor, { permission, action, record: { type: "communication_request", id: (r) => r.id || null } }, async (tx, a) => {
-        await assertOpenTx(tx, a);
-        return { id: await run(tx, a) };
+        if (permission !== OWN_JOB) assertOpen(a);
+        try {
+          return { id: await run(tx, a) };
+        } catch (error) {
+          if (error instanceof Refusal && error.code === "not_found") assertOpenFor(permission, a);
+          throw error;
+        }
       }),
     );
   } catch (error) {

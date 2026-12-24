@@ -10,7 +10,7 @@ import { aiDraftAvailable } from "@/src/access/writeups";
 import { listContacts, listMessages, listMessageTemplates, listReplies } from "@/src/access/messages";
 import { latestStageEntry } from "@/src/hiring/history";
 import { stageLabelText } from "@/src/hiring/setup-definition";
-import { can } from "@/src/identity/permissions";
+import { asInvited, can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { dayCount, formatChurchDate, formatDay, formatMonthYear, timeAgo } from "../../../../format";
 import { Refused } from "../../../../refused";
@@ -112,24 +112,24 @@ export default async function CandidateProfilePage({
   }
   if (!app) return <NotAvailable message={APPLICATION_NOT_FOUND} />;
   // Epic 16 story 2: someone here only by invitation to interview gets the interviewer's controls, whatever their app role.
-  const appRole = app.invitedOnly ? "interviewer" : staff.appRole;
+  const who = app.invitedOnly ? asInvited(staff) : staff;
   // Story 6.11: an archived candidate's profile stays readable; messages, steps and moves wait for Unarchive.
-  const sends = can(appRole, "message.send") && !app.archived;
-  const manages = can(appRole, "candidate.manage");
+  const sends = can(who, "message.send") && !app.archived;
+  const manages = can(who, "candidate.manage");
   // Everything below depends only on `app`, so it is read at once, in parallel (each read is its own access check and
   // event, as before). Each database query is a round trip to Neon; reading these one after the other cost about a second.
   // The role read feeds Previous/Next (story 20) and, for the hiring manager, this candidate's Needs-you reasons.
   const [documents, removedFiles, messages, { contacts, lastContact, decisionTold }, templates, onboardingView, rolePage, interviews, replies, scorecards] = await Promise.all([
     listDocuments(actorFromSession(staff), app.id),
-    can(appRole, "document.erase") ? listRemovedDocuments(actorFromSession(staff), app.id) : Promise.resolve([]),
+    can(who, "document.erase") ? listRemovedDocuments(actorFromSession(staff), app.id) : Promise.resolve([]),
     listMessages(actorFromSession(staff), app.id),
     listContacts(actorFromSession(staff), app.id, now),
     sends ? listMessageTemplates(actorFromSession(staff)) : Promise.resolve([]),
     // Story 8.1 (E08-REQ-08): a Hired application's start date, for the header and ⋯ More → Change start date.
-    app.outcome === "hired" ? getOnboarding(actorFromSession(staff), app.id).catch(() => null) : Promise.resolve(null),
+    app.outcome === "hired" && can(who, "onboarding.view") ? getOnboarding(actorFromSession(staff), app.id).catch(() => null) : Promise.resolve(null),
     roleBeside,
     // Epic 14 (E14-REQ-18): the Interviews card, for users who may view the candidate.
-    can(appRole, "candidate.view")
+    can(who, "candidate.view")
       ? listInterviews(actorFromSession(staff), app.id, now).catch((error: unknown): InterviewsView => {
           console.error("interviews list failed", errorFields(error));
           return { items: [], calendarDisconnected: false };
@@ -142,9 +142,9 @@ export default async function CandidateProfilePage({
       return {};
     }),
   ]);
-  const moves = can(appRole, "application.move") && !app.archived;
-  const archives = can(appRole, "candidate.archive");
-  const rates = can(appRole, "rating.set");
+  const moves = can(who, "application.move") && !app.archived;
+  const archives = can(who, "candidate.archive");
+  const rates = can(who, "rating.set");
   const first = firstName(app.person.name);
   // E07-REQ-32: the Needs-you reasons for the header (the hiring manager's view; none for an archived application).
   // The role read above already ran the same rules over the role's unarchived applications, with the same contact and
@@ -183,7 +183,7 @@ export default async function CandidateProfilePage({
   const initialOpen =
     wanted === "message" && sends && app.person.email
       ? "message"
-      : wanted === "note" && can(appRole, "note.write_own") && !app.archived
+      : wanted === "note" && can(who, "note.write_own") && !app.archived
         ? "note"
         : wanted === "move" && moves && !app.outcome
           ? "move"
@@ -266,8 +266,8 @@ export default async function CandidateProfilePage({
     <WriteupCard
       applicationId={app.id}
       writeup={app.writeup}
-      canWrite={can(appRole, "writeup.manage") && !app.archived}
-      aiAvailable={aiDraftAvailable() && can(appRole, "writeup.manage") && !app.archived}
+      canWrite={can(who, "writeup.manage") && !app.archived}
+      aiAvailable={aiDraftAvailable() && can(who, "writeup.manage") && !app.archived}
     />
   );
   const committeeCard = (
@@ -276,8 +276,8 @@ export default async function CandidateProfilePage({
       feedback={app.committeeFeedback}
       votes={app.votes}
       outcome={app.outcome}
-      canFeedback={can(appRole, "committee_feedback.manage") && !app.archived}
-      canVote={can(appRole, "vote.record") && !app.archived}
+      canFeedback={can(who, "committee_feedback.manage") && !app.archived}
+      canVote={can(who, "vote.record") && !app.archived}
       canMove={moves}
       candidate={candidate}
       stages={app.roleStages}
@@ -286,7 +286,7 @@ export default async function CandidateProfilePage({
   );
 
   // The phone action bar shows only when one of its buttons does (mirrors ProfileActions); the page pads for it only then.
-  const actionBarShown = (moves && !app.outcome) || canReopen || (sends && Boolean(app.person.email)) || (can(appRole, "note.write_own") && !app.archived);
+  const actionBarShown = (moves && !app.outcome) || canReopen || (sends && Boolean(app.person.email)) || (can(who, "note.write_own") && !app.archived);
   return (
     <section className={`flex flex-col gap-4 min-[760px]:pb-0 ${actionBarShown ? "pb-[calc(6rem+var(--tabbar-h))]" : "pb-4"}`}>
       <div className="-my-2 flex items-center justify-between gap-2">
@@ -428,13 +428,13 @@ export default async function CandidateProfilePage({
               move: moves && !app.outcome,
               reopen: canReopen,
               message: sends,
-              note: can(appRole, "note.write_own") && !app.archived,
+              note: can(who, "note.write_own") && !app.archived,
               edit: manages && !app.archived,
-              records: can(appRole, "record.manage"),
-              links: can(appRole, "share_link.manage"),
+              records: can(who, "record.manage"),
+              links: can(who, "share_link.manage"),
               archive: archives && !app.archived,
-              delete: can(appRole, "candidate.delete"),
-              startDate: can(appRole, "onboarding.manage") && !app.archived && app.outcome === "hired",
+              delete: can(who, "candidate.delete"),
+              startDate: can(who, "onboarding.manage") && !app.archived && app.outcome === "hired",
               interview: sends && !app.outcome,
               reuse: manages && !app.archived,
             }}
@@ -448,7 +448,7 @@ export default async function CandidateProfilePage({
             details={details}
             addedLine={`Added ${formatDay(app.createdAt)}`}
             recordsPanel={
-              can(appRole, "record.manage") ? <RecordsCard
+              can(who, "record.manage") ? <RecordsCard
                 records={app.records}
                 person={{ id: app.person.id, name: app.person.name }}
                 roleId={app.role.id}
@@ -456,7 +456,7 @@ export default async function CandidateProfilePage({
               /> : null
             }
             linksPanel={
-              app.shareLinkLabels.length > 0 && can(appRole, "share_link.manage") ? (
+              app.shareLinkLabels.length > 0 && can(who, "share_link.manage") ? (
                 <ul className="flex flex-col gap-1.5 text-base" data-testid="profile-share-links">
                   {app.shareLinkLabels.map((label, i) => (
                     <li key={i} data-testid="profile-share-link">
@@ -512,7 +512,7 @@ export default async function CandidateProfilePage({
         candidate={candidate}
         canMessage={sends && Boolean(app.person.email)}
         canSendDecisions={sends}
-        canNote={can(appRole, "note.write_own") && !app.archived}
+        canNote={can(who, "note.write_own") && !app.archived}
         canEdit={manages && !app.archived}
         noReplyDays={noReplyInBand && lastContact ? dayCount(lastContact.daysSinceContact) : null}
         offer={offer}
@@ -545,7 +545,7 @@ export default async function CandidateProfilePage({
                 applicationId={app.id}
                 documents={documents.filter((d) => !d.questionnaire)}
                 applicantName={app.person.name}
-                canManage={can(appRole, "document.manage") && !app.archived}
+                canManage={can(who, "document.manage") && !app.archived}
               />
               <AnswersCard formAnswers={app.formAnswers} steps={app.steps} testId="overview-answers" />
               <InterviewsCard
@@ -557,7 +557,7 @@ export default async function CandidateProfilePage({
                 currentUserId={staff.userId}
                 people={app.mentionable}
                 notes={app.notes}
-                canWrite={can(appRole, "note.write_own") && !app.archived}
+                canWrite={can(who, "note.write_own") && !app.archived}
                 limit={3}
                 allHref={tabHref("activity")}
               />
@@ -661,13 +661,13 @@ export default async function CandidateProfilePage({
                 applicantName={app.person.name}
                 documents={documents}
                 removed={removedFiles}
-                canManage={can(appRole, "document.manage") && !app.archived}
+                canManage={can(who, "document.manage") && !app.archived}
                 resumeUploadFailed={one(search.notice) === "upload_failed"}
               />
               <AnswersCard formAnswers={app.formAnswers} testId="application-answers" />
             </div>
             <div className="flex flex-col gap-4">
-              {app.steps.length > 0 || app.assessments.length > 0 || (can(appRole, "candidate_step.manage") && !app.archived) ? (
+              {app.steps.length > 0 || app.assessments.length > 0 || (can(who, "candidate_step.manage") && !app.archived) ? (
                 <StepsCard
                   applicationId={app.id}
                   roleId={app.role.id}
@@ -676,11 +676,11 @@ export default async function CandidateProfilePage({
                     <AssessmentsCard
                       applicationId={app.id}
                       results={app.assessments}
-                      canManage={can(appRole, "candidate_step.manage") && !app.archived}
+                      canManage={can(who, "candidate_step.manage") && !app.archived}
                       firstName={first}
                     />
                   }
-                  canManage={can(appRole, "candidate_step.manage") && !app.archived}
+                  canManage={can(who, "candidate_step.manage") && !app.archived}
                   hasEmail={Boolean(app.person.email)}
                   closed={app.outcome !== null}
                   firstName={first}
@@ -698,7 +698,7 @@ export default async function CandidateProfilePage({
             currentUserId={staff.userId}
             people={app.mentionable}
             focusNoteId={one(search.note)}
-            isAdmin={appRole === "admin"}
+            isAdmin={can(who, "contact.correct_any")}
             notes={app.notes}
             messages={messages}
             contacts={contacts}
@@ -706,11 +706,11 @@ export default async function CandidateProfilePage({
             history={app.history}
             steps={app.steps}
             canSend={sends}
-            canSteps={can(appRole, "candidate_step.manage") && !app.archived}
+            canSteps={can(who, "candidate_step.manage") && !app.archived}
             email={app.person.email}
-            canWriteNotes={can(appRole, "note.write_own") && !app.archived}
+            canWriteNotes={can(who, "note.write_own") && !app.archived}
             hasOutcome={app.outcome !== null}
-            canSendWelcome={can(appRole, "onboarding.manage") && !app.archived && onboardingView !== null && onboardingView.status !== "cancelled" && onboardingView.hasEmail}
+            canSendWelcome={can(who, "onboarding.manage") && !app.archived && onboardingView !== null && onboardingView.status !== "cancelled" && onboardingView.hasEmail}
           />
         ) : null}
       </div>

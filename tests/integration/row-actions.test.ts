@@ -9,14 +9,14 @@ import { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase
 
 const PDF = new TextEncoder().encode("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
 
-const facts: RowFacts = { appRole: "hiring_manager", archived: false, outcome: null, hasEmail: true, hasResume: true };
+const facts: RowFacts = { who: { appRole: "hiring_manager" }, archived: false, outcome: null, hasEmail: true, hasResume: true };
 
 describe("story 17.3: what a row's ⋯ menu offers", () => {
   it("follows the person's role", () => {
     const all = ["message", "note", "interview", "move", "resume", "decline", "remove"];
     expect(rowActions(facts)).toEqual(all);
-    expect(rowActions({ ...facts, appRole: "admin" })).toEqual(all);
-    expect(rowActions({ ...facts, appRole: "interviewer" })).toEqual(["note", "resume"]);
+    expect(rowActions({ ...facts, who: { appRole: "admin" } })).toEqual(all);
+    expect(rowActions({ ...facts, who: { appRole: "interviewer" } })).toEqual(["note", "resume"]);
   });
 
   it("leaves out what doesn't apply: no email, no resume, an ended or archived application", () => {

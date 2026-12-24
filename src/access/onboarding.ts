@@ -65,8 +65,8 @@ const CHANGE_ACTION = "onboarding.start_date_changed";
  * status and how many applications a close-out would decline. A read for a user who may move applications; it
  * records no event of its own (the profile's `application.viewed` covers the view).
  */
-export async function getHirePrep(actor: Actor | null, applicationId: string): Promise<ActionResult<HirePrep>> {
-  const refused = await permissionFirst<HirePrep>(actor, "application.move", "application.viewed", { type: "application", id: applicationId });
+export async function getHirePrep(actor: Actor | null, applicationId: string): Promise<ActionResult<HirePrep & { opensOnboarding: boolean }>> {
+  const refused = await permissionFirst<HirePrep & { opensOnboarding: boolean }>(actor, "application.move", "application.viewed", { type: "application", id: applicationId });
   if (refused) return refused;
   if (!applicationIdSchema.safeParse(applicationId).success) return fail("not_found", APPLICATION_NOT_FOUND);
   const prep = await getDb().transaction(async (tx) => {
@@ -75,7 +75,8 @@ export async function getHirePrep(actor: Actor | null, applicationId: string): P
     if (found?.priorHire && actor?.kind === "user" && !canSee(await roleScopeTx(tx, actor), found.priorHire.roleId)) return { ...found, priorHire: null };
     return found;
   });
-  return prep ? ok(prep) : fail("not_found", APPLICATION_NOT_FOUND);
+  // Story 19.22: whether the person can go on to the hire's onboarding.
+  return prep ? ok({ ...prep, opensOnboarding: actor?.kind === "user" && can(actor, "onboarding.view") }) : fail("not_found", APPLICATION_NOT_FOUND);
 }
 
 /**
@@ -130,8 +131,8 @@ export async function changeStartDate(
  * templates and staff the dialogs need. No event of its own: the profile's `application.viewed` covers the view.
  */
 export async function getOnboarding(actor: Actor | null, applicationId: string): Promise<OnboardingView | null> {
-  const a = await assertAccess(actor, { permission: "candidate.view", action: "application.viewed", record: { type: "application", id: applicationId } });
-  const manage = a.kind === "user" && can(a.appRole, "onboarding.manage");
+  const a = await assertAccess(actor, { permission: "onboarding.view", action: "application.viewed", record: { type: "application", id: applicationId } });
+  const manage = a.kind === "user" && can(a, "onboarding.manage");
   return getDb().transaction((tx) => getOnboardingViewTx(tx, applicationId, manage));
 }
 
@@ -184,7 +185,7 @@ async function change<R, I, T>(
         const applicationId = await opts.applicationId(tx);
         if (!applicationId) return null;
         await assertNotArchivedTx(tx, applicationId);
-        return opts.run(tx, parsed.data, a.userId, can(a.appRole, "onboarding.manage"));
+        return opts.run(tx, parsed.data, a.userId, can(a, "onboarding.manage"));
       },
     );
     return done ? ok(opts.result(done)) : fail("not_found", ONBOARDING_NOT_FOUND);
@@ -265,7 +266,7 @@ export function skipOnboardingTask(actor: Actor | null, taskId: string, input: u
  */
 export function completeOnboardingTask(actor: Actor | null, taskId: string, input: unknown): Promise<ActionResult<{ taskId: string }>> {
   return change(actor, {
-    permission: "candidate.view",
+    permission: "onboarding.view",
     action: "onboarding.task.updated",
     record: { type: "onboarding_task", id: taskId },
     schema: doneTaskSchema,

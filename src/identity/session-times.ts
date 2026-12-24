@@ -15,3 +15,30 @@ export function msUntilSessionSlides(answer: unknown, serverDate: string | null)
   const left = expiresAt - (SESSION_TTL_SECONDS - SESSION_UPDATE_AGE_SECONDS) * 1000 - Date.parse(serverDate ?? "");
   return left > 0 ? left : 0;
 }
+
+/** Where this browser keeps the time its session can next slide: a time and nothing about the person. */
+export const SESSION_DUE_KEY = "hd-session-due";
+
+type DueStore = Pick<Storage, "getItem" | "setItem">;
+
+/**
+ * The time (ms) before which asking again would change nothing, shared by this browser's page loads and tabs. Zero,
+ * so ask, when there is none, it has passed, it is further off than the hour a session ever waits (the clock moved),
+ * or the browser gives no storage.
+ */
+export function storedSessionDue(store: () => DueStore, now: number): number {
+  try {
+    const due = Number(store().getItem(SESSION_DUE_KEY));
+    return due > now && due - now <= SESSION_UPDATE_AGE_SECONDS * 1000 ? due : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function keepSessionDue(store: () => DueStore, due: number): void {
+  try {
+    store().setItem(SESSION_DUE_KEY, String(due));
+  } catch {
+    // No storage: this page still remembers it, and the next load asks.
+  }
+}

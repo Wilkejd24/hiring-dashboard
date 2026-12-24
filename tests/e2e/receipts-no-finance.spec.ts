@@ -10,7 +10,7 @@ import { expectNoSeriousA11yIssues } from "./axe";
  * phone and a laptop; finance access brings it back. Set SHOTS to a folder to keep the pictures.
  */
 
-const STAFF = "jordan.nofinance.e2e@example.org";
+const STAFF = "jordan.receipts.e2e@example.org";
 const FINANCE = "drew.nofinance.e2e@example.org";
 const SHOTS = process.env.SHOTS;
 const FORBIDDEN = /financ|paid back|you’re paid|waiting to be paid/i;
@@ -57,11 +57,10 @@ test("receipts without Finance, and with it again", async ({ browser }) => {
   await clear(pool);
   const staff = (
     await pool.query(
-      `INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, 'Jordan Sample', $2, true, 'staff', true) ON CONFLICT (email) DO UPDATE SET active = true RETURNING id`,
+      `INSERT INTO "user" (id, name, email, email_verified, app_role, active, receipts_level) VALUES ($1, 'Jordan Sample', $2, true, 'staff', true, 'own') ON CONFLICT (email) DO UPDATE SET active = true RETURNING id`,
       [uuidv7(), STAFF],
     )
   ).rows[0].id as string;
-  await pool.query(`INSERT INTO receipt_settings (id, open_to) VALUES (1, 'everyone')`);
   await pool.query(`INSERT INTO receipt_mileage_rate (id, starts_on, rate_ten_thousandths) VALUES ($1, '2020-01-01', 7000)`, [uuidv7()]);
   const year = Number(today.slice(0, 4));
   await pool.query(`INSERT INTO receipt_chart_year (year) VALUES ($1)`, [year]);
@@ -109,7 +108,7 @@ test("receipts without Finance, and with it again", async ({ browser }) => {
 
   // Finance access for one active person: the words and states are as they were.
   await pool.query(
-    `INSERT INTO "user" (id, name, email, email_verified, app_role, active, finance_access) VALUES ($1, 'Drew Ledger', $2, true, 'staff', true, true) ON CONFLICT (email) DO UPDATE SET active = true, finance_access = true`,
+    `INSERT INTO "user" (id, name, email, email_verified, app_role, active, finance_access, receipts_level) VALUES ($1, 'Drew Ledger', $2, true, 'staff', true, true, 'own') ON CONFLICT (email) DO UPDATE SET active = true, finance_access = true`,
     [uuidv7(), FINANCE],
   );
   await phone.goto("/receipts");

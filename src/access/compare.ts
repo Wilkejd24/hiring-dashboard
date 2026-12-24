@@ -64,7 +64,7 @@ export async function getComparison(actor: Actor | null, roleId: string, applica
       const interviews = await scorecardInterviewsOfTx(tx, ids, now);
       const notes = await comparedNotesTx(tx, ids);
       const firstOpened = await markComparedOpenedTx(tx, ids, viewer.userId);
-      const manages = can(viewer.appRole, "role.manage");
+      const manages = can(viewer, "role.manage");
 
       const candidates = apps.map((a) => ({
         id: a.id,

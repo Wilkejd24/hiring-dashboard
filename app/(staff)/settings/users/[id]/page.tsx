@@ -1,18 +1,25 @@
-import Link from "@/app/ui/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Avatar } from "@/app/ui/avatar";
+import { ChevronLeft, ChevronRight } from "@/app/ui/icons";
+import Link from "@/app/ui/link";
+import { link } from "@/app/ui/styles";
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { appRoleLabel } from "@/src/identity/permissions";
-import { requireStaffSession } from "@/src/identity/session";
 import { getUser, type UserSummary } from "@/src/access/users";
+import { lastWelcomeSent } from "@/src/access/welcome";
+import { settledAccess } from "@/src/identity/permissions";
+import { requireStaffSession } from "@/src/identity/session";
 import { formatDateTime } from "../../../format";
 import { Refused } from "../../../refused";
 import { StatusBadge } from "../fields";
-import { ActiveForm, CommunicationsSwitch, EditUserForm, FinanceSwitch } from "./edit-user-form";
+import { AccessForm } from "./access-form";
+import { ActiveForm, NameForm } from "./person-forms";
 import { BeforeYoureDone } from "./leaving";
+import { WelcomeRow } from "./welcome-row";
 
 export const dynamic = "force-dynamic";
 
+/** Story 19.22: one person, and what they can use. */
 export default async function UserPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const staff = await requireStaffSession();
@@ -25,40 +32,25 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
   }
   if (!found) notFound();
   const u = found;
+  const firstName = u.name.split(/\s+/)[0]!;
+  const isSelf = u.id === staff.userId;
+  const access = settledAccess({ appRole: u.appRole, onboardingLevel: u.onboardingLevel, receiptsLevel: u.receiptsLevel, communicationsLevel: u.communicationsLevel, financeAccess: u.financeAccess });
+  const welcomed = u.active ? await lastWelcomeSent(actorFromSession(staff), u.id) : null;
 
   return (
-    <section className="flex flex-col gap-8">
-      <div className="flex flex-col gap-2">
-        <p className="eyebrow">
-          <Link href="/settings/users" className="underline underline-offset-4">
-            People
-          </Link>
-        </p>
-        <h1>{u.name}</h1>
-        <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-6 gap-y-2 text-base [overflow-wrap:anywhere]">
-          <dt className="eyebrow self-center">Email</dt>
-          <dd>{u.email}</dd>
-          <dt className="eyebrow self-center">App role</dt>
-          <dd data-testid="user-role">{appRoleLabel(u.appRole)}</dd>
-          <dt className="eyebrow self-center">Status</dt>
-          <dd>
-            <StatusBadge active={u.active} />
-          </dd>
-          <dt className="eyebrow self-center">Added</dt>
-          <dd>{formatDateTime(u.createdAt)}</dd>
-        </dl>
-        <ul className="flex flex-wrap gap-4 text-sm font-semibold">
-          <li>
-            <Link href={`/settings/access-log?record=${u.id}`} className="underline underline-offset-4">
-              Changes to this person
-            </Link>
-          </li>
-          <li>
-            <Link href={`/settings/access-log?user=${u.id}`} className="underline underline-offset-4">
-              Actions by this person
-            </Link>
-          </li>
-        </ul>
+    <section className="flex flex-col gap-5">
+      <Link href="/settings/users" className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-accent no-underline hover:underline">
+        <ChevronLeft size={16} />
+        People
+      </Link>
+      <div className="flex items-center gap-4">
+        <Avatar name={u.name} id={u.id} size={56} />
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="[overflow-wrap:anywhere]">{u.name}</h1>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-muted [overflow-wrap:anywhere]">
+            {u.email} <StatusBadge active={u.active} />
+          </p>
+        </div>
       </div>
 
       {u.active ? null : (
@@ -67,30 +59,46 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
         </Suspense>
       )}
 
-      <div className="flex flex-col gap-4">
-        <h2>Change name or app role</h2>
-        <EditUserForm id={u.id} name={u.name} appRole={u.appRole} />
-      </div>
+      <h2>What {firstName} can use</h2>
+      <AccessForm id={u.id} firstName={firstName} access={access} isSelf={isSelf} />
 
-      <div className="flex flex-col gap-4">
-        <h2>Receipts</h2>
-        <FinanceSwitch id={u.id} on={u.financeAccess} />
-      </div>
+      {u.active ? <WelcomeRow id={u.id} sent={welcomed ? formatDateTime(welcomed) : null} /> : null}
 
-      <div className="flex flex-col gap-4">
-        <h2>Communications</h2>
-        {u.appRole === "admin" ? <p className="text-base">Admins always have communications access.</p> : <CommunicationsSwitch id={u.id} on={u.communicationsAccess} />}
-      </div>
+      <Fold title="Name and history" line="Change the name, or see changes to this person">
+        <NameForm key={u.name} id={u.id} name={u.name} />
+        <p className="text-sm text-text-muted">Added {formatDateTime(u.createdAt)}</p>
+        <ul className="m-0 flex list-none flex-wrap gap-x-5 p-0 text-sm">
+          <li>
+            <Link href={`/settings/access-log?record=${u.id}`} className={`${link} inline-flex min-h-11 items-center`}>
+              Changes to this person
+            </Link>
+          </li>
+          <li>
+            <Link href={`/settings/access-log?user=${u.id}`} className={`${link} inline-flex min-h-11 items-center`}>
+              Actions by this person
+            </Link>
+          </li>
+        </ul>
+      </Fold>
 
-      <div className="flex flex-col gap-4">
-        <h2>{u.active ? "Deactivate" : "Reactivate"}</h2>
-        <p className="text-base">
-          {u.active
-            ? "Deactivating signs them out everywhere at once, and they can't sign in. Their receipts and history stay."
-            : "A reactivated user can request a sign-in link again."}
-        </p>
-        <ActiveForm id={u.id} active={u.active} isSelf={u.id === staff.userId} />
-      </div>
+      <Fold title={u.active ? "Deactivate" : "Reactivate"} line={u.active ? "Signs them out everywhere at once. Their work stays." : "They can sign in again, with what is set above."}>
+        <ActiveForm id={u.id} active={u.active} isSelf={isSelf} />
+      </Fold>
     </section>
+  );
+}
+
+function Fold({ title, line, children }: { title: string; line: string; children: React.ReactNode }) {
+  return (
+    <details className="group rounded-(--radius-lg) border border-border bg-surface shadow-card">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-(--radius-lg) px-5 py-4 hover:bg-surface-subtle max-[759px]:px-4 [&::-webkit-details-marker]:hidden">
+        <span className="flex flex-col">
+          <span className="font-semibold">{title}</span>
+          <span className="text-[13px] font-medium text-text-muted">{line}</span>
+        </span>
+        <ChevronRight size={18} className="shrink-0 group-open:rotate-90" />
+      </summary>
+      <div className="flex flex-col gap-3 border-t border-divider px-5 py-4 max-[759px]:px-4">{children}</div>
+    </details>
   );
 }

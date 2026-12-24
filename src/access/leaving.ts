@@ -6,7 +6,11 @@ import { fail, ok, type ActionResult } from "@/src/core/result";
 import { notArchivedSql } from "@/src/hiring/archive";
 import { acceptsCandidates } from "@/src/hiring/model";
 import * as s from "@/src/hiring/schema";
-import { can, receiptsOpenFor, type Permission } from "@/src/identity/permissions";
+import { churchDate } from "@/src/core/church-date";
+import { communicationJob } from "@/src/communications/schema";
+import { planItemsAheadOf } from "@/src/communications/plan";
+import { myTaskRowsTx } from "@/src/hiring/my-tasks";
+import { can, type Permission } from "@/src/identity/permissions";
 import { getActorStateTx } from "@/src/identity/users";
 import type { Tx } from "@/src/platform/db";
 import { listAccounts, listChartYears, type Account } from "@/src/receipts/accounts";
@@ -34,7 +38,7 @@ const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
 /** Finance reaches this as finance; anyone else needs to be keeping people. */
 const receiptsPermission = (actor: Actor | null): Permission => (actor?.kind === "user" && can(actor, "receipts.finance") ? "receipts.finance" : "user.manage");
 
-const receiptsOpenTx = async (tx: Tx, actor: UserActor) => receiptsOpenFor((await readReceiptSettings(tx)).openTo, actor);
+const receiptsOpenTx = async (tx: Tx, actor: UserActor) => can(actor, "receipts.use");
 
 /** The person, only if deactivated. The row is held until the transaction ends, so they stay so. */
 async function departedTx(tx: Tx, userId: string) {
@@ -181,7 +185,7 @@ export async function handInFor(actor: Actor | null, userId: string, input: unkn
       if (!(await departedTx(tx, userId))) return fail("active", BACK);
       const { receipts, trips, totals } = await readyOf(tx, userId);
       if (totals.count !== parsed.data.count || totals.totalCents !== parsed.data.totalCents) return fail("changed", CHANGED);
-      const result = await handInTx(tx, userId, { receiptIds: receipts.map((r) => r.id), tripIds: trips.map((t) => t.id), totalCents: totals.totalCents }, new Date(), a.userId);
+      const result = await handInTx(tx, userId, { receiptIds: receipts.map((r) => r.id), tripIds: trips.map((t) => t.id), totalCents: totals.totalCents }, new Date(), { handedInBy: a.userId });
       return "refused" in result ? fail(result.refused, CHANGED) : ok(result);
     },
   );
@@ -359,6 +363,44 @@ export async function getLeaving(actor: Actor | null, userId: string, now: Date 
       if (!isId(userId) || !(await departedTx(tx, userId))) return null;
       const [calendar] = await tx.select({ id: s.calendarConnection.id }).from(s.calendarConnection).where(eq(s.calendarConnection.connectedBy, userId)).limit(1);
       return { ...(await leftLinksTx(tx, a, userId)), ...(await leftInterviewsTx(tx, a, userId, now)), calendar: !!calendar };
+    },
+  );
+}
+
+// --- Turning a module off (story 19.22) ---------------------------------------------
+
+export type InHands = Pick<Leaving, "links" | "hiddenLinks" | "interviews" | "hiddenInterviews" | "calendar"> & {
+  onboardingTasks: number;
+  /** Counts only: an active person's receipts are never opened here. */
+  receipts: number;
+  trips: number;
+  designJobs: number;
+  /** Ahead on the plan, with them as the person who has it. */
+  planItems: number;
+};
+
+/** What someone still has in each module, to read before one is turned off. Nothing changes. Null for an unknown id. */
+export async function getInHands(actor: Actor | null, userId: string, now: Date = new Date()): Promise<InHands | null> {
+  return withAccess<InHands | null>(
+    actor,
+    { permission: "user.manage", action: "user.in_hands_viewed", record: { type: "user", id: userId } },
+    async (tx, a) => {
+      if (!isId(userId)) return null;
+      const [known] = await tx.select({ id: user.id }).from(user).where(eq(user.id, userId));
+      if (!known) return null;
+      const [calendar] = await tx.select({ id: s.calendarConnection.id }).from(s.calendarConnection).where(eq(s.calendarConnection.connectedBy, userId)).limit(1);
+      const all = await toHandIn(tx, userId);
+      const today = churchDate(now);
+      return {
+        ...(await leftLinksTx(tx, a, userId)),
+        ...(await leftInterviewsTx(tx, a, userId, now)),
+        calendar: !!calendar,
+        onboardingTasks: (await myTaskRowsTx(tx, userId, now)).filter((t) => t.state === "open").length,
+        receipts: all.receipts.length,
+        trips: all.trips.length,
+        designJobs: await tx.$count(communicationJob, and(eq(communicationJob.ownerId, userId), isNull(communicationJob.doneOn))),
+        planItems: await planItemsAheadOf(tx, userId, today),
+      };
     },
   );
 }

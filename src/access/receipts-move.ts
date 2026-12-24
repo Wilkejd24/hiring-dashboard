@@ -17,8 +17,8 @@ import { MOVE_ACTIONS, personExists, planPerson, planShared, storedCopies, type 
 import { takeBackCounts, takeBackTx, type TakeBackCounts } from "@/src/receipts/move/take-back";
 import { FILE_VARIANTS, isEmptyDraft, MOVE_READABLE_MAX_BYTES, MOVE_REQUEST_MAX_CHARS, MOVE_THUMBNAIL_MAX_BYTES, VERIFY_AT_ONCE, type FileVariant, type OldPerson, type OldShared } from "@/src/receipts/move/wire";
 import { receipt, receiptFile, receiptTrip } from "@/src/receipts/schema";
-import { readReceiptSettings } from "@/src/receipts/settings";
 import { assertAccess, isAccessRefused, withAccess, type Actor, type UserActor } from "./index";
+import { othersUseReceipts } from "./receipts-finance";
 
 /**
  * Moving from the old receipt app (story 21.6), for `receipts.move` (admins) only, checked on every request. The backup is
@@ -41,7 +41,7 @@ class Refusal extends Error {
 
 const UNREADABLE = "Some of this backup can't be read. Make a new backup in the old app and try that one.";
 const NO_PERSON = "That person isn't in the portal any more. Reload the page.";
-export const TAKE_BACK_CLOSED = "Receipts is open to everyone now, so the move can't be taken back.";
+export const TAKE_BACK_CLOSED = "People besides the admins have Receipts now, so the move can't be taken back.";
 
 async function attempt<T>(actor: Actor | null, action: string, work: (actor: UserActor) => Promise<T>): Promise<ActionResult<T>> {
   try {
@@ -82,12 +82,12 @@ async function personRequest(raw: unknown): Promise<PersonRequest> {
 
 // --- The page -------------------------------------------------------------------
 
-export type MovePage = { people: PortalChoice[]; openToEveryone: boolean; counts: TakeBackCounts };
+export type MovePage = { people: PortalChoice[]; othersUse: boolean; counts: TakeBackCounts };
 
 export async function getMovePage(actor: Actor | null): Promise<MovePage> {
   return recorded(actor, "receipt_move.viewed", { type: "receipt_move" }, async (tx) => ({
     people: await tx.select({ id: user.id, name: user.name, email: user.email, active: user.active }).from(user).orderBy(asc(user.name), asc(user.id)),
-    openToEveryone: (await readReceiptSettings(tx)).openTo === "everyone",
+    othersUse: await othersUseReceipts(tx),
     counts: await takeBackCounts(tx),
   }));
 }
@@ -362,7 +362,7 @@ export async function takeBackMove(actor: Actor | null): Promise<ActionResult<Ta
       { type: "receipt_move" },
       async (tx, a) => {
         await lockMove(tx);
-        if ((await readReceiptSettings(tx)).openTo === "everyone") throw new Refusal("open", TAKE_BACK_CLOSED);
+        if (await othersUseReceipts(tx)) throw new Refusal("open", TAKE_BACK_CLOSED);
         return takeBackTx(tx, a.userId);
       },
       (r) => ({ receipts: r.receipts, trips: r.trips, usualTrips: r.usualTrips, kept: r.kept, files: r.keys.length }),

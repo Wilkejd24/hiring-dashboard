@@ -32,7 +32,7 @@ export type Setting = {
 };
 
 export const SETTINGS: readonly Setting[] = [
-  { group: "portal", href: "/settings/users", name: "People", line: "Who can sign in and what each person can do", words: "users staff invite add email accounts login roles access finance deactivate", permission: "user.manage", value: "people" },
+  { group: "portal", href: "/settings/users", name: "People", line: "Who can sign in, and what each person can use", words: "users staff invite add email accounts login roles access modules admin who can use it open to finance deactivate", permission: "user.manage", value: "people" },
   { group: "portal", href: "/settings/home", name: "Home page", line: "Links, guides and the notice everyone sees", words: "portal quick links resources announcement pinned notice news", permission: "portal.manage" },
   { group: "portal", href: "/settings/access-log", name: "Access log", line: "Who signed in, looked at or changed what", words: "audit history activity security events", permission: "access_log.read" },
 
@@ -45,13 +45,12 @@ export const SETTINGS: readonly Setting[] = [
   { group: "onboarding", href: "/settings/onboarding", name: "Checklists", line: "Tasks for each new hire", words: "templates new staff tasks files", permission: "onboarding.manage", value: "checklists" },
   { group: "onboarding", href: "/settings/onboarding/good-to-know", name: "Good to know", line: "What every new hire can read", words: "questions answers faq welcome", permission: "onboarding.manage" },
 
-  { group: "receipts", href: "/settings/receipts/access", name: "Who can use it", words: "open to access everyone admins nobody", permission: "receipts.set_up", value: "receiptsAccess" },
   { group: "receipts", href: "/settings/receipts/accounts", name: "Accounts", line: "The budget list receipts go under", words: "budget chart of accounts numbers import csv year", permission: "receipts.set_up", value: "accounts" },
   { group: "receipts", href: "/settings/receipts/mileage", name: "Mileage rate", words: "miles irs per mile driving trips reimbursement", permission: "receipts.set_up", value: "mileageRate" },
   { group: "receipts", href: "/settings/receipts/church", name: "Church address", line: "A one-tap place when logging a trip", words: "location map trips start", permission: "receipts.set_up", value: "churchAddress" },
+  { group: "receipts", href: "/settings/receipts/reports", name: "Send reports to", line: "Where receipts and mileage reports are emailed", words: "email office address finance hand in", permission: "receipts.set_up", value: "reportEmails" },
   { group: "receipts", href: "/settings/receipts/move", name: "Move from the old app", line: "Bring in receipts and trips from the old receipt app", words: "import migrate backup transfer", permission: "receipts.move" },
 
-  { group: "communications", href: "/settings/communications/access", name: "Who can use it", words: "open to access everyone admins nobody", permission: "communications.manage", value: "communicationsAccess" },
   { group: "communications", href: "/settings/communications/places", name: "Places", line: "Where things go out, and how many weeks each level gets", words: "channels bulletin social email announcements levels lead time", permission: "communications.manage", value: "places" },
   { group: "communications", href: "/settings/communications/design-site", name: "Design site", line: "Where the design team takes requests", words: "design request form website address link graphics", permission: "communications.manage", value: "designSite" },
   { group: "communications", href: "/settings/communications/planning-center", name: "Planning Center", line: "Brings its events into the calendar", words: "events calendar connect connection key church center", permission: "communications.connect", value: "planningCenter" },

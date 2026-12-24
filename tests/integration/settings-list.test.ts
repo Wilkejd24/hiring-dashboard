@@ -8,9 +8,8 @@ import { Refused } from "@/app/(staff)/refused";
 import { SettingsIndex } from "@/app/(staff)/settings/settings-index";
 import { currentSetting, matchesSetting, SETTINGS, settingsFor, settingsGroupOf } from "@/app/(staff)/settings/list";
 import { isActive, sectionOf } from "@/app/(staff)/nav-items";
-import { setCommunicationsAccess, setFinanceAccess } from "@/src/access/users";
 import { readSettingValues } from "@/src/access/settings-values";
-import { actorFor, addUser, auditEvents, resetDatabase, signIn } from "./helpers";
+import { accessFor, actorFor, addUser, auditEvents, resetDatabase, setCommunicationsManager, setFinance, signIn } from "./helpers";
 
 const request = vi.hoisted(() => ({ cookie: "" }));
 vi.mock("next/headers", () => ({
@@ -43,8 +42,8 @@ beforeAll(async () => {
   await addUser({ email: "staff@example.org", appRole: "staff", name: "Sam Staff" });
   const finance = await addUser({ email: "finance@example.org", appRole: "staff", name: "Fay Ledger" });
   const comms = await addUser({ email: "comms@example.org", appRole: "staff", name: "Cam Notice" });
-  await setFinanceAccess(admin, finance.id, true);
-  await setCommunicationsAccess(admin, comms.id, true);
+  await setFinance(finance.id, true);
+  await setCommunicationsManager(comms.id, true);
 });
 
 async function element(file: string): Promise<ReactNode> {
@@ -98,25 +97,25 @@ describe("the settings table", () => {
       return error.digest.split(";")[2];
     };
     const receipts = "app/(staff)/settings/receipts/page.tsx";
-    expect(await go(receipts, {})).toBe("/settings/receipts/access");
+    expect(await go(receipts, {})).toBe("/settings/receipts/accounts");
     expect(await go(receipts, { section: "mileage" })).toBe("/settings/receipts/mileage");
     expect(await go(receipts, { section: "accounts", year: "2027" })).toBe("/settings/receipts/accounts?year=2027");
-    expect(await go(receipts, { section: "open" })).toBe("/settings/receipts/access");
-    expect(await go(receipts, { section: "constructor" })).toBe("/settings/receipts/access");
-    expect(await go("app/(staff)/settings/communications/page.tsx", {})).toBe("/settings/communications/access");
+    expect(await go(receipts, { section: "open" })).toBe("/settings/receipts/accounts");
+    expect(await go(receipts, { section: "constructor" })).toBe("/settings/receipts/accounts");
+    expect(await go("app/(staff)/settings/communications/page.tsx", {})).toBe("/settings/communications/places");
   });
 
   it("says what is set now, only for rows the viewer may open", async () => {
-    const admin = await readSettingValues("admin", SETTINGS);
+    const admin = await readSettingValues(accessFor("admin"), SETTINGS);
     expect(admin["/settings/users"]).toEqual({ text: "6 people" });
     expect(admin["/settings/calendar"]).toEqual({ text: "Not connected", warn: true });
-    expect(admin["/settings/receipts/access"]).toEqual({ text: "Nobody" });
     expect(admin["/settings/receipts/church"]).toEqual({ text: "Not set", warn: true });
+    expect(admin["/settings/receipts/reports"]).toEqual({ text: "Not set", warn: true });
     expect(admin["/settings/communications/design-site"]).toEqual({ text: "Not set", warn: true });
     expect(admin["/settings/communications/planning-center"]).toEqual({ text: "Not connected" });
     for (const s of SETTINGS) expect(s.href in admin, s.href).toBe(s.value !== undefined);
-    expect(Object.keys(await readSettingValues("hiring_manager", SETTINGS))).toEqual(settingsFor("hiring_manager").filter((s) => s.value).map((s) => s.href));
-    expect(await readSettingValues("staff", SETTINGS)).toEqual({});
+    expect(Object.keys(await readSettingValues(accessFor("hiring_manager"), SETTINGS))).toEqual(settingsFor(accessFor("hiring_manager")).filter((s) => s.value).map((s) => s.href));
+    expect(await readSettingValues(accessFor("staff"), SETTINGS)).toEqual({});
   });
 
   it("finds a setting by its name, line or other words", () => {

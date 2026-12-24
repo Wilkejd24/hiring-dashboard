@@ -2,7 +2,7 @@ import { fail, ok, type ActionResult } from "@/src/core/result";
 import type { DocumentListItem } from "@/src/hiring/documents";
 import { rowActions, type RowActionKey } from "@/src/hiring/row-actions";
 import { stageLabelText } from "@/src/hiring/setup-definition";
-import { can, type AppRole } from "@/src/identity/permissions";
+import { asInvited, can, type Who } from "@/src/identity/permissions";
 import { isAccessRefused, type Actor } from "./index";
 import { APPLICATION_NOT_FOUND, getApplication, type ApplicationProfile } from "./candidates";
 import { listDocuments } from "./documents";
@@ -38,10 +38,10 @@ export async function openRowDialog(actor: Actor | null, roleId: string, applica
     return fail("not_permitted", "You can't open this candidate.");
   }
   if (!app || actor?.kind !== "user") return fail("not_found", APPLICATION_NOT_FOUND);
-  const appRole: AppRole = app.invitedOnly ? "interviewer" : actor.appRole;
+  const who: Who = app.invitedOnly ? asInvited(actor) : actor;
   const documents = dialog === "resume" ? (await listDocuments(actor, app.id)).filter((d) => !d.questionnaire) : [];
   const allowed: RowActionKey[] = rowActions({
-    appRole,
+    who,
     archived: app.archived !== null,
     outcome: app.outcome,
     hasEmail: Boolean(app.person.email),
@@ -51,7 +51,7 @@ export async function openRowDialog(actor: Actor | null, roleId: string, applica
     return fail("changed", `That isn't available for ${app.person.name} any more. The list now shows where they are.`);
   }
   // Permission only: without an address the Decline dialog says so, as on the candidate page.
-  const canSend = app.archived === null && can(appRole, "message.send");
+  const canSend = app.archived === null && can(who, "message.send");
   return ok({
     name: app.person.name,
     email: app.person.email,

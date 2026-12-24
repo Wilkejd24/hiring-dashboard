@@ -38,16 +38,16 @@ export default async function CommitteeLinkTab({
   const { role } = page;
   const links = role.status === "draft" ? null : await listShareLinks(actor, role.id);
   const ended = role.status === "filled" || role.status === "closed";
-  const canShare = can(staff.appRole, "share_link.manage") && acceptsCandidates(role.status);
+  const canShare = can(staff, "share_link.manage") && acceptsCandidates(role.status);
   return (
     <section className="flex flex-col gap-4">
       <RoleHeader
         role={role}
         tab="committee"
-        manages={can(staff.appRole, "role.manage")}
+        manages={can(staff, "role.manage")}
         decisionReadout={page.decisionReadout}
-        sends={can(staff.appRole, "message.send")}
-        canImport={can(staff.appRole, "candidate.import") && acceptsImport(role.status) && !ended}
+        sends={can(staff, "message.send")}
+        canImport={can(staff, "candidate.import") && acceptsImport(role.status) && !ended}
         canShare={canShare}
         waiting={page.decisionWaiting}
       />
@@ -59,7 +59,7 @@ export default async function CommitteeLinkTab({
           attachmentCount={role.attachmentCount}
           candidates={page.applications.filter((a) => a.outcome === null).map((a) => ({ id: a.id, name: a.name }))}
           roleCandidates={page.applications.map((a) => ({ id: a.id, name: a.name, outcome: a.outcome }))}
-          canManage={can(staff.appRole, "share_link.manage")}
+          canManage={can(staff, "share_link.manage")}
           shareable={acceptsCandidates(role.status)}
           openNew={(Array.isArray(search.new) ? search.new[0] : search.new) === "1"}
         />

@@ -68,7 +68,7 @@ test("candidates move by dragging and from the card's menu, with the profile's o
     await setup.close();
     await expect.poll(async () => (await pool.query(`SELECT 1 FROM "user" WHERE email = $1`, [E2E_ADMIN_EMAIL])).rowCount).toBe(1);
     await pool.query(
-      `INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, 'Bea Board', $2, true, 'hiring_manager', true) ON CONFLICT (email) DO NOTHING`,
+      `INSERT INTO "user" (id, name, email, email_verified, app_role, active, onboarding_level) VALUES ($1, 'Bea Board', $2, true, 'hiring_manager', true, 'manage') ON CONFLICT (email) DO NOTHING`,
       [uuidv7(), HM_EMAIL],
     );
 

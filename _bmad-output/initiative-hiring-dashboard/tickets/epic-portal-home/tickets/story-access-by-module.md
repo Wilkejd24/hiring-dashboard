@@ -2,7 +2,7 @@
 
 The hiring manager, 2026-12-24: "since we're a small staff i'd rather set module access individually and then permissions based on the module."
 
-Status: agreed in its thread on 2026-12-24 ("Build it as drawn"); the drawings are on `claude/module-access`, `ux-module-access-2026-12/`. Being built.
+Status: built. The hiring manager agreed to the drawings on 2026-12-24 ("Build it as drawn"): `ux-module-access-2026-12/`.
 
 ## Today
 
@@ -26,12 +26,17 @@ One place: the person's page in Settings, People. Each module has one row: off, 
 - Off means off: no menu entry, Home tile, count, search result, page, file or action, checked on the server. What a person made is kept, and is there again when it is turned back on.
 - A task given to someone (an onboarding task, a design job) can still be seen and done without the module.
 
-## Settled
+## Settled with the drawings
 
-- Portal admins have every module by themselves.
-- A new person starts with their own receipts and mileage, and can view and ask in Communications.
-- Turning a module off deletes nothing. It first shows what is still in the person's hands.
-- Finance stays a quiet line under Receipts.
+- An admin has every module by being an admin. Finance is not part of it: it stays a quiet line under Receipts.
+- A new person starts with their own receipts, and View and ask in Communications. Hiring and Onboarding are off.
+- Turning a module off deletes nothing. The admin first sees what is still in the person's hands, with links to it. Interviews stay until someone else is picked; receipts not handed in are kept.
+
+## As built
+
+- Hiring's level and portal admin stay in `app_role`; Onboarding, Receipts and Communications each have a column. The two "open to" columns are left in the database, unread.
+- Where a module was open to nobody on the day of the change, it is off for everyone. An admin gets it with the next save of their own access page by any admin.
+- `app/(staff)/settings/{receipts,communications}/access` are gone; their old addresses lead to the module's settings.
 
 ## Rules for the build
 

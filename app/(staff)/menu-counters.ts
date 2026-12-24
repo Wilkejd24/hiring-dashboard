@@ -1,9 +1,7 @@
 import { actorFromSession, isAccessRefused, type UserActor } from "@/src/access";
 import { countRequestsForMenu } from "@/src/access/communication-requests";
-import { getCommunicationsOpenTo } from "@/src/access/communications";
 import { countLateTasksForMenu } from "@/src/access/onboarding-staff";
 import { countSentBackForMenu, countWaitingForMenu } from "@/src/access/receipts-hand-in";
-import { getReceiptsOpenTo } from "@/src/access/receipts-setup";
 import { countTodayForMenu } from "@/src/access/today";
 import { errorFields } from "@/src/core/log";
 import { can, type Permission } from "@/src/identity/permissions";
@@ -41,8 +39,7 @@ const AT_ONCE = 2;
 
 /** Every number for one person's menu. A count that fails is left out; the rest still come. */
 export async function readMenuCounts(staff: StaffSession): Promise<MenuCounts> {
-  const [receipts, communications] = await Promise.all([getReceiptsOpenTo(), getCommunicationsOpenTo()]);
-  const open = new Set(modulesFor(staff, receipts, communications).map((m) => m.key));
+  const open = new Set(modulesFor(staff).map((m) => m.key));
   const actor = actorFromSession(staff);
   const waiting = (Object.entries(MENU_COUNTERS) as [NavKey, Counter][]).filter(([, c]) => open.has(c.module) && can(actor, c.needs));
   const found: MenuCounts = {};

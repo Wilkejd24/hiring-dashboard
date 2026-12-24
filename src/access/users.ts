@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import { calendarConnection } from "@/src/hiring/schema";
 import { upcomingInterviewCountTx } from "@/src/hiring/interviews";
-import { can, type AppRole } from "@/src/identity/permissions";
+import { can } from "@/src/identity/permissions";
+import { recordAuditEvent } from "@/src/core/audit";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import {
   createUserSchema,
@@ -12,13 +13,12 @@ import {
   getUserTx,
   isUniqueViolation,
   listUsersTx,
-  setCommunicationsAccessTx,
-  setFinanceAccessTx,
   setUserActiveTx,
   updateUserSchema,
   updateUserTx,
   userIdSchema,
   UserInputError,
+  type CreateUserInput,
   type UserChange,
   type UserSummary,
 } from "@/src/identity/users";
@@ -26,7 +26,7 @@ import { getDb } from "@/src/platform/db";
 import { AccessRefusedError, assertAccess, withAccess, type Actor } from "./index";
 
 /**
- * Users and app roles through the data access layer (E01-REQ-08..10, 13).
+ * Users and what each may use, through the data access layer (E01-REQ-08..10, 13).
  * Every function needs `user.manage` and records its read or change.
  */
 
@@ -65,42 +65,87 @@ export async function getUser(actor: Actor | null, id: string): Promise<UserSumm
   );
 }
 
-/** E01-REQ-08: adds an active user. Event `user.created` on the new user. */
-export async function createUser(actor: Actor | null, input: unknown): Promise<ActionResult<UserSummary>> {
+const created = (u: UserSummary) => {
+  const { email, name, appRole, onboardingLevel, receiptsLevel, communicationsLevel, financeAccess } = u;
+  return { email, name, appRole, onboardingLevel, receiptsLevel, communicationsLevel, financeAccess };
+};
+
+/** How many people one press adds. */
+const ADD_MAX = 100;
+
+/**
+ * E01-REQ-08, story 19.22: adds active people, all of them or none. Event `user.created` on each. What is wrong is
+ * named per person: `fields` is keyed `<place in the list>.<field>`.
+ */
+export async function createUsers(actor: Actor | null, input: unknown): Promise<ActionResult<UserSummary[]>> {
   // A refused actor is refused before validation, so the refusal is recorded.
-  const permitted = await permissionFirst<UserSummary>(actor, "user.created");
+  const permitted = await permissionFirst<UserSummary[]>(actor, "user.created");
   if (permitted) return permitted;
-  const parsed = createUserSchema.safeParse(input);
-  if (!parsed.success) return fail("invalid_input", "Check the highlighted fields.", fieldErrors(parsed.error));
+  if (!Array.isArray(input) || input.length === 0) return fail("invalid_input", "Add a name and email first.");
+  if (input.length > ADD_MAX) return fail("invalid_input", `Add up to ${ADD_MAX} people at a time.`);
+  const people: CreateUserInput[] = [];
+  const fields: Record<string, string> = {};
+  const wrong = (at: number, found: Record<string, string>) => Object.entries(found).forEach(([key, message]) => (fields[`${at}.${key}`] ??= message));
+  input.forEach((one, at) => {
+    const parsed = createUserSchema.safeParse(one);
+    if (!parsed.success) return wrong(at, fieldErrors(parsed.error));
+    if (people.some((p) => p.email === parsed.data.email)) wrong(at, { email: "This email address is in the list twice." });
+    people.push(parsed.data);
+  });
+  if (Object.keys(fields).length) return fail("invalid_input", "Check the highlighted fields.", fields);
+
+  /** Everyone whose address is taken, so one try shows them all. */
+  const taken = async (db: Parameters<typeof findUserByEmail>[0]) => {
+    let first: UserInputError | null = null;
+    for (const [at, { email }] of people.entries()) {
+      const existing = await findUserByEmail(db, email);
+      if (!existing) continue;
+      const error = duplicateEmail(existing.name);
+      first ??= error;
+      wrong(at, error.fields ?? {});
+    }
+    return first && fail<UserSummary[]>(first.code, first.message, fields);
+  };
 
   try {
-    const created = await withAccess<UserSummary>(
+    let refused: ActionResult<UserSummary[]> | null = null;
+    const added = await withAccess<UserSummary[] | null>(
       actor,
-      {
-        permission: "user.manage",
-        action: "user.created",
-        record: { type: "user", id: (u) => u.id },
-        details: (u) => ({ email: u.email, name: u.name, appRole: u.appRole }),
+      // `withAccess` writes the event of the first; the others' are written beside it.
+      { permission: "user.manage", action: "user.created", record: { type: "user", id: (u) => u[0]!.id }, details: (u) => created(u[0]!) },
+      async (tx, allowed) => {
+        refused = await taken(tx);
+        if (refused) return null;
+        const done: UserSummary[] = [];
+        for (const one of people) done.push(await createUserTx(tx, allowed.userId, one));
+        for (const u of done.slice(1)) {
+          await recordAuditEvent(tx, { actorUserId: allowed.userId, action: "user.created", outcome: "allowed", recordType: "user", recordId: u.id, details: created(u) });
+        }
+        return done;
       },
-      (tx, allowed) => createUserTx(tx, allowed.userId, parsed.data),
     );
-    return ok(created);
+    return added ? ok(added) : refused!;
   } catch (error) {
     // Two admins adding the same email at once: the loser gets the same answer.
-    if (isUniqueViolation(error)) {
-      const existing = await findUserByEmail(getDb(), parsed.data.email);
-      return toResult(duplicateEmail(existing?.name ?? "another user"));
-    }
+    if (isUniqueViolation(error)) return (await taken(getDb())) ?? fail("duplicate_email", "One of these email addresses was just added. Try again.");
     return toResult(error);
   }
+}
+
+/** One person; `fields` is keyed by the field. */
+export async function createUser(actor: Actor | null, input: unknown): Promise<ActionResult<UserSummary>> {
+  const result = await createUsers(actor, [input]);
+  if (result.ok) return ok(result.data[0]!);
+  const { code, message, fields } = result.error;
+  return fail(code, message, fields && Object.fromEntries(Object.entries(fields).map(([key, text]) => [key.slice(2), text])));
 }
 
 /** `upcomingInterviews`: set when this change took away hiring access from someone still on interviews ahead. */
 export type UpdatedUser = UserSummary & { upcomingInterviews?: number; connectedHiringCalendar?: true };
 
 /**
- * E01-REQ-09/10: changes name and app role. Event `user.updated` with from/to.
- * Saving the same name and app role returns the user unchanged, with no event.
+ * E01-REQ-09/10, story 19.22: changes name and access. Event `user.updated` with from/to.
+ * Saving what is already there returns the user unchanged, with no event.
  */
 export async function updateUser(actor: Actor | null, id: string, input: unknown): Promise<ActionResult<UpdatedUser>> {
   const permitted = await permissionFirst<UpdatedUser>(actor, "user.updated", id);
@@ -131,8 +176,8 @@ export async function updateUser(actor: Actor | null, id: string, input: unknown
           return null;
         }
         // Story 19.1: losing hiring access leaves their interviews as they are, and the admin is told so.
-        const from = change.from.appRole as AppRole | undefined;
-        if (from && can(from, "candidate.view") && !can(change.user.appRole, "candidate.view")) {
+        const before = { ...change.user, ...change.from } as UserSummary;
+        if (can(before, "candidate.view") && !can(change.user, "candidate.view")) {
           upcomingInterviews = await upcomingInterviewCountTx(tx, id);
           // New interviews go on the connected calendar, which may be their own Google account.
           const [own] = await tx.select({ id: calendarConnection.id }).from(calendarConnection).where(eq(calendarConnection.connectedBy, id)).limit(1);
@@ -179,73 +224,6 @@ export async function setUserActive(actor: Actor | null, id: string, input: unkn
       },
       async (tx, allowed) => {
         const change = await setUserActiveTx(tx, allowed.userId, id, active);
-        if (!change) return null;
-        if (!change.changed) {
-          unchanged = change.user;
-          return null;
-        }
-        return { user: change.user, from: change.from };
-      },
-    );
-    if (result) return ok(result.user);
-    return unchanged ? ok(unchanged) : fail("not_found", NOT_FOUND);
-  } catch (error) {
-    return toResult(error);
-  }
-}
-
-/**
- * Story 21.1: finance access, the switch that lets a person see every receipt and trip handed in and mark them paid
- * back. Needs `user.manage`; an admin may switch it on for themselves. Events `user.finance_access_on` /
- * `user.finance_access_off`. Anything but a boolean is `invalid_input`.
- */
-export async function setFinanceAccess(actor: Actor | null, id: string, input: unknown): Promise<ActionResult<UserSummary>> {
-  const action = input === true ? "user.finance_access_on" : "user.finance_access_off";
-  const permitted = await permissionFirst<UserSummary>(actor, action, id);
-  if (permitted) return permitted;
-  if (typeof input !== "boolean") return fail("invalid_input", "Choose on or off.");
-  if (!userIdSchema.safeParse(id).success) return fail("not_found", NOT_FOUND);
-
-  try {
-    let unchanged: UserSummary | null = null;
-    const result = await withAccess<UserChange<boolean> | null>(
-      actor,
-      { permission: "user.manage", action, record: { type: "user", id }, details: (r) => ({ from: { financeAccess: r.from }, to: { financeAccess: input } }) },
-      async (tx, allowed) => {
-        const change = await setFinanceAccessTx(tx, allowed.userId, id, input);
-        if (!change) return null;
-        if (!change.changed) {
-          unchanged = change.user;
-          return null;
-        }
-        return { user: change.user, from: change.from };
-      },
-    );
-    if (result) return ok(result.user);
-    return unchanged ? ok(unchanged) : fail("not_found", NOT_FOUND);
-  } catch (error) {
-    return toResult(error);
-  }
-}
-
-/**
- * Story 22.1: communications access, the switch that lets a person change the communications plan. Like finance access:
- * needs `user.manage`. Events `user.communications_access_on` / `user.communications_access_off`.
- */
-export async function setCommunicationsAccess(actor: Actor | null, id: string, input: unknown): Promise<ActionResult<UserSummary>> {
-  const action = input === true ? "user.communications_access_on" : "user.communications_access_off";
-  const permitted = await permissionFirst<UserSummary>(actor, action, id);
-  if (permitted) return permitted;
-  if (typeof input !== "boolean") return fail("invalid_input", "Choose on or off.");
-  if (!userIdSchema.safeParse(id).success) return fail("not_found", NOT_FOUND);
-
-  try {
-    let unchanged: UserSummary | null = null;
-    const result = await withAccess<UserChange<boolean> | null>(
-      actor,
-      { permission: "user.manage", action, record: { type: "user", id }, details: (r) => ({ from: { communicationsAccess: r.from }, to: { communicationsAccess: input } }) },
-      async (tx, allowed) => {
-        const change = await setCommunicationsAccessTx(tx, allowed.userId, id, input);
         if (!change) return null;
         if (!change.changed) {
           unchanged = change.user;

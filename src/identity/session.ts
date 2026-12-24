@@ -1,27 +1,22 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import type { AppRole } from "@/src/core/schema";
 import { getAuth } from "./auth";
-import { appRoleLabel } from "./permissions";
+import type { FullAccess } from "./permissions";
 
 export type StaffSession = {
   userId: string;
   name: string;
   email: string;
-  appRole: AppRole;
-  /** Story 21.1: read from the user row on every request, so switching it off works at once. */
-  financeAccess: boolean;
-  /** Story 22.1: likewise. */
   communicationsAccess: boolean;
-};
+} & FullAccess;
 
-export { appRoleLabel };
+const level = (value: unknown) => (typeof value === "string" ? value : "off");
 
 /**
  * The signed-in staff member for these request headers, or null. Rebuilt from
- * the user row on every call, so a role change applies on the next request
- * (E01-REQ-09).
+ * the user row on every call, so a change of access applies on the next request
+ * (E01-REQ-09, story 19.22). A missing level is off, and so is one `can` does not know.
  */
 export async function staffSessionFrom(requestHeaders: Headers): Promise<StaffSession | null> {
   // Never slide the session here: pages cannot set cookies, so a refresh would
@@ -36,7 +31,10 @@ export async function staffSessionFrom(requestHeaders: Headers): Promise<StaffSe
     userId: result.user.id,
     name: result.user.name,
     email: result.user.email,
-    appRole: result.user.appRole as AppRole,
+    appRole: result.user.appRole as FullAccess["appRole"],
+    onboardingLevel: level(result.user.onboardingLevel) as FullAccess["onboardingLevel"],
+    receiptsLevel: level(result.user.receiptsLevel) as FullAccess["receiptsLevel"],
+    communicationsLevel: level(result.user.communicationsLevel) as FullAccess["communicationsLevel"],
     financeAccess: result.user.financeAccess === true,
     communicationsAccess: result.user.communicationsAccess === true,
   };

@@ -9,7 +9,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { AccessRefusedError } from "@/src/access";
 import { Refused } from "@/app/(staff)/refused";
 import { ROLE_PERMISSIONS } from "@/src/identity/permissions";
-import { actorFor, addCandidateOk, addUser, auditEvents, openRole, ownerDb, resetDatabase, signIn } from "./helpers";
+import { accessFor, actorFor, addCandidateOk, addUser, auditEvents, openRole, ownerDb, resetDatabase, signIn } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
 
 const request = vi.hoisted(() => ({ cookie: "", kept: [] as unknown[][] }));
@@ -120,6 +120,8 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/receipts/spending/page.tsx": "closed",
   // Story 21.4: handing in, and finance's pages, which do not exist without finance access either.
   "app/(staff)/receipts/hand-in/page.tsx": "closed",
+  // Story 21.11: where one's own reports are emailed.
+  "app/(staff)/receipts/send-to/page.tsx": "closed",
   "app/(staff)/receipts/finance/page.tsx": "closed",
   "app/(staff)/receipts/finance/[id]/page.tsx": "closed",
   "app/(staff)/receipts/finance/left/[id]/page.tsx": "closed",
@@ -139,7 +141,6 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/settings/access-log/page.tsx": "refused",
   "app/(staff)/settings/calendar/page.tsx": "refused",
   "app/(staff)/settings/communications/page.tsx": "refused",
-  "app/(staff)/settings/communications/access/page.tsx": "refused",
   "app/(staff)/settings/communications/design-site/page.tsx": "refused",
   "app/(staff)/settings/communications/places/page.tsx": "refused",
   "app/(staff)/settings/communications/planning-center/page.tsx": "refused",
@@ -149,14 +150,15 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/settings/onboarding/[id]/page.tsx": "refused",
   "app/(staff)/settings/onboarding/good-to-know/page.tsx": "refused",
   "app/(staff)/settings/receipts/page.tsx": "refused",
-  "app/(staff)/settings/receipts/access/page.tsx": "refused",
   "app/(staff)/settings/receipts/accounts/page.tsx": "refused",
   "app/(staff)/settings/receipts/church/page.tsx": "refused",
   "app/(staff)/settings/receipts/mileage/page.tsx": "refused",
   "app/(staff)/settings/receipts/move/page.tsx": "refused",
+  "app/(staff)/settings/receipts/reports/page.tsx": "refused",
   "app/(staff)/settings/records/page.tsx": "refused",
   "app/(staff)/settings/templates/page.tsx": "refused",
   "app/(staff)/settings/users/(list)/page.tsx": "refused",
+  "app/(staff)/settings/users/add/page.tsx": "refused",
   "app/(staff)/settings/users/[id]/page.tsx": "refused",
   "app/(staff)/settings/website/page.tsx": "refused",
   "app/(staff)/templates/page.tsx": { redirect: "/settings/templates" },
@@ -198,8 +200,8 @@ async function renderPage(file: string, ids: Ids) {
 }
 
 describe("staff role", () => {
-  it("holds only the use of their own receipts and seeing the communications plan", () => {
-    expect(ROLE_PERMISSIONS.staff).toEqual(["receipts.use", "communications.view"]);
+  it("holds nothing by itself: every module is off until it is turned on (story 19.22)", () => {
+    expect(ROLE_PERMISSIONS.staff).toEqual([]);
   });
 });
 
@@ -270,6 +272,8 @@ const ROUTES: Record<string, RouteDecision> = {
   "app/(staff)/receipts/upload/route.ts": { method: "POST", status: 404 },
   // Story 21.4: the PDF and spreadsheet, and handed-in files for finance (receipts-hand-in.test.ts opens them).
   "app/(staff)/receipts/export/route.ts": { method: "GET", status: 404 },
+  // Story 21.11: the mileage report (receipts-report.test.ts opens it).
+  "app/(staff)/receipts/mileage/report/route.ts": { method: "GET", status: 404 },
   "app/(staff)/receipts/finance/export/route.ts": { method: "GET", status: 404 },
   "app/(staff)/receipts/finance/files/[fileId]/route.ts": { method: "GET", status: 404 },
   "app/(staff)/roles/[roleId]/boards/write/route.ts": { method: "POST", status: 200, body: { mode: "auto" } },
@@ -540,7 +544,6 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
   [`${APP}/settings/communications/actions.ts`]: {
     connectPlanningCenterAction: () => [{ id: "x", secret: "x" }],
     disconnectPlanningCenterAction: () => [],
-    setCommunicationsOpenToAction: () => ["everyone"],
     savePlaceAction: () => [X(), { name: "x", weekday: 0, spots: "1", inUse: true, weeks: ["1", "", "", "", ""] }],
     movePlaceAction: () => [X(), "up"],
     setDesignUrlAction: () => ["https://example.org"],
@@ -574,6 +577,10 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     handInAction: () => [{ receiptIds: [X()], tripIds: [], totalCents: 1 }],
     takeBackAction: () => [X()],
     setReceiptAccountAction: () => [X(), X()],
+    handInMileageAction: () => [{ from: "", to: "", tripIds: [X()], totalCents: 1 }],
+    emailReceiptsAction: () => [{ key: X(), receiptIds: [X()], totalCents: 1, summary: true, order: "date", mark: true }],
+    emailMileageAction: () => [{ key: X(), from: "", to: "", tripIds: [X()], totalCents: 1 }],
+    setMyReportEmailsAction: () => ["office@example.org"],
   },
   [`${APP}/receipts/finance/actions.ts`]: {
     markPaidBackAction: () => [X()],
@@ -581,7 +588,6 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     sendBackAction: () => [X(), X(), "x"],
   },
   [`${APP}/settings/receipts/actions.ts`]: {
-    setReceiptsOpenToAction: () => ["everyone"],
     addAccountAction: () => [{ year: 2027, number: "1000", name: "x", group: "" }],
     renameAccountAction: () => [X(), { name: "x", group: "" }],
     setAccountRetiredAction: () => [X(), true],
@@ -593,6 +599,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     setRateCheckMonthsAction: () => [3],
     searchChurchPlacesAction: () => ["chapel"],
     setChurchPlaceAction: () => [null],
+    setChurchReportEmailsAction: () => ["office@example.org"],
   },
   [`${APP}/settings/templates/actions.ts`]: {
     createTemplateAction: () => [{ name: "n", kind: "other", subject: "s", body: "b" }],
@@ -609,20 +616,17 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     fillLeftReceiptAction: () => [staffId, X(), { accountId: "" }],
   },
   [`${APP}/settings/users/actions.ts`]: {
-    addUserAction: () => [null, form({ email: "made@example.org", appRole: "admin" })],
-    updateUserAction: () => [null, form({ id: staffId, appRole: "admin" })],
+    addPeopleAction: () => [[{ email: "made@example.org", access: accessFor("admin") }]],
+    updateUserAction: () => [staffId, { access: accessFor("admin"), was: accessFor("staff") }],
+    inHandsAction: () => [staffId],
     setUserActiveAction: () => [null, form({ id: real.id, active: "false" })],
-    setFinanceAccessAction: () => [null, form({ id: staffId, on: "true" })],
-    setCommunicationsAccessAction: () => [null, form({ id: staffId, on: "true" })],
   },
+  [`${APP}/settings/users/welcome-actions.ts`]: { sendWelcomeAction: () => [null, form({ id: real.id })] },
   [`${APP}/today/actions.ts`]: {
     laterAction: () => [{ subject: "application", id: A(), kinds: ["answer_needed"] }, false],
     todayDialogAction: () => [A()],
   },
 };
-
-/** Actions of the receipt module: Staff may use receipts, so while it is closed they answer "not found", not "refused". */
-const CLOSED_MODULE = new Set([`${APP}/receipts/(mine)/check/[id]/actions.ts`, `${APP}/receipts/hand-in/actions.ts`]);
 
 describe("server actions, as Staff", () => {
   const found = [...files("app"), ...files("src")].filter((f) => /\.tsx?$/.test(f) && /^\s*["']use server["']/m.test(readFileSync(path.join(root, f), "utf8")));
@@ -668,7 +672,7 @@ describe("server actions, as Staff", () => {
         const added = (await staffEvents()).slice(events);
         const said = JSON.stringify(outcome ?? null);
         // The gate, not a form check, turned it down: it is in the access log as refused.
-        if (!CLOSED_MODULE.has(file) && !added.some((e) => e.outcome === "refused")) problems.push(`${name}: no refusal recorded (${said})`);
+        if (!added.some((e) => e.outcome === "refused")) problems.push(`${name}: no refusal recorded (${said})`);
         if (added.some((e) => e.outcome === "allowed")) problems.push(`${name}: recorded as allowed`);
         if (/"ok":true/.test(said) || said.startsWith('"threw')) problems.push(`${name}: ${said}`);
         if (SECRETS.some((secret) => said.includes(secret))) problems.push(`${name}: returned hiring data`);

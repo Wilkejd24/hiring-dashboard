@@ -1,0 +1,32 @@
+import type { Metadata } from "next";
+import { actorFromSession, isAccessRefused } from "@/src/access";
+import { getChurchReportEmails } from "@/src/access/receipts-setup";
+import { requireStaffSession } from "@/src/identity/session";
+import { ReportEmailsForm } from "../../../receipts/send-to/form";
+import { Refused } from "../../../refused";
+import { SavedMessage } from "../../../roles/ui";
+import { SettingHeading } from "../../setting-heading";
+import { setChurchReportEmailsAction } from "../actions";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Send reports to · Settings" };
+
+/** Story 21.11: where everyone's reports are emailed until they choose their own. `receipts.set_up` only. */
+export default async function ChurchReportsPage() {
+  const actor = actorFromSession(await requireStaffSession());
+  let emails: string[];
+  try {
+    emails = await getChurchReportEmails(actor);
+  } catch (error) {
+    if (isAccessRefused(error)) return <Refused />;
+    throw error;
+  }
+  return (
+    <section className="flex flex-col gap-4">
+      <SettingHeading name="Send reports to" />
+      <ReportEmailsForm emails={emails} hint="Where “Email it” sends everyone’s receipts and mileage reports. Each person gets a copy of their own, and can choose other addresses for themselves. Separate several with commas." save={setChurchReportEmailsAction} />
+      <SavedMessage />
+    </section>
+  );
+}

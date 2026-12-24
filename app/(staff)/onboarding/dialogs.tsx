@@ -176,7 +176,7 @@ export function TaskDialog({
               {staff.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.name}
-                  {u.isStaff ? " · Staff" : ""}
+                  {u.isStaff ? " · sees only their tasks" : ""}
                 </option>
               ))}
             </select>

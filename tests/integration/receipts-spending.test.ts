@@ -6,9 +6,9 @@ import { v7 as uuidv7 } from "uuid";
 import { glance } from "@/app/(staff)/receipts/home-spending";
 import { AccessRefusedError, type UserActor } from "@/src/access";
 import { getHomeSpending, getSpending, type Spending } from "@/src/access/receipts-spending";
-import { addAccount, addChartYear, setReceiptsOpenTo } from "@/src/access/receipts-setup";
+import { addAccount, addChartYear } from "@/src/access/receipts-setup";
 import { periodName, periodRange, toPeriod, type SpendingPeriod } from "@/src/receipts/spending";
-import { actorFor, addUser, auditEvents, ownerDb, resetDatabase } from "./helpers";
+import { actorFor, addUser, auditEvents, giveReceiptsTo, ownerDb, resetDatabase, textOf } from "./helpers";
 
 const NOW = new Date("2027-01-15T18:00:00Z");
 
@@ -27,8 +27,8 @@ beforeEach(async () => {
   lee = actorFor(await addUser({ email: "lee@example.org", name: "Lee Other", appRole: "staff" }));
   const f = await addUser({ email: "fin@example.org", name: "Finn Ance", appRole: "staff" });
   await ownerDb().execute(sql`UPDATE "user" SET finance_access = true WHERE id = ${f.id}`);
-  fin = { ...actorFor(f), financeAccess: true };
-  unwrap(await setReceiptsOpenTo(admin, "everyone"));
+  await giveReceiptsTo("everyone");
+  fin = { ...actorFor(f), receiptsLevel: "own", financeAccess: true };
   account = {};
   for (const [year, list] of [
     [2026, [["5100", "Old supplies"], ["5200", "Youth (old name)"]]],
@@ -163,7 +163,7 @@ describe("everyone, without finance access", () => {
     expect(data.totalCents).toBe(data.categories.reduce((sum, c) => sum + c.cents, 0));
     expect(data.totalCents).toBe(7200);
     expect(data.open).toBeNull();
-    expect(JSON.stringify(data)).not.toMatch(/Lee|Other|Hospitality|5300|No account/);
+    expect(textOf(data)).not.toMatch(/Lee|Other|Hospitality|5300|No account/);
 
     // Mine still has all of one's own.
     const mine = await spending(sam);
@@ -186,7 +186,7 @@ describe("everyone, without finance access", () => {
       expect(await spending(sam, key, "mine"), key).toStrictEqual(missing);
     }
     expect(missing.open).toBeNull();
-    expect(JSON.stringify([list, missing])).not.toMatch(/Lee|5300|1500/);
+    expect(textOf([list, missing])).not.toMatch(/Lee|5300|1500/);
   });
 
   it("does not offer receipts with no account to Everyone", async () => {
@@ -279,10 +279,10 @@ describe("the module's setting", () => {
     await spending(sam, "5200", "everyone");
     const events = (await auditEvents()).filter((e) => e.action === "receipt_spending.viewed");
     expect(events).toHaveLength(1);
-    expect(JSON.stringify(events)).not.toMatch(/4321|43\.21|Maple|5200/);
+    expect(textOf(events)).not.toMatch(/4321|43\.21|Maple|5200/);
 
-    unwrap(await setReceiptsOpenTo(admin, "nobody"));
-    expect(await getSpending(sam, { period: "this_month" }, NOW)).toBeNull();
+    await giveReceiptsTo("nobody");
+    await expect(getSpending(sam, { period: "this_month" }, NOW)).rejects.toBeInstanceOf(AccessRefusedError);
     await ownerDb().execute(sql`UPDATE "user" SET active = false WHERE id = ${sam.userId}`);
     await expect(getSpending(sam, { period: "this_month" }, NOW)).rejects.toBeInstanceOf(AccessRefusedError);
   });
@@ -323,7 +323,7 @@ describe("Home's card (story 19.6)", () => {
     expect(card.month.view).toBe("mine");
     expect(card.month.finance).toBe(false);
     expect(card.month.mileage).toBeNull();
-    expect(JSON.stringify(await home(sam))).not.toMatch(/99999|Lee/);
+    expect(textOf(await home(sam))).not.toMatch(/99999|Lee/);
     expect(own((await home(sam)).month)).toEqual(own(await spending(sam)));
   });
 
@@ -349,7 +349,7 @@ describe("Home's card (story 19.6)", () => {
   });
 
   it("is nothing while Receipts is closed to the person", async () => {
-    unwrap(await setReceiptsOpenTo(admin, "nobody"));
-    expect(await getHomeSpending(sam, NOW)).toBeNull();
+    await giveReceiptsTo("nobody");
+    await expect(getHomeSpending(sam, NOW)).rejects.toBeInstanceOf(AccessRefusedError);
   });
 });

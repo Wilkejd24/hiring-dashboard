@@ -56,11 +56,14 @@ test("the color follows the module on a phone, and public pages keep theirs", as
   const sections = page.getByRole("navigation", { name: "Sections" });
   await sections.getByRole("link", { name: "Hiring" }).click();
   await expect(bar).toHaveText("Hiring");
+  // Story 19.23: the module's own logo, the same one as on Home's tile.
+  await expect(bar.locator('[data-logo="hiring"]')).toBeVisible();
   await expect.poll(() => accent(page)).toBe(HIRING);
   await sections.getByRole("link", { name: "Home" }).click();
   await expect.poll(() => accent(page)).toBe(CHARCOAL);
   await sections.getByRole("link", { name: "Onboarding" }).click();
   await expect(bar).toHaveText("Onboarding");
+  await expect(bar.locator('[data-logo="onboarding"]')).toBeVisible();
   await expect.poll(() => accent(page)).toBe(ONBOARDING);
   expect(await page.evaluate(() => "stayed" in window)).toBe(true);
   await expectNoSeriousA11yIssues(page);
@@ -87,9 +90,6 @@ const MODULE_PAGES = [
 test("the frame is filled inside a module, Settings is at the top and the + is in the middle (story 19.6)", async ({ browser }) => {
   test.setTimeout(240_000);
   const pool = new Pool({ connectionString: E2E_DATABASE_URL });
-  for (const table of ["receipt_settings", "communication_settings"]) {
-    await pool.query(`INSERT INTO ${table} (id, open_to) VALUES (1, 'admins') ON CONFLICT (id) DO UPDATE SET open_to = 'admins'`);
-  }
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await context.newPage();
   await signIn(page, E2E_ADMIN_EMAIL);

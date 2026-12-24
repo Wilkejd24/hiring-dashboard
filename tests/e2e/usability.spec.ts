@@ -433,17 +433,17 @@ test("compact header: one row under 760px, menu and search buttons, Escape close
   expect((await gear.boundingBox())!.width).toBeGreaterThanOrEqual(44);
   expect((await gear.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await sections.getByRole("link", { name: "Home" }).click();
-  await expect(sections.getByRole("link")).toHaveText(["Home", "Hiring", "Onboarding"]);
+  await expect(sections.getByRole("link")).toHaveText(["Home", "Hiring", "Onboarding", "Receipts", "Comms"]);
   await expect(page.getByRole("button", { name: "Search candidates" })).toHaveCount(0);
   await sections.getByRole("link", { name: "Hiring" }).click();
   await expect(page).toHaveURL(/\/today$/);
 
-  // E07-REQ-95/99: the menu holds name, app role and Sign out; Escape closes it, focus returns.
+  // E07-REQ-95/99: the menu holds name, "Portal admin" (or their address) and Sign out; Escape closes it, focus returns.
   const menu = page.getByRole("button", { name: "Menu" });
   await menu.click();
   await expect(menu).toHaveAttribute("aria-expanded", "true");
   const panel = page.locator("#header-menu-panel");
-  await expect(panel.getByTestId("app-role")).toBeVisible();
+  await expect(panel.getByTestId("app-role")).toHaveText("Portal admin");
   await expect(panel.getByRole("button", { name: "Sign out" })).toBeVisible();
   // Focus stays inside the panel when tabbing past its last control.
   await panel.getByRole("button", { name: "Sign out" }).focus();

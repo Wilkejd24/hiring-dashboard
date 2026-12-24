@@ -51,6 +51,14 @@ export const RECEIPT_MAX_FILES = 8;
 export const RECEIPT_READABLE_LONG_EDGE = 2400;
 export const RECEIPT_READABLE_PIXELS = 1600 * 1200;
 export const RECEIPT_THUMBNAIL_LONG_EDGE = 400;
+/**
+ * The copy a PDF prints (story 21.12): the readable copy's own size, so small and faded text stays as sharp, saved at a
+ * lower JPEG quality, about half the bytes.
+ */
+export const RECEIPT_PRINT_QUALITY = 0.6;
+export const RECEIPT_PRINT_MAX_BYTES = 2 * 1024 * 1024;
+/** Where a readable copy's print copy is stored, if it has one. No column: a photo without one is printed from its readable copy. */
+export const printKeyOf = (readableKey: string) => readableKey.replace(/^receipts\//, "print/");
 /** PDF pages, and PDF bytes, that one reading takes. A longer or larger one is kept and filled in by hand. */
 export const RECEIPT_READ_PDF_PAGES = 10;
 export const RECEIPT_READ_PDF_BYTES = 10 * 1024 * 1024;

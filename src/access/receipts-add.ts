@@ -7,7 +7,7 @@ import { errorFields } from "@/src/core/log";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { storageDeletedTx, storageDeleteFailedTx } from "@/src/hiring/purge";
 import { storageDeletion } from "@/src/hiring/schema";
-import { receiptsOpenFor } from "@/src/identity/permissions";
+import { can } from "@/src/identity/permissions";
 import { AI_DRAFT_MODEL, AiReceiptError, getAiReceiptService, type ReceiptInputFile } from "@/src/platform/ai";
 import { getDb, type Tx } from "@/src/platform/db";
 import { getFileStore } from "@/src/platform/files";
@@ -18,9 +18,11 @@ import { sniffReceiptFile, type ReceiptMediaType } from "@/src/receipts/file-kin
 import { isDate } from "@/src/receipts/mileage";
 import {
   PAYMENT_MAX,
+  printKeyOf,
   PURPOSE_MAX,
   RECEIPT_FILE_MAX_BYTES,
   RECEIPT_MAX_FILES,
+  RECEIPT_PRINT_MAX_BYTES,
   RECEIPT_READABLE_MAX_BYTES,
   RECEIPT_READ_PDF_BYTES,
   RECEIPT_READ_PDF_PAGES,
@@ -63,7 +65,7 @@ function own<T>(actor: Actor | null, action: string, id: string | null, run: (tx
       record: { type: "receipt", id },
       details: (r) => (details ? details(r as T) : {}),
     },
-    async (tx, a) => (receiptsOpenFor((await readReceiptSettings(tx)).openTo, a) ? run(tx, a) : null),
+    async (tx, a) => (can(a, "receipts.use") ? run(tx, a) : null),
   );
 }
 
@@ -293,6 +295,8 @@ export type AddReceiptFile = {
   last: boolean;
   original: Uint8Array;
   readable: Uint8Array | null;
+  /** The readable copy saved smaller, for the PDF (story 21.12). */
+  print?: Uint8Array | null;
   thumbnail: Uint8Array | null;
 };
 
@@ -334,12 +338,15 @@ export async function addReceiptFile(actor: Actor | null, input: AddReceiptFile)
   const copy = (bytes: Uint8Array | null, max: number) => (!isPdf && bytes && bytes.byteLength <= max && sniffReceiptFile(bytes) === "image/jpeg" ? bytes : null);
   const readable = copy(input.readable, RECEIPT_READABLE_MAX_BYTES);
   const thumbnail = copy(input.thumbnail, RECEIPT_THUMBNAIL_MAX_BYTES);
+  // Kept only beside a readable copy, and only when it saves something.
+  const smaller = copy(input.print ?? null, RECEIPT_PRINT_MAX_BYTES);
+  const print = readable && smaller && smaller.byteLength < readable.byteLength ? smaller : null;
   const sha256 = Buffer.from(await crypto.subtle.digest("SHA-256", new Uint8Array(original))).toString("hex");
   const pages = isPdf ? await pdfPages(original) : null;
 
   // Checked before anything is stored, so a closed module or another person's receipt stores nothing.
   const user = await assertAccess(actor, { permission: "receipts.use", action: "receipt.file_added", record: { type: "receipt", id: receiptId } });
-  if (!receiptsOpenFor((await readReceiptSettings(getDb())).openTo, user)) return gone();
+  if (!can(user, "receipts.use")) return gone();
   const [there] = await getDb().select({ ownerId: receipt.ownerId }).from(receipt).where(eq(receipt.id, receiptId));
   if (there ? there.ownerId !== user.userId : input.append) return gone();
 
@@ -354,6 +361,7 @@ export async function addReceiptFile(actor: Actor | null, input: AddReceiptFile)
   const originalKey = stored[0]!.key;
   const readableKey = keep(readable);
   const thumbnailKey = keep(thumbnail);
+  if (print) stored.push({ key: printKeyOf(readableKey!), bytes: print, contentType: "image/jpeg" });
   let used = false;
   try {
     for (const s of stored) await getFileStore().put(s.key, s.bytes, { contentType: s.contentType, size: s.bytes.byteLength });
@@ -640,7 +648,8 @@ export async function deleteReceipt(actor: Actor | null, id: string): Promise<Ac
     if (!row) return null;
     if (row.state !== "to_hand_in") return fail("handed_in", "This receipt has been handed in, so it cannot be deleted.");
     const files = await tx.select().from(receiptFile).where(eq(receiptFile.receiptId, id));
-    const keys = files.flatMap((f) => [f.originalKey, f.readableKey, f.thumbnailKey]).filter((k): k is string => k !== null);
+    // The print copy has no column of its own: deleting one that was never stored does nothing.
+    const keys = files.flatMap((f) => [f.originalKey, f.readableKey, f.readableKey && printKeyOf(f.readableKey), f.thumbnailKey]).filter((k): k is string => k !== null);
     if (keys.length) await tx.insert(storageDeletion).values(keys.map((storageKey) => ({ storageKey }))).onConflictDoNothing();
     // A hand-in that let go of it (sent back or taken back) still names it.
     await tx.delete(receiptHandInItem).where(and(eq(receiptHandInItem.receiptId, id), sql`${receiptHandInItem.releasedAt} is not null`));

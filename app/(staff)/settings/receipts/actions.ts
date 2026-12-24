@@ -13,8 +13,8 @@ import {
   searchChurchPlaces,
   setAccountRetired,
   setChurchPlace,
+  setChurchReportEmails,
   setRateCheckMonths,
-  setReceiptsOpenTo,
 } from "@/src/access/receipts-setup";
 import { errorFields } from "@/src/core/log";
 import { fail, type ActionResult } from "@/src/core/result";
@@ -37,10 +37,6 @@ async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Prom
     console.error("receipt settings action failed", errorFields(error));
     return fail("save_failed", "Couldn't save. Check your connection and try again.");
   }
-}
-
-export async function setReceiptsOpenToAction(openTo: string) {
-  return run((actor) => setReceiptsOpenTo(actor, openTo), "everywhere");
 }
 
 export async function addAccountAction(input: unknown) {
@@ -85,4 +81,8 @@ export async function searchChurchPlacesAction(q: string) {
 
 export async function setChurchPlaceAction(place: unknown) {
   return run((actor) => setChurchPlace(actor, place));
+}
+
+export async function setChurchReportEmailsAction(emails: string) {
+  return run((actor) => setChurchReportEmails(actor, emails));
 }

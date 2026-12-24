@@ -4,7 +4,7 @@ import { ACCESS_LOG_LIMIT, listAccessLog } from "@/src/access/access-log";
 import { recordAuditEvent } from "@/src/core/audit";
 import { createUser, getUser, listUsers, updateUser } from "@/src/access/users";
 import { getDb } from "@/src/platform/db";
-import { actorFor, addUser, auditEvents, resetDatabase } from "./helpers";
+import { accessFor, actorFor, addUser, auditEvents, resetDatabase } from "./helpers";
 
 describe("E01-REQ-14 access log", () => {
   beforeEach(resetDatabase);
@@ -12,13 +12,13 @@ describe("E01-REQ-14 access log", () => {
   async function scenario() {
     const adminRow = await addUser({ email: "admin@example.org", name: "Ada Admin", appRole: "admin" });
     const admin = actorFor(adminRow);
-    const created = await createUser(admin, { email: "ivy@example.org", name: "Ivy", appRole: "interviewer" });
+    const created = await createUser(admin, { email: "ivy@example.org", name: "Ivy", access: accessFor("interviewer") });
     if (!created.ok) throw new Error("create failed");
     const ivyRow = { ...created.data };
     const ivy = actorFor(ivyRow);
     await expect(listUsers(ivy)).rejects.toBeInstanceOf(AccessRefusedError);
     await expect(listAccessLog(ivy)).rejects.toBeInstanceOf(AccessRefusedError);
-    await updateUser(admin, ivyRow.id, { name: "Ivy", appRole: "hiring_manager" });
+    await updateUser(admin, ivyRow.id, { name: "Ivy", access: accessFor("hiring_manager") });
     await getUser(admin, ivyRow.id);
     return { admin, adminRow, ivy, ivyRow };
   }

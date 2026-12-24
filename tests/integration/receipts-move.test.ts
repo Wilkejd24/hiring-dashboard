@@ -2,9 +2,10 @@
 // person, shop, place, amount and file is made up.
 import { asc, eq } from "drizzle-orm";
 import initSqlJs from "sql.js";
+import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { UserActor } from "@/src/access";
-import { deleteReceipt } from "@/src/access/receipts-add";
+import { addReceiptFile, deleteReceipt } from "@/src/access/receipts-add";
 import { handIn } from "@/src/access/receipts-hand-in";
 import {
   checkMovePerson,
@@ -18,8 +19,7 @@ import {
   takeBackMove,
   verifyMovedFiles,
 } from "@/src/access/receipts-move";
-import { addAccount, addChartYear, setReceiptsOpenTo } from "@/src/access/receipts-setup";
-import { setFinanceAccess } from "@/src/access/users";
+import { addAccount, addChartYear } from "@/src/access/receipts-setup";
 import { storageDeletion } from "@/src/hiring/schema";
 import { getDb } from "@/src/platform/db";
 import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
@@ -39,7 +39,7 @@ import {
   receiptUsualTrip,
 } from "@/src/receipts/schema";
 import { HEIC, jpeg, OLD, oldBackup, PDF, storyTables } from "../fixtures/old-backup";
-import { actorFor, addUser, auditEvents, resetDatabase } from "./helpers";
+import { actorFor, addUser, auditEvents, giveReceiptsTo, resetDatabase, setFinance } from "./helpers";
 
 let admin: UserActor, sam: UserActor, lee: UserActor, finance: UserActor, staff: UserActor;
 let files: ReturnType<typeof memoryFileStore>;
@@ -57,7 +57,7 @@ beforeEach(async () => {
   sam = actorFor(await addUser({ email: OLD.sam.email, name: OLD.sam.name, appRole: "staff" }));
   staff = actorFor(await addUser({ email: "other@example.org", name: "Otto Other", appRole: "staff" }));
   const money = await addUser({ email: "fin@example.org", name: "Fin Money", appRole: "staff" });
-  await setFinanceAccess(admin, money.id, true);
+  await setFinance(money.id, true);
   finance = actorFor({ ...money, financeAccess: true });
 });
 afterEach(() => setFileStoreForTests(null));
@@ -270,7 +270,7 @@ describe("moving", () => {
     await addLee();
     const backup = await open();
     await move(backup, [[OLD.sam.id, sam]]);
-    unwrap(await setReceiptsOpenTo(admin, "everyone"));
+    await giveReceiptsTo("everyone");
     unwrap(await deleteReceipt(sam, (await receiptsByOld()).get("r-new")!.id));
     const [again] = await move(backup, [[OLD.sam.id, sam]]);
     expect(again).toMatchObject({ receipts: 0 });
@@ -363,7 +363,7 @@ describe("taking it back", () => {
   it("keeps what somebody changed or handed in since, with its file and account", async () => {
     const backup = await open();
     await move(backup, [[OLD.sam.id, sam]]);
-    unwrap(await setReceiptsOpenTo(admin, "admins"));
+    await giveReceiptsTo("admins");
     await getDb().update(receipt).set({ vendor: "Changed here", updatedAt: new Date() }).where(eq(receipt.oldId, "r-in-own"));
     // Sam hands in what was waiting.
     const open_ = (await receiptsByOld()).get("r-new")!;
@@ -380,11 +380,31 @@ describe("taking it back", () => {
     expect((await getDb().select().from(receiptAccount)).map((a) => a.number).sort()).toEqual(["5120", "5600"]);
   });
 
+  it("leaves a photo added since the move, and its print copy, with the receipt it keeps", async () => {
+    const backup = await open();
+    await move(backup, [[OLD.sam.id, sam]]);
+    await giveReceiptsTo("everyone");
+    const moved = (await receiptsByOld()).get("r-new")!;
+    const small = jpeg(8).slice(0, jpeg(8).length - 1);
+    unwrap(await addReceiptFile(sam, { receiptId: moved.id, fileId: uuidv7(), append: true, last: true, original: jpeg(7), readable: jpeg(8), print: small, thumbnail: jpeg(9) }));
+    await giveReceiptsTo("admins");
+
+    expect(unwrap(await takeBackMove(admin))).toMatchObject({ kept: 1 });
+    const printed = files.keys().filter((k) => k.startsWith("print/"));
+    expect(printed).toHaveLength(1);
+    expect(files.keys()).toContain(printed[0]!.replace("print/", "receipts/"));
+
+    // And deleting the receipt takes the print copy with it.
+    await giveReceiptsTo("everyone");
+    unwrap(await deleteReceipt(sam, moved.id));
+    expect(files.keys()).toEqual([]);
+  });
+
   it("is refused once receipts is open to everyone", async () => {
     const backup = await open();
     await move(backup, [[OLD.sam.id, sam]]);
-    unwrap(await setReceiptsOpenTo(admin, "everyone"));
-    expect((await getMovePage(admin)).openToEveryone).toBe(true);
+    await giveReceiptsTo("everyone");
+    expect((await getMovePage(admin)).othersUse).toBe(true);
     expect(await takeBackMove(admin)).toMatchObject({ ok: false, error: { code: "open" } });
     expect((await snapshot()).receipts).toHaveLength(6);
   });
@@ -393,7 +413,7 @@ describe("taking it back", () => {
     await portalChart();
     const backup = await open();
     await move(backup, [[OLD.sam.id, sam]]);
-    unwrap(await setReceiptsOpenTo(admin, "everyone"));
+    await giveReceiptsTo("everyone");
     const toHandIn = (await receiptsByOld()).get("r-new")!;
     unwrap(await handIn(sam, { receiptIds: [toHandIn.id], tripIds: [], totalCents: 4210 }));
     expect((await receiptsByOld()).get("r-new")!.state).toBe("handed_in");
