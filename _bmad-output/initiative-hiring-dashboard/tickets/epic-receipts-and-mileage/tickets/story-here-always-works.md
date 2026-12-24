@@ -9,7 +9,7 @@ Hiring manager, 2026-12-24, with a picture of Log a trip: "got this error when u
 - The old app also used a road's own name (`osm_key` highway with a `name` and no `street`). That step was lost in the move.
 
 ## Requirements
-1. **The location is never thrown away.** When no name is found, the trip keeps the spot and its miles are worked out as usual. The place shows as "Where you are now" with one short box, "What is this place?". What is typed becomes its name. Saving without a name asks for one there, in place.
+1. **The location is never thrown away.** When no name is found, the trip keeps the spot and its miles are worked out as usual. The place shows as "Current location" (the hiring manager's words) with one short box, "What is this place?". What is typed becomes its name. Saving without a name asks for one there, in place.
 2. **More chances to find a name**, in this order: a saved place within 0.1 mile (no service is called); Photon, given up after 2 seconds; OpenStreetMap's own Nominatim `/reverse`, given up after 3 seconds. A business only within 30 m, then house number and street, then street, then a road's own name with its town. Never only a town.
 3. Nominatim is used for Here only, one call per tap, never for search as someone types (its usage policy forbids that), with the generic client name and no personal details. Like Photon it gets only the point, rounded to 4 decimals. It is treated as untrusted in the same way. US only.
 4. **Search**: when Photon fails, try it once more, and give up within 5 seconds in all. If it still fails, say "Place search isn't answering. Type the place and the miles." and let the trip be saved that way. An empty answer keeps its own message.
