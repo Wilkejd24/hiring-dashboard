@@ -629,6 +629,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     setFinanceAccessAction: () => [null, form({ id: staffId, on: "true" })],
     setCommunicationsAccessAction: () => [null, form({ id: staffId, on: "true" })],
   },
+  [`${APP}/settings/users/welcome-actions.ts`]: { sendWelcomeAction: () => [null, form({ id: real.id })] },
   [`${APP}/today/actions.ts`]: {
     laterAction: () => [{ subject: "application", id: A(), kinds: ["answer_needed"] }, false],
     todayDialogAction: () => [A()],

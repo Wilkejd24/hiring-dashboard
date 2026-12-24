@@ -158,3 +158,23 @@ verify = "Open a staff page and a job page: their tab icons differ. Add the port
 after = [10, 11]
 risk = "low"
 size = "S"
+
+[[entry]]
+id = 23
+type = "story"
+title = "Module logos"
+description = "Home, Settings and each module have a solid logo drawn in the style of the church's symbol. Pages inside a module keep line icons."
+verify = "On a laptop and a phone, light and dark: look at the menu on Home and inside each module, Home's tiles, the phone's top and bottom bars, and the Settings page. Each module has the same logo everywhere, and its pages keep thin line icons."
+after = [6, 11, 20]
+risk = "low"
+size = "S"
+
+[[entry]]
+id = 24
+type = "story"
+title = "A welcome email for a new person"
+description = "Adding someone emails them what the portal is and how to sign in; it can be sent again from their page."
+verify = "Add a person with the box ticked and unticked; send it again from their page; the email names only what they can open and holds no sign-in link."
+after = [13]
+risk = "medium"
+size = "S"

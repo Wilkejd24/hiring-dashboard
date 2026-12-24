@@ -2,14 +2,14 @@
 
 import Link from "@/app/ui/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, BriefcaseBusiness, Calendar, Car, ChartPie, ClipboardCheck, House, Inbox, List, ListChecks, Megaphone, Plus, Receipt, Search, Users } from "@/app/ui/icons";
+import { BookOpen, BriefcaseBusiness, Calendar, Car, ChartPie, Inbox, List, ListChecks, LOGO, Plus, Search, Users } from "@/app/ui/icons";
 import { AddReceipt, quickAdd } from "./receipts/add-receipt";
 import { countLabel, countOf } from "./menu-count";
 import { CountBadge, useMenuCounts } from "./menu-counts";
 import { isActive, isPractice, sectionOf, type NavItem, type NavKey } from "./nav-items";
 import { outerTabs } from "./outer-tabs";
 
-const ICON = { home: House, hiring: Users, today: Inbox, roles: BriefcaseBusiness, onboarding: ClipboardCheck, "new-hires": Users, checklists: List, "good-to-know": BookOpen, receipts: Receipt, mileage: Car, spending: ChartPie, communications: Megaphone, "this-week": ListChecks, "comms-calendar": Calendar, "my-requests": Inbox } as const;
+const ICON = { home: LOGO.home, hiring: LOGO.hiring, today: Inbox, roles: BriefcaseBusiness, onboarding: LOGO.onboarding, "new-hires": Users, checklists: List, "good-to-know": BookOpen, receipts: LOGO.receipts, mileage: Car, spending: ChartPie, communications: LOGO.communications, "this-week": ListChecks, "comms-calendar": Calendar, "my-requests": Inbox } as const;
 
 /** The pages each module's bar holds, in order. A page not named here stays in the laptop menu only. */
 const PAGES = {
@@ -78,7 +78,7 @@ export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) 
                 }`}
               >
                 <span className={`relative flex h-7 w-11 items-center justify-center rounded-(--radius) ${active ? "bg-(--tab-pill-bg) text-(--tab-pill-text)" : ""}`}>
-                  <Icon size={20} />
+                  <Icon size={key in LOGO ? 22 : 20} />
                   <CountBadge count={count} className="absolute -top-1.5 left-6 bg-(--tab-pill-bg) text-(--tab-pill-text) ring-2 ring-surface" />
                 </span>
                 {label}
