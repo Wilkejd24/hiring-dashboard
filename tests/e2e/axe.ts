@@ -8,6 +8,9 @@ import { expect, type Page } from "@playwright/test";
  * (story 19.14, 260ms at most) is checked as it ends up, not half faded.
  */
 export async function expectNoSeriousA11yIssues(page: Page, options: { include?: string[]; exclude?: string[] } = {}) {
+  // Story 19.12: with no loading screen between, a scan can land in the one frame of a page change where the old
+  // title is gone and the new one not yet in. Wait for the change to end; a page with no title still fails here.
+  await expect(page).toHaveTitle(/\S/);
   await page.evaluate(async () => {
     const ending = document.getAnimations().filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime)));
     // One inside a closed row never ends, so no longer than a second.
