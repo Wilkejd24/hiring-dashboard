@@ -3,11 +3,11 @@
 import Link from "@/app/ui/link";
 import { ChurchMark } from "@/app/ui/church-mark";
 import { usePathname } from "next/navigation";
-import { Bookmark, BookOpen, BriefcaseBusiness, Calendar, Car, ChartColumn, ChartPie, ClipboardCheck, ExternalLink, House, Inbox, List, ListChecks, Megaphone, Receipt, Settings, Users } from "@/app/ui/icons";
+import { Bookmark, BookOpen, BriefcaseBusiness, Calendar, Car, ChartColumn, ChartPie, ClipboardCheck, ExternalLink, House, Inbox, List, ListChecks, Megaphone, Receipt, Settings, Users, Wallet } from "@/app/ui/icons";
 import { moduleAccent } from "./module-colors";
 import { isActive, sectionOf, type NavItem } from "./nav-items";
 
-export const ICON = { home: House, hiring: Users, today: Inbox, roles: BriefcaseBusiness, reports: ChartColumn, "keep-in-mind": Bookmark, onboarding: ClipboardCheck, receipts: Receipt, "my-receipts": Receipt, mileage: Car, spending: ChartPie, communications: Megaphone, "this-week": ListChecks, "comms-calendar": Calendar, "my-requests": Inbox, "new-hires": Users, checklists: List, "good-to-know": BookOpen, settings: Settings } as const;
+export const ICON = { home: House, hiring: Users, today: Inbox, roles: BriefcaseBusiness, reports: ChartColumn, "keep-in-mind": Bookmark, onboarding: ClipboardCheck, receipts: Receipt, "my-receipts": Receipt, mileage: Car, spending: ChartPie, finance: Wallet, communications: Megaphone, "this-week": ListChecks, "comms-calendar": Calendar, "my-requests": Inbox, "new-hires": Users, checklists: List, "good-to-know": BookOpen, settings: Settings } as const;
 
 /** Laptop sidebar (E10-REQ-0201). The user menu is rendered by the top bar and pinned to this column's foot. */
 export function Sidebar({ items }: { items: NavItem[] }) {
@@ -16,7 +16,7 @@ export function Sidebar({ items }: { items: NavItem[] }) {
   const section = sectionOf(pathname);
   const inHiring = section === "hiring" && items.some((i) => i.key === "hiring");
   return (
-    <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-r border-border bg-surface min-[760px]:flex">
+    <aside data-frame className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-r border-border bg-surface min-[760px]:flex">
       <Link href="/" className="flex items-center gap-2.5 px-4 py-4 text-text no-underline hover:bg-surface-sunken hover:no-underline">
         <ChurchMark />
         <span className="flex flex-col leading-tight">
