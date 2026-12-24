@@ -9,8 +9,11 @@ import Link from "@/app/ui/link";
 import { ClipboardCheck, Megaphone, Receipt, Users } from "@/app/ui/icons";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession, type StaffSession } from "@/src/identity/session";
+import { readProgress } from "@/src/access/getting-started";
 import { communicationsOpenTo } from "../communications-open";
 import { communicationRows } from "../communications/home-rows";
+import { GettingStartedCard } from "../getting-started/card";
+import { stepsFor } from "../getting-started/steps";
 import { greeting, longDate } from "../greeting";
 import { SECTION_COLORS } from "../module-colors";
 import { modulesFor, type PortalModule } from "../modules";
@@ -34,6 +37,7 @@ type Read = Promise<TodayData | null>;
  * Story 20.2: the Onboarding tile's counts are the New hires list's own read.
  * Story 20.3: someone who does not manage hiring sees the tasks given to them; for a manager they are in Today.
  * Story 20.4: that includes an interviewer, whose tasks join their own "Needs you today" under one heading.
+ * Story 19.10: "Getting started", until it is hidden or done.
  * Story 22.3: requests waiting and unseen answers are rows of the same list.
  */
 export default async function Home() {
@@ -45,15 +49,17 @@ export default async function Home() {
   read?.catch(() => {});
   const hires = modules.some((m) => m.key === "onboarding") ? readNewHires(staff, now) : null;
   hires?.catch(() => {});
-  const [{ links, notice }, tasks, rateDue, others] = await Promise.all([
+  const [{ links, notice }, tasks, rateDue, others, progress] = await Promise.all([
     readPortal(actorFromSession(staff), now),
     can(staff.appRole, "candidate.manage") ? null : listMyTasks(actorFromSession(staff), now),
     // Story 21.1: for those who set up receipts, once the module is open to everyone.
     isRateCheckDue(actorFromSession(staff), now),
     modules.some((m) => m.key === "communications") ? communicationRows(staff) : [],
+    readProgress(actorFromSession(staff)),
   ]);
   // Rows that are not from the Today read, for someone with no part in hiring.
   const extra = rateDue || others.length > 0;
+  const steps = stepsFor(modules);
   const buttons = links.filter((l) => l.place === "button");
   const tiles = modules.length + buttons.length;
   return (
@@ -63,6 +69,7 @@ export default async function Home() {
         <p className="text-sm text-text-muted">{longDate.format(now)}</p>
       </header>
       {notice ? <Notice notice={notice} /> : null}
+      <GettingStartedCard steps={steps} progress={progress} guides={links.some((l) => l.place === "guide")} />
       {tiles > 0 ? (
         // One tile alone keeps its own width; two or more share the row.
         <ul className={`m-0 grid list-none grid-cols-1 gap-3 p-0 min-[760px]:gap-4 ${tiles > 1 ? "min-[760px]:grid-cols-[repeat(auto-fit,minmax(260px,1fr))]" : "min-[760px]:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]"}`} data-testid="home-modules">

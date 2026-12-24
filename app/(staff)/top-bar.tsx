@@ -6,7 +6,7 @@ import { ChurchMark } from "@/app/ui/church-mark";
 import { Settings } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { SECTION_COLORS } from "./module-colors";
-import { sectionOf, type NavItem } from "./nav-items";
+import { isPractice, sectionOf, type NavItem } from "./nav-items";
 import { ICON } from "./sidebar";
 
 /**
@@ -18,7 +18,9 @@ import { ICON } from "./sidebar";
 export function TopBar({ items, search, menu }: { items: NavItem[]; search: ReactNode; menu: ReactNode }) {
   const pathname = usePathname();
   const section = sectionOf(pathname);
-  const shown = section === "home" ? null : search;
+  // Story 19.10: practice has its own bar. The user menu stays at the sidebar's foot on a laptop.
+  const practice = isPractice(pathname);
+  const shown = section === "home" || practice ? null : search;
   const current = SECTION_COLORS[section].frame ? items.find((i) => i.key === section) : undefined;
   const Icon = current ? ICON[current.key] : null;
   const hasSettings = items.some((i) => i.key === "settings");
@@ -29,7 +31,7 @@ export function TopBar({ items, search, menu }: { items: NavItem[]; search: Reac
       data-frame
       className={`sticky top-0 z-20 flex min-h-14 flex-wrap items-center gap-x-1 border-b border-(--frame-border) bg-(--frame-bg) px-4 min-[760px]:gap-x-3 min-[760px]:border-border min-[760px]:bg-surface min-[760px]:px-8 ${
         shown ? "min-[760px]:min-h-16" : "min-[760px]:min-h-0 min-[760px]:border-0"
-      }`}
+      } ${practice ? "max-[759px]:hidden" : ""}`}
     >
       <Link
         href="/"

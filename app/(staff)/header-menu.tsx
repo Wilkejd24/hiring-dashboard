@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/app/ui/avatar";
+import Link from "@/app/ui/link";
 import { button as buttonClass } from "@/app/ui/styles";
 import { ChevronDown, ExternalLink } from "@/app/ui/icons";
 
@@ -118,6 +119,13 @@ export function HeaderMenu({
             </a>
           </>
         ) : null}
+        <Link
+          href="/getting-started"
+          onClick={() => setOpen(false)}
+          className="mb-2 flex min-h-11 items-center rounded-(--radius) px-2 text-sm font-semibold text-text no-underline hover:bg-surface-subtle hover:no-underline min-[760px]:min-h-9"
+        >
+          Getting started
+        </Link>
         <form action={signOut}>
           <button type="submit" className={`${buttonClass({ variant: "secondary" })} w-full`}>
             Sign out

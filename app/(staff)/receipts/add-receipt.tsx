@@ -13,6 +13,14 @@ import { keep, refusalOf, requestReading, send, type Waiting } from "./queue";
  * the person says which. One receipt goes to its check page once it is up; without a connection the photo waits on
  * the phone (`waiting-uploads.tsx`). With `receiptId`, the files are more pages of that receipt.
  */
+
+/** The + in the middle of the phone's bar. */
+export const quickAdd =
+  "fixed bottom-[calc(18px+env(safe-area-inset-bottom))] left-1/2 z-31 grid size-15 -translate-x-1/2 place-items-center rounded-full border-4 border-surface bg-accent text-white shadow-pop hover:bg-accent-hover disabled:cursor-not-allowed min-[760px]:hidden";
+
+/** Story 19.10: nothing is opened, taken or sent. A choice that is not given can't be pressed. */
+export type AddPractice = { hint: string; onPhoto?: () => void; onTrip?: () => void };
+
 export function AddReceipt({
   userId,
   receiptId,
@@ -22,6 +30,7 @@ export function AddReceipt({
   trip,
   style,
   ids = "receipt",
+  practice,
 }: {
   userId: string;
   receiptId?: string;
@@ -33,6 +42,7 @@ export function AddReceipt({
   style?: React.CSSProperties;
   /** Tells apart the test ids of the + in the phone bar from those of a page's own button. */
   ids?: "receipt" | "quick";
+  practice?: AddPractice;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -48,6 +58,11 @@ export function AddReceipt({
     setSeveral(null);
     setNote(null);
     setProblems([]);
+  };
+
+  const leave = (then?: () => void) => {
+    close();
+    then?.();
   };
 
   async function upload(groups: File[][]) {
@@ -98,11 +113,15 @@ export function AddReceipt({
 
   return (
     <>
-      <button type="button" className={className} aria-label={ariaLabel} style={style} onClick={() => setOpen(true)}>
+      <button type="button" className={className} aria-label={ariaLabel} style={style} data-guide={ids === "quick" ? "quick-add" : "add"} onClick={() => setOpen(true)}>
         {label}
       </button>
-      <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" data-testid={`${ids}-camera`} onChange={(e) => void chosen(e.currentTarget)} />
-      <input ref={picker} type="file" accept={RECEIPT_ACCEPT} multiple className="hidden" data-testid={`${ids}-files`} onChange={(e) => void chosen(e.currentTarget)} />
+      {practice ? null : (
+        <>
+          <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" data-testid={`${ids}-camera`} onChange={(e) => void chosen(e.currentTarget)} />
+          <input ref={picker} type="file" accept={RECEIPT_ACCEPT} multiple className="hidden" data-testid={`${ids}-files`} onChange={(e) => void chosen(e.currentTarget)} />
+        </>
+      )}
       <Dialog open={open} onClose={() => !busy && close()} title={receiptId ? "Add another photo or page" : "Add"} testId={ids === "quick" ? "quick-add-dialog" : "add-receipt-dialog"}>
         <div className="flex flex-col gap-3">
           {problems.length ? (
@@ -135,13 +154,16 @@ export function AddReceipt({
             </>
           ) : (
             <>
-              <Choice icon={<Camera size={20} />} tone="bg-accent text-white" title="Take a photo of a receipt" sub="Opens the camera" onClick={() => camera.current?.click()} />
-              {trip ? (
+              {practice ? <p className="rounded-(--radius) bg-charcoal px-3 py-2 text-sm font-semibold text-white">{practice.hint}</p> : null}
+              <Choice guide="photo" disabled={practice && !practice.onPhoto} icon={<Camera size={20} />} tone="bg-accent text-white" title="Take a photo of a receipt" sub="Opens the camera" onClick={() => (practice ? leave(practice.onPhoto) : camera.current?.click())} />
+              {practice ? (
+                <Choice guide="trip" disabled={!practice.onTrip} icon={<Car size={20} />} tone="bg-text text-surface" title="Log a trip" sub="Miles you drove for ministry" onClick={() => leave(practice.onTrip)} />
+              ) : trip ? (
                 <Link href={trip} className={choice} onClick={close}>
                   <ChoiceBody icon={<Car size={20} />} tone="bg-text text-surface" title="Log a trip" sub="Miles you drove for ministry" />
                 </Link>
               ) : null}
-              <Choice icon={<Upload size={20} />} tone="bg-surface-sunken text-text" title="Choose a file or photo" sub="PDF, emailed receipt, or your library" onClick={() => picker.current?.click()} />
+              <Choice disabled={practice && !practice.onPhoto} icon={<Upload size={20} />} tone="bg-surface-sunken text-text" title="Choose a file or photo" sub="PDF, emailed receipt, or your library" onClick={() => (practice ? leave(practice.onPhoto) : picker.current?.click())} />
               <p className="text-[13px] text-text-muted">JPEG, PNG, HEIC or PDF, up to 25 MB each.</p>
             </>
           )}
@@ -157,7 +179,7 @@ export function AddReceipt({
 }
 
 const choice =
-  "flex min-h-16 w-full items-center gap-4 rounded-(--radius-lg) border border-border bg-surface p-3 text-left text-base font-semibold text-text no-underline hover:bg-surface-subtle hover:no-underline";
+  "flex min-h-16 w-full items-center gap-4 rounded-(--radius-lg) border border-border bg-surface p-3 text-left text-base font-semibold text-text no-underline not-disabled:hover:bg-surface-subtle hover:no-underline disabled:cursor-not-allowed disabled:opacity-50";
 
 function ChoiceBody({ icon, tone, title, sub }: { icon: ReactNode; tone: string; title: string; sub: string }) {
   return (
@@ -173,9 +195,9 @@ function ChoiceBody({ icon, tone, title, sub }: { icon: ReactNode; tone: string;
   );
 }
 
-function Choice({ onClick, ...body }: { icon: ReactNode; tone: string; title: string; sub: string; onClick: () => void }) {
+function Choice({ onClick, guide, disabled, ...body }: { icon: ReactNode; tone: string; title: string; sub: string; onClick: () => void; guide?: string; disabled?: boolean }) {
   return (
-    <button type="button" className={choice} onClick={onClick}>
+    <button type="button" className={choice} data-guide={guide} disabled={disabled} onClick={onClick}>
       <ChoiceBody {...body} />
     </button>
   );

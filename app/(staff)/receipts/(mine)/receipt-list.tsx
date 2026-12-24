@@ -259,7 +259,8 @@ function FilterSheet({ value, years, accounts, onApply, onClose }: { value: Filt
   );
 }
 
-export function ReceiptList({ rows, userId }: { rows: ReceiptListRow[]; userId: string }) {
+/** `practice` (story 19.10): made-up rows, so what waits on this phone is neither shown nor sent. */
+export function ReceiptList({ rows, userId, practice = false }: { rows: ReceiptListRow[]; userId: string; practice?: boolean }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("to_hand_in");
   const [query, setQuery] = useState("");
@@ -328,7 +329,7 @@ export function ReceiptList({ rows, userId }: { rows: ReceiptListRow[]; userId: 
       ) : null}
       {error ? <ErrorBox>{error}</ErrorBox> : null}
 
-      <WaitingUploads userId={userId} show={tab === "to_hand_in" && !narrowed} drafts={drafts.length ? drafts.map((r) => <Draft key={r.id} row={r} />) : null} />
+      {practice ? null : <WaitingUploads userId={userId} show={tab === "to_hand_in" && !narrowed} drafts={drafts.length ? drafts.map((r) => <Draft key={r.id} row={r} />) : null} />}
 
       {list.length ? (
         <Card className="overflow-hidden" bodyClassName="p-0">

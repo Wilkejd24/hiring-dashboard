@@ -61,6 +61,7 @@ export function Dialog({
   children,
   testId,
   wide = false,
+  icon,
 }: {
   open: boolean;
   onClose: () => void;
@@ -69,6 +70,8 @@ export function Dialog({
   testId?: string;
   /** A wider dialog for an editor with a side panel (the template editor). */
   wide?: boolean;
+  /** Above the title. */
+  icon?: React.ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -92,6 +95,7 @@ export function Dialog({
     >
       {open ? (
         <>
+          {icon}
           <h2 id={titleId} className="mb-2">
             {title}
           </h2>

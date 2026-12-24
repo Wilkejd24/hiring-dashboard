@@ -54,6 +54,15 @@ Hiring manager, 2026-12-24: "i think each module shoudl have a walkthrough the f
 - iPhone: whether an icon opened as a web app stays signed out after the emailed link opens in Safari. The drawing tells people to turn "Open as Web App" off for that reason; not yet confirmed. Also the exact words of the Share menu.
 - How long it takes a new person. The card says "about 5 minutes" only if that holds.
 
+## As built (2026-12-24)
+
+- Steps: `app/(staff)/getting-started/steps.ts`, one entry each. Progress: table `getting_started` (migration 0082), read and written in `src/access/getting-started.ts`; the person comes from the session, and it writes no log entry.
+- Practice: `app/(staff)/receipts/practice/`. The check form, trip form, hand in, list and add dialog take an optional `practice`; without it they do what they did. A new action in one of them needs its harmless answer there; the browser test fails on any request that is not the note that a step was done.
+- The ring follows `data-guide` on the real controls.
+- Skip on the phone step passes over it on the card but does not tick it. The offer is not shown to someone who did any step of Receipts.
+- The card does not say how many minutes it takes: not timed yet.
+- Practice shows a made-up chart of accounts and a made-up rate of $0.70 a mile, not the church's own.
+
 ## Beside it
 
 A new hire's checklist can hold a line "Getting started in the portal", ticked by whoever owns it. A hire's checklist is not joined to their staff account, so it does not tick itself. Mentioned to the hiring manager, not yet drawn or decided; not part of this story's first PR.
