@@ -61,20 +61,20 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   const adminContext = await browser.newContext();
   const admin = await adminContext.newPage();
   await signIn(admin, E2E_ADMIN_EMAIL);
-  await expect(nav(admin).getByRole("link", { name: "Settings" })).toBeVisible();
+  await expect(nav(admin).getByRole("link", { name: "Settings", exact: true })).toBeVisible();
   await expect(nav(admin).getByRole("link", { name: "Users" })).toHaveCount(0);
   await expect(nav(admin).getByRole("link", { name: "Access log" })).toHaveCount(0);
 
   // Adds an interviewer through the form (E01-REQ-08).
-  await nav(admin).getByRole("link", { name: "Settings" }).click();
-  await expect(admin.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Access log" })).toBeVisible();
-  await admin.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Users" }).click();
+  await nav(admin).getByRole("link", { name: "Settings", exact: true }).click();
+  await expect(admin.getByRole("main").getByRole("link", { name: /^Access log/ })).toBeVisible();
+  await admin.getByRole("main").getByRole("link", { name: /^People/ }).click();
   await expect(admin).toHaveURL(/\/settings\/users$/);
-  await expect(admin.getByRole("heading", { name: "Users", level: 1 })).toBeVisible();
+  await expect(admin.getByRole("heading", { name: "People", level: 1 })).toBeVisible();
   await admin.getByLabel("Email address").fill(INTERVIEWER_EMAIL);
   await admin.getByLabel("Name (optional)").fill(INTERVIEWER_NAME);
   await admin.getByLabel("App role").selectOption({ label: "Interviewer" });
-  await admin.getByRole("button", { name: "Add user" }).click();
+  await admin.getByRole("button", { name: "Add person" }).click();
   await expect(admin.getByRole("status")).toHaveText(`Added ${INTERVIEWER_NAME}.`);
   const row = admin.getByTestId("user-row").filter({ hasText: INTERVIEWER_EMAIL });
   await expect(row).toContainText("Interviewer");
@@ -95,7 +95,7 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   await nav(ivan).getByRole("link", { name: "Hiring" }).click();
   await expect(nav(ivan).getByRole("link", { name: "Roles" })).toBeVisible();
   // E07-REQ-104: no Settings item for an interviewer.
-  await expect(nav(ivan).getByRole("link", { name: "Settings" })).toHaveCount(0);
+  await expect(nav(ivan).getByRole("link", { name: "Settings", exact: true })).toHaveCount(0);
   await expect(nav(ivan).getByRole("link", { name: "Users" })).toHaveCount(0);
   await expect(nav(ivan).getByRole("link", { name: "Access log" })).toHaveCount(0);
 
@@ -132,15 +132,15 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   await admin.getByRole("button", { name: "Save changes" }).click();
   await expect(admin.getByRole("status")).toHaveText("Saved.");
   await expect(admin.getByTestId("user-role")).toHaveText("Hiring manager");
-  await admin.getByRole("button", { name: "Deactivate user" }).click();
-  await expect(admin.getByRole("button", { name: "Reactivate user" })).toBeVisible();
+  await admin.getByRole("button", { name: "Deactivate person" }).click();
+  await expect(admin.getByRole("button", { name: "Reactivate person" })).toBeVisible();
 
   // The interviewer's next request goes to sign-in.
   await ivan.goto("/");
   await expect(ivan).toHaveURL(/\/sign-in$/);
 
   // The user page's record link shows each change.
-  await admin.getByRole("link", { name: "Changes to this user" }).click();
+  await admin.getByRole("link", { name: "Changes to this person" }).click();
   await expect(admin).toHaveURL(/record=/);
   await expect(admin.getByTestId("access-log-row").first()).toBeVisible();
   const actions = await admin.getByTestId("access-log-action").allTextContents();
@@ -161,7 +161,7 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   await expect(admin.getByRole("alert").filter({ hasText: LAST_ADMIN })).toHaveCount(2);
   await admin.reload();
   await expect(admin.getByTestId("user-role")).toHaveText("Admin");
-  await expect(nav(admin).getByRole("link", { name: "Settings" })).toBeVisible();
+  await expect(nav(admin).getByRole("link", { name: "Settings", exact: true })).toBeVisible();
 
   // E07-REQ-102: the old addresses land on their Settings tab, keeping the access-log filters.
   await admin.goto("/users");

@@ -1,0 +1,32 @@
+import type { Metadata } from "next";
+import { actorFromSession, isAccessRefused } from "@/src/access";
+import { getGoodToKnow } from "@/src/access/onboarding-templates";
+import { GOOD_TO_KNOW_MAX } from "@/src/hiring/hire-page-model";
+import { requireStaffSession } from "@/src/identity/session";
+import { Refused } from "../../../refused";
+import { SavedMessage } from "../../../roles/ui";
+import { SettingHeading } from "../../setting-heading";
+import { GoodToKnowForm } from "./form";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Good to know · Settings" };
+
+/** Story 20.1: the short questions and answers on every new hire's page. `onboarding.manage` only. */
+export default async function GoodToKnowPage() {
+  const actor = actorFromSession(await requireStaffSession());
+  let data: Awaited<ReturnType<typeof getGoodToKnow>>;
+  try {
+    data = await getGoodToKnow(actor);
+  } catch (error) {
+    if (isAccessRefused(error)) return <Refused />;
+    throw error;
+  }
+  return (
+    <section className="flex flex-col gap-4">
+      <SettingHeading name="Good to know">Up to {GOOD_TO_KNOW_MAX} short questions with answers, shown on every new hire&apos;s page. For example: where to park and which door to use.</SettingHeading>
+      <GoodToKnowForm key={data.updatedAt ?? "new"} items={data.items} updatedAt={data.updatedAt} />
+      <SavedMessage />
+    </section>
+  );
+}

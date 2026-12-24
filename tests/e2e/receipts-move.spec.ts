@@ -104,7 +104,7 @@ test("an admin moves a backup of the old app, compares, and takes it back", asyn
   await signIn(page, EMAIL);
   await page.goto("/settings/receipts");
   await page.getByRole("link", { name: "Move from the old app" }).click();
-  await expect(page.getByRole("heading", { name: "Move from the old app", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Move from the old app", level: 2 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Take it back" })).toHaveCount(0);
   await a11y(page);
   await shot(page, "1-choose");

@@ -8,7 +8,7 @@ import { WebsiteKit } from "./website-kit";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Website · Settings" };
+export const metadata: Metadata = { title: "Job listings page · Settings" };
 
 /**
  * Epic 13, story 13.2 (E13-REQ-12, 13): the link, button and embedded job
@@ -30,7 +30,7 @@ export default async function WebsitePage() {
   return (
     <section className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
-        <h1>Website</h1>
+        <h2 className="m-0">Job listings page</h2>
         <p className="max-w-[60ch] text-base">Copy a link, a button or the open-positions list into the church website. Each one sends people to the careers page.</p>
       </div>
       {origin ? (

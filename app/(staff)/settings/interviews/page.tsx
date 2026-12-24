@@ -23,7 +23,7 @@ export default async function InterviewTemplatesPage() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <h1>Interview templates</h1>
+        <h2 className="m-0">Interview templates</h2>
         <p className="max-w-[60ch] text-base">Save a kind of interview you hold often, then start from it when you schedule one.</p>
       </div>
       <Templates templates={data.templates} staff={data.staff} />

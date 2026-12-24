@@ -90,17 +90,18 @@ test("the lead plans a week and sorts out a full stage; staff see it", async ({ 
   await phone.goto("/communications");
   await expect(phone.getByTestId("refused")).toBeVisible();
   await desk.goto("/settings/communications");
+  await expect(desk).toHaveURL(/\/settings\/communications\/access$/);
   await desk.getByRole("radio", { name: /Everyone/ }).check();
-  // The first Save is "Open to"; the design site has its own.
-  await desk.getByRole("button", { name: "Save" }).first().click();
+  await desk.getByRole("button", { name: "Save" }).click();
   await expect(desk.getByTestId("saved-message")).toBeVisible();
+  await desk.getByRole("navigation", { name: "Communications settings" }).getByRole("link", { name: "Places" }).click();
   await desk.getByRole("button", { name: named("Change", "Stage") }).click();
   await expect(desk.getByLabel("Spots a week")).toHaveValue("1");
   await desk.getByRole("button", { name: "Cancel" }).click();
   await a11y(desk);
   await desk.evaluate(() => window.scrollTo(0, 0));
   await shot(desk, "settings-desktop");
-  await phone.goto("/settings/communications");
+  await phone.goto("/settings/communications/places");
   await expect(phone.getByRole("heading", { name: "Places" })).toBeVisible();
   expect(await noHorizontalScroll(phone)).toBe(true);
   await shot(phone, "settings-phone");

@@ -12,7 +12,10 @@ import {
   applyImport,
   confirmMileageRate,
   CONFIRM_RETIRE,
-  getReceiptsSetup,
+  getChurchSetup,
+  getMileageSetup,
+  getReceiptAccounts,
+  getReceiptsAccess,
   isRateCheckDue,
   PREVIEW_STALE,
   previewImport,
@@ -28,7 +31,7 @@ import { staffSessionFrom } from "@/src/identity/session";
 import { can, receiptsOpenFor, type AppRole } from "@/src/identity/permissions";
 import { receiptsOpenTo } from "@/src/receipts/model";
 import { modulesFor } from "@/app/(staff)/modules";
-import { settingsTabsFor } from "@/app/(staff)/settings/tabs";
+import { settingsFor } from "@/app/(staff)/settings/list";
 import { actorFor, addUser, auditEvents, ownerDb, resetDatabase, signIn } from "./helpers";
 
 const request = vi.hoisted(() => ({ cookie: "" }));
@@ -113,15 +116,15 @@ describe("finance access", () => {
     expect((await session()).financeAccess).toBe(false);
     // Even an actor built before the switch was flipped is refused: the row is read again.
     await expect(listHandedInReceipts(on)).rejects.toBeInstanceOf(AccessRefusedError);
-    await expect(getReceiptsSetup(await fresh(staff))).rejects.toBeInstanceOf(AccessRefusedError);
+    await expect(getReceiptsAccess(await fresh(staff))).rejects.toBeInstanceOf(AccessRefusedError);
   });
 
-  it("brings the Settings tab, and nothing of hiring", async () => {
+  it("brings its settings, and nothing of hiring", async () => {
     const on = await financeOn(staff);
-    expect(settingsTabsFor(on).map((t) => t.href)).toEqual(["/settings/receipts"]);
-    expect(settingsTabsFor(await fresh(other))).toEqual([]);
-    expect(settingsTabsFor(hm).map((t) => t.href)).not.toContain("/settings/receipts");
-    expect((await getReceiptsSetup(on)).openTo).toBe("nobody");
+    expect([...new Set(settingsFor(on).map((t) => t.group))]).toEqual(["receipts"]);
+    expect(settingsFor(await fresh(other))).toEqual([]);
+    expect(settingsFor(hm).map((t) => t.group)).not.toContain("receipts");
+    expect(await getReceiptsAccess(on)).toBe("nobody");
   });
 });
 
@@ -249,7 +252,7 @@ async function importList(year: number, text: string, mode: ImportMode = "replac
   const seen = unwrap(await previewImport(admin, { year, mode, text }));
   return applyImport(admin, { year, mode, text, expected: seen.fingerprint, confirmRetire });
 }
-const setup = (year?: number) => getReceiptsSetup(admin, year);
+const setup = async (year?: number) => ({ ...(await getReceiptAccounts(admin, year)), ...(await getMileageSetup(admin)), openTo: await getReceiptsAccess(admin), church: await getChurchSetup(admin) });
 const inYear = async (year: number) => Object.fromEntries((await setup(year)).accounts.map((a) => [a.number, a]));
 const addYear = async (year: number, copyFrom: number | null = null) => unwrap(await addChartYear(admin, { year, copyFrom }));
 

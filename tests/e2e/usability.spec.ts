@@ -372,7 +372,7 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
     ["Role candidates", roleUrl],
     ["Role setup", setupUrl],
     ["Profile", profileUrl],
-    ["Users", "/settings/users"],
+    ["People", "/settings/users"],
     ["Access log", "/settings/access-log"],
     ["Templates", "/settings/templates"],
   ] as const) {

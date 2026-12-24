@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "@/app/ui/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { requireStaffSession } from "@/src/identity/session";
@@ -8,6 +9,8 @@ import { AddUserForm } from "../add-user-form";
 import { StatusBadge } from "../fields";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "People · Settings" };
 
 export default async function UsersPage() {
   const actor = actorFromSession(await requireStaffSession());
@@ -22,13 +25,13 @@ export default async function UsersPage() {
   return (
     <section className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
-        <h1>Users</h1>
+        <h1>People</h1>
         <p className="text-base">Staff who can sign in, and what their app role lets them do.</p>
       </div>
 
       <div className="overflow-x-auto rounded-(--radius-lg) border border-border bg-surface shadow-card">
         <table className="w-full text-left text-sm">
-          <caption className="sr-only">Users</caption>
+          <caption className="sr-only">People</caption>
           <thead className="bg-surface-subtle">
             <tr>
               {["Name", "Email", "App role", "Status"].map((h) => (
@@ -58,7 +61,7 @@ export default async function UsersPage() {
       </div>
 
       <div className="flex flex-col gap-4">
-        <h2>Add a user</h2>
+        <h2>Add a person</h2>
         <AddUserForm />
       </div>
     </section>
