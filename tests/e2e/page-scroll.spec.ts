@@ -8,7 +8,7 @@ import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwri
 /** Story 19.12: a new page starts at its top, Back returns to where the list was, and a `#place` is still gone to. */
 
 const SETUP = defaultSetupDefinition();
-const ids = { role: uuidv7(), version: uuidv7(), request: uuidv7() };
+const ids = { role: uuidv7(), version: uuidv7(), request: uuidv7(), receipt: uuidv7() };
 
 async function linksFor(address: string): Promise<string[]> {
   const text = await readFile(E2E_EMAIL_FILE, "utf8").catch(() => "");
@@ -41,6 +41,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
+  await pool.query(`DELETE FROM receipt WHERE id = $1`, [ids.receipt]);
   await pool.query(`DELETE FROM communication_request WHERE id = $1`, [ids.request]);
   await pool.query(`DELETE FROM role_setup_version WHERE id = $1`, [ids.version]);
   await pool.query(`DELETE FROM role WHERE id = $1`, [ids.role]);
@@ -71,11 +72,13 @@ for (const [screen, viewport] of [
     await pool.query(`INSERT INTO role_setup_version (id, role_id, version, definition, created_by) VALUES ($1, $2, 1, $4, $3) ON CONFLICT DO NOTHING`, [ids.version, ids.role, admin, JSON.stringify(SETUP)]);
     await pool.query(`INSERT INTO communication_request (id, requested_by, what, audience, on_date, answers) VALUES ($1, $2, 'Scroll sign', 'Everyone', current_date + 30, '{"needs":["tell"]}') ON CONFLICT DO NOTHING`, [ids.request, admin]);
 
+    // One of their own to check, so Home has something to open.
+    await pool.query(`INSERT INTO receipt (id, owner_id, state, draft, paid_by) VALUES ($1, $2, 'to_hand_in', true, 'own') ON CONFLICT DO NOTHING`, [ids.receipt, admin]);
     // A note, so the request has a section with an id, low down the page.
     await pool.query(`INSERT INTO communication_request_note (id, request_id, by_id, body) SELECT $1, $2, $3, 'Where should it hang?' WHERE NOT EXISTS (SELECT 1 FROM communication_request_note WHERE request_id = $2)`, [uuidv7(), ids.request, admin]);
 
     for (const [list, item] of [
-      ["/", "/receipts"],
+      ["/", `/receipts/check/${ids.receipt}`],
       ["/roles", `/roles/${ids.role}`],
       ["/settings", "/settings/users"],
       ["/communications/requests", `/communications/requests/${ids.request}`],
