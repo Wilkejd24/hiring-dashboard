@@ -9,7 +9,7 @@ function Block({ className }: { className: string }) {
 
 const panel = "rounded-(--radius-lg) border border-border bg-surface shadow-card";
 
-/** A card of rows, as the lists on Today, Reports, Keep in mind and Settings are drawn. */
+/** A card of rows, as the lists on Home are drawn. */
 function CardRows({ rows, title = false }: { rows: number; title?: boolean }) {
   return (
     <div className={`${panel} divide-y divide-divider`}>
@@ -28,15 +28,6 @@ function CardRows({ rows, title = false }: { rows: number; title?: boolean }) {
   );
 }
 
-function GreetingBlocks() {
-  return (
-    <div className="flex flex-col gap-1">
-      <Block className="h-7 w-72 max-w-full" />
-      <Block className="h-5 w-56" />
-    </div>
-  );
-}
-
 /** "Needs you today" while its read is on the way. */
 export function HomeListSkeleton() {
   return (
@@ -44,32 +35,5 @@ export function HomeListSkeleton() {
       <Block className="h-6 w-40" />
       <CardRows rows={2} />
     </div>
-  );
-}
-
-/** The "Roles" link and title that open Reports and Keep in mind. */
-function BackAndTitle() {
-  return (
-    <>
-      <Block className="my-0.5 h-4 w-10" />
-      <Block className="h-7 w-56" />
-    </>
-  );
-}
-
-/** A Settings tab, under the tabs: title and description (with its button), then a card. */
-export function SettingsSkeleton({ gap = "gap-8", button = false, panel: filter = false }: { gap?: "gap-4" | "gap-6" | "gap-8"; button?: boolean; panel?: boolean }) {
-  return (
-    <section className={`flex flex-col ${gap}`} aria-busy="true" aria-label="Loading settings" data-testid="page-loading">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex w-full max-w-[60ch] flex-col gap-2">
-          <Block className="h-7 w-56" />
-          <Block className="h-5 w-full" />
-        </div>
-        {button ? <Block className="h-11 w-36" /> : null}
-      </div>
-      {filter ? <Block className="h-28 w-full" /> : null}
-      <CardRows rows={4} />
-    </section>
   );
 }
