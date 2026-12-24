@@ -91,8 +91,9 @@ function watchPractice(page: Page) {
   page.on("request", (r) => {
     const from = new URL(page.url()).pathname;
     if (!from.startsWith("/receipts/practice/")) return;
-    const path = new URL(r.url()).pathname;
-    if (/^\/receipts\/(upload|read|export|files|mileage\/lookup|finance\/(files|export))/.test(path)) wrong.push(`${r.method()} ${path}`);
+    const { pathname: path, origin, protocol } = new URL(r.url());
+    if (protocol.startsWith("http") && origin !== new URL(page.url()).origin) wrong.push(`${r.method()} ${origin}`);
+    else if (/^\/receipts\/(upload|read|export|files|mileage\/lookup|finance\/(files|export))/.test(path)) wrong.push(`${r.method()} ${path}`);
     else if (r.method() !== "GET") {
       if (r.headers()["next-action"] && path === from) notes++;
       else wrong.push(`${r.method()} ${path}`);
@@ -109,6 +110,17 @@ for (const [device, viewport, email] of [["phone", PHONE, EMAILS[0]!], ["laptop"
     await page.setViewportSize(viewport);
     const before = await counts(pool);
     const seen = watchPractice(page);
+    // Practice never asks the device where it is.
+    let located = 0;
+    await page.exposeFunction("noteLocated", () => void located++);
+    await page.addInitScript(() => {
+      const note = (_: unknown, fail?: (e: unknown) => void) => {
+        (window as unknown as { noteLocated: () => void }).noteLocated();
+        fail?.({ code: 1 });
+        return 0;
+      };
+      Object.defineProperty(navigator, "geolocation", { value: { getCurrentPosition: note, watchPosition: note, clearWatch: () => {} } });
+    });
     await signIn(page, email);
 
     const card = page.getByTestId("getting-started");
@@ -171,6 +183,7 @@ for (const [device, viewport, email] of [["phone", PHONE, EMAILS[0]!], ["laptop"
     await page.getByRole("button", { name: "Change To" }).click();
     await page.getByRole("button", { name: "Here" }).click();
     await expect(page.getByText("Practice doesn’t ask where you are")).toBeVisible();
+    await expect(page.getByText("Current location")).toHaveCount(0);
     await page.getByLabel("To", { exact: true }).fill("hill");
     await page.getByRole("button", { name: "Hillside Park" }).click();
     await page.getByRole("button", { name: /^Save trip/ }).click();
@@ -201,6 +214,7 @@ for (const [device, viewport, email] of [["phone", PHONE, EMAILS[0]!], ["laptop"
 
     // None of it is real.
     expect(seen.wrong).toEqual([]);
+    expect(located).toBe(0);
     expect(seen.notes()).toBe(3);
     expect(await counts(pool)).toEqual(before);
     for (const path of ["/receipts", "/receipts/hand-in", "/receipts/spending", ...(phone ? [] : ["/receipts/finance"])]) {
