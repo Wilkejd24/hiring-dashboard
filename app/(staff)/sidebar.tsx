@@ -4,9 +4,10 @@ import Link from "@/app/ui/link";
 import { ChurchMark } from "@/app/ui/church-mark";
 import { usePathname } from "next/navigation";
 import { Bookmark, BookOpen, BriefcaseBusiness, Car, ChartColumn, ChartPie, ClipboardCheck, ExternalLink, House, Inbox, List, Receipt, Settings, Users, Wallet } from "@/app/ui/icons";
+import { moduleAccent } from "./module-colors";
 import { isActive, sectionOf, type NavItem } from "./nav-items";
 
-const ICON = { home: House, hiring: Users, today: Inbox, roles: BriefcaseBusiness, reports: ChartColumn, "keep-in-mind": Bookmark, onboarding: ClipboardCheck, receipts: Receipt, "my-receipts": Receipt, mileage: Car, spending: ChartPie, finance: Wallet, "new-hires": Users, checklists: List, "good-to-know": BookOpen, settings: Settings } as const;
+export const ICON = { home: House, hiring: Users, today: Inbox, roles: BriefcaseBusiness, reports: ChartColumn, "keep-in-mind": Bookmark, onboarding: ClipboardCheck, receipts: Receipt, "my-receipts": Receipt, mileage: Car, spending: ChartPie, finance: Wallet, "new-hires": Users, checklists: List, "good-to-know": BookOpen, settings: Settings } as const;
 
 /** Laptop sidebar (E10-REQ-0201). The user menu is rendered by the top bar and pinned to this column's foot. */
 export function Sidebar({ items }: { items: NavItem[] }) {
@@ -65,10 +66,13 @@ function Entry({ item, active }: { item: NavItem; active: boolean }) {
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={`flex items-center gap-2.5 rounded-(--radius) px-2.5 py-2 text-sm font-semibold no-underline hover:no-underline ${
-        active ? "bg-accent-soft text-accent-soft-text hover:bg-surface-sunken" : "text-text hover:bg-surface-sunken"
+        active ? "bg-accent-soft text-accent-soft-text hover:bg-[color-mix(in_srgb,var(--accent-soft),var(--accent)_8%)]" : "text-text hover:bg-surface-sunken"
       }`}
     >
-      <Icon size={18} />
+      {/* Story 19.5: a module's icon is in its own color wherever it is looked at from. */}
+      <span className="flex shrink-0" style={{ color: moduleAccent(item.key) }}>
+        <Icon size={18} />
+      </span>
       {item.label}
     </Link>
   );

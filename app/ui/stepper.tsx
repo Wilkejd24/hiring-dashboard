@@ -12,14 +12,14 @@ export function Stepper({ stages, current, label = "Stage progress", currentName
         const isCurrent = i === current;
         return (
           <li key={`${i}-${name}`} aria-current={isCurrent ? "step" : undefined} className="flex items-center max-[759px]:flex-1 max-[759px]:first:flex-none">
-            {i > 0 ? <span aria-hidden="true" className={`h-0.5 w-6 shrink-0 max-[759px]:w-auto max-[759px]:min-w-1 max-[759px]:flex-1 max-[759px]:shrink min-[760px]:w-10 ${i <= current ? "bg-brand" : "bg-divider"}`} /> : null}
+            {i > 0 ? <span aria-hidden="true" className={`h-0.5 w-6 shrink-0 max-[759px]:w-auto max-[759px]:min-w-1 max-[759px]:flex-1 max-[759px]:shrink min-[760px]:w-10 ${i <= current ? "bg-accent" : "bg-divider"}`} /> : null}
             <span className="flex items-center gap-2">
               {done ? (
-                <span aria-hidden="true" className="inline-flex size-5 items-center justify-center rounded-full bg-brand text-white">
+                <span aria-hidden="true" className="inline-flex size-5 items-center justify-center rounded-full bg-accent text-white">
                   <Check size={12} strokeWidth={3} />
                 </span>
               ) : isCurrent ? (
-                <span aria-hidden="true" className="size-5 rounded-full border-[5px] border-brand bg-surface" />
+                <span aria-hidden="true" className="size-5 rounded-full border-[5px] border-accent bg-surface" />
               ) : (
                 <span aria-hidden="true" className="size-5 rounded-full border-[1.5px] border-border-strong bg-surface" />
               )}

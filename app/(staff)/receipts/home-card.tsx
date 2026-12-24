@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "@/app/ui/link";
 import { button } from "@/app/ui/styles";
 import { actorFromSession } from "@/src/access";
@@ -6,9 +7,13 @@ import { can } from "@/src/identity/permissions";
 import type { StaffSession } from "@/src/identity/session";
 import { countWords, many, needsWords } from "@/src/receipts/hand-in-model";
 import { formatCents } from "@/src/receipts/money";
+import { SECTION_COLORS } from "../module-colors";
 
 // The old app's card: espresso with light terracotta small text, whatever a module's own colour is.
 const quiet = "text-[#DEB7A0]";
+// Home is charcoal (story 19.5), so the card sets the Receipts colour for its own button.
+const { accent, hover } = SECTION_COLORS.receipts;
+const receiptsAccent = { "--accent": accent, "--accent-hover": hover } as CSSProperties;
 
 /**
  * Receipts on the portal's Home (story 21.4): the old app's dark "Ready to hand in" card, what is waiting to be paid
@@ -25,7 +30,7 @@ export async function ReceiptsHomeCard({ staff }: { staff: StaffSession }) {
   return (
     <div className="flex w-full max-w-[680px] flex-col gap-3" data-testid="home-receipts">
       {count ? (
-        <section aria-labelledby="ready-to-hand-in" className="rounded-(--radius-lg) bg-espresso p-5 text-surface shadow-card">
+        <section aria-labelledby="ready-to-hand-in" style={receiptsAccent} className="rounded-(--radius-lg) bg-espresso p-5 text-surface shadow-card">
           <h2 id="ready-to-hand-in" className={`text-sm font-semibold ${quiet}`}>
             Ready to hand in
           </h2>
