@@ -126,7 +126,11 @@ need to be added to `logos/`.**
 - **Symbol:** a rounded drop shape with one square corner (top right) and a cross cut out of it.
   In the app: `ChurchMark` (`app/ui/church-mark.tsx`), Terracotta on the surface, no tile behind it. Keep at least 0.5" (100px) of
   clear space. It may bleed off the outer edges of a page. Use it for the favicon and
-  app icon.
+  app icon of the public pages.
+- **Staff portal icon** (story 19.20): the symbol, unchanged, on a clipboard over Terracotta. Files in
+  `public/staff-app/`, in the app `StaffIcon` (`app/ui/staff-icon.tsx`). Staff pages and sign-in only, never
+  on public pages, applicants' pages or emails. On a phone its name is **CCC Staff**. It has its own colors in light and
+  dark, and a thin ring (`--mark-ring`) on a module's color.
 - **Inverse:** two-toned (Terracotta symbol, white type) or single-color white, for
   dark surfaces.
 
@@ -245,7 +249,7 @@ The table lives in `app/(staff)/module-colors.ts`.
   charcoal pill, and module icons keep their accent there.
 - It also shows in primary buttons, links, the chosen tab, and the module's tile on Home
   (the fill, so Onboarding's is Wheat with a charcoal icon).
-- The church mark stays Terracotta, on a white rounded square. Public pages and emails don't
+- The portal's icon keeps its colors, with a thin light ring. Public pages and emails don't
   change. Status chips, avatars and charts whose colors carry a meaning keep their own
   colors. Sage and Clay stay free: they mean done and refused.
 - Never color alone: the module's name and icon are always there, and the open entry is a shape.

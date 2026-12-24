@@ -2,16 +2,16 @@
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { ChurchMark } from "@/app/ui/church-mark";
 import { Settings } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
+import { StaffIcon } from "@/app/ui/staff-icon";
 import { SECTION_COLORS } from "./module-colors";
 import { isPractice, sectionOf, type NavItem } from "./nav-items";
 import { ICON } from "./sidebar";
 
 /**
  * The bar above a staff page: on a phone the module's icon and name on the module's color (stories 19.5, 19.6), or the
- * church mark on white outside a module; then candidate search, Settings (phones, story 19.6) and the user menu. The
+ * portal's icon on white outside a module; then candidate search, Settings (phones, story 19.6) and the user menu. The
  * search belongs to Hiring, so Home has none (story 19.2); from 760px a bar with no search is empty (the menu sits at
  * the sidebar's foot), so it takes no room.
  */
@@ -47,7 +47,7 @@ export function TopBar({ items, search, menu }: { items: NavItem[]; search: Reac
             <span className="truncate text-[15px] font-semibold">{current.label}</span>
           </>
         ) : (
-          <ChurchMark size={32} />
+          <StaffIcon size={32} />
         )}
       </Link>
       {shown}
