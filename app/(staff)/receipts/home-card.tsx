@@ -7,6 +7,9 @@ import type { StaffSession } from "@/src/identity/session";
 import { countWords, many, needsWords } from "@/src/receipts/hand-in-model";
 import { formatCents } from "@/src/receipts/money";
 
+// The old app's card: espresso with light terracotta small text, whatever a module's own colour is.
+const quiet = "text-[#DEB7A0]";
+
 /**
  * Receipts on the portal's Home (story 21.4): the old app's dark "Ready to hand in" card, what is waiting to be paid
  * back, what finance sent back, and for finance the hand-ins waiting. Drawn only when there is something.
@@ -22,17 +25,17 @@ export async function ReceiptsHomeCard({ staff }: { staff: StaffSession }) {
   return (
     <div className="flex w-full max-w-[680px] flex-col gap-3" data-testid="home-receipts">
       {count ? (
-        <section aria-labelledby="ready-to-hand-in" className="rounded-(--radius-lg) bg-text p-5 text-surface shadow-card">
-          <h2 id="ready-to-hand-in" className="text-sm font-semibold text-accent-soft">
+        <section aria-labelledby="ready-to-hand-in" className="rounded-(--radius-lg) bg-espresso p-5 text-surface shadow-card">
+          <h2 id="ready-to-hand-in" className={`text-sm font-semibold ${quiet}`}>
             Ready to hand in
           </h2>
           <p className="mt-1 text-4xl font-bold tabular-nums">{formatCents(cents)}</p>
-          <p className="text-base text-accent-soft">{countWords({ receipts: summary.receipts, trips: count - summary.receipts })}</p>
+          <p className={`text-base ${quiet}`}>{countWords({ receipts: summary.receipts, trips: count - summary.receipts })}</p>
           {needsLine ? <p className="mt-3 rounded-(--radius) bg-warning-bg px-3 py-2 text-sm font-semibold text-warning-text">{needsLine}</p> : null}
           <Link href="/receipts/hand-in" className={`${button({ variant: "primary" })} mt-3 min-h-12 w-full text-base`}>
             Hand in now
           </Link>
-          {owedLine ? <p className="mt-3 text-sm text-accent-soft">{owedLine}</p> : null}
+          {owedLine ? <p className={`mt-3 text-sm ${quiet}`}>{owedLine}</p> : null}
         </section>
       ) : null}
       {waiting || sentBack.length || (!count && owedLine) ? (

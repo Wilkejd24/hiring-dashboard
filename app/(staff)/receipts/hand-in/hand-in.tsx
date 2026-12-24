@@ -48,6 +48,17 @@ function Row({ id, title, sub, amount, ready, ticked, onToggle, note, own, child
   );
 }
 
+/** Names the real reason something isn't ready; only mixed reasons get the general line. */
+function notReadyWords(items: (HandInReceipt | HandInTrip)[]): string {
+  const problems = items.flatMap((x) => (x.problem ? [x.problem] : []));
+  const n = problems.length;
+  const it = n === 1 ? "it" : "them";
+  if (new Set(problems).size > 1) return `${n} items aren’t ready yet. Each says why below.`;
+  if (problems[0] === "account") return `${many(n, "receipt")} ${n === 1 ? "needs" : "need"} an account. Pick one below, or hand ${it} in later.`;
+  if (problems[0] === "check") return `${many(n, "receipt")} ${n === 1 ? "needs" : "need"} checking. Check ${it} below, or hand ${it} in later.`;
+  return `${many(n, "trip")} ${n === 1 ? "has" : "have"} no mileage rate for ${n === 1 ? "its" : "their"} date. Hand ${it} in once there is one.`;
+}
+
 const exportUrl = (params: Record<string, string>) => `/receipts/export?${new URLSearchParams(params).toString()}`;
 
 function Waiting({ handIn, onTakeBack, pending }: { handIn: HandInSummary; onTakeBack: () => void; pending: boolean }) {
@@ -67,7 +78,7 @@ function Waiting({ handIn, onTakeBack, pending }: { handIn: HandInSummary; onTak
         </a>
         {handIn.acted ? null : (
           <button type="button" className={button({ variant: "secondary" })} disabled={pending} onClick={onTakeBack}>
-            Take back
+            Undo
           </button>
         )}
       </div>
@@ -77,7 +88,7 @@ function Waiting({ handIn, onTakeBack, pending }: { handIn: HandInSummary; onTak
 
 export function HandIn({ data }: { data: HandInScreen }) {
   const router = useRouter();
-  const { receipts, trips, waiting, years, accounts } = data;
+  const { receipts, trips, years, accounts } = data;
   const ready = [...receipts.filter((r) => !r.problem), ...trips.filter((t) => !t.problem)].map((x) => x.id);
   // Held as what was unticked, so that something made ready here ticks itself.
   const [unticked, setUnticked] = useState<Set<string>>(new Set());
@@ -88,6 +99,8 @@ export function HandIn({ data }: { data: HandInScreen }) {
   const [order, setOrder] = useState<"date" | "account">("date");
   const [pending, startTransition] = useTransition();
 
+  // The one just made is shown at the top, with its own Undo.
+  const waiting = data.waiting.filter((h) => h.id !== done?.id);
   const isTicked = (id: string) => ready.includes(id) && !unticked.has(id);
   const chosenReceipts = receipts.filter((r) => isTicked(r.id));
   const chosenTrips = trips.filter((t) => isTicked(t.id));
@@ -229,7 +242,7 @@ export function HandIn({ data }: { data: HandInScreen }) {
         <>
           {notReady ? (
             <p className="rounded-(--radius) bg-warning-bg px-3 py-2 text-sm font-semibold text-warning-text">
-              {notReady === 1 ? "1 item isn’t ready yet." : `${notReady} items aren’t ready yet.`} Each says why below.
+              {notReadyWords([...receipts, ...trips])}
             </p>
           ) : null}
           <div className="flex items-center justify-between gap-3">
@@ -307,7 +320,7 @@ export function HandIn({ data }: { data: HandInScreen }) {
           <Card className="overflow-hidden" bodyClassName="p-0">
             <ul className="divide-y divide-divider">
               {waiting.map((h) => (
-                <Waiting key={h.id} handIn={h} pending={pending} onTakeBack={() => takeBack(h.id, "Taken back. Everything in it is to hand in again.")} />
+                <Waiting key={h.id} handIn={h} pending={pending} onTakeBack={() => takeBack(h.id, "Undone. Everything in it is to hand in again.")} />
               ))}
             </ul>
           </Card>
@@ -322,7 +335,8 @@ export function HandIn({ data }: { data: HandInScreen }) {
               {totals.count ? `Hand in · ${many(totals.count, "item")} · ${formatCents(totals.totalCents)}` : "Tick something to hand in"}
             </button>
             <p className="mt-1.5 text-center text-[13px] text-text-muted" data-testid="hand-in-split">
-              Church card {formatCents(totals.cardCents)} · Pay me back {formatCents(totals.ownCents)} · Mileage {formatCents(totals.mileageCents)}
+              <span className="whitespace-nowrap">Church card {formatCents(totals.cardCents)}</span> · <span className="whitespace-nowrap">Pay me back {formatCents(totals.ownCents)}</span> ·{" "}
+              <span className="whitespace-nowrap">Mileage {formatCents(totals.mileageCents)}</span>
             </p>
           </div>
         </>

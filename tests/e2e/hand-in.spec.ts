@@ -158,6 +158,7 @@ test("hand in on a phone, finance sends a trip back and pays the rest", async ({
   await expect(page.getByRole("heading", { name: "Hand in", level: 1 })).toBeVisible();
   const big = page.getByRole("button", { name: /^Hand in · / });
   await expect(big).toHaveText("Hand in · 4 items · $98.96");
+  await expect(page.getByText("1 receipt needs an account. Pick one below, or hand it in later.")).toBeVisible();
   await a11y(page);
   expect(await noHorizontalScroll(page)).toBe(true);
   await shot(page, "screen-phone");
@@ -171,6 +172,9 @@ test("hand in on a phone, finance sends a trip back and pays the rest", async ({
   await expect(page.getByTestId("handed-in")).toContainText("Handed in 5 items · $128.95");
   await a11y(page);
   await shot(page, "done-phone");
+
+  // The one just made is not listed a second time.
+  await expect(page.getByTestId("waiting-hand-in")).toHaveCount(0);
 
   // Undo takes it all back; then hand it in again.
   await page.getByRole("button", { name: "Undo" }).click();

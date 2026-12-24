@@ -191,7 +191,7 @@ export function CheckReceipt({ view, userId }: { view: ReceiptView; userId: stri
               {view.state === "handed_in" && view.handedInDay ? `Handed in ${dayWords(view.handedInDay)}, so it can’t be changed. ` : "This receipt has been handed in, so it can’t be changed. "}
               {view.state === "handed_in" ? (
                 <Link href="/receipts/hand-in" className={link}>
-                  Take back or get the PDF
+                  Undo or get the PDF
                 </Link>
               ) : null}
             </p>

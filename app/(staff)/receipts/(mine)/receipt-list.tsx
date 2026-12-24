@@ -303,7 +303,7 @@ export function ReceiptList({ rows, userId }: { rows: ReceiptListRow[]; userId: 
       ) : null}
       {tab === "handed_in" && list.length ? (
         <Link href="/receipts/hand-in" className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent">
-          Take back or get the PDF
+          Undo or get the PDF
         </Link>
       ) : null}
       {error ? <ErrorBox>{error}</ErrorBox> : null}

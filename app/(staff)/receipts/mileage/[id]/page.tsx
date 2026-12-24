@@ -57,7 +57,7 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
       <p className="text-sm text-text-muted">This trip has been handed in, so it can’t be changed.</p>
       {trip.state === "handed_in" ? (
         <Link href="/receipts/hand-in" className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent">
-          Take back or get the PDF
+          Undo or get the PDF
         </Link>
       ) : null}
     </section>

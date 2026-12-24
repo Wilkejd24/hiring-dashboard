@@ -147,7 +147,7 @@ export async function takeBack(actor: Actor | null, id: string): Promise<ActionR
   const done = await run<ActionResult<{ id: string }>>(actor, "receipts.use", "receipt_hand_in.taken_back", id, async (tx, a) => {
     const result = await takeBackTx(tx, a.userId, id);
     if (result === "gone") return fail("not_found", HAND_IN_GONE);
-    return result === "acted" ? fail("acted", "Finance has already worked on this, so it can't be taken back.") : ok({ id });
+    return result === "acted" ? fail("acted", "Finance has already worked on this, so it can't be undone.") : ok({ id });
   });
   return done ?? fail("not_found", CLOSED);
 }
