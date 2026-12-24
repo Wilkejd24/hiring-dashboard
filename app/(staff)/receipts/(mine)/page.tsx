@@ -11,7 +11,6 @@ import { receiptsOpenTo } from "../../receipts-open";
 import { AddReceipt } from "../add-receipt";
 import { HandInBar } from "../hand-in-bar";
 import { receiptPages } from "../menu";
-import { quickAddClass } from "../quick-add";
 import { ReceiptList } from "./receipt-list";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +25,7 @@ export default async function ReceiptsPage() {
   if (!rows) notFound();
   const mileage = receiptPages.find((p) => p.key === "mileage");
   return (
-    <section className="mx-auto flex w-full max-w-[680px] flex-col gap-4 max-[759px]:pb-24">
+    <section className="mx-auto flex w-full max-w-[680px] flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1>
           <span className="min-[760px]:hidden">Receipts</span>
@@ -39,18 +38,20 @@ export default async function ReceiptsPage() {
               Log a trip
             </Link>
           ) : null}
-          <AddReceipt
-            userId={staff.userId}
-            trip={mileage ? "/receipts/mileage/new" : undefined}
-            ariaLabel="Add a receipt or trip"
-            className={`${button({ variant: "primary" })} ${quickAddClass}`}
-            label={
-              <>
-                <Plus size={26} className="min-[760px]:hidden" />
-                <span className="max-[759px]:hidden">Add a receipt</span>
-              </>
-            }
-          />
+          {/* On a phone the + in the bottom bar does this. */}
+          <div className="max-[759px]:hidden">
+            <AddReceipt
+              userId={staff.userId}
+              trip={mileage ? "/receipts/mileage/new" : undefined}
+              className={button({ variant: "primary" })}
+              label={
+                <>
+                  <Plus size={16} />
+                  Add a receipt
+                </>
+              }
+            />
+          </div>
         </div>
       </div>
       <ReceiptList rows={rows} userId={staff.userId} />

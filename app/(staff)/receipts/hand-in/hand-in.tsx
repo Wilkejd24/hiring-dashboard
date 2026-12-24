@@ -329,8 +329,8 @@ export function HandIn({ data }: { data: HandInScreen }) {
 
       {ready.length ? (
         <>
-          <div aria-hidden="true" className="h-28 min-[760px]:hidden" />
-          <div className="z-10 border-t border-border bg-surface px-4 py-3 max-[759px]:fixed max-[759px]:inset-x-0 max-[759px]:bottom-[var(--tabbar-h)] min-[760px]:sticky min-[760px]:bottom-0 min-[760px]:rounded-(--radius-lg) min-[760px]:border">
+          <div aria-hidden="true" className="h-32 min-[760px]:hidden" />
+          <div className="z-10 border-t border-border bg-surface px-4 py-3 max-[759px]:fixed max-[759px]:inset-x-0 max-[759px]:bottom-[var(--tabbar-h)] max-[759px]:pb-6 min-[760px]:sticky min-[760px]:bottom-0 min-[760px]:rounded-(--radius-lg) min-[760px]:border">
             <button type="button" className={big("primary")} disabled={pending || totals.count === 0} onClick={hand}>
               {totals.count ? `Hand in · ${many(totals.count, "item")} · ${formatCents(totals.totalCents)}` : "Tick something to hand in"}
             </button>

@@ -6,7 +6,6 @@ import { requireStaffSession } from "@/src/identity/session";
 import { SavedMessage } from "../../roles/ui";
 import { AddReceipt } from "../add-receipt";
 import { HandInBar } from "../hand-in-bar";
-import { quickAddClass } from "../quick-add";
 import { loadMileage } from "./load";
 import { TripList } from "./trip-list";
 import { UsualTrips } from "./usual-trips";
@@ -20,25 +19,27 @@ export default async function MileagePage() {
   const data = await loadMileage();
   const staff = await requireStaffSession();
   return (
-    <section className="mx-auto flex w-full max-w-[680px] flex-col gap-4 max-[759px]:pb-24">
+    <section className="mx-auto flex w-full max-w-[680px] flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1>Mileage</h1>
         <div className="flex gap-2">
           <Link href="/receipts/mileage/new" className={`${button({ variant: "secondary" })} max-[759px]:hidden`}>
             Log a trip
           </Link>
-          <AddReceipt
-            userId={staff.userId}
-            trip="/receipts/mileage/new"
-            ariaLabel="Add a receipt or trip"
-            className={`${button({ variant: "primary" })} ${quickAddClass}`}
-            label={
-              <>
-                <Plus size={26} className="min-[760px]:hidden" />
-                <span className="max-[759px]:hidden">Add a receipt</span>
-              </>
-            }
-          />
+          {/* On a phone the + in the bottom bar does this. */}
+          <div className="max-[759px]:hidden">
+            <AddReceipt
+              userId={staff.userId}
+              trip="/receipts/mileage/new"
+              className={button({ variant: "primary" })}
+              label={
+                <>
+                  <Plus size={16} />
+                  Add a receipt
+                </>
+              }
+            />
+          </div>
         </div>
       </div>
       {data.rates.length === 0 ? (

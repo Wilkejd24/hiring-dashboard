@@ -20,6 +20,8 @@ export function AddReceipt({
   ariaLabel,
   className,
   trip,
+  style,
+  ids = "receipt",
 }: {
   userId: string;
   receiptId?: string;
@@ -28,6 +30,9 @@ export function AddReceipt({
   className: string;
   /** Where "Log a trip" goes; the choice is left out without it. */
   trip?: string;
+  style?: React.CSSProperties;
+  /** Tells apart the test ids of the + in the phone bar from those of a page's own button. */
+  ids?: "receipt" | "quick";
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -93,12 +98,12 @@ export function AddReceipt({
 
   return (
     <>
-      <button type="button" className={className} aria-label={ariaLabel} onClick={() => setOpen(true)}>
+      <button type="button" className={className} aria-label={ariaLabel} style={style} onClick={() => setOpen(true)}>
         {label}
       </button>
-      <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" data-testid="receipt-camera" onChange={(e) => void chosen(e.currentTarget)} />
-      <input ref={picker} type="file" accept={RECEIPT_ACCEPT} multiple className="hidden" data-testid="receipt-files" onChange={(e) => void chosen(e.currentTarget)} />
-      <Dialog open={open} onClose={() => !busy && close()} title={receiptId ? "Add another photo or page" : "Add"} testId="add-receipt-dialog">
+      <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" data-testid={`${ids}-camera`} onChange={(e) => void chosen(e.currentTarget)} />
+      <input ref={picker} type="file" accept={RECEIPT_ACCEPT} multiple className="hidden" data-testid={`${ids}-files`} onChange={(e) => void chosen(e.currentTarget)} />
+      <Dialog open={open} onClose={() => !busy && close()} title={receiptId ? "Add another photo or page" : "Add"} testId={ids === "quick" ? "quick-add-dialog" : "add-receipt-dialog"}>
         <div className="flex flex-col gap-3">
           {problems.length ? (
             <ErrorBox>
@@ -132,7 +137,7 @@ export function AddReceipt({
             <>
               <Choice icon={<Camera size={20} />} tone="bg-accent text-white" title="Take a photo of a receipt" sub="Opens the camera" onClick={() => camera.current?.click()} />
               {trip ? (
-                <Link href={trip} className={choice}>
+                <Link href={trip} className={choice} onClick={close}>
                   <ChoiceBody icon={<Car size={20} />} tone="bg-text text-surface" title="Log a trip" sub="Miles you drove for ministry" />
                 </Link>
               ) : null}

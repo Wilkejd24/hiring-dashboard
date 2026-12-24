@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_DATABASE_URL, E2E_EMAIL_FILE, E2E_FILE_STORE_DIR } from "../../playwright.config";
@@ -50,6 +50,12 @@ const a11y = async (page: Page) => {
   await settled(page);
   await expectNoSeriousA11yIssues(page);
 };
+/** The + in the middle of the tab bar sticks up above it; nothing of `locator` may sit under it. */
+async function clearOfAddButton(page: Page, locator: Locator) {
+  const plus = (await page.getByRole("button", { name: "Add a receipt or trip" }).boundingBox())!;
+  const other = (await locator.boundingBox())!;
+  expect(other.y + other.height).toBeLessThanOrEqual(plus.y);
+}
 const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 // The viewport, not the whole page, so the tab bar and the dark bar sit where they do on a phone.
 const shot = async (page: Page, name: string) => {
@@ -138,6 +144,7 @@ test("hand in on a phone, finance sends a trip back and pays the rest", async ({
   await expect(bar).toContainText("1 needs an account");
   await a11y(page);
   expect(await noHorizontalScroll(page)).toBe(true);
+  await clearOfAddButton(page, bar);
   await shot(page, "bar-receipts-phone");
   await page.goto("/receipts/mileage");
   await expect(bar).toContainText("5 to hand in · $128.95");
@@ -161,6 +168,7 @@ test("hand in on a phone, finance sends a trip back and pays the rest", async ({
   await expect(page.getByText("1 receipt needs an account. Pick one below, or hand it in later.")).toBeVisible();
   await a11y(page);
   expect(await noHorizontalScroll(page)).toBe(true);
+  await clearOfAddButton(page, page.getByTestId("hand-in-split"));
   await shot(page, "screen-phone");
   await page.getByRole("button", { name: "Choose an account for Corner Hardware: choose" }).click();
   await page.getByTestId("account-dialog").getByRole("button", { name: /5210 Youth ministry/ }).click();

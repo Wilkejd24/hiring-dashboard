@@ -16,7 +16,7 @@ export function Sidebar({ items }: { items: NavItem[] }) {
   const section = sectionOf(pathname);
   const inHiring = section === "hiring" && items.some((i) => i.key === "hiring");
   return (
-    <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-r border-border bg-surface min-[760px]:flex">
+    <aside data-frame className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-r border-border bg-surface min-[760px]:flex">
       <Link href="/" className="flex items-center gap-2.5 px-4 py-4 text-text no-underline hover:bg-surface-sunken hover:no-underline">
         <ChurchMark />
         <span className="flex flex-col leading-tight">

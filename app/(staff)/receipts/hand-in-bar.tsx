@@ -8,7 +8,7 @@ import { formatCents } from "@/src/receipts/money";
 
 /**
  * The old app's dark bar (story 21.4), at the bottom of My receipts and of Mileage whenever something is to hand in.
- * On a phone it sits above the tab bar, under the add button; on a wide screen at the bottom of the column.
+ * On a phone it sits above the tab bar, clear of the + in its middle; on a wide screen at the bottom of the column.
  */
 export async function HandInBar() {
   const summary = await getHandInSummary(actorFromSession(await requireStaffSession()));
@@ -17,8 +17,8 @@ export async function HandInBar() {
   return (
     <>
       {/* Room for the list to scroll clear of the bar. */}
-      <div aria-hidden="true" className="h-24 min-[760px]:hidden" />
-      <div data-hand-in-bar className="z-10 max-[759px]:fixed max-[759px]:inset-x-3 max-[759px]:bottom-[calc(var(--tabbar-h)+0.5rem)] min-[760px]:sticky min-[760px]:bottom-4">
+      <div aria-hidden="true" className="h-28 min-[760px]:hidden" />
+      <div data-hand-in-bar className="z-10 max-[759px]:fixed max-[759px]:inset-x-3 max-[759px]:bottom-[calc(var(--tabbar-h)+1.25rem)] min-[760px]:sticky min-[760px]:bottom-4">
         <section aria-label="To hand in" className="flex items-center gap-3 rounded-(--radius-lg) bg-text py-3 pl-4 pr-3 text-surface shadow-pop">
           <div className="min-w-0 flex-1">
             <p className="text-base font-bold tabular-nums">

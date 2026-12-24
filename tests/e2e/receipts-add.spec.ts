@@ -109,9 +109,9 @@ test("a phone adds a receipt, checks and saves it, also with no connection", asy
   await a11y(page);
 
   await page.getByRole("button", { name: "Add a receipt or trip" }).click();
-  await expect(page.getByTestId("add-receipt-dialog")).toBeVisible();
+  await expect(page.getByTestId("quick-add-dialog")).toBeVisible();
   await shot(page, "adding-phone");
-  await page.getByTestId("receipt-camera").setInputFiles(await draw(browser, 1, "jpeg"));
+  await page.getByTestId("quick-camera").setInputFiles(await draw(browser, 1, "jpeg"));
 
   await expect(page).toHaveURL(/\/receipts\/check\//);
   await expect(page.getByText("We read this receipt.", { exact: false })).toBeVisible({ timeout: 20_000 });
@@ -139,8 +139,8 @@ test("a phone adds a receipt, checks and saves it, also with no connection", asy
   const second = await draw(browser, 2, "jpeg");
   await context.setOffline(true);
   await page.getByRole("button", { name: "Add a receipt or trip" }).click();
-  await page.getByTestId("receipt-camera").setInputFiles(second);
-  await expect(page.getByTestId("add-receipt-dialog")).toContainText("saved on this phone");
+  await page.getByTestId("quick-camera").setInputFiles(second);
+  await expect(page.getByTestId("quick-add-dialog")).toContainText("saved on this phone");
   await page.getByRole("button", { name: "OK" }).click();
   await expect(page.getByTestId("waiting-upload")).toContainText("Uploads when you’re back online");
   await shot(page, "offline-phone");
@@ -155,7 +155,7 @@ test("a phone adds a receipt, checks and saves it, also with no connection", asy
 
   // The same file again: said, with the earlier one to look at, and both can be kept.
   await page.getByRole("button", { name: "Add a receipt or trip" }).click();
-  await page.getByTestId("receipt-files").setInputFiles(second);
+  await page.getByTestId("quick-files").setInputFiles(second);
   await expect(page).toHaveURL(/\/receipts\/check\//);
   await expect(page.getByTestId("same-file")).toBeVisible();
   // "More details" opens by itself when something in it wants checking, which is known once it has been read.
