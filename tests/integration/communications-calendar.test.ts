@@ -316,6 +316,33 @@ describe("keeping up to date", () => {
   });
 });
 
+describe("the access log, with the two reads side by side (story 19.12)", () => {
+  const since = async (run: () => Promise<unknown>) => {
+    const before = (await auditEvents()).length;
+    await run();
+    return (await auditEvents()).slice(before).map((e) => [e.action, e.outcome]);
+  };
+
+  it("writes the plan's line and then the calendar's", async () => {
+    expect(await since(() => calendar(admin))).toEqual([["communication_plan.viewed", "allowed"], ["communication_calendar.viewed", "allowed"]]);
+    expect(await since(() => calendar(sam))).toEqual([["communication_plan.viewed", "allowed"], ["communication_calendar.viewed", "allowed"]]);
+  });
+
+  it("writes one refusal, the plan's, for someone without Communications", async () => {
+    await giveCommunicationsTo("admins");
+    expect(await since(() => expect(calendar(sam)).rejects.toBeInstanceOf(AccessRefusedError))).toEqual([["communication_plan.viewed", "refused"]]);
+  });
+
+  it("writes no line at all when the plan cannot be read, though the other read is under way", async () => {
+    await ownerDb().execute(sql`ALTER TABLE communication_place RENAME TO communication_place_away`);
+    try {
+      expect(await since(() => expect(calendar(admin)).rejects.toThrow())).toEqual([]);
+    } finally {
+      await ownerDb().execute(sql`ALTER TABLE communication_place_away RENAME TO communication_place`);
+    }
+  });
+});
+
 describe("the weeks", () => {
   it("says which weeks still have a spot, for whoever plans", async () => {
     const added = await addItem(lead, { title: "Serve day", audience: "", level: 2, when: "event", eventDate: "2027-01-09", eventTime: "", startDate: "", weeks: "", ownerId: lead.userId, notes: "" }, NOW);
