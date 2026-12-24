@@ -320,7 +320,7 @@ export default async function CandidateProfilePage({
       {REQUEST_NOTICES[one(search.notice) ?? ""] ? (
         <div
           role="status"
-          className="rounded-md border border-l-4 border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_12%,white)] px-3 py-2.5 text-sm"
+          className="rounded-md border border-l-4 border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_12%,var(--tint))] px-3 py-2.5 text-sm"
           data-testid="request-notice"
         >
           {REQUEST_NOTICES[one(search.notice) ?? ""]}
@@ -328,7 +328,7 @@ export default async function CandidateProfilePage({
       ) : null}
 
       {one(search.notice) === "duplicate" ? (
-        <div role="status" className="rounded-md border border-l-4 border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_12%,white)] px-3 py-2.5 text-sm" data-testid="duplicate-notice">
+        <div role="status" className="rounded-md border border-l-4 border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_12%,var(--tint))] px-3 py-2.5 text-sm" data-testid="duplicate-notice">
           {app.person.name} already has an application for {app.role.title}.
           {one(search.resume) === "not_attached" ? " The resume wasn't attached. Upload it below if you still need it." : null}
         </div>
@@ -336,7 +336,7 @@ export default async function CandidateProfilePage({
 
       {app.person.email ? null : (
         <div
-          className="flex flex-wrap items-center gap-x-2 rounded-md border border-l-4 border-wheat border-l-[#a88f5c] bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,white)] px-3 py-2.5 text-sm"
+          className="flex flex-wrap items-center gap-x-2 rounded-md border border-l-4 border-wheat border-l-(--wheat-deep) bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,var(--tint))] px-3 py-2.5 text-sm"
           data-testid="no-email-warning"
         >
           <span>
@@ -520,7 +520,7 @@ export default async function CandidateProfilePage({
         />
 
       {one(search.notice) === "upload_failed" && tab !== "application" ? (
-        <div role="alert" className="rounded-md border border-l-4 border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_12%,white)] px-3 py-2.5 text-sm" data-testid="upload-failed-notice">
+        <div role="alert" className="rounded-md border border-l-4 border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_12%,var(--tint))] px-3 py-2.5 text-sm" data-testid="upload-failed-notice">
           The resume wasn&apos;t attached. Upload it on the{" "}
           <Link href={tabHref("application", { notice: "upload_failed" })} scroll={false} className="font-semibold underline underline-offset-4">
             Application tab
