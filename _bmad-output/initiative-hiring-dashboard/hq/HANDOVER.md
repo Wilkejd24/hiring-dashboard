@@ -31,7 +31,7 @@ Before merging, also run `tests/integration/e2e-names.test.ts`: browser specs ma
 - Links chosen by job; requests (communications, facilities, IT, purchases) behind one "I need something" button; resources; people; pinned news. Link to the tools in use; build our own only where nothing works well.
 - **Access first.** The lowest app role today, `interviewer`, can view and search candidates. A plain staff level must see nothing of hiring. App roles are a Postgres enum (`app_role`); permissions are decided only in `src/identity/permissions.ts`; the menu is built in `app/(staff)/layout.tsx`.
 - **Sign in with Google** for church Workspace accounts, beside the emailed link. It needs OAuth settings only a person can make. Accounts stay invite-only: a Google sign-in must match an existing active user.
-- A portal address such as staff.ccconbell.com would need one record at Hover. Not decided. DNS cannot move; nothing may be bought.
+- Decided 2026-12-24: the staff portal moves to staff.ccconbell.com (story 19.13); job pages stay on jobs.ccconbell.com. HQ has no access to Cloudflare Pages: the hiring manager adds the custom domain there, and the record at Hover. DNS cannot move; nothing may be bought.
 - Still to ask, without blocking the build: which tools staff use most, how communications requests arrive today, who will own the links and news.
 
 ## Onboarding: what was proposed
@@ -68,7 +68,7 @@ One real applicant's name was used in import examples, tests and planning notes.
 - Run `tests/integration/log-fields.test.ts` when a console line changes.
 
 ## Open
-- **Speed round 3 close-out**, on 24 December after staff have used the app: compare with 22 December (two figures per page, in ms: candidate 547/1062, role 529/1101, Today 563/984), then have the temporary `page_timing` log removed (`src/platform/db-timing.ts`, its calls in `worker.ts` and `db.ts`, its test).
+- **Speed round 3 close-out**: done with round 4 (story 19.12), which has the 24 December numbers and removes the `page_timing` log at its end.
 - Lawyer's answer on keeping hired records (OQ-4), needed before permanent staff files.
 - Check that the free database plan holds once all staff sign in.
 - Not approved, only proposed: go-live practice run, backup and restore check including files, interview guide, reference checks.
