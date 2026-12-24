@@ -439,7 +439,7 @@ export async function getApplicantPage(token: string | null | undefined, context
             ...view,
             applicationId: actor.applicationId,
             steps: await applicantStepsTx(tx, actor.applicationId),
-            welcome: await welcomeViewTx(tx, actor.applicationId),
+            welcome: await welcomeViewTx(tx, actor.applicationId, { now: context.now }),
             interviews: await applicantInterviewsTx(tx, actor.applicationId, context.now ?? new Date()),
           }
         : null;

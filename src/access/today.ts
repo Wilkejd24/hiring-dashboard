@@ -15,6 +15,8 @@ import { unseenMentionsTx } from "@/src/hiring/mentions";
 import { interviewsThisWeekTx, jobPostsNeedsYouTx, notesToWriteTx, onboardingNeedsYouTx, type InterviewThisWeek } from "@/src/hiring/needs-you";
 import { getApplicationTx } from "@/src/hiring/candidates";
 import { listRolesTx } from "@/src/hiring/roles";
+import { unreadQuickWordsTx } from "@/src/hiring/quick-word";
+import { QUICK_WORD_QUESTIONS } from "@/src/hiring/quick-word-model";
 import { myScorecardAsksTx } from "@/src/hiring/scorecards";
 import { applicationDocument } from "@/src/hiring/schema";
 import { stageLabelText } from "@/src/hiring/setup-definition";
@@ -133,7 +135,7 @@ export async function getToday(actor: Actor | null, now: Date = new Date()): Pro
       const roleById = new Map(roles.map((r) => [r.id, r]));
       const today = churchDate(now);
       const open = roles.filter((r) => r.status === "open" || r.status === "on_hold");
-      const [applicationsByRole, mine, votes, myAsks, scorecardAsks, noteAsks, mentions, alerts, onboardingAsks, postAsks, lost, records, weekAll, stages] = await read(
+      const [applicationsByRole, mine, votes, myAsks, scorecardAsks, noteAsks, mentions, alerts, onboardingAsks, quickWords, postAsks, lost, records, weekAll, stages] = await read(
         (on) => listApplicationsByRoleTx(on, roleIds),
         (on) => myRoleIdsTx(on, a.userId),
         (on) => (manages ? votesByApplicationTx(on, roleIds) : new Map<string, CurrentVotes>()),
@@ -143,6 +145,7 @@ export async function getToday(actor: Actor | null, now: Date = new Date()): Pro
         (on) => unseenMentionsTx(on, a.userId),
         (on) => (manages ? interviewAlertsTx(on) : null),
         (on) => (manages ? onboardingNeedsYouTx(on, a.userId, today) : []),
+        (on) => (manages ? unreadQuickWordsTx(on) : []),
         (on) => (can(a.appRole, "role.manage") ? jobPostsNeedsYouTx(on, today) : []),
         (on) => (manages ? notForwardedTx(on, now) : 0),
         (on) => laterRecordsTx(on, a.userId, now),
@@ -320,6 +323,12 @@ export async function getToday(actor: Actor | null, now: Date = new Date()): Pro
         if (mentioned.has(m.applicationId)) continue;
         mentioned.add(m.applicationId);
         inputs.push({ ...person(m.applicationId, m.roleId, m.candidateName), kind: "mention", since: m.createdAt, sentence: `${m.authorName} mentioned you about ${m.candidateName}`, detail: m.roleTitle, actions: [{ act: "link", label: "Read it", href: href(m.roleId, m.applicationId, `?tab=activity&note=${m.noteId}`), prefetch: false }] });
+      }
+
+      // Story 20.4: a new hire answered. The question is named, never the answer.
+      // Not `sees`: an invitation to interview in a limited role doesn't show the answer, so it gets no line about it.
+      for (const q of quickWords.filter((x) => canSee(scope, x.roleId))) {
+        inputs.push({ ...person(q.applicationId, q.roleId, q.name), kind: "quick_word", since: q.answeredAt, sentence: `${q.name} answered: ${QUICK_WORD_QUESTIONS[q.question]}`, detail: q.roleTitle, actions: [{ act: "link", label: "Read it", href: `/onboarding/${q.applicationId}` }] });
       }
 
       const extras: TodayData["extras"] = [];

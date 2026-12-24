@@ -80,6 +80,7 @@ export const PURGE_HANDLED_TABLES: readonly string[] = [
   // Epic 8 (AD-E8-5): rows keyed by the onboarding, not the application; deleted before `onboarding` (see `purgeApplicationTx`).
   getTableName(schema.onboardingTask),
   getTableName(schema.newHireDetails),
+  getTableName(schema.onboardingAnswer),
   // Epic 16: rows keyed by the message, deleted before `message`.
   getTableName(messageAttachment),
   // Epic 14: rows keyed by the interview, deleted before `interview`.
@@ -228,6 +229,11 @@ export async function deleteApplicationDataTx(
     tx,
     schema.newHireDetails,
     inArray(schema.newHireDetails.onboardingId, tx.select({ id: schema.onboarding.id }).from(schema.onboarding).where(eq(schema.onboarding.applicationId, applicationId))),
+  );
+  result.rows[getTableName(schema.onboardingAnswer)] = await deleteWhere(
+    tx,
+    schema.onboardingAnswer,
+    inArray(schema.onboardingAnswer.onboardingId, tx.select({ id: schema.onboarding.id }).from(schema.onboarding).where(eq(schema.onboarding.applicationId, applicationId))),
   );
   result.rows[getTableName(schema.onboardingTask)] = await deleteWhere(
     tx,

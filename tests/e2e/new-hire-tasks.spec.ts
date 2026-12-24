@@ -78,7 +78,7 @@ test("the new hire acknowledges, uploads and gives details on an iPhone; the hir
     const person = hm.url();
     await section.getByRole("button", { name: "Start onboarding…" }).click();
     await hm.locator("[data-testid=onboarding-start-dialog][open]").getByRole("button", { name: "Start onboarding" }).click();
-    await expect(section.getByTestId("onboarding-task")).toHaveCount(7);
+    await expect(section.getByTestId("onboarding-task")).toHaveCount(9);
 
     // The welcome page is story 8.5: here a personal link and one extra Upload task are made directly.
     const applicationId = profileUrl.match(/applications\/([0-9a-f-]{36})/)![1];

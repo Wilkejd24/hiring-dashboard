@@ -80,10 +80,10 @@ test("the hiring manager edits the starter template, adds a minors-only task wit
   await expect(tabs.getByRole("link", { name: "Onboarding" })).toHaveAttribute("aria-current", "page");
   await expect(hm.getByRole("heading", { name: "Onboarding", level: 1 })).toBeVisible();
 
-  // E08-REQ-20: the starter template, with its 8 tasks, two waiting for a file.
+  // E08-REQ-20: the starter template, with its 10 tasks, two waiting for a file.
   const active = hm.getByTestId("active-onboarding-templates");
   const starter = active.getByTestId("onboarding-template-row").filter({ hasText: "New staff member" });
-  await expect(starter).toContainText("8 tasks");
+  await expect(starter).toContainText("10 tasks");
   await expect(starter).toContainText("2 tasks need a file");
   await starter.getByTestId("onboarding-template-name").click();
   await expect(hm.getByTestId("onboarding-template-title")).toHaveText("New staff member");
@@ -96,6 +96,8 @@ test("the hiring manager edits the starter template, adds a minors-only task wit
     "Child-safety policy acknowledged",
     "First-day welcome",
     "30-day check-in",
+    "60-day check-in",
+    "90-day check-in",
   ]);
   await expect(rows(hm).first()).toContainText("14 days before the start date");
   await expect(rows(hm).nth(5)).toContainText("Only if the role works with minors");
@@ -175,7 +177,7 @@ test("the hiring manager edits the starter template, adds a minors-only task wit
   await create.getByRole("button", { name: "Add template" }).click();
   await expect(hm).toHaveURL(/\/settings\/onboarding\/[0-9a-f-]{36}$/);
   await expect(hm.getByTestId("onboarding-template-title")).toHaveText("Summer interns");
-  await expect(rows(hm)).toHaveCount(9);
+  await expect(rows(hm)).toHaveCount(11);
 
   await hm.getByRole("button", { name: "Rename" }).click();
   await hm.getByTestId("rename-onboarding-template-dialog").getByLabel("Name").fill("Summer interns 2027");

@@ -28,6 +28,7 @@ import {
   role,
   newHireDetails,
   onboarding,
+  onboardingAnswer,
   onboardingTask,
   safeguardCheck,
   shareLink,
@@ -77,6 +78,7 @@ export const CANDIDATE_EXPORT_TABLES: readonly PgTable[] = [
   onboarding,
   onboardingTask,
   newHireDetails,
+  onboardingAnswer,
   committeeFeedback,
   applicationVote,
   message,
@@ -202,6 +204,8 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
     : none<typeof onboardingTask.$inferSelect>());
   // Story 8.6 (AD-E8-4): the new hire's sealed details are opened for the export (INV-7); an admin or hiring manager only.
   const detailRows = await (onboardingIds.length ? tx.select().from(newHireDetails).where(inArray(newHireDetails.onboardingId, onboardingIds)) : none<typeof newHireDetails.$inferSelect>());
+  // Story 20.4: the hire's own answers.
+  const answers = await (onboardingIds.length ? tx.select().from(onboardingAnswer).where(inArray(onboardingAnswer.onboardingId, onboardingIds)).orderBy(asc(onboardingAnswer.answeredAt)) : none<typeof onboardingAnswer.$inferSelect>());
   const openedDetails = new Map<string, unknown>();
   for (const d of detailRows) openedDetails.set(d.onboardingId, await openDetails(d.sealed, d.onboardingId));
   const messages = await (forApps ? tx.select().from(message).where(inArray(message.applicationId, appIds)).orderBy(asc(message.createdAt), asc(message.id)) : none<typeof message.$inferSelect>());
@@ -245,6 +249,7 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
     [onboarding, onboardings],
     [onboardingTask, onboardingTasks],
     [newHireDetails, detailRows],
+    [onboardingAnswer, answers],
     [committeeFeedback, feedback],
     [applicationVote, votes],
     [message, messages],
@@ -313,6 +318,7 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
               newHire: detailRows.some((d) => d.onboardingId === o.id)
                 ? { ...ser(newHireDetails, detailRows.find((d) => d.onboardingId === o.id)!, ["onboardingId"]), details: openedDetails.get(o.id) ?? null, detailsUnreadable: !openedDetails.get(o.id) }
                 : null,
+              quickWords: answers.filter((x) => x.onboardingId === o.id).map((x) => ser(onboardingAnswer, x, ["onboardingId"])),
               tasks: onboardingTasks.filter((t) => t.onboardingId === o.id).map((t) => ser(onboardingTask, t, ["onboardingId"])),
             }
           : null;

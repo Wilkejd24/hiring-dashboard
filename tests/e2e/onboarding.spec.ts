@@ -195,15 +195,15 @@ test("Start onboarding from the starter template, skip a task with a reason, fin
   await expect(hm.getByTestId("profile-outcome")).toContainText("Hired");
   await hm.getByTestId("decision-prompt").getByRole("button", { name: "Not now" }).click();
 
-  // E08-REQ-22, 23: the starter template copies seven tasks here (the minors-only one is left out).
+  // E08-REQ-22, 23: the starter template copies nine tasks here (the minors-only one is left out).
   await expect(hm.getByTestId("onboarding-start")).toContainText("Starts ");
   const section = await openOnboarding(hm);
   await section.getByRole("button", { name: "Start onboarding…" }).click();
   const start = hm.locator("[data-testid=onboarding-start-dialog][open]");
   await expect(start.getByLabel("Template")).toHaveValue(/.+/);
   await start.getByRole("button", { name: "Start onboarding" }).click();
-  await expect(section.getByTestId("onboarding-task")).toHaveCount(7);
-  await expect(section.getByTestId("new-hire-bar")).toHaveAttribute("aria-label", "0 of 7 tasks done");
+  await expect(section.getByTestId("onboarding-task")).toHaveCount(9);
+  await expect(section.getByTestId("new-hire-bar")).toHaveAttribute("aria-label", "0 of 9 tasks done");
 
   // Story 8.7 (E08-REQ-47, 48): Today lists this onboarding, with its tasks due this week and the start date.
   await hm.goto("/today");
@@ -226,7 +226,7 @@ test("Start onboarding from the starter template, skip a task with a reason, fin
   await expect(first).toContainText("Sent by phone");
 
   // E08-REQ-27, 29: tick everything else due by the start date; a New hire task is ticked for them with a note.
-  const open = section.locator('[data-testid=onboarding-task][data-state=open]').filter({ hasNotText: "30-day check-in" });
+  const open = section.locator('[data-testid=onboarding-task][data-state=open]').filter({ hasNotText: /\d0-day check-in/ });
   let forThem = 0;
   for (let guard = 0; guard < 8 && (await open.count()) > 0; guard++) {
     // The list re-sorts after each tick, so the row under `open.first()` can change between reading
@@ -245,7 +245,7 @@ test("Start onboarding from the starter template, skip a task with a reason, fin
   }
   await expect(open).toHaveCount(0);
   expect(forThem).toBeGreaterThan(0);
-  await expect(section.getByTestId("new-hire-bar")).toHaveAttribute("aria-label", "5 of 6 tasks done");
+  await expect(section.getByTestId("new-hire-bar")).toHaveAttribute("aria-label", "5 of 8 tasks done");
 
   // E08-REQ-30: cancel keeps the tasks.
   await section.getByTestId("new-hire-head").getByRole("button", { name: "More", exact: true }).click();
@@ -254,7 +254,7 @@ test("Start onboarding from the starter template, skip a task with a reason, fin
   await cancel.getByLabel("Reason").fill("Took another job");
   await cancel.getByRole("button", { name: "Cancel onboarding" }).click();
   await expect(section.getByTestId("onboarding-cancelled")).toContainText("Took another job");
-  await expect(section.getByTestId("onboarding-task")).toHaveCount(7);
+  await expect(section.getByTestId("onboarding-task")).toHaveCount(9);
 });
 
 test("Welcome details, Send welcome, and the new hire reads the welcome page on an iPhone-sized screen", async ({ browser }) => {

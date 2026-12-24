@@ -31,6 +31,7 @@ export const todayKinds = [
   "scorecard_owed",
   "note_owed",
   "mention",
+  "quick_word",
   "task_due",
   "post_take_down",
 ] as const;

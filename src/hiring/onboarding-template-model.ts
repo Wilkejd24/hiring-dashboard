@@ -115,17 +115,22 @@ export type StarterTask = {
   hireTaskKind: HireTaskKind | null;
   dueDay: number;
   onlyIfMinors: boolean;
+  details: string | null;
 };
 
 /** E08-REQ-20, with fixed ids so the seed, the test reset and the tests agree. */
 export const STARTER_TEMPLATE_ID = "0193c000-0000-7000-8000-0000000000e1";
 export const STARTER_TEMPLATE_NAME = "New staff member";
 
-const task = (n: number, t: Omit<StarterTask, "id" | "onlyIfMinors"> & { onlyIfMinors?: boolean }): StarterTask => ({
-  id: `0193c000-0000-7000-8000-0000000000f${n}`,
+const task = (n: number, t: Omit<StarterTask, "id" | "onlyIfMinors" | "details"> & { onlyIfMinors?: boolean; details?: string }): StarterTask => ({
+  id: `0193c000-0000-7000-8000-0000000000f${n.toString(16)}`,
   onlyIfMinors: false,
+  details: null,
   ...t,
 });
+
+/** What a 60 or 90-day check-in asks of its owner. Not a performance review: the task note is all there is. */
+export const CHECK_IN_DETAILS = "Ask what is going well, what is hard, and what they need.";
 
 export const STARTER_TASKS: readonly StarterTask[] = [
   task(1, { title: "Send the welcome", assigneeKind: "hiring_manager", hireTaskKind: null, dueDay: -14 }),
@@ -136,4 +141,7 @@ export const STARTER_TASKS: readonly StarterTask[] = [
   task(6, { title: "Child-safety policy acknowledged", assigneeKind: "new_hire", hireTaskKind: "acknowledge", dueDay: -3, onlyIfMinors: true }),
   task(7, { title: "First-day welcome", assigneeKind: "hiring_manager", hireTaskKind: null, dueDay: 0 }),
   task(8, { title: "30-day check-in", assigneeKind: "hiring_manager", hireTaskKind: null, dueDay: 30 }),
+  // Story 20.4 (migration `0076_check_ins`).
+  task(9, { title: "60-day check-in", assigneeKind: "hiring_manager", hireTaskKind: null, dueDay: 60, details: CHECK_IN_DETAILS }),
+  task(10, { title: "90-day check-in", assigneeKind: "hiring_manager", hireTaskKind: null, dueDay: 90, details: CHECK_IN_DETAILS }),
 ];

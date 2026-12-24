@@ -20,6 +20,7 @@ import {
   type Submissions,
 } from "@/src/hiring/new-hire-tasks";
 import type { NewHireDetails } from "@/src/hiring/new-hire-details-seal";
+import { saveQuickWordTx, QUICK_WORD_CLOSED } from "@/src/hiring/quick-word";
 import { can } from "@/src/identity/permissions";
 import type { Tx } from "@/src/platform/db";
 import { getDb } from "@/src/platform/db";
@@ -72,6 +73,31 @@ async function submit(token: string | null | undefined, run: (tx: Tx, applicatio
     return refuse(403, "link_refused", LINK_STOPPED);
   } catch (error) {
     if (isHiringInputError(error)) return refuse(400, error.code, error.message, error.fields);
+    throw error;
+  }
+}
+
+/**
+ * Story 20.4: the hire's one-line answer, for their own application only. Event `new_hire.quick_word_saved` holds ids
+ * only; the words are never recorded or logged.
+ */
+export async function saveQuickWord(token: string | null | undefined, input: unknown, context: Context): Promise<HireTaskAnswer> {
+  if (!token) return refuse(403, "link_required", LINK_STOPPED);
+  try {
+    const result = await withApplicantAccess<{ onboardingId: string } | null>(
+      token,
+      { action: "new_hire.quick_word_saved", details: (r) => ({ ...r }) },
+      async (tx, a) => {
+        const saved = await saveQuickWordTx(tx, a.applicationId, input, context.now ?? new Date());
+        if (!saved) throw new NotPermittedError("quick_word_closed", QUICK_WORD_CLOSED);
+        return saved;
+      },
+      context,
+    );
+    if (result.ok) return { status: 200, body: { ok: true } };
+    return result.denied ? refuse(409, result.rule, result.denied.message) : refuse(403, "link_refused", LINK_STOPPED);
+  } catch (error) {
+    if (isHiringInputError(error)) return refuse(400, error.code, error.message);
     throw error;
   }
 }

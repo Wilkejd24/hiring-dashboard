@@ -5,6 +5,7 @@ import { buildPublishIcs } from "@/src/comms/ics-publish";
 import type { Tx } from "@/src/platform/db";
 import { HiringInputError } from "./errors";
 import { ANSWER_MAX, GOOD_TO_KNOW_MAX, QUESTION_MAX, type GoodToKnowItem } from "./hire-page-model";
+import { quickWordCardTx, type QuickWordCard } from "./quick-word";
 import * as schema from "./schema";
 import { wallToUtc } from "./slots";
 import { addDays } from "./start-date";
@@ -32,6 +33,8 @@ export type WelcomeView = {
   note: { text: string; fromName: string } | null;
   people: HirePerson[];
   goodToKnow: GoodToKnowItem[];
+  /** "A quick word" (story 20.4): today's question and their own saved answer. */
+  quickWord: QuickWordCard;
   onboardingId: string;
 };
 
@@ -40,7 +43,7 @@ export type WelcomeView = {
  * server decides, from this alone). It opens to the new hire only once staff have sent the welcome (a link the
  * person already holds shows the applicant page until then); `beforeSent` is for the staff preview.
  */
-export async function welcomeViewTx(tx: Tx, applicationId: string, options: { beforeSent?: boolean } = {}): Promise<WelcomeView | null> {
+export async function welcomeViewTx(tx: Tx, applicationId: string, options: { beforeSent?: boolean; now?: Date } = {}): Promise<WelcomeView | null> {
   const [row] = await tx
     .select({
       roleTitle: schema.role.title,
@@ -95,6 +98,7 @@ export async function welcomeViewTx(tx: Tx, applicationId: string, options: { be
     note: row.note && from ? { text: row.note, fromName: from.name } : null,
     people: [...people.values()],
     goodToKnow: (await goodToKnowTx(tx)).items,
+    quickWord: await quickWordCardTx(tx, { id: row.onboardingId, startDate: row.startDate }, options.now ?? new Date()),
     onboardingId: row.onboardingId,
   };
 }
