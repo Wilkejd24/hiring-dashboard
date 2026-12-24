@@ -91,13 +91,17 @@ export async function countSentBack(db: Db | Tx, ownerId: string, kind: "receipt
   return rows.filter((r) => notes.has(r.id)).length;
 }
 
-/** Everything the owner has not handed in, ready or not. */
-export async function toHandIn(db: Db | Tx, ownerId: string): Promise<{ receipts: HandInReceipt[]; trips: HandInTrip[] }> {
-  const rows = await db
+/**
+ * Everything the owner has not handed in, ready or not. `every` also gives all their receipts, in any state, from the
+ * same read (story 21.12: Home's latest ones).
+ */
+export async function toHandIn(db: Db | Tx, ownerId: string, every = false): Promise<{ receipts: HandInReceipt[]; trips: HandInTrip[]; all: ReceiptRow[] }> {
+  const all = await db
     .select()
     .from(receipt)
-    .where(notHandedIn(receipt, ownerId))
+    .where(every ? eq(receipt.ownerId, ownerId) : notHandedIn(receipt, ownerId))
     .orderBy(desc(receipt.date), desc(receipt.createdAt));
+  const rows = every ? all.filter((r) => r.state === "to_hand_in") : all;
   const trips = await db
     .select()
     .from(receiptTrip)
@@ -105,7 +109,20 @@ export async function toHandIn(db: Db | Tx, ownerId: string): Promise<{ receipts
     .orderBy(desc(receiptTrip.date), desc(receiptTrip.createdAt));
   const notes = await notesFor(db, ownerId);
   const rates = await listRates(db);
-  return { receipts: await receiptViews(db, rows, notes), trips: trips.map((t) => tripView(t, rateForDate(rates, t.date)?.rate ?? null, notes)) };
+  return { receipts: await receiptViews(db, rows, notes), trips: trips.map((t) => tripView(t, rateForDate(rates, t.date)?.rate ?? null, notes)), all };
+}
+
+/** Story 21.12: these of the owner's saved receipts, in any state, with where each stands. */
+export async function listedReceipts(db: Db | Tx, ownerId: string, ids: string[]) {
+  const rows = ids.length
+    ? await db
+        .select()
+        .from(receipt)
+        .where(and(eq(receipt.ownerId, ownerId), inArray(receipt.id, ids), eq(receipt.draft, false)))
+        .orderBy(desc(receipt.date), desc(receipt.createdAt))
+    : [];
+  const views = await receiptViews(db, rows, new Map());
+  return rows.map((row, i) => ({ state: row.state, handedInAt: row.handedInAt, view: views[i]! }));
 }
 
 /** Money of the person's own that is handed in and not yet paid back, at the rates it was handed in at. */
@@ -377,4 +394,48 @@ export async function sendBackTx(tx: Tx, id: string, itemId: string, by: string,
   if (!one.length) return "gone";
   await release(tx, one, now, { sentBackAt: now, sentBackBy: by, sentBackNote: note });
   return "ok";
+}
+
+// --- One handed-in thing by itself (story 21.12) ----------------------------------
+
+export type Kind = "receipt" | "trip";
+
+/**
+ * The hand-in that holds one of the owner's receipts or trips, locked before the thing itself is, as taking back does,
+ * so the two can't cross. The caller locks the thing next and then asks `heldItemTx`. Null when nothing holds it.
+ */
+export async function lockHandInOfTx(tx: Tx, ownerId: string, kind: Kind, id: string): Promise<string | null> {
+  const item = await heldItemTx(tx, ownerId, kind, id);
+  if (item) await tx.select({ id: receiptHandIn.id }).from(receiptHandIn).where(eq(receiptHandIn.id, item.handInId)).for("update");
+  return item?.handInId ?? null;
+}
+
+/** The row by which a hand-in holds it now. */
+export async function heldItemTx(db: Db | Tx, ownerId: string, kind: Kind, id: string) {
+  const column = kind === "receipt" ? receiptHandInItem.receiptId : receiptHandInItem.tripId;
+  const [item] = await db
+    .select({ id: receiptHandInItem.id, handInId: receiptHandInItem.handInId })
+    .from(receiptHandInItem)
+    .where(and(eq(column, id), eq(receiptHandInItem.ownerId, ownerId), isNull(receiptHandInItem.releasedAt)));
+  return item ?? null;
+}
+
+/** After its last thing has left, an open hand-in is as if taken back. One that was sent back from stays as it is. */
+export async function closeIfEmptyTx(tx: Tx, handInId: string): Promise<void> {
+  const rows = await tx.select({ releasedAt: receiptHandInItem.releasedAt, sentBackAt: receiptHandInItem.sentBackAt }).from(receiptHandInItem).where(eq(receiptHandInItem.handInId, handInId));
+  if (rows.some((r) => r.releasedAt === null || r.sentBackAt !== null)) return;
+  await tx.update(receiptHandIn).set({ state: "taken_back" }).where(and(eq(receiptHandIn.id, handInId), eq(receiptHandIn.state, "open")));
+}
+
+/**
+ * Puts one receipt or trip back to hand in, and leaves the rest of its hand-in alone. The caller has locked the hand-in
+ * and then the thing. One with no hand-in (moved from the old app) only changes state.
+ */
+export async function putBackTx(tx: Tx, ownerId: string, kind: Kind, id: string, now: Date = new Date()): Promise<string | null> {
+  const item = await heldItemTx(tx, ownerId, kind, id);
+  if (item) await tx.update(receiptHandInItem).set({ releasedAt: now }).where(eq(receiptHandInItem.id, item.id));
+  const table = kind === "receipt" ? receipt : receiptTrip;
+  await tx.update(table).set({ state: "to_hand_in", handedInAt: null, finishedAt: null, updatedAt: now }).where(and(eq(table.id, id), eq(table.ownerId, ownerId)));
+  if (item) await closeIfEmptyTx(tx, item.handInId);
+  return item?.handInId ?? null;
 }

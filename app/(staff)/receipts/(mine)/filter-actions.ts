@@ -1,0 +1,29 @@
+"use server";
+
+import { actorFromSession, isAccessRefused } from "@/src/access";
+import { deleteFilter, saveFilter } from "@/src/access/receipts-add";
+import { errorFields } from "@/src/core/log";
+import { fail, type ActionResult } from "@/src/core/result";
+import { requireStaffSession } from "@/src/identity/session";
+import type { SavedFilter } from "@/src/receipts/list-filters";
+
+/** The person's named filters of My receipts (story 21.12). */
+
+async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+  const actor = actorFromSession(await requireStaffSession());
+  try {
+    return await call(actor);
+  } catch (error) {
+    if (isAccessRefused(error)) return fail("forbidden", "You do not have permission to do that.");
+    console.error("receipt.filter_action_failed", errorFields(error));
+    return fail("save_failed", "Couldn't save. Check your connection and try again.");
+  }
+}
+
+export async function saveFilterAction(filter: SavedFilter) {
+  return run((actor) => saveFilter(actor, filter));
+}
+
+export async function deleteFilterAction(name: string) {
+  return run((actor) => deleteFilter(actor, name));
+}
