@@ -42,6 +42,7 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
             {when} · {item.owner} has it
           </p>
           {item.audience ? <p className="text-sm text-text-muted">For {item.audience}</p> : null}
+          {view.askedBy ? <p className="text-sm text-text-muted">{view.askedBy.mine ? "You asked for this" : `Asked for by ${view.askedBy.name}`}</p> : null}
         </div>
         <div className="flex items-center gap-2">
           <Chip>

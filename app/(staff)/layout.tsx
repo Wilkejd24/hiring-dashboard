@@ -47,12 +47,13 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         ]
       : []),
   ];
-  // Story 22.1: This week and Calendar sit under Communications.
+  // Story 22.1: This week and Calendar sit under Communications; My requests (story 22.3) is everyone's.
   const communicationPages: NavItem[] = [
     { key: "this-week", href: "/communications", label: "This week" },
     { key: "comms-calendar", href: "/communications/calendar", label: "Calendar" },
     // Story 22.2: for those who change the plan.
     ...(can(staff, "communications.manage") ? [{ key: "comms-todo" as const, href: "/communications/to-do", label: "To do" }] : []),
+    { key: "my-requests", href: "/communications/requests", label: "My requests" },
   ];
   // Story 21.4: Finance is in the Receipts menu only for someone with finance access.
   const pagesOf = { hiring: hiringPages, onboarding: onboardingPages, receipts: can(staff, "receipts.finance") ? [...receiptPages, financePage] : receiptPages, communications: communicationPages };

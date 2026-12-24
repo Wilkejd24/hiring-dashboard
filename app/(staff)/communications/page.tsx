@@ -15,6 +15,7 @@ import { load, one } from "./load";
 import { OverControls } from "./over-controls";
 import { PlaceGlyph } from "./place-icon";
 import { StateChip } from "./state-chip";
+import { AskButton } from "./requests/ask-button";
 import { moveOptions, spotsLine, type PlanRow } from "./week";
 import { WeekNav } from "./week-nav";
 
@@ -51,7 +52,7 @@ export default async function ThisWeekPage({ searchParams }: { searchParams: Pro
             earlierLabel="Previous week"
             laterLabel="Next week"
           />
-          {plan.canManage ? <AddButton /> : null}
+          {plan.canManage ? <AddButton /> : <AskButton />}
         </div>
       </header>
 

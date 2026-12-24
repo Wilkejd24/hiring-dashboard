@@ -57,3 +57,31 @@ export type ItemInput = {
   audience: string;
   notes: string;
 };
+
+/* Story 22.3: a staff member asking for something. */
+
+/** The church's notice for promotion: a closer date still goes through, with a kind word. */
+export const NOTICE_WEEKS = 6;
+export const WHAT_MAX = TITLE_MAX;
+export const REQUEST_NOTE_MAX = 1000;
+export const REASON_MAX = 500;
+
+export type RequestInput = {
+  what: string;
+  audience: string;
+  when: "date" | "unsure";
+  date: string;
+  note: string;
+};
+
+export type RequestState = "new" | "accepted" | "declined";
+
+/** What the asker reads. `removed`: it was put on the plan and the item has since been deleted. */
+export type RequestStatus = "sent" | "planned" | "removed" | "declined";
+
+export const REQUEST_STATUS_WORDS: Record<RequestStatus, string> = {
+  sent: "Sent",
+  planned: "On the plan",
+  removed: "Taken off the plan",
+  declined: "Not this time",
+};

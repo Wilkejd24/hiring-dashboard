@@ -16,7 +16,11 @@ async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Prom
   const actor = actorFromSession(await requireStaffSession());
   try {
     const result = await call(actor);
-    if (result.ok) revalidatePath("/communications", "layout");
+    if (result.ok) {
+      revalidatePath("/communications", "layout");
+      // Home shows requests waiting and answers (story 22.3).
+      revalidatePath("/");
+    }
     return result;
   } catch (error) {
     if (isAccessRefused(error)) return fail("forbidden", "You do not have permission to do that.");
@@ -25,8 +29,8 @@ async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Prom
   }
 }
 
-export async function addItemAction(input: ItemInput) {
-  return run((actor) => addItem(actor, input));
+export async function addItemAction(input: ItemInput, from: { id: string; stamp: string } | null = null) {
+  return run((actor) => addItem(actor, input, new Date(), from));
 }
 
 export async function updateItemAction(id: string, input: ItemInput, options: { version: number; moveDays: boolean }) {

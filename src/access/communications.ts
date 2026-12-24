@@ -47,6 +47,8 @@ import {
 import { designStatus, listDesigns, listPlaceDays, openWork, type OpenWork } from "@/src/communications/work";
 import type { PlaceDesign } from "@/src/communications/design";
 import { communicationItem, communicationItemDate, communicationItemPlace } from "@/src/communications/schema";
+import { requestForItem, unseeForItemTx } from "@/src/communications/request-queries";
+import { answerTx, lockWaitingTx, requestToAddTx } from "./communication-requests";
 import { isAccessRefused, withAccess, type Actor, type UserActor } from "./index";
 
 /**
@@ -150,6 +152,8 @@ export type ItemView = {
   people: { id: string; name: string }[];
   missed: string[];
   canManage: boolean;
+  /** Who asked for it (story 22.3): told to them, and to people with manage access. */
+  askedBy: { name: string; mine: boolean } | null;
 };
 
 const timingOf = (item: Pick<ItemRow, "eventDate" | "ongoingStart" | "ongoingWeeks">): Timing =>
@@ -169,6 +173,8 @@ export async function getItem(actor: Actor | null, id: string, now: Date = new D
     const owner = people.find((p) => p.id === row.ownerId)?.name ?? itemPlaces.find((p) => p.ownerId === row.ownerId)?.owner ?? "Someone who has left";
     const { id: itemId, title, audience, level, eventDate, eventTime, ongoingStart, ongoingWeeks, ownerId, version, notes, datedOn } = row;
     const item = { id: itemId, title, audience, level, eventDate, eventTime, ongoingStart, ongoingWeeks, ownerId, version };
+    const request = await requestForItem(tx, id);
+    const mine = request?.requestedBy === a.userId;
     return {
       today: churchDate(now),
       designs: Object.fromEntries(await designByPlace(tx, [id], churchDate(now))),
@@ -178,17 +184,26 @@ export async function getItem(actor: Actor | null, id: string, now: Date = new D
       people: canManage ? people : [],
       missed: canManage ? missedNotes(places, planDates(places, timingOf(row), row.level as Level, datedOn)) : [],
       canManage,
+      askedBy: request && (canManage || mine) ? { name: request.asker, mine } : null,
     };
   });
 }
 
-export type AddForm = { today: string; me: string; people: { id: string; name: string }[]; places: PlaceRule[] };
+export type AddForm = {
+  today: string;
+  me: string;
+  people: { id: string; name: string }[];
+  places: PlaceRule[];
+  /** The request Add was opened from (story 22.3); null without one, or when it is no longer waiting. */
+  request: Awaited<ReturnType<typeof requestToAddTx>>;
+};
 
 /** What the Add screen needs. */
-export async function getAddForm(actor: Actor | null, now: Date = new Date()): Promise<AddForm> {
+export async function getAddForm(actor: Actor | null, now: Date = new Date(), requestId: string | null = null): Promise<AddForm> {
   return withAccess<AddForm>(actor, { permission: MANAGE, action: "communication_item.add_opened", record: { type: "communication_item" } }, async (tx, a) => {
     await assertOpenTx(tx, a);
-    return { today: churchDate(now), me: a.userId, people: await listActivePeople(tx), places: await listPlaces(tx) };
+    const request = requestId === null ? null : await requestToAddTx(tx, requestId);
+    return { today: churchDate(now), me: a.userId, people: await listActivePeople(tx), places: await listPlaces(tx), request };
   });
 }
 
@@ -270,9 +285,13 @@ async function cleanItem(tx: Tx, input: ItemInput, today: string, keep: string |
   };
 }
 
-/** Adds an item with the places and days its level and date give. */
-export async function addItem(actor: Actor | null, input: ItemInput, now: Date = new Date()) {
+/**
+ * Adds an item with the places and days its level and date give. From a request (story 22.3), the request is answered
+ * in the same change, so two people cannot both put it on the plan.
+ */
+export async function addItem(actor: Actor | null, input: ItemInput, now: Date = new Date(), from: { id: string; stamp: string } | null = null) {
   return change(actor, "communication_item.added", async (tx, a) => {
+    const request = from ? await lockWaitingTx(tx, from.id, from.stamp) : null;
     const today = churchDate(now);
     const clean = await cleanItem(tx, input, today, null);
     const id = uuidv7();
@@ -281,6 +300,7 @@ export async function addItem(actor: Actor | null, input: ItemInput, now: Date =
     for (const p of planned) {
       if (p.days.length > 0) await addItemPlaceTx(tx, id, p.placeId, clean.ownerId, p.days.map((day) => ({ day, byHand: false })));
     }
+    if (request) await answerTx(tx, request, a, { state: "accepted", itemId: id });
     return id;
   });
 }
@@ -309,10 +329,11 @@ export async function updateItem(actor: Actor | null, id: string, input: ItemInp
 }
 
 export async function deleteItem(actor: Actor | null, id: string, version: number) {
-  return change(actor, "communication_item.deleted", async (tx) => {
+  return change(actor, "communication_item.deleted", async (tx, a) => {
     const item = isId(id) ? await lockItemTx(tx, id) : null;
     if (!item) throw gone();
     if (item.version !== version) throw changed();
+    await unseeForItemTx(tx, id, a.userId);
     await tx.delete(communicationItem).where(eq(communicationItem.id, id));
     return id;
   });

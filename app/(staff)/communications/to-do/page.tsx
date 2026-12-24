@@ -6,6 +6,7 @@ import { getToDo, type ToDo } from "@/src/access/communications";
 import { Refused } from "../../refused";
 import { SavedMessage } from "../../roles/ui";
 import { load } from "../load";
+import { RequestsWaiting } from "../requests-waiting";
 import { JobList, type Job } from "./job-list";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,8 @@ export default async function ToDoPage() {
         <h1>To do</h1>
         <p className="text-sm font-semibold text-text-muted">{work.lateItems === 0 ? "Nothing is late" : work.lateItems === 1 ? "1 thing is late" : `${work.lateItems} things are late`}</p>
       </header>
-      {/* Story 22.3: requests waiting for an answer go here, above the work. */}
+      {/* Story 22.3: requests waiting for an answer, above the work. */}
+      <RequestsWaiting />
       {jobs.length === 0 ? (
         <Card>
           <EmptyState icon={<Check size={24} />} title="Everything is ready" hint="Anything on the plan that is not ready yet shows here." />

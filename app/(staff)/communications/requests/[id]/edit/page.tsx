@@ -1,0 +1,26 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getAskForm } from "@/src/access/communication-requests";
+import { Refused } from "../../../../refused";
+import { load } from "../../../load";
+import { AskForm } from "../../ask-form";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Change your request · Communications" };
+
+/** Only the person's own, and only until it is answered. */
+export default async function ChangeRequestPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const found = await load((actor) => getAskForm(actor, id));
+  if (!found) return <Refused />;
+  const { today, request } = found.data;
+  if (!request) notFound();
+  return (
+    <AskForm
+      today={today}
+      editing={{ id: request.id, stamp: request.stamp }}
+      start={{ what: request.what, audience: request.audience, when: request.date ? "date" : "unsure", date: request.date ?? "", note: request.note }}
+    />
+  );
+}
