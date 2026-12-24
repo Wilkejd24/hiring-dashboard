@@ -33,7 +33,7 @@ const stateWords = (r: ReceiptListRow) => (r.state === "to_hand_in" ? "Not hande
 const accountWords = (r: ReceiptListRow) =>
   r.accounts.length === 0 ? null : r.accounts.length === 1 ? `${r.accounts[0]!.number} ${r.accounts[0]!.name}` : `Split: ${r.accounts.map((a) => a.number).join(", ")}`;
 const titleOf = (r: ReceiptListRow) => r.vendor || "Untitled";
-const subOf = (r: ReceiptListRow) => [dayWords(r.date), accountWords(r)].filter(Boolean).join(" · ");
+const subOf = (r: ReceiptListRow) => [dayWords(r.date), accountWords(r), r.handedInDay ? `handed in ${dayWords(r.handedInDay)}` : ""].filter(Boolean).join(" · ");
 const sum = (rows: ReceiptListRow[]) => rows.reduce((total, r) => total + (r.totalCents ?? 0), 0);
 const many = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 const amount = (cents: number | null) => (cents === null ? "No total" : formatCents(cents));
@@ -86,6 +86,7 @@ function Row({ row, onMore, onPaidBy, onDelete }: { row: ReceiptListRow; onMore:
               {row.paidBy === "own" ? <span className="shrink-0 rounded-(--radius) bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent-soft-text">Pay me back</span> : null}
             </span>
             <span className="block truncate text-[13px] text-text-muted">{subOf(row)}</span>
+            {row.sentBackNote ? <span className="block text-[13px] font-semibold text-warning-text">Sent back: {row.sentBackNote}</span> : null}
             {row.accounts.length === 0 ? (
               <span className="mt-1">
                 <Chip variant="warning">Needs account</Chip>
@@ -299,6 +300,11 @@ export function ReceiptList({ rows, userId }: { rows: ReceiptListRow[]; userId: 
         <p className="text-sm text-text-muted" data-testid="list-total">
           <span className="font-semibold text-text">{list.length}</span> {list.length === 1 ? "receipt" : "receipts"} · <span className="font-semibold text-text">{formatCents(sum(list))}</span>
         </p>
+      ) : null}
+      {tab === "handed_in" && list.length ? (
+        <Link href="/receipts/hand-in" className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent">
+          Take back or get the PDF
+        </Link>
       ) : null}
       {error ? <ErrorBox>{error}</ErrorBox> : null}
 

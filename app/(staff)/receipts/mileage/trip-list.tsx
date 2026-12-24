@@ -13,6 +13,7 @@ import { inRange, rangeWords, tripPeriodWords, tripPeriods, tripRange, type DayR
 import { routeLine, tripStateWords } from "@/src/receipts/trip-model";
 import { Dialog, ErrorBox, announceSaved } from "../../roles/ui";
 import { SwipeRow } from "../swipe-row";
+import { dayWords } from "../words";
 import { deleteTripAction, repeatTripAction } from "./actions";
 import { miles, tripCount, unratedNote } from "./format";
 
@@ -122,7 +123,9 @@ export function TripList({ trips, today, children }: { trips: TripView[]; today:
               {shown.map((t) => {
                 const where = routeLine(t.from, t.to);
                 const open = t.state === "to_hand_in";
-                const meta = [where ? t.purpose : "", t.roundTrip ? "round trip" : "", open ? "" : tripStateWords[t.state]].filter(Boolean).join(" · ");
+                const meta = [where ? t.purpose : "", t.roundTrip ? "round trip" : ""].filter(Boolean).join(" · ");
+                // On its own line, so that a narrow phone never cuts it off.
+                const state = open ? "" : [tripStateWords[t.state], t.handedInDay ? (t.state === "handed_in" ? dayWords(t.handedInDay) : `handed in ${dayWords(t.handedInDay)}`) : ""].filter(Boolean).join(" · ");
                 return (
                   <li key={t.id} data-testid="trip-row">
                     <SwipeRow
@@ -141,6 +144,8 @@ export function TripList({ trips, today, children }: { trips: TripView[]; today:
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-base font-semibold">{where || t.purpose || "Trip"}</span>
                           {meta ? <span className="block truncate text-[13px] text-text-muted">{meta}</span> : null}
+                          {state ? <span className="block text-[13px] text-text-muted">{state}</span> : null}
+                          {t.sentBackNote ? <span className="block text-[13px] font-semibold text-warning-text">Sent back: {t.sentBackNote}</span> : null}
                         </span>
                         <span className="shrink-0 text-right">
                           <span className="block text-base font-semibold tabular-nums">{shortMiles(t.totalMiles)} mi</span>

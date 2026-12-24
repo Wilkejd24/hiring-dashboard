@@ -1,0 +1,37 @@
+import { actorFromSession, isAccessRefused } from "@/src/access";
+import { findHandedInFile } from "@/src/access/receipts-hand-in";
+import { staffSessionFrom } from "@/src/identity/session";
+import { getFileStore } from "@/src/platform/files";
+import { notFound, PRIVATE } from "../../../export-response";
+
+/** A handed-in receipt's file, for finance only and only while a hand-in holds it (story 21.4). */
+
+const EXTENSION: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/heic": "heic", "application/pdf": "pdf" };
+
+export async function GET(request: Request, { params }: { params: Promise<{ fileId: string }> }) {
+  const session = await staffSessionFrom(request.headers);
+  if (!session) return notFound();
+  const { fileId } = await params;
+  const asked = new URL(request.url).searchParams.get("v");
+  try {
+    const file = await findHandedInFile(actorFromSession(session), fileId);
+    if (!file) return notFound();
+    const key = asked === "readable" ? file.readableKey : asked === "thumbnail" ? file.thumbnailKey : file.originalKey;
+    const stored = key ? await getFileStore().get(key) : null;
+    if (!stored) return notFound();
+    const mediaType = key === file.originalKey ? file.mediaType : "image/jpeg";
+    return new Response(stored.body, {
+      headers: {
+        ...PRIVATE,
+        "Content-Type": mediaType,
+        "Content-Length": String(stored.size),
+        "Content-Disposition": `${mediaType === "image/heic" ? "attachment" : "inline"}; filename="receipt.${EXTENSION[mediaType] ?? "bin"}"`,
+        // Nothing in a file may run. A browser's own PDF viewer does not work under a sandbox.
+        ...(mediaType === "application/pdf" ? {} : { "Content-Security-Policy": "sandbox; default-src 'none'" }),
+      },
+    });
+  } catch (error) {
+    if (isAccessRefused(error)) return notFound();
+    throw error;
+  }
+}

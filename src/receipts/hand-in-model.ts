@@ -18,7 +18,8 @@ export type HandInReceipt = {
   /** Null only while it still needs checking. */
   cents: number | null;
   paidBy: PaidBy;
-  accounts: { number: string; name: string }[];
+  /** Each account's share of the total. */
+  accounts: { number: string; name: string; amountCents: number | null }[];
   purpose: string;
   problem: "check" | "account" | null;
   /** The note finance sent it back with. */

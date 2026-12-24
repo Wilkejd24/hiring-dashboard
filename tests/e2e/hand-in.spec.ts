@@ -190,6 +190,57 @@ test("hand in on a phone, finance sends a trip back and pays the rest", async ({
   await page.getByTestId("trip-row").first().getByRole("link").click();
   await expect(page.getByText("This trip has been handed in")).toBeVisible();
 
+  // Finance, on a desktop: opens the hand-in, sends a trip back with a note, marks the rest paid back.
+  const desk = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: SHOTS ? 2 : 1 });
+  const books = await desk.newPage();
+  await signIn(books, FINANCE);
+  await books.goto("/");
+  await expect(books.getByTestId("home-receipts")).toContainText("1 hand-in waiting for finance");
+  await books.goto("/receipts/finance");
+  const row = books.getByTestId("finance-row");
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText("Morgan Handley");
+  await expect(row).toContainText("Pay back $56.86");
+  await a11y(books);
+  await shot(books, "finance-desktop");
+  await row.getByRole("link", { name: /Morgan Handley/ }).first().click();
+  await expect(books.getByTestId("finance-receipt")).toHaveCount(3);
+  await expect(books.getByTestId("finance-trip")).toHaveCount(2);
+  await expect(books.getByTestId("finance-totals")).toContainText("$128.95");
+  await a11y(books);
+  await shot(books, "finance-one-desktop");
+  // The PDF and the spreadsheet come down.
+  for (const [name, type] of [["Open PDF", "application/pdf"], ["Spreadsheet", "spreadsheetml"], ["CSV", "text/csv"]] as const) {
+    const href = await books.getByRole("link", { name, exact: true }).getAttribute("href");
+    const got = await books.request.get(href!);
+    expect(got.status()).toBe(200);
+    expect(got.headers()["content-type"]).toContain(type);
+    expect((await got.body()).length).toBeGreaterThan(100);
+  }
+  await books.getByRole("button", { name: /^Send back: the trip on/ }).first().click();
+  const dialog = books.getByTestId("send-back");
+  await dialog.getByLabel("What needs fixing?").fill("Which camp was this?");
+  await dialog.getByRole("button", { name: "Send it back" }).click();
+  await expect(books.getByTestId("finance-trip")).toHaveCount(1);
+  await books.getByRole("button", { name: "Mark paid back: Morgan Handley" }).click();
+  await expect(books.getByRole("button", { name: "Undo: Morgan Handley" })).toBeVisible();
+  await books.goto("/receipts/finance?view=done");
+  await expect(books.getByTestId("finance-row")).toContainText("by Taylor Ledger");
+  await desk.close();
+
+  // The person sees both: the trip back with its note, everything else paid back or done.
+  await page.goto("/");
+  await expect(card).toContainText("A trip was sent back");
+  await expect(card).toContainText("Which camp was this?");
+  await page.goto("/receipts/mileage");
+  await expect(page.getByTestId("trip-row").filter({ hasText: "Which camp was this?" })).toHaveCount(1);
+  await expect(page.getByTestId("trip-row").filter({ hasText: "Paid back" })).toHaveCount(1);
+  await expect(bar).toContainText("1 to hand in");
+  await shot(page, "sent-back-phone");
+  await page.goto("/receipts");
+  await page.getByRole("button", { name: "Paid back", exact: false }).first().click();
+  await expect(page.getByTestId("receipt-row").first()).toBeVisible();
+
   await clear(pool);
   await pool.end();
   await context.close();

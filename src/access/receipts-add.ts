@@ -13,6 +13,7 @@ import { getDb, type Tx } from "@/src/platform/db";
 import { getFileStore } from "@/src/platform/files";
 import { listAccounts, listChartYears, type Account } from "@/src/receipts/accounts";
 import { pickChartYear, yearOfDate } from "@/src/receipts/chart-year";
+import { notesFor } from "@/src/receipts/hand-in";
 import { sniffReceiptFile, type ReceiptMediaType } from "@/src/receipts/file-kind";
 import { isDate } from "@/src/receipts/mileage";
 import {
@@ -87,6 +88,10 @@ export type ReceiptListRow = {
   paidBy: PaidBy;
   reading: ReadingState;
   purpose: string;
+  /** The church day it was handed in, if it is. */
+  handedInDay: string | null;
+  /** The note finance sent it back with, if it was. */
+  sentBackNote: string | null;
   /** The first picture of a receipt still to be checked, when it has a small one. */
   thumbFileId: string | null;
   accounts: { number: string; name: string }[];
@@ -116,8 +121,11 @@ export async function listReceiptRows(actor: Actor | null): Promise<ReceiptListR
             .where(and(inArray(receiptFile.receiptId, drafts), sql`${receiptFile.thumbnailKey} is not null`))
             .orderBy(asc(receiptFile.position))
         : [];
+      const notes = await notesFor(tx, a.userId);
       return rows.map((r) => ({
         purpose: r.purpose,
+        handedInDay: r.handedInAt ? churchDate(r.handedInAt) : null,
+        sentBackNote: notes.get(r.id) ?? null,
         thumbFileId: thumbs.find((t) => t.receiptId === r.id)?.id ?? null,
         id: r.id,
         vendor: r.vendor,
@@ -150,6 +158,8 @@ export type ReceiptView = {
   purpose: string;
   paidBy: PaidBy;
   state: ReceiptState;
+  handedInDay: string | null;
+  sentBackNote: string | null;
   draft: boolean;
   reading: ReadingState;
   /** Changes whenever a reading or a save changed the row, so the page knows to take new values. */
@@ -246,6 +256,8 @@ export async function getReceiptView(actor: Actor | null, id: string): Promise<R
       purpose: row.purpose,
       paidBy: row.paidBy,
       state: row.state,
+      handedInDay: row.handedInAt ? churchDate(row.handedInAt) : null,
+      sentBackNote: (await notesFor(tx, a.userId)).get(row.id) ?? null,
       draft: row.draft,
       reading: row.readingState,
       stamp: `${row.updatedAt.getTime()}`,

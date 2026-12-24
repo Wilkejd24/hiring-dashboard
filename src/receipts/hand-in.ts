@@ -60,7 +60,7 @@ async function receiptViews(db: Db | Tx, rows: ReceiptRow[], notes: Map<string, 
       cents: r.totalCents,
       paidBy: r.paidBy,
       purpose: r.purpose,
-      accounts: splits.filter((s) => s.number).map((s) => ({ number: s.number!, name: s.name! })),
+      accounts: splits.filter((s) => s.number).map((s) => ({ number: s.number!, name: s.name!, amountCents: s.amountCents })),
       problem,
       note: notes.get(r.id) ?? null,
     };

@@ -1,14 +1,18 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
+import { churchDate } from "@/src/core/church-date";
 import { user } from "@/src/core/schema";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { receiptsOpenFor, type Permission } from "@/src/identity/permissions";
 import type { Tx } from "@/src/platform/db";
+import { getFileStore } from "@/src/platform/files";
 import { listAccounts, listChartYears, type Account } from "@/src/receipts/accounts";
 import { pickChartYear, yearOfDate } from "@/src/receipts/chart-year";
 import { handInTx, markPaidTx, owedCents, readHandIns, sendBackTx, takeBackTx, toHandIn, undoPaidTx, notesFor, type HandInSummary } from "@/src/receipts/hand-in";
 import { handInTotals, NOTE_MAX, type HandInReceipt, type HandInTrip } from "@/src/receipts/hand-in-model";
+import type { PacketFile } from "@/src/receipts/packet";
+import type { SheetGroup } from "@/src/receipts/spreadsheet";
 import { receipt, receiptAccountChoice, receiptFile, receiptHandIn, receiptHandInItem, receiptSplit } from "@/src/receipts/schema";
 import { readReceiptSettings } from "@/src/receipts/settings";
 import { withAccess, type Actor, type UserActor } from "./index";
@@ -191,6 +195,9 @@ export type FinanceList = {
   years: string[];
 };
 
+/** The search by person and year, the same for the list and its spreadsheet. */
+const matches = (h: HandInSummary, search: { person?: string; year?: string }) => (!search.person || h.ownerId === search.person) && (!search.year || churchDate(h.handedInAt).startsWith(search.year));
+
 export async function getFinance(actor: Actor | null, search: { person?: string; year?: string } = {}): Promise<FinanceList | null> {
   return run(
     actor,
@@ -203,10 +210,10 @@ export async function getFinance(actor: Actor | null, search: { person?: string;
       const finished = all.filter((h) => h.state === "finished");
       return {
         waiting: all.filter((h) => h.state === "open").reverse().map((h) => ({ ...h, mine: h.ownerId === a.userId })),
-        finished: finished.filter((h) => (!search.person || h.ownerId === search.person) && (!search.year || String(h.handedInAt.getUTCFullYear()) === search.year)),
+        finished: finished.filter((h) => matches(h, search)),
         alone: may(a.userId),
         people: [...new Map(finished.map((h) => [h.ownerId, h.ownerName]))].map(([id, name]) => ({ id, name })).sort((x, y) => x.name.localeCompare(y.name)),
-        years: [...new Set(finished.map((h) => String(h.handedInAt.getUTCFullYear())))].sort().reverse(),
+        years: [...new Set(finished.map((h) => churchDate(h.handedInAt).slice(0, 4)))].sort().reverse(),
       };
     },
     (r) => ({ count: r.waiting.length + r.finished.length }),
@@ -293,4 +300,79 @@ export async function findHandedInFile(actor: Actor | null, fileId: string) {
       .where(and(eq(receiptFile.id, fileId), eq(receiptHandInItem.receiptId, receiptFile.receiptId), inArray(receiptHandIn.state, ["open", "finished"]), isNull(receiptHandInItem.releasedAt)));
     return row?.file ?? null;
   });
+}
+
+// --- The PDF and the spreadsheet ------------------------------------------------
+
+export type ExportReceipt = HandInReceipt & { files: PacketFile[] };
+export type ExportData = { groups: (SheetGroup & { receipts: ExportReceipt[] })[] };
+
+export type OwnSelection = { handInId: string } | { all: true } | { receiptIds: string[]; tripIds: string[] };
+
+const stateWords: Record<string, string> = { to_hand_in: "To hand in", open: "Handed in", finished: "Paid back or done" };
+
+const bytesOf = async (key: string) => {
+  const stored = await getFileStore().get(key);
+  return stored ? new Uint8Array(await new Response(stored.body).arrayBuffer()) : null;
+};
+
+/** Each receipt's files, ready to be read one at a time after the transaction has ended. */
+async function withFiles(tx: Tx, receipts: HandInReceipt[]): Promise<ExportReceipt[]> {
+  const ids = receipts.map((r) => r.id);
+  const rows = ids.length ? await tx.select().from(receiptFile).where(inArray(receiptFile.receiptId, ids)).orderBy(receiptFile.position, receiptFile.createdAt) : [];
+  return receipts.map((r) => ({
+    ...r,
+    files: rows
+      .filter((f) => f.receiptId === r.id)
+      .map((f) => {
+        // A photo is printed from its readable copy; a JPEG with none prints as it is.
+        const key = f.kind === "pdf" ? f.originalKey : (f.readableKey ?? (f.mediaType === "image/jpeg" ? f.originalKey : null));
+        return { kind: f.kind, sizeBytes: f.sizeBytes, load: key ? () => bytesOf(key) : null };
+      }),
+  }));
+}
+
+const groupOf = async (tx: Tx, h: HandInSummary) => ({ person: h.ownerName, state: stateWords[h.state]!, handedInAt: h.handedInAt, receipts: await withFiles(tx, h.content.receipts), trips: h.content.trips });
+
+/** One's own: a hand-in, or what is ticked and ready. Changes nothing. */
+export async function getMyExport(actor: Actor | null, selection: OwnSelection): Promise<ExportData | null> {
+  return run(
+    actor,
+    "receipts.use",
+    "receipt.export_made",
+    null,
+    async (tx, a) => {
+      if ("handInId" in selection) {
+        if (!isId(selection.handInId)) return null;
+        const [found] = await readHandIns(tx, { id: selection.handInId, ownerId: a.userId });
+        return found ? { groups: [await groupOf(tx, found)] } : null;
+      }
+      const all = await toHandIn(tx, a.userId);
+      const wanted = "all" in selection ? null : new Set([...selection.receiptIds, ...selection.tripIds]);
+      const pick = (x: { id: string; problem: string | null }) => (wanted ? wanted.has(x.id) : !x.problem);
+      const receipts = all.receipts.filter((r) => r.problem !== "check" && pick(r));
+      return { groups: [{ person: a.name, state: stateWords.to_hand_in!, handedInAt: null, receipts: await withFiles(tx, receipts), trips: all.trips.filter(pick) }] };
+    },
+    (r) => ({ count: r.groups.reduce((n, g) => n + g.receipts.length + g.trips.length, 0) }),
+  );
+}
+
+/** Finance: one hand-in, or every one that is waiting or finished. */
+export async function getFinanceExport(actor: Actor | null, selection: { handInId: string } | { state: "open" | "finished"; person?: string; year?: string }): Promise<ExportData | null> {
+  const id = "handInId" in selection && isId(selection.handInId) ? selection.handInId : null;
+  return run(
+    actor,
+    "receipts.finance",
+    "receipt_hand_in.export_made",
+    id,
+    async (tx) => {
+      if ("handInId" in selection && !id) return null;
+      const found = "state" in selection ? (await readHandIns(tx, { state: selection.state })).filter((h) => matches(h, selection)) : await readHandIns(tx, { id: id! });
+      if (!found.length && id) return null;
+      const groups = [];
+      for (const h of found.reverse()) groups.push(await groupOf(tx, h));
+      return { groups };
+    },
+    (r) => ({ count: r.groups.length }),
+  );
 }

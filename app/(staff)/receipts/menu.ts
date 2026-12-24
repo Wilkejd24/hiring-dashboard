@@ -6,3 +6,6 @@ export const receiptPages: NavItem[] = [
   { key: "mileage", href: "/receipts/mileage", label: "Mileage" },
   { key: "spending", href: "/receipts/spending", label: "Spending" },
 ];
+
+/** Story 21.4: added to the pages above for those with finance access. */
+export const financePage: NavItem = { key: "finance", href: "/receipts/finance", label: "Finance" };

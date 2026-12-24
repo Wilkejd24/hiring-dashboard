@@ -186,7 +186,17 @@ export function CheckReceipt({ view, userId }: { view: ReceiptView; userId: stri
           {locked ? null : <AddReceipt userId={userId} receiptId={view.id} className={secondaryButton} label={<><Plus size={16} />Add another photo or page</>} />}
         </div>
         <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-4">
-          {locked ? <p className={`${banner} bg-neutral-bg text-neutral-text`}>This receipt has been handed in, so it can’t be changed.</p> : null}
+          {locked ? (
+            <p className={`${banner} bg-neutral-bg text-neutral-text`}>
+              {view.state === "handed_in" && view.handedInDay ? `Handed in ${dayWords(view.handedInDay)}, so it can’t be changed. ` : "This receipt has been handed in, so it can’t be changed. "}
+              {view.state === "handed_in" ? (
+                <Link href="/receipts/hand-in" className={link}>
+                  Take back or get the PDF
+                </Link>
+              ) : null}
+            </p>
+          ) : null}
+          {view.sentBackNote ? <p className={`${banner} bg-warning-bg text-warning-text`}>Sent back: {view.sentBackNote}</p> : null}
           {view.draft && view.reading === "pending" && !reading.stopped ? (
             <p role="status" className={`${banner} bg-neutral-bg text-neutral-text`}>
               Reading receipt… you can start filling in fields.
