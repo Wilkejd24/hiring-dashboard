@@ -96,6 +96,24 @@ test("a link inside a page gets the same sign, and a second press takes over", a
   await page.context().close();
 });
 
+test("the menu keeps its mark when the press is on a link inside the page", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const page = await (await browser.newContext()).newPage();
+  await signIn(page, E2E_ADMIN_EMAIL);
+  await page.goto("/settings", { waitUntil: "networkidle" });
+  await slow(page, 3_000);
+  const menu = page.getByRole("navigation", { name: "Main" });
+  const settings = menu.getByRole("link", { name: "Settings", exact: true });
+  await expect(settings).toHaveAttribute("data-selected", "true");
+
+  const inPage = page.locator("main").getByRole("link").first();
+  await inPage.click();
+  await expect(inPage.getByTestId("link-working")).toBeVisible({ timeout: 2_000 });
+  await expect(settings).toHaveAttribute("data-selected", "true");
+  await expect(menu.locator("[data-pressed]")).toHaveCount(0);
+  await page.context().close();
+});
+
 test("with no connection a press does not look dead", async ({ browser }) => {
   test.setTimeout(180_000);
   const context = await browser.newContext();

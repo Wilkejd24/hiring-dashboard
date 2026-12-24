@@ -18,7 +18,9 @@ export function Sidebar({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
   // Story 19.12: the pressed entry takes its selected look at once. `aria-current` and the colors stay with the page
   // that is on screen until the new one is.
-  const to = usePageChange().to?.split(/[?#]/)[0];
+  const asked = usePageChange().to?.split(/[?#]/)[0];
+  // Only a press on one of the menu's own entries moves the mark: a link inside the page leaves it where it is.
+  const to = items.some((i) => i.href === asked || i.pages?.some((p) => p.href === asked)) ? asked : undefined;
   const counts = useMenuCounts();
   // Story 19.2: a module's pages show under it while one of them is open.
   const section = sectionOf(pathname);
@@ -41,7 +43,7 @@ export function Sidebar({ items }: { items: NavItem[] }) {
           {items.map((item) => (
             <li key={item.key}>
               {/* Story 19.8: an open module's pages show their own numbers. */}
-              <Entry item={item} active={item.pages ? false : isActive(item, pathname)} to={to} filled={filled} count={item.pages && item.key === section ? 0 : countOf(item, counts)} />
+              <Entry item={item} active={item.pages ? false : isActive(item, pathname)} to={item.pages && item.key === section ? (to === item.href ? "" : to) : to} filled={filled} count={item.pages && item.key === section ? 0 : countOf(item, counts)} />
               {item.pages && item.key === section ? (
                 <ul className="mt-0.5 flex flex-col gap-0.5 pl-4">
                   {item.pages.map((page) => (
@@ -83,6 +85,7 @@ function Entry({ item, active, to, filled, count }: { item: NavItem; active: boo
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
+      data-selected={selected || undefined}
       data-pressed={pressed || undefined}
       aria-label={countLabel(item.label, count)}
       className={`flex items-center gap-2.5 rounded-(--radius) px-2.5 py-2 text-sm font-semibold no-underline hover:no-underline focus-visible:outline-(--frame-focus) ${
