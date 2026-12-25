@@ -3,6 +3,7 @@ import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool, type PoolConfig } from "pg";
 import * as schema from "@/src/core/schema";
 import { connectionStringFor } from "./connection";
+import { corkWrites } from "./cork";
 import { countRead, timeQueries } from "./db-timing";
 
 /** The database adapter (AD-11). Only `src/platform/` talks to Postgres. */
@@ -105,6 +106,7 @@ export function getDb(): Db {
     if (!db) {
       const made = createDb({ ...REQUEST_POOL, connectionString: cf.hyperdrive.connectionString });
       timeQueries(made.pool, cf.ctx); // TEMPORARY: src/platform/db-timing.ts
+      made.pool.on("connect", (client) => corkWrites((client as unknown as { connection: { stream: Parameters<typeof corkWrites>[0] } }).connection.stream));
       db = made.db;
       perRequest.set(cf.ctx, db);
     }
