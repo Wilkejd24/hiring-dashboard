@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "rea
 import { Search } from "@/app/ui/icons";
 import { pageChangeEnded, pageChangeRefusedOffline, pageChangeStarted, usePageChange } from "@/app/ui/page-change";
 import { land } from "./grow";
+import { mayLeave } from "./leaving";
 
 /**
  * E02-UX-90 and E07-REQ-96/98. From 760px the search box sits inline in the
@@ -79,6 +80,7 @@ export function HeaderSearch() {
         onSubmit={(e) => {
           e.preventDefault();
           if (!navigator.onLine) return pageChangeRefusedOffline();
+          if (!mayLeave()) return;
           const q = input.current!.value;
           known.current = q;
           // The same words again change nothing on screen, so nothing lands.

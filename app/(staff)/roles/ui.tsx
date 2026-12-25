@@ -5,6 +5,7 @@ import { TriangleAlert } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { button, input } from "@/app/ui/styles";
 import { leavingOnPurpose } from "../kept-changes";
+import { askBeforeLeaving } from "../leaving";
 import { grow } from "../grow";
 import { DialogLeaves, rowsOf } from "../motion";
 
@@ -163,8 +164,8 @@ export function SavedMessage() {
 
 /**
  * E02-UX-56: while `dirty`, leaving the page asks "Discard your unsaved note?"
- * (the stage editor's pattern: beforeunload plus a capture-phase click guard
- * on in-page links).
+ * (beforeunload plus a capture-phase click guard on in-page links; code that
+ * changes the page asks through `mayLeave` in leaving.ts).
  */
 export function useUnsavedGuard(dirty: boolean, question: string) {
   useEffect(() => {
@@ -183,9 +184,11 @@ export function useUnsavedGuard(dirty: boolean, question: string) {
         e.stopPropagation();
       }
     };
+    const takeBack = askBeforeLeaving(question);
     window.addEventListener("beforeunload", onBeforeUnload);
     document.addEventListener("click", onClick, true);
     return () => {
+      takeBack();
       window.removeEventListener("beforeunload", onBeforeUnload);
       document.removeEventListener("click", onClick, true);
     };

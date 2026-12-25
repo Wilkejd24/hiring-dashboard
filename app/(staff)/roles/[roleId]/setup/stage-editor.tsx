@@ -7,10 +7,10 @@ import { useRouter } from "next/navigation";
 import type { RoleStatus } from "@/src/hiring/model";
 import type { SetupDefinition, Stage } from "@/src/hiring/setup-definition";
 import { MAX_STAGES, moveStage, sameStages } from "@/src/hiring/setup-text";
-import { OlderCopyNote, RestoredNote, SaveProblemText, leavingOnPurpose, saveProblem, useKeptChanges, type SaveProblem } from "../../../kept-changes";
+import { OlderCopyNote, RestoredNote, SaveProblemText, saveProblem, useKeptChanges, type SaveProblem } from "../../../kept-changes";
 import { saveStagesAction } from "../../actions";
 import { select as selectClass } from "@/app/ui/styles";
-import { Dialog, ErrorBox, inputClass, primaryButton, secondaryButton, textButton } from "../../ui";
+import { Dialog, ErrorBox, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../ui";
 import { RemoveStageForm } from "../stage-tools";
 import { ArrowDown, ArrowUp, GripVertical, X } from "./row-icons";
 import { useStepSaver } from "./setup-steps";
@@ -102,28 +102,7 @@ export function StageEditor({
   const canDrag = editable && !pending && stages.length > 1;
 
   // E02-UX-15: leaving with unsaved stage changes asks first.
-  useEffect(() => {
-    if (!dirty) return;
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (leavingOnPurpose()) return;
-      e.preventDefault();
-      e.returnValue = DISCARD;
-    };
-    const onClick = (e: MouseEvent) => {
-      const link = (e.target as Element | null)?.closest?.("a[href]");
-      if (!link || e.defaultPrevented) return;
-      if (!window.confirm(DISCARD)) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    };
-    window.addEventListener("beforeunload", onBeforeUnload);
-    document.addEventListener("click", onClick, true);
-    return () => {
-      window.removeEventListener("beforeunload", onBeforeUnload);
-      document.removeEventListener("click", onClick, true);
-    };
-  }, [dirty]);
+  useUnsavedGuard(dirty, DISCARD);
 
   // Past Draft, held stage changes are kept on this device until saved (a failed save, a reload, an app update).
   // A Draft saves each change at once, so there is nothing held to keep.
