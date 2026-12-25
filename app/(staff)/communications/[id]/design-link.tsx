@@ -5,6 +5,7 @@ import Link from "@/app/ui/link";
 import { Palette } from "@/app/ui/icons";
 import { button } from "@/app/ui/styles";
 import type { ItemDesign } from "@/src/access/communications-design";
+import { mayLeave } from "../../leaving";
 import { ErrorBox } from "../../roles/ui";
 import { DesignChip } from "../requests/design-chip";
 import { addDesignToItemAction } from "../actions";
@@ -28,7 +29,7 @@ export function DesignLink({ itemId, design }: { itemId: string; design: ItemDes
           Open the design
         </Link>
       ) : (
-        <button type="button" disabled={pending} className={button({ variant: "secondary" })} onClick={() => save(() => addDesignToItemAction(itemId), null, (r) => router.push(`/communications/requests/${r.id}`))}>
+        <button type="button" disabled={pending} className={button({ variant: "secondary" })} onClick={() => mayLeave() && save(() => addDesignToItemAction(itemId), null, (r) => router.push(`/communications/requests/${r.id}`))}>
           This needs design
         </button>
       )}

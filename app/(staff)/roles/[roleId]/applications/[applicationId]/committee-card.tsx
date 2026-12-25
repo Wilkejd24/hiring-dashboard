@@ -20,7 +20,7 @@ import {
 import type { Stage } from "@/src/hiring/setup-definition";
 import { formatChurchDate, formatDay } from "../../../../format";
 import { editFeedbackAction, moveAction, recordFeedbackAction, recordVoteAction, type FormState, type MoveKind, type VoteResult } from "../../../actions";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";
 import { startDateRange } from "@/src/hiring/start-date";
 import { announceDecision, announceStageMove } from "./messages-card";
 import { OfferedMoveButton, type Candidate, type OfferedMove } from "./move-menu";
@@ -337,6 +337,9 @@ function VoteDialog({
   // saved, since the page refreshes under the dialog) is tried again.
   const [pendingFollow, setPendingFollow] = useState<{ saved: Saved; plan: FollowPlan; error: string } | null>(null);
 
+  const changed = useChanged({ outcome, decidedOn, note: note.trim(), correctionReason: correctionReason.trim(), alsoMove, alsoHire, hireReason, startDate });
+  useUnsavedGuard(changed && pendingFollow === null && !saving, "Discard this unsaved vote?");
+
   /** The move or hire this vote asked for, fixed at the moment the vote saves. */
   function planFor(saved: Saved): FollowPlan | null {
     if (hireWanted) return { move: { kind: "hire", reason: hireText.trim(), startDate }, done: "Hire recorded.", what: "The hire" };
@@ -578,6 +581,7 @@ function FeedbackDialog({ applicationId, entry, onClose }: { applicationId: stri
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<FeedbackFields>({});
   const [saving, startSaving] = useTransition();
+  useUnsavedGuard(useChanged({ receivedOn, source: source.trim(), body: body.trim() }) && !saving, "Discard this unsaved feedback?");
 
   function save() {
     setError(null);

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { button } from "@/app/ui/styles";
 import { cancelInterviewAction } from "./interview-actions";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton } from "../../../ui";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard } from "../../../ui";
 
 const NOTE_MAX = 1000;
 const DESTRUCTIVE_BUTTON = button({ variant: "danger" });
@@ -38,6 +38,7 @@ function CancelForm({ interviewId, title, when, onClose }: { interviewId: string
   const [error, setError] = useState<{ message: string; reconnect: boolean; field?: string } | null>(null);
   const [alsoGoogle, setAlsoGoogle] = useState<{ emailed: boolean } | null>(null);
   const [pending, startTransition] = useTransition();
+  useUnsavedGuard(note.trim() !== "" && alsoGoogle === null && !pending, "Discard your unsaved note?");
 
   function cancel() {
     setError(null);

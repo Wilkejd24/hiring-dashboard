@@ -9,7 +9,7 @@ import { isDay, longDay, monthDay } from "@/src/communications/days";
 import { AUDIENCE_MAX, REQUEST_NOTE_MAX, WHAT_MAX, type RequestInput } from "@/src/communications/model";
 import type { Deadlines } from "@/src/communications/deadlines";
 import { LINE_MAX, LINES_MAX, NEED_LABELS, NEEDS, noticeFor, questionsFor, readyBy, tellFrom, type Answers, type Need, type Question, type RequestWhen } from "@/src/communications/request";
-import { ErrorBox } from "../../roles/ui";
+import { ErrorBox, useChanged, useUnsavedGuard } from "../../roles/ui";
 import { useSave } from "../use-save";
 import { changeRequestAction, sendRequestAction } from "./actions";
 
@@ -41,6 +41,7 @@ export function AskForm({ today, deadlines, people, start, editing, event }: { t
   const router = useRouter();
   const [value, setValue] = useState(start);
   const { save, pending, error, fixed } = useSave();
+  useUnsavedGuard(useChanged(value) && !pending, editing ? "Discard your changes to this request?" : "Discard this unsaved request?");
   const [tries, setTries] = useState(0);
   const form = useRef<HTMLFormElement>(null);
   const set = <K extends keyof RequestInput>(key: K, v: RequestInput[K]) => {
@@ -75,7 +76,7 @@ export function AskForm({ today, deadlines, people, start, editing, event }: { t
     <form ref={form} onSubmit={submit} noValidate className="mx-auto flex w-full max-w-[820px] flex-col gap-5">
       <div className="flex items-baseline justify-between gap-3">
         <h1>{editing ? "Change your request" : event ? event.name : "New request"}</h1>
-        <Link href={editing ? `/communications/requests/${editing.id}` : event ? "/communications/calendar" : "/communications/requests"} className="inline-flex min-h-11 items-center text-base font-semibold text-accent">
+        <Link data-cancel href={editing ? `/communications/requests/${editing.id}` : event ? "/communications/calendar" : "/communications/requests"} className="inline-flex min-h-11 items-center text-base font-semibold text-accent">
           Cancel
         </Link>
       </div>

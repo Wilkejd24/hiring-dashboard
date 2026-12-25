@@ -14,7 +14,7 @@ import {
 import { assessmentValues, OneAssessment } from "../../../../../(apply)/assessment-fields";
 import { formatDay } from "../../../../format";
 import { recordAssessmentAction } from "../../../assessment-actions";
-import { announceSaved, Dialog, ErrorBox, primaryButton, secondaryButton, textButton } from "../../../ui";
+import { announceSaved, Dialog, ErrorBox, primaryButton, secondaryButton, textButton, useUnsavedGuard, useFormChanged } from "../../../ui";
 import { documentLinkAction } from "./document-actions";
 
 const SOURCE_TEXT = { form: "From the application form", step: "From the assessments step", staff: "Recorded" } as const;
@@ -90,7 +90,8 @@ function RecordDialog({ applicationId, editing, onClose, firstName }: { applicat
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const form = useRef<HTMLFormElement>(null);
+  const { ref: form, changed, onChange } = useFormChanged();
+  useUnsavedGuard((changed || assessment !== editing.assessment) && !pending, "Discard this unsaved result?");
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -116,7 +117,7 @@ function RecordDialog({ applicationId, editing, onClose, firstName }: { applicat
   }
 
   return (
-    <form ref={form} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+    <form ref={form} onChange={onChange} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       {editing.correcting ? (
         <p className="text-sm text-text-muted">The corrected result replaces the current one (keeping its file); the current one stays under Earlier.</p>
       ) : (

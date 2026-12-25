@@ -7,9 +7,11 @@ import { WEEKDAY_NAMES } from "@/src/communications/days";
 import { LEVEL_NAMES, LEVELS, PLACE_NAME_MAX, type PlaceRule } from "@/src/communications/model";
 import { PlaceGlyph } from "../../communications/place-icon";
 import { useSave } from "../../communications/use-save";
-import { ErrorBox } from "../../roles/ui";
+import { mayDiscard } from "../../leaving";
+import { ErrorBox, useChanged, useUnsavedGuard } from "../../roles/ui";
 import { movePlaceAction, savePlaceAction } from "./actions";
 
+const UNSAVED = "Discard your changes to this place?";
 const tall = `${input} min-h-11 text-base`;
 const field = "flex flex-col gap-1 text-sm font-semibold";
 
@@ -42,7 +44,7 @@ export function PlaceList({ places }: { places: PlaceRule[] }) {
               <button type="button" className={iconButton({ variant: "ghost" })} aria-label={`Move ${p.name} down`} disabled={pending || i === places.length - 1} onClick={() => save(() => movePlaceAction(p.id, "down"), "Moved")}>
                 <ChevronDown size={18} />
               </button>
-              <button type="button" className={button({ variant: "secondary", size: "sm" })} aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? null : p.id)}>
+              <button type="button" className={button({ variant: "secondary", size: "sm" })} aria-expanded={open === p.id} onClick={() => mayDiscard(UNSAVED) && setOpen(open === p.id ? null : p.id)}>
                 Change<span className="sr-only">: {p.name}</span>
               </button>
             </div>
@@ -62,6 +64,7 @@ function PlaceForm({ place, done }: { place: PlaceRule; done: () => void }) {
   const [weeks, setWeeks] = useState(LEVELS.map((l) => (place.weeks[l] ? String(place.weeks[l]) : "")));
   const { save, pending, error } = useSave();
   const fields = error?.fields ?? {};
+  useUnsavedGuard(useChanged({ name, weekday, spots, inUse, weeks }) && !pending, UNSAVED);
   return (
     <form
       className="flex flex-col gap-3 rounded-(--radius) bg-surface-subtle p-3"

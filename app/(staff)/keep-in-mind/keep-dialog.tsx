@@ -3,7 +3,7 @@
 import Link from "@/app/ui/link";
 import { useState, useTransition } from "react";
 import { link } from "@/app/ui/styles";
-import { announceSaved, Dialog, ErrorBox, inputClass, primaryButton, textButton } from "../roles/ui";
+import { announceSaved, Dialog, ErrorBox, inputClass, primaryButton, textButton, useUnsavedGuard } from "../roles/ui";
 import { keepInMindAction, removeFromKeepInMindAction } from "./actions";
 
 /** Story 16.8: mark a person to keep in mind, change the note, or take them off the list. */
@@ -30,6 +30,7 @@ function KeepForm({ applicationId, personId, kept, onClose }: KeepProps & { onCl
   const [note, setNote] = useState(kept?.note ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
+  useUnsavedGuard(note.trim() !== (kept?.note ?? "").trim() && !saving, "Discard your unsaved note?");
 
   function run(call: () => Promise<{ ok: true } | { ok: false; error: { message: string } }>, saved: string) {
     setError(null);

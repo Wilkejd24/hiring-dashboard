@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { announceSaved, ErrorBox, FieldError, inputClass, primaryButton } from "../../roles/ui";
+import { announceSaved, ErrorBox, FieldError, inputClass, primaryButton, useChanged, useUnsavedGuard } from "../../roles/ui";
 import type { SchedulingSettings } from "@/src/hiring/scheduling-settings";
 import { saveSchedulingSettingsAction } from "./actions";
 
@@ -62,6 +62,8 @@ export function SettingsForm({ initial }: { initial: SchedulingSettings }) {
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
+  const [kept, setKept] = useState(values);
+  useUnsavedGuard(useChanged(values, kept) && !saving, "Discard your changes to these settings?");
 
   const setDay = (key: DayKey, patch: Partial<DayValue>) => setValues((v) => ({ ...v, days: { ...v.days, [key]: { ...v.days[key], ...patch } } }));
   const setNumber = (key: Exclude<keyof Values, "days">, value: string) => setValues((v) => ({ ...v, [key]: value }));
@@ -82,6 +84,7 @@ export function SettingsForm({ initial }: { initial: SchedulingSettings }) {
         });
         if (result.ok) {
           setFields({});
+          setKept(values);
           announceSaved("Settings saved");
           return;
         }

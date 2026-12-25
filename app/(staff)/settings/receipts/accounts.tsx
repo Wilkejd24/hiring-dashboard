@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Card } from "@/app/ui/card";
 import type { Account, ChartYear, ImportMode, ImportPreview } from "@/src/access/receipts-setup";
 import { ACCOUNT_GROUP_MAX, ACCOUNT_NAME_MAX, ACCOUNT_NUMBER_MAX, IMPORT_MAX_CHARS } from "@/src/receipts/model";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../roles/ui";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useChanged, useUnsavedGuard } from "../../roles/ui";
 import { addAccountAction, addChartYearAction, applyImportAction, previewImportAction, renameAccountAction, setAccountRetiredAction } from "./actions";
 import { useSave } from "./use-save";
 
@@ -158,6 +158,7 @@ function AccountForm({ year, account, close }: { year: number; account: Account 
   const [group, setGroup] = useState(account?.group ?? "");
   const { save, pending, error } = useSave();
   const fields = error?.fields ?? {};
+  useUnsavedGuard(useChanged({ number, name, group }) && !pending, account ? "Discard your changes to this account?" : "Discard this unsaved account?");
   const described = (key: string) => ({ "aria-invalid": fields[key] ? true : undefined, "aria-describedby": fields[key] ? `account-${key}-error` : undefined });
   return (
     <form
@@ -202,6 +203,7 @@ function YearForm({ suggested, copyable, done, close }: { suggested: number; cop
   const [year, setYear] = useState(String(suggested));
   const [copy, setCopy] = useState(copyable !== null);
   const { save, pending, error } = useSave();
+  useUnsavedGuard(useChanged({ year, copy }) && !pending, "Discard this unsaved year?");
   const fields = error?.fields ?? {};
   return (
     <form
@@ -266,6 +268,7 @@ function ImportForm({ year, close }: { year: number; close: () => void }) {
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const { save, pending, error, setError } = useSave();
+  useUnsavedGuard(text.trim() !== "" && !pending, "Discard this unsaved list?");
   const changed = () => {
     setPreview(null);
     setConfirmed(false);

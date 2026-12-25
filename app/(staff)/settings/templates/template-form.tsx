@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { FILL_INS, FILL_IN_MEANINGS } from "@/src/comms/fill-ins";
 import { BODY_MAX_LENGTH, messageKindLabel, SUBJECT_MAX_LENGTH, type TemplateKind } from "@/src/comms/model";
 import { TEMPLATE_NAME_MAX_LENGTH, templateFieldErrors } from "@/src/comms/template-schema";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../roles/ui";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useChanged, useUnsavedGuard } from "../../roles/ui";
 import {
   createTemplateAction,
   restoreTemplateAction,
@@ -130,13 +130,12 @@ function TemplateDialog({ open, onClose, template }: { open: boolean; onClose: (
   const [fields, setFields] = useState<Fields>({});
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
-  const dirty = values.name !== start.name || values.kind !== start.kind || values.subject !== start.subject || values.body !== start.body;
+  const mayClose = useUnsavedGuard(useChanged(values) && !saving, "Discard your changes to this template?");
 
   const set = (key: keyof TemplateFields) => (value: string) => setValues((v) => ({ ...v, [key]: value }));
 
   function close() {
     if (saving) return;
-    if (dirty && !window.confirm("Discard your changes to this template?")) return;
     onClose();
   }
 
@@ -281,7 +280,7 @@ function TemplateDialog({ open, onClose, template }: { open: boolean; onClose: (
           </div>
         ) : null}
         <div className="flex justify-end gap-2 md:col-span-2">
-          <button type="button" className={textButton} disabled={saving} onClick={close}>
+          <button type="button" className={textButton} disabled={saving} onClick={() => mayClose() && close()}>
             Cancel
           </button>
           <button type="submit" className={primaryButton} disabled={saving}>

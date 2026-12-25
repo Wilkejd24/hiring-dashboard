@@ -9,7 +9,7 @@ import { unfilledFillIns } from "@/src/comms/fill-ins";
 import type { Stage } from "@/src/hiring/setup-definition";
 import { button, link } from "@/app/ui/styles";
 import { cancelMessageAction, draftMessageAction } from "../message-actions";
-import { announceSaved, Dialog, ErrorBox, inputClass, primaryButton, secondaryButton, textButton } from "../ui";
+import { announceSaved, Dialog, ErrorBox, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../ui";
 import { bulkDeclineAction, bulkDoneAction, bulkMoveAction, bulkSendAction } from "./bulk-actions";
 
 /**
@@ -113,6 +113,7 @@ export function MoveDialog({ picked, stages, onClose, onDone }: DialogProps & { 
   const [stageId, setStageId] = useState("");
   const [reason, setReason] = useState("");
   const { progress, outcomes, run } = useRun(onDone);
+  useUnsavedGuard((stageId !== "" || reason.trim() !== "") && !progress && !outcomes, "Discard this unsaved move?");
   const stage = stages.find((s) => s.id === stageId);
   return (
     <Dialog open onClose={() => (progress ? undefined : onClose())} title={outcomes ? "Move to stage: done" : `Move ${people(picked.length)}`} testId="bulk-move-dialog">
@@ -183,6 +184,7 @@ function Footer({ progress, verb, onClose, children }: { progress: { at: number;
 export function DeclineDialog({ picked, roleId, canSend, onClose, onDone }: DialogProps & { roleId: string; canSend: boolean }) {
   const [reason, setReason] = useState("");
   const { progress, outcomes, run } = useRun(onDone);
+  useUnsavedGuard(reason.trim() !== "" && !progress && !outcomes, "Discard your unsaved reason?");
   return (
     <Dialog open onClose={() => (progress ? undefined : onClose())} title={outcomes ? "Decline: done" : `Decline ${people(picked.length)}`} testId="bulk-decline-dialog">
       {outcomes ? (
@@ -250,6 +252,7 @@ export function SendDialog({ picked, templates, onClose, onDone }: DialogProps &
   // One id per person for this dialog: a second click records and sends nothing new.
   const [messageIds] = useState(() => new Map(picked.map((p) => [p.id, uuidv7()])));
   const [held, setHeld] = useState(false);
+  useUnsavedGuard(templateId !== "" && !progress && !outcomes, "Discard your unsaved message?");
 
   async function show(template: string, person: string) {
     setTemplateId(template);

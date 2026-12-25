@@ -20,7 +20,7 @@ import {
   type PlaceRule,
   type Timing,
 } from "@/src/communications/model";
-import { ErrorBox } from "../roles/ui";
+import { ErrorBox, useChanged, useUnsavedGuard } from "../roles/ui";
 import { deleteItemAction, updateItemAction } from "./actions";
 import { useSave } from "./use-save";
 
@@ -57,6 +57,7 @@ export function ItemForm({ today, places, people, start, events, editing }: { to
   const { save, pending, error } = useSave();
   const set = <K extends keyof ItemInput>(key: K, v: ItemInput[K]) => setValue((was) => ({ ...was, [key]: v }));
   const fields = error?.fields ?? {};
+  useUnsavedGuard(useChanged(value) && !pending, "Discard your changes to this item?");
   // Until the page is live a press would send the form the browser's own way and lose it.
   const live = useSyncExternalStore(noChange, () => true, () => false);
 
@@ -79,7 +80,7 @@ export function ItemForm({ today, places, people, start, events, editing }: { to
     <form onSubmit={submit} noValidate className="mx-auto flex w-full max-w-[560px] flex-col gap-4">
       <div className="flex items-baseline justify-between gap-3">
         <h1>Edit</h1>
-        <Link href={`/communications/${editing.id}`} className="inline-flex min-h-11 items-center text-base font-semibold text-accent">
+        <Link data-cancel href={`/communications/${editing.id}`} className="inline-flex min-h-11 items-center text-base font-semibold text-accent">
           Cancel
         </Link>
       </div>

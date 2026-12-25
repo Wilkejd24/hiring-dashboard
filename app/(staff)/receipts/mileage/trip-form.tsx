@@ -9,7 +9,7 @@ import type { ActionResult } from "@/src/core/result";
 import { formatRate, parseMilesX100, rateForDate, tripCents } from "@/src/receipts/mileage";
 import { formatCents } from "@/src/receipts/money";
 import { PURPOSE_MAX, USUAL_NAME_MAX, recentPlaces, shortPlace, type TripEnd, type TripInput } from "@/src/receipts/trip-model";
-import { ErrorBox } from "../../roles/ui";
+import { ErrorBox, useChanged, useUnsavedGuard } from "../../roles/ui";
 import { dayWords } from "../words";
 import { addTripAction, changeTripAction, deleteTripAction, putBackTripAction, repeatTripAction } from "./actions";
 import { miles as milesText } from "./format";
@@ -39,6 +39,8 @@ export function TripForm({ data, trip, practice, pdfHref }: { data: Mileage; tri
   const [from, setFrom] = useState<TripEnd | null>(trip?.from ?? start?.from ?? null);
   const [to, setTo] = useState<TripEnd | null>(trip?.to ?? start?.to ?? null);
   const [miles, setMiles] = useState(trip ? String(trip.miles / 100) : (start?.miles ?? ""));
+  /** The miles as the map gave them, or as they were: only other miles were typed. */
+  const [given, setGiven] = useState(miles);
   const [roundTrip, setRoundTrip] = useState(trip?.roundTrip ?? start?.roundTrip ?? false);
   const [purpose, setPurpose] = useState(trip?.purpose ?? start?.purpose ?? "");
   const [asUsual, setAsUsual] = useState(false);
@@ -51,7 +53,9 @@ export function TripForm({ data, trip, practice, pdfHref }: { data: Mileage; tri
   const milesBox = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<{ message: string; fields: Record<string, string> } | null>(null);
   const [pending, startTransition] = useTransition();
-  const drafts = useRef({ from: "", to: "" });
+  const [drafts, setDrafts] = useState({ from: "", to: "" });
+  const changed = useChanged({ date, from, to, roundTrip, purpose, usualName: asUsual ? usualName : "", drafts });
+  useUnsavedGuard((changed || miles !== given) && !practice && !pending, trip ? "Discard your changes to this trip?" : "Discard this unsaved trip?");
   const here = useRef<{ lat: number; lon: number } | null>(null);
   const routeAsked = useRef(0);
   /** Miles typed since a place last changed are never written over. */
@@ -84,6 +88,11 @@ export function TripForm({ data, trip, practice, pdfHref }: { data: Mileage; tri
     };
   }, [looking]);
 
+  const giveMiles = (value: string) => {
+    setMiles(value);
+    setGiven(value);
+  };
+
   async function findRoute(a: TripEnd | null, b: TripEnd | null, keep: boolean) {
     const asked = ++routeAsked.current;
     milesTyped.current = false;
@@ -91,7 +100,7 @@ export function TripForm({ data, trip, practice, pdfHref }: { data: Mileage; tri
     setRouteNote("");
     if (!from || !to) {
       setRoute("idle");
-      if (!keep) setMiles("");
+      if (!keep) giveMiles("");
       return;
     }
     setRoute("busy");
@@ -99,12 +108,12 @@ export function TripForm({ data, trip, practice, pdfHref }: { data: Mileage; tri
     if (asked !== routeAsked.current) return;
     if (result.ok && "miles" in result.data) {
       setRoute("done");
-      if (!milesTyped.current) setMiles(String(result.data.miles));
+      if (!milesTyped.current) giveMiles(String(result.data.miles));
       return;
     }
     setRoute("problem");
     setRouteNote(result.ok && "problem" in result.data && result.data.problem === "no_route" ? "No driving route between those places. Type the miles." : !result.ok && result.error.code === "busy" ? result.error.message : ROUTE_DOWN);
-    if (!keep && !milesTyped.current) setMiles("");
+    if (!keep && !milesTyped.current) giveMiles("");
   }
 
   function setEnd(which: "from" | "to", place: TripEnd | null) {
@@ -173,7 +182,7 @@ export function TripForm({ data, trip, practice, pdfHref }: { data: Mileage; tri
   function save(e: React.FormEvent) {
     e.preventDefault();
     if (practice) return practice.onSave();
-    const values: TripInput = { date, miles, roundTrip, purpose, from: typedEnd(from, drafts.current.from), to: typedEnd(to, drafts.current.to) };
+    const values: TripInput = { date, miles, roundTrip, purpose, from: typedEnd(from, drafts.from), to: typedEnd(to, drafts.to) };
     const name = asUsual ? usualName : null;
     act(() => (trip ? changeTripAction(trip.id, values, name) : addTripAction(values, name)));
   }
@@ -188,7 +197,7 @@ export function TripForm({ data, trip, practice, pdfHref }: { data: Mileage; tri
   return (
     <form onSubmit={save} noValidate className="mx-auto flex w-full max-w-[560px] flex-col max-[759px]:fixed max-[759px]:inset-x-0 max-[759px]:bottom-0 max-[759px]:top-[var(--practice-h,0px)] max-[759px]:z-40 max-[759px]:max-w-none max-[759px]:bg-bg">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center max-[759px]:px-4 max-[759px]:pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <Link href={practice?.back ?? "/receipts/mileage"} className="inline-flex min-h-11 items-center justify-self-start text-base font-semibold text-accent">
+        <Link data-cancel href={practice?.back ?? "/receipts/mileage"} className="inline-flex min-h-11 items-center justify-self-start text-base font-semibold text-accent">
           Cancel
         </Link>
         <h1>{trip ? "Edit trip" : "Log a trip"}</h1>
@@ -216,11 +225,11 @@ export function TripForm({ data, trip, practice, pdfHref }: { data: Mileage; tri
           <div className="relative rounded-(--radius-lg) border border-border bg-surface shadow-card">
             <div className="relative py-3 pl-11 pr-16">
               {dot("bg-text-muted")}
-              <PlaceField label="From" value={from} onChange={(p) => setEnd("from", p)} onName={nameEnd(setFrom)} error={fields.from} search={search} shortcuts={shortcuts(to)} here={locate} found={spot} mine={mine(to)} typed onDraft={(t) => (drafts.current.from = t)} />
+              <PlaceField label="From" value={from} onChange={(p) => setEnd("from", p)} onName={nameEnd(setFrom)} error={fields.from} search={search} shortcuts={shortcuts(to)} here={locate} found={spot} mine={mine(to)} typed onDraft={(t) => setDrafts((d) => ({ ...d, from: t }))} />
             </div>
             <div className="relative border-t border-divider py-3 pl-11 pr-16">
               {dot("bg-accent")}
-              <PlaceField label="To" value={to} onChange={(p) => setEnd("to", p)} onName={nameEnd(setTo)} error={fields.to} search={search} shortcuts={shortcuts(from)} here={locate} found={spot} mine={mine(from)} typed onDraft={(t) => (drafts.current.to = t)} />
+              <PlaceField label="To" value={to} onChange={(p) => setEnd("to", p)} onName={nameEnd(setTo)} error={fields.to} search={search} shortcuts={shortcuts(from)} here={locate} found={spot} mine={mine(from)} typed onDraft={(t) => setDrafts((d) => ({ ...d, to: t }))} />
             </div>
             <button
               type="button"
