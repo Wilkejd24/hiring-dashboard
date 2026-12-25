@@ -198,3 +198,5 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-24: 19.14 softer motion is live (#350, with #348). To turn it off again: revert that merge. The motion thread stays open for the hiring manager's first impression.
 
 2026-12-24: live (#352): lighter menu numbers and Calendar (#351), and Email it pressed twice now says it was sent both times. Start-up look done: a cold start costs about half a second locally; decided to change nothing (the other options gain little or touch sign-in). Left of the speed round: read real page times after a normal day (`hq/tools/pt.py`), send the speed thread what is still slow, then remove `page_timing`. Next free migration: 0091.
+
+2026-12-25: the hiring manager confirmed the sign-in code works on their phone. They want micro interactions like those in a reel; the link they sent plays a different kind of video, so HQ asked for the right one or a description. Nothing is started; it goes to the motion thread (19.14) once it is clear, with a recording before any build.
