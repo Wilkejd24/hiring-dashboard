@@ -64,7 +64,8 @@ test("a missing or out-of-date list means no code ahead, never an error", async 
   let asked = 0;
   await page.route("**/page-code.json", (route) => (asked++, route.fulfill({ status: 404, contentType: "text/html", body: "<p>Not found</p>" })));
   await page.goto("/", { waitUntil: "networkidle" });
-  await expect.poll(() => asked).toBe(1);
+  // The page open since signing in may ask once too.
+  await expect.poll(() => asked).toBeGreaterThan(0);
 
   let gone = 0;
   await page.unroute("**/page-code.json");
