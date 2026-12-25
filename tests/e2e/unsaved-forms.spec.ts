@@ -207,9 +207,19 @@ test("a dialog asks on Escape, on its close button and on Back; its Cancel close
   await role.getByLabel("Title").press("Escape");
   await expect.poll(() => asked).toEqual(["Discard this unsaved role?"]);
   await expect(role.getByLabel("Title")).toHaveValue("Half a role");
+  // A dialog the browser shuts by itself is put back for its question: it doesn't come in again or leave a picture.
+  const again = await role.evaluate(async (el) => {
+    const own = el as HTMLDialogElement;
+    await Promise.all(own.getAnimations().map((a) => a.finished));
+    own.close();
+    await new Promise((done) => own.addEventListener("close", () => requestAnimationFrame(done), { once: true }));
+    return { open: own.open, moving: own.getAnimations().length, pictures: document.querySelectorAll("[data-leave]").length };
+  });
+  expect(again).toEqual({ open: true, moving: 0, pictures: 0 });
+  expect(asked).toHaveLength(2);
   await role.getByRole("button", { name: "Cancel" }).click();
   await expect(role).toBeHidden();
-  expect(asked).toHaveLength(1);
+  expect(asked).toHaveLength(2);
 });
 
 test("a form's own Cancel link closes at once", async () => {
@@ -289,7 +299,7 @@ test("a finished save doesn't ask", async () => {
   expect(asked).toEqual([]);
 });
 
-test("a browser without the Navigation API holds Back too", async ({ browser }: { browser: Browser }) => {
+test("Back is held without the Navigation API, which older phones have not and WebKit counts wrongly", async ({ browser }: { browser: Browser }) => {
   const plain = await browser.newContext({ viewport: { width: 1280, height: 480 }, storageState: await context.storageState() });
   // As in browsers before it came: the portal finds no `navigation`.
   await plain.addInitScript(() => Object.defineProperty(window, "navigation", { value: undefined }));

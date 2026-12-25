@@ -103,14 +103,13 @@ function guard(question: string): () => void {
  * hears the same event as ever. No: nobody else hears it, the browser is sent back the way it came, and that second event
  * is kept quiet too. No step is ever added to the history, and with nothing unsaved the event is only counted.
  *
- * Going back the way it came needs the direction and the distance: the place of each step in the history. The Navigation
- * API has it. In a browser without that API the place is written beside Next.js's own words in `history.state`, which
- * are left as they are.
+ * Going back the way it came needs the direction and the distance: the place of each step in the history. It is written
+ * beside Next.js's own words in `history.state`, which are left as they are. The Navigation API would have it too, but
+ * WebKit's (2.52) loses count: after a step within the portal it says there is no current entry. Older phones have none.
  *
  * A step to a page the browser has to load again (after a reload) sends no `popstate`: there the browser's own question
  * asks. A few phones have none for that.
  */
-type Navigation = EventTarget & { currentEntry: { index: number } | null };
 const PLACE = "hdPlace";
 
 /** Where in the history the page on screen is. */
@@ -127,14 +126,13 @@ const settled = () => {
   page = here();
   hash = window.location.hash;
 };
-const navigation = () => (window as unknown as { navigation?: Navigation }).navigation;
 
 /** The place now, as `popstate` is heard. A step with no place written: a `#place` link on this page, else one back. */
 function placeOf(state: unknown): number {
-  const entry = navigation()?.currentEntry;
-  if (entry) return entry.index;
   const written = (state as Record<string, unknown> | null)?.[PLACE];
-  return typeof written === "number" ? written : here() === page ? at + 1 : at - 1;
+  if (typeof written === "number") return written;
+  if (here() !== page) return at - 1;
+  return returning === undefined ? at + 1 : at;
 }
 
 /** Whether going to `to` takes unsaved work away: another page, or back over the step a viewer or a sheet opened on. */
@@ -182,34 +180,22 @@ function onScroll(e: Event) {
 }
 
 function watchHistory() {
-  const nav = navigation();
-  if (nav) {
-    at = nav.currentEntry?.index ?? 0;
-    nav.addEventListener("currententrychange", (e) => {
-      const type = (e as Event & { navigationType: string | null }).navigationType;
-      // A traversal is `popstate`'s to count; this comes first.
-      if (type === "traverse") return;
-      at = nav.currentEntry?.index ?? at;
-      settled();
-    });
-  } else {
-    const { history } = window;
-    const written = (history.state as Record<string, unknown> | null)?.[PLACE];
-    at = typeof written === "number" ? written : 0;
-    const placed = (data: unknown) => (data && typeof data === "object" ? { ...data, [PLACE]: at } : data);
-    const push = history.pushState.bind(history);
-    const replace = history.replaceState.bind(history);
-    if (history.state) replace(placed(history.state), "");
-    history.pushState = (data, title, url) => {
-      at += 1;
-      push(placed(data), title, url);
-      settled();
-    };
-    history.replaceState = (data, title, url) => {
-      replace(placed(data), title, url);
-      settled();
-    };
-  }
+  const { history } = window;
+  const written = (history.state as Record<string, unknown> | null)?.[PLACE];
+  at = typeof written === "number" ? written : 0;
+  const placed = (data: unknown) => (data && typeof data === "object" ? { ...data, [PLACE]: at } : data);
+  const push = history.pushState.bind(history);
+  const replace = history.replaceState.bind(history);
+  if (history.state) replace(placed(history.state), "");
+  history.pushState = (data, title, url) => {
+    at += 1;
+    push(placed(data), title, url);
+    settled();
+  };
+  history.replaceState = (data, title, url) => {
+    replace(placed(data), title, url);
+    settled();
+  };
   settled();
   // First in line: before Next.js and everything else that listens for these.
   window.addEventListener("popstate", onPopState, true);
