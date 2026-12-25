@@ -208,3 +208,5 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-25: 19.27 (#353, 1332ff61) is approved and in HQ's full tests. Code that changes the page itself must call `mayLeave()` (app/(staff)/leaving.ts) first. To decide with the hiring manager, as one story: ask about unsaved work also on the browser's own Back, and on the receipts, mileage and communications forms, which never ask today.
 
 2026-12-25: 19.27 small interactions are live (#354). Asked and not yet answered: the wider unsaved-work warnings.
+
+2026-12-25, hiring manager: "Here's more ui input." (two screenshots of a reel with six polish rules: frosted bar, concentric corners, optical centre, tighter big type, icons as heavy as text, grow not pop). Story 19.28 went to the motion thread: before and after pictures first, then they choose. Still unanswered: the wider unsaved-work warnings.
