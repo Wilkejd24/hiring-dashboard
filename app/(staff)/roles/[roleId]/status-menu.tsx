@@ -9,7 +9,7 @@ import { DeleteDraftDialog } from "../delete-draft";
 import type { StageList } from "./stage-tools";
 import { Ellipsis } from "@/app/ui/icons";
 import { iconButton, menu, menuItem } from "@/app/ui/styles";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton } from "../ui";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton, useUnsavedGuard, useFormChanged } from "../ui";
 
 const EditStagesDialog = dynamic(() => import("./stage-tools").then((m) => m.EditStagesDialog));
 
@@ -273,6 +273,8 @@ export function StatusDialog({
     return result;
   }, null);
   const fields = state && !state.ok ? (state.error.fields ?? {}) : {};
+  const { ref: form, changed, onChange } = useFormChanged();
+  useUnsavedGuard(item !== null && changed && !pending, "Discard your unsaved changes?");
   // A reason asked for while this page showed no open applications (one was added meanwhile): say so and reload.
   const staleCount = openCount === 0 && Boolean(fields.declineReason);
   const formError =
@@ -293,7 +295,7 @@ export function StatusDialog({
 
   return (
     <Dialog open={item !== null} onClose={onClose} title={heading} testId="status-dialog">
-      <form onSubmit={submitKeepingText(formAction)} noValidate>
+      <form ref={form} onChange={onChange} onSubmit={submitKeepingText(formAction)} noValidate>
         <input type="hidden" name="roleId" value={roleId} />
         <input type="hidden" name="to" value={item?.to ?? ""} />
         {item?.kind === "open" ? (

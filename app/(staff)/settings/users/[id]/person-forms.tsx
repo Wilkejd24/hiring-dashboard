@@ -3,6 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { button, input } from "@/app/ui/styles";
 import { setUserActiveAction, updateUserAction, type UserFormState } from "../actions";
+import { useUnsavedGuard } from "../../../leaving";
 import { FormError } from "../fields";
 
 const FAILED = "Couldn’t save. Check your connection and try again.";
@@ -11,6 +12,8 @@ export function NameForm({ id, name }: { id: string; name: string }) {
   const [value, setValue] = useState(name);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [kept, setKept] = useState(name);
+  useUnsavedGuard(value.trim() !== kept.trim() && !pending, "Discard your changes to this name?");
   return (
     <form
       noValidate
@@ -19,6 +22,7 @@ export function NameForm({ id, name }: { id: string; name: string }) {
         e.preventDefault();
         start(async () => {
           const result = await updateUserAction(id, { name: value }).catch(() => null);
+          if (result?.ok) setKept(value);
           setError(result?.ok ? null : (result?.error.fields?.name ?? result?.error.message ?? FAILED));
         });
       }}

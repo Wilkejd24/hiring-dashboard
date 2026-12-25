@@ -17,7 +17,7 @@ import {
   type PortalLinkItem,
   type PortalPlace,
 } from "@/src/core/portal-model";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../roles/ui";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useChanged, useUnsavedGuard } from "../../roles/ui";
 import { deletePortalLinkAction, movePortalLinkAction, savePortalLinkAction } from "./actions";
 
 const OFFLINE = "Couldn't save. Check your connection and try again.";
@@ -113,6 +113,7 @@ function LinkForm({ editing: { link, place: startPlace }, onClose }: { editing: 
   const [error, setError] = useState<{ message: string; fields: Record<string, string> } | null>(null);
   const [pending, startTransition] = useTransition();
   const fields = error?.fields ?? {};
+  useUnsavedGuard(useChanged({ place, name, line, url, icon }) && !pending, link ? "Discard your changes to this link?" : "Discard this unsaved link?");
   const label = "mb-1 block text-sm font-semibold";
   const described = (key: string, hint?: string) => ({
     "aria-invalid": fields[key] ? true : undefined,

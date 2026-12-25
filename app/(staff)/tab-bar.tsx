@@ -70,7 +70,7 @@ export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) 
   const basis = (at: number) => (inReceipts ? { flex: `0 0 ${40 / (at < left ? left : tabs.length - left)}%` } : undefined);
   return (
     <>
-      <nav data-frame aria-label="Sections" className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] min-[760px]:hidden">
+      <nav data-frame aria-label="Sections" className="fixed inset-x-0 bottom-0 z-30 border-t border-border ui-glass pb-[env(safe-area-inset-bottom)] min-[760px]:hidden">
         <ul className="flex h-16">
           {inReceipts ? <li aria-hidden="true" className="order-2 basis-1/5" /> : null}
           {tabs.map(({ key, href, label, Icon, active, count }, at) => {
@@ -83,7 +83,7 @@ export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) 
                 data-pressed={pressed?.href === href || undefined}
                 aria-label={countLabel(label, count)}
                 className={`flex h-full flex-col items-center justify-center gap-0.5 text-[11px] font-semibold whitespace-nowrap max-[359px]:text-[10px] no-underline hover:no-underline ${
-                  selected ? "font-bold text-text" : "text-text-muted"
+                  selected ? "font-bold text-text" : "text-[color-mix(in_srgb,var(--text-muted)_50%,var(--text))]"
                 }`}
               >
                 <span className={`relative flex h-7 w-11 items-center justify-center rounded-(--radius) ${selected ? "bg-(--tab-pill-bg) text-(--tab-pill-text)" : ""}`}>

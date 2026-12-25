@@ -5,7 +5,7 @@ import { nothingToRead, NOTE_MAX } from "@/src/hiring/hire-page-model";
 import type { OnboardingView } from "@/src/hiring/onboarding";
 import { formatDay } from "../../../../format";
 import { saveWelcomeDetailsAction, sendWelcomeAction, type FormState, type WelcomeForm } from "../../../actions";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";
 
 const MAX_ITEMS = 10;
 
@@ -54,6 +54,7 @@ function DetailsDialog({ open, onClose, applicationId, firstName, welcome, staff
     schedule: welcome.schedule,
   });
   const { error, pending, run, fields } = useCall("Welcome details saved", onClose);
+  useUnsavedGuard(useChanged(form) && open && !pending, "Discard your changes to the welcome?");
   const set = (patch: Partial<WelcomeForm>) => setForm((f) => ({ ...f, ...patch }));
   const picker = (id: string, label: string, key: "contactUserId" | "buddyUserId" | "supervisorUserId" | "noteFromUserId") => (
     <>

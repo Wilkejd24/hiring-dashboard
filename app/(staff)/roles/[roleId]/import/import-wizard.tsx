@@ -32,7 +32,7 @@ import { roleStatusLabel, type RoleStatus } from "@/src/hiring/model";
 import { formatDay } from "../../../format";
 import { chipClass } from "@/app/ui/chip";
 import { OutcomeBadge, RatingBadge } from "../../badges";
-import { ErrorBox, inputClass, primaryButton, secondaryButton, textButton } from "../../ui";
+import { ErrorBox, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../ui";
 
 type Role = { id: string; title: string; status: RoleStatus; stages: { id: string; name: string }[] };
 type Step = 1 | 2 | 3 | 4;
@@ -98,6 +98,8 @@ export function ImportWizard({ role }: { role: Role }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ImportOutcome | null>(null);
+
+  useUnsavedGuard(csv !== null && step < 4 && !pending && error !== MAY_HAVE_SAVED, "Discard this import?");
 
   const file = csv?.parsed ?? null;
   const stagesInFile: DistinctValue[] = file && namesStages(file) ? distinctValues(file.rows, "stage") : [];
@@ -335,7 +337,7 @@ export function ImportWizard({ role }: { role: Role }) {
 
       {step < 4 ? (
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <Link href={`/roles/${role.id}`} className={textButton} data-testid="cancel-import">
+          <Link data-cancel href={`/roles/${role.id}`} className={textButton} data-testid="cancel-import">
             Cancel import
           </Link>
           {step > 1 ? (

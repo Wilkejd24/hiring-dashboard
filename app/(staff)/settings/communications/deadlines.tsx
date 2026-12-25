@@ -6,7 +6,7 @@ import { Palette, Users } from "@/app/ui/icons";
 import { button, select } from "@/app/ui/styles";
 import { ANSWER_DAYS_MAX, DEADLINE_WEEKS_MAX, TEAM_TIME, tooShort, type DeadlineKind, type Deadlines, type Season } from "@/src/communications/deadlines";
 import { useSave } from "../../communications/use-save";
-import { ErrorBox } from "../../roles/ui";
+import { ErrorBox, useChanged, useUnsavedGuard } from "../../roles/ui";
 import { saveDeadlinesAction } from "./actions";
 
 const OURS: [DeadlineKind, string][] = [
@@ -80,6 +80,7 @@ export function DeadlinesForm({ start }: { start: Deadlines }) {
   const [kept, setKept] = useState(start);
   const [value, setValue] = useState(start);
   const { save, pending, error, fixed } = useSave();
+  useUnsavedGuard(useChanged(value, kept) && !pending, "Discard your changes to the deadlines?");
   const change = (next: Partial<Deadlines>) => {
     fixed("deadlines");
     setValue((was) => ({ ...was, ...next }));

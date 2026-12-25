@@ -6,8 +6,9 @@ import { Ellipsis } from "@/app/ui/icons";
 import { iconButton, menu as menuLook, menuItem, select as selectClass } from "@/app/ui/styles";
 import type { StageChange } from "@/src/hiring/stage-changes";
 import { MAX_STAGE_NAME, MAX_STAGES } from "@/src/hiring/setup-text";
+import { mayDiscard } from "../../leaving";
 import { changeStageAction } from "../actions";
-import { Dialog, ErrorBox, inputClass, primaryButton, secondaryButton, textButton } from "../ui";
+import { Dialog, ErrorBox, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../ui";
 
 /**
  * Story 17.4: quick stage changes where the work is: the board's column menus
@@ -131,6 +132,8 @@ function PlaceSelect({ id, stages, value, onChange }: { id: string; stages: Stag
   );
 }
 
+const UNSAVED_STAGE = "Discard this unsaved stage?";
+const UNSAVED_NAME = "Discard this unsaved name?";
 const placeOf = (value: string) => (value === "" ? undefined : value === "first" ? null : value);
 const fullMessage = `A role can have at most ${MAX_STAGES} stages.`;
 
@@ -152,6 +155,7 @@ export function AddStageForm({
   const [name, setName] = useState("");
   const [place, setPlace] = useState(afterStageId ?? "");
   const full = list.stages.length >= MAX_STAGES;
+  useUnsavedGuard(name.trim() !== "" && !changes.pending, UNSAVED_STAGE);
   return (
     <form
       className="flex flex-col gap-3"
@@ -286,6 +290,7 @@ function Removal({ list, stageId, changes, onDone, onCancel }: { list: StageList
 export function RenameStageForm({ stage, changes, onDone, onCancel }: { stage: { id: string; name: string }; changes: StageChanges; onDone: () => void; onCancel: () => void }) {
   const id = useId();
   const [name, setName] = useState(stage.name);
+  useUnsavedGuard(name.trim() !== stage.name && !changes.pending, UNSAVED_NAME);
   return (
     <form
       className="flex flex-col gap-3"
@@ -347,6 +352,9 @@ export function EditStagesDialog({ list, onClose }: { list: StageList; onClose: 
   const [removing, setRemoving] = useState<string | null>(null);
   const rows = useRef<HTMLOListElement>(null);
   const refocus = useRef<string | null>(null);
+  // A name saves when its box is left; until then it is only typed.
+  const [renaming, setRenaming] = useState(false);
+  useUnsavedGuard(renaming, UNSAVED_NAME);
   const target = list.stages.find((s) => s.id === removing);
 
   // A reordered row keeps the focus on its arrow (or the other one, at an end).
@@ -383,10 +391,15 @@ export function EditStagesDialog({ list, onClose }: { list: StageList; onClose: 
                     defaultValue={stage.name}
                     maxLength={MAX_STAGE_NAME}
                     className={`${inputClass} min-w-0 flex-1`}
-                    onBlur={(e) => commit(e.currentTarget)}
+                    onChange={(e) => setRenaming(e.target.value.trim() !== stage.name)}
+                    onBlur={(e) => {
+                      setRenaming(false);
+                      commit(e.currentTarget);
+                    }}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
                         e.preventDefault();
+                        setRenaming(false);
                         commit(e.currentTarget);
                       }
                     }}
@@ -415,7 +428,7 @@ export function EditStagesDialog({ list, onClose }: { list: StageList; onClose: 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <StageNotice changes={changes} />
         {target ? null : (
-          <button type="button" className={`${textButton} ml-auto min-h-11`} onClick={onClose}>
+          <button type="button" className={`${textButton} ml-auto min-h-11`} onClick={() => mayDiscard(UNSAVED_STAGE) && onClose()}>
             Done
           </button>
         )}

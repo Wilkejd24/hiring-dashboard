@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { acceptsByName, DOCUMENT_ACCEPT, DOCUMENT_HINT } from "@/src/core/document-types";
-import { Dialog, ErrorBox, primaryButton, textButton } from "../../../ui";
+import { Dialog, ErrorBox, primaryButton, textButton, useUnsavedGuard } from "../../../ui";
 import { FORBIDDEN, sendFile } from "./send-file";
 
 /** A button that opens the file picker for one document file. */
@@ -71,6 +71,7 @@ export function ReplaceDocumentButton({
   const [file, setFile] = useState<File | null>(null);
   const [percent, setPercent] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useUnsavedGuard(file !== null && percent === null && error === null, "Discard the file you chose?");
   const firstName = applicantName.trim().split(/\s+/)[0] ?? applicantName;
 
   function choose(chosen: File) {

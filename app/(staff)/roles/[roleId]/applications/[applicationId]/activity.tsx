@@ -4,7 +4,8 @@ import { Card } from "@/app/ui/card";
 import { useEffect, useState } from "react";
 import type { HistoryItem, NoteItem, StepView } from "@/src/access/candidates";
 import type { ContactItem, MessageItem, ReplyItem } from "@/src/access/messages";
-import { secondaryButton, useUnsavedGuard } from "../../../ui";
+import { mayDiscard } from "../../../../leaving";
+import { secondaryButton } from "../../../ui";
 import { buildActivity, matchesFilter, type ActivityEntry, type ActivityFilter } from "./activity-model";
 import { HistoryEntryRow } from "./history-card";
 import { ContactRow, LogContactDialog, MessageRow, ReplyRow } from "./messages-card";
@@ -91,7 +92,6 @@ export function ActivityTimeline({
   }, [focusNoteId]);
   const [logging, setLogging] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
-  useUnsavedGuard(editing !== null, "Discard your unsaved note?");
   // Epic 16: messages set to send later (waiting or held) lead the list, soonest first.
   const entries = pinScheduled(buildActivity({ notes, messages, contacts, history, replies }).filter((e) => matchesFilter(e, filter)));
   // A failed welcome offers a new one only while it is the latest welcome-kind message (a later one may have gone out).
@@ -107,7 +107,7 @@ export function ActivityTimeline({
               type="button"
               aria-pressed={filter === f.id}
               onClick={() => {
-                if (editing !== null && !window.confirm("Discard your unsaved note?")) return;
+                if (!mayDiscard("Discard your unsaved note?")) return;
                 setEditing(null);
                 setFilter(f.id);
                 setAll(false);

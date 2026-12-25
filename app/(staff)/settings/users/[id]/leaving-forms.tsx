@@ -11,7 +11,7 @@ import { centsToInput, formatCents } from "@/src/receipts/money";
 import { PdfPages, Zoom, Zoomable } from "../../../receipts/pages-view";
 import { dayWords } from "../../../receipts/words";
 import { revokeShareLinkAction } from "../../../roles/share-link-actions";
-import { announceSaved, Dialog, ErrorBox } from "../../../roles/ui";
+import { announceSaved, Dialog, ErrorBox, useChanged, useUnsavedGuard } from "../../../roles/ui";
 import { fillLeftReceiptAction, handInForAction } from "./leaving-actions";
 
 function useAct() {
@@ -160,6 +160,7 @@ function Fill({ userId, receipt: r, accounts, what }: { userId: string; receipt:
   const chart = accounts.filter((a) => a.year === year);
   const [picked, setPicked] = useState(() => (split ? "" : (accounts.find((a) => a.year === year && a.number === r.accounts[0]?.number)?.id ?? "")));
   const accountId = chart.some((a) => a.id === picked) ? picked : "";
+  useUnsavedGuard(useChanged({ date, total, paidBy, picked }) && !pending, "Discard your changes to this receipt?");
   const id = `fill-${r.id}`;
   const label = "flex min-w-0 flex-col gap-1 text-[13px] font-semibold";
   return (

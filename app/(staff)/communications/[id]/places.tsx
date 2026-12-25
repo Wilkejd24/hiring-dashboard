@@ -7,7 +7,8 @@ import type { ItemView } from "@/src/access/communications";
 import { listDays, longDay, monthDay, WEEKDAY_NAMES, weekdayOf } from "@/src/communications/days";
 import { dueOf, nextAhead, placeChip } from "@/src/communications/due";
 import { DETAIL_MAX, type ItemPlaceState, type PlaceRule } from "@/src/communications/model";
-import { ErrorBox } from "../../roles/ui";
+import { mayDiscard } from "../../leaving";
+import { ErrorBox, useChanged, useUnsavedGuard } from "../../roles/ui";
 import { addPlaceAction, changePlaceAction, removePlaceAction } from "../actions";
 import { PlaceGlyph } from "../place-icon";
 import { StateChip } from "../state-chip";
@@ -15,6 +16,7 @@ import { useSave } from "../use-save";
 
 type ItemPlace = ItemView["itemPlaces"][number];
 
+const UNSAVED = "Discard your changes to this place?";
 const tall = `${input} min-h-11 text-base`;
 
 function daysLine(place: PlaceRule, days: string[]): string {
@@ -66,7 +68,7 @@ export function Places({ view }: { view: ItemView }) {
                       {p.state === "ready" ? "Not ready" : "Mark ready"}
                       <span className="sr-only">: {place.name}</span>
                     </button>
-                    <button type="button" aria-expanded={open === p.id} className={button({ variant: "ghost", size: "sm" })} onClick={() => setOpen(open === p.id ? null : p.id)}>
+                    <button type="button" aria-expanded={open === p.id} className={button({ variant: "ghost", size: "sm" })} onClick={() => mayDiscard(UNSAVED) && setOpen(open === p.id ? null : p.id)}>
                       Change<span className="sr-only">: {place.name}</span>
                     </button>
                   </span>
@@ -100,6 +102,7 @@ function PlaceEditor({ itemPlace, place, people, done }: { itemPlace: ItemPlace;
   const [days, setDays] = useState(itemPlace.days.map((d) => d.day));
   const [next, setNext] = useState("");
   const { save, pending, error } = useSave();
+  useUnsavedGuard(useChanged({ ownerId, state, detail, days, next }) && !pending, UNSAVED);
   // A day still in the box counts, so nothing typed is dropped on save.
   const all = [...new Set([...days, ...(next ? [next] : [])])].sort();
   // Someone who has since left still shows as who has it.
@@ -173,6 +176,7 @@ function AddPlace({ itemId, free, today, done }: { itemId: string; free: PlaceRu
   const [placeId, setPlace] = useState(free[0].id);
   const [day, setDay] = useState("");
   const { save, pending, error } = useSave();
+  useUnsavedGuard(useChanged({ placeId, day }) && !pending, "Discard this unsaved place?");
   return (
     <form
       className="flex flex-col gap-3 py-2"
