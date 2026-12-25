@@ -1,7 +1,7 @@
 // Story 19.12: the guard. Home, Today and the menu's numbers may not quietly ask the database more. Every person is made up.
 import { Client } from "pg";
 import { renderToReadableStream } from "react-dom/server.edge";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { UserActor } from "@/src/access";
 import { saveProgress } from "@/src/access/getting-started";
 import { recordHire } from "@/src/access/moves";
@@ -31,6 +31,12 @@ const LIMITS: Record<string, Record<string, number>> = {
   "sam@example.org": { home: 15, menu: 2 },
 };
 
+/**
+ * One day for every run: these pages read by date (due, late, starting soon), and the made-up hire's dates are only
+ * accepted near it, so the counts must not depend on the day the tests happen to run.
+ */
+const TODAY = new Date("2027-01-05T18:00:00Z");
+
 let admin: UserActor;
 
 const unwrap = <T>(result: { ok: true; data: T } | { ok: false; error: { message: string } }): T => {
@@ -39,6 +45,7 @@ const unwrap = <T>(result: { ok: true; data: T } | { ok: false; error: { message
 };
 
 beforeAll(async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: TODAY, shouldAdvanceTime: true });
   await resetDatabase();
   admin = actorFor(await addUser({ email: "admin@example.org", name: "Ada Admin", appRole: "admin" }));
   const sam = actorFor(await addUser({ email: "sam@example.org", name: "Sam Staff", appRole: "staff" }));
@@ -53,6 +60,8 @@ beforeAll(async () => {
     for (const who of [admin, sam]) unwrap(await addOnboardingTask(admin, hired, { title: "Order a key", dueDate: "2026-01-05", assigneeKind: "user", assigneeUserId: who.userId }));
   }
 });
+
+afterAll(() => void vi.useRealTimers());
 
 async function statementsFor(view: () => Promise<unknown>): Promise<number> {
   const query = vi.spyOn(Client.prototype, "query");

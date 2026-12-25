@@ -9,7 +9,7 @@ import { E2E_ADMIN_EMAIL, E2E_EMAIL_FILE } from "../../playwright.config";
  * why the page has to send more. Lower it when a change sends less. CI does not build the app, so this runs with the
  * browser specs.
  */
-const LIMITS: Record<string, number> = { "/": 226, "/today": 225, "/roles": 186, "/receipts": 234, "/communications": 190, "/settings": 186 };
+const LIMITS: Record<string, number> = { "/": 223, "/today": 222, "/roles": 183, "/receipts": 231, "/communications": 187, "/settings": 183 };
 
 async function linksFor(address: string): Promise<string[]> {
   const text = await readFile(E2E_EMAIL_FILE, "utf8").catch(() => "");
