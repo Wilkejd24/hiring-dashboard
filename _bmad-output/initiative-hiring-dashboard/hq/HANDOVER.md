@@ -206,3 +206,19 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-25: 19.27 decided. The hiring manager on the recording: "Whatever you recommend". HQ chose all three as recorded: + grows into its sheet, the menu under the name, and search (opens from the top bar on phones, results inside the portal). Communications' Add stays as it is; no results while typing. The motion thread finishes it and opens a PR.
 
 2026-12-25: 19.27 (#353, 1332ff61) is approved and in HQ's full tests. Code that changes the page itself must call `mayLeave()` (app/(staff)/leaving.ts) first. To decide with the hiring manager, as one story: ask about unsaved work also on the browser's own Back, and on the receipts, mileage and communications forms, which never ask today.
+
+2026-12-25: 19.27 small interactions are live (#354). Asked and not yet answered: the wider unsaved-work warnings.
+
+2026-12-25, hiring manager: "Here's more ui input." (two screenshots of a reel with six polish rules: frosted bar, concentric corners, optical centre, tighter big type, icons as heavy as text, grow not pop). Story 19.28 went to the motion thread: before and after pictures first, then they choose. Still unanswered: the wider unsaved-work warnings.
+
+2026-12-25, hiring manager, after 19.27 went live: the motion isn't smooth. The motion thread measures frame times on a slowed phone and fixes the cause before 19.28 (a smooth plain fade beats a growing shape that stutters). Their phone seemed to be in Low Power Mode, which may lower the frame rate; not proven.
+
+2026-12-25, hiring manager: "Yes add the warning". Story 19.29 (ask before typed work is lost, also on Back) has its own thread, branch claude/unsaved-work. No migration.
+
+2026-12-25: the motion thread found why it stutters (search laid out the page each frame, the growing shape repainted each frame, page changes started during the first drawing); the fix uses opacity and transform only and drops the growing shape. 19.28: the thread reports the hiring manager's answer as "Build the new hi takes", read as its picks: frosted bottom bar, fitted corners in the switches, heavier line icons, tighter large amounts; not the optical centre and the "saved" message. Smooth motion is a PR of its own first.
+
+2026-12-25, hiring manager: "Then we need speed improvements. Still slow switching between modules". Live, median: switching costs 0.3 to 0.6 s on the server, mostly the Worker's own work (180 to 450 ms), not the database. Speed round 5 went to the speed thread: hold opened modules in the browser's memory and refresh behind, fetch the menu's pages ahead, profile the Worker. It sends HQ a plan first; released after the smooth motion.
+
+2026-12-25: speed round 5 plan agreed with the speed thread. Most of a click's work is talking to the database (Home: 113 statements, 10 connections). 1: menu pages held in memory for at most 5 minutes, shown at once and refreshed behind, dropped on sign-out, a save or a refusal. 2: only page code is fetched ahead, never data, because reads write "viewed" lines. 3: fewer statements and connections, first. 4: a lighter Calendar. HQ accepted that someone just turned off may see their own earlier view for under a second. Smooth motion (19.30, #355) is in HQ's full tests.
+
+2026-12-25, speed round 5, order changed after the thread's correction (repeated reads are only about 6% of Home's): holding pages first, then Calendar, then page code ahead; fewer statements or connections only if measured worth it afterwards.
