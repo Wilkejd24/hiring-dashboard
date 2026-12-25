@@ -83,6 +83,25 @@ test("a page been on shows at once, its links work, the rest waits, and a change
   await expect(page).toHaveURL(/\/settings\/users$/);
   await expect(held).toHaveCount(0);
 
+  // A button that opens something waits for the page, says so, and is then pressed for the person.
+  await to("Receipts");
+  await at("/receipts", "Receipts");
+  await to("Settings");
+  await at("/settings", "Settings");
+  slow = true;
+  await to("Receipts");
+  const add = held.locator("main button, button").filter({ hasText: /add/i }).first();
+  await add.click();
+  await expect(add.locator(".ui-working")).toHaveCount(1);
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  answer();
+  await expect(page.locator("dialog[open]")).toBeVisible();
+  await expect(held).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await to("Settings");
+  await at("/settings", "Settings");
+
   // A request that is not a read drops what was kept.
   await to("Receipts");
   await at("/receipts", "Receipts");
