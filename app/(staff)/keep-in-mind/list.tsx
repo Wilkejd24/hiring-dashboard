@@ -80,12 +80,12 @@ export function KeptList({ rows }: { rows: KeptRow[] }) {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {r.applications[0] ? (
-                    <button type="button" className={secondaryButton} onClick={() => setAdd(r)}>
+                    <button type="button" className={secondaryButton} data-opens onClick={() => setAdd(r)}>
                       Add to a role
                     </button>
                   ) : null}
                   {r.applications[0] ? (
-                    <button type="button" className={`${textButton} min-h-11`} onClick={() => setEdit(r)}>
+                    <button type="button" className={`${textButton} min-h-11`} data-opens onClick={() => setEdit(r)}>
                       Note
                     </button>
                   ) : null}

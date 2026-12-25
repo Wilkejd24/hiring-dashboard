@@ -9,7 +9,7 @@ export function NewRoleButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className={primaryButton} onClick={() => setOpen(true)}>
+      <button type="button" className={primaryButton} data-opens onClick={() => setOpen(true)}>
         + New role
       </button>
       <Dialog open={open} onClose={() => setOpen(false)} title="New role" testId="new-role-dialog">

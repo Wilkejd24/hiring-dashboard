@@ -1,9 +1,11 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { useSyncExternalStore } from "react";
 import type { Appearance } from "@/src/core/appearance";
 import { useAppearance } from "./appearance";
 import { DARK_COMMON, darkCss, darkModule } from "./dark-colors";
+import { previewed, subscribePreview } from "./held-store";
 import { frameSection, PORTAL_GROUND, SECTION_COLORS, sectionCss } from "./module-colors";
 import { isPractice, sectionOf } from "./nav-items";
 
@@ -13,7 +15,9 @@ import { isPractice, sectionOf } from "./nav-items";
  * in the cookie, and the browser is told which of the two the page supports.
  */
 export function SectionColors({ menu, appearance: fromServer }: { menu: string[]; appearance: Appearance }) {
-  const pathname = usePathname();
+  const path = usePathname();
+  // While a picture of the page pressed for is up (story 19.12), the colors are already that page's.
+  const pathname = useSyncExternalStore(subscribePreview, previewed, () => null) ?? path;
   const section = sectionOf(pathname);
   const practice = isPractice(pathname);
   const frame = frameSection(section, menu);

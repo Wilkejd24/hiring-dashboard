@@ -43,7 +43,7 @@ export function AddWindow({ children, ...given }: Given & { children: React.Reac
 export function AddButton({ from }: { from?: string }) {
   const open = useContext(Opener);
   return (
-    <button type="button" className={`${button()} min-h-11 px-5 text-base max-[759px]:flex-1`} onClick={() => open({ from })}>
+    <button type="button" className={`${button()} min-h-11 px-5 text-base max-[759px]:flex-1`} onClick={() => open({ from })} data-opens>
       <Plus size={18} />
       Add
     </button>
@@ -58,6 +58,7 @@ export function AddSpot({ channel, from, week }: { channel: string; from: string
       type="button"
       className="flex min-h-9 w-full cursor-pointer items-center gap-1 rounded-md border border-dashed border-border-strong bg-transparent px-2 py-1.5 text-xs font-semibold text-accent hover:bg-accent-soft"
       onClick={() => open({ channel, from })}
+      data-opens
     >
       <Plus size={14} />
       Add<span className="sr-only">: {channel}, {week}</span>
