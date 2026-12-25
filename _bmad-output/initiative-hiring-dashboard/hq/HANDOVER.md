@@ -202,3 +202,5 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-25: the hiring manager confirmed the sign-in code works on their phone. They want micro interactions like those in a reel; the link they sent plays a different kind of video, so HQ asked for the right one or a description. Nothing is started; it goes to the motion thread (19.14) once it is clear, with a recording before any build.
 
 2026-12-25: the right reel came: six animated menus. Story 19.27 (small interactions) went to the motion thread: a recording first, of the + button growing into its sheet, search dropping from the top bar, and rows arriving softly inside those. HQ left out the ones that hide the menu behind a button. The hiring manager picks from the recording; no build before that.
+
+2026-12-25: 19.27 decided. The hiring manager on the recording: "Whatever you recommend". HQ chose all three as recorded: + grows into its sheet, the menu under the name, and search (opens from the top bar on phones, results inside the portal). Communications' Add stays as it is; no results while typing. The motion thread finishes it and opens a PR.
