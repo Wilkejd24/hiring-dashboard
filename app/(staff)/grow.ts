@@ -21,6 +21,17 @@ const WORDS = 100;
 const STEP = 8;
 const STEPS = 7;
 
+/** One of the rows that come after each other; the last of them is there at `end`. */
+const landing = (row: Element, i: number, start: number, end: number) =>
+  row.animate([{ opacity: 0, translate: "0 4px" }, { opacity: 1, translate: "0 0" }], { duration: end - start - STEPS * STEP, delay: start + Math.min(i, STEPS) * STEP, easing: "ease-out", fill: "backwards" });
+
+/** Search results come in under the bar, all of them within the time a page takes. */
+export function land(rows: Iterable<Element>) {
+  const end = time("--motion-page");
+  if (calm() || end <= STEPS * STEP) return;
+  [...rows].forEach((row, i) => typeof row.animate === "function" && landing(row, i, 0, end));
+}
+
 /**
  * Grows `panel` from `button`, or back into it. `rows` land after each other on the way in. Returns whether it did.
  * `panel` draws its own ground, edge and shadow again when this is over.
@@ -42,7 +53,7 @@ export function grow(panel: HTMLElement, button: HTMLElement | null, way: "open"
   const look = getComputedStyle(panel);
   const pressed = getComputedStyle(button);
   const duration = time(way === "open" ? "--motion-page" : "--motion-move");
-  if (duration < 200) return false;
+  if (duration <= WORDS + STEPS * STEP) return false;
   const easing = getComputedStyle(document.documentElement).getPropertyValue("--motion-ease").trim() || "ease";
   const direction = way === "open" ? "normal" : "reverse";
   const ground = document.createElement("span");
@@ -71,7 +82,7 @@ export function grow(panel: HTMLElement, button: HTMLElement | null, way: "open"
   lines.forEach((row, i) => {
     all.push(
       way === "open"
-        ? row.animate([{ opacity: 0, translate: "0 4px" }, { opacity: 1, translate: "0 0" }], { duration: duration - WORDS - STEPS * STEP, delay: WORDS + Math.min(i, STEPS) * STEP, easing: "ease-out", fill: "backwards" })
+        ? landing(row, i, WORDS, duration)
         : row.animate([{ opacity: 1 }, { opacity: 0 }], { duration: duration / 2, easing, fill: "forwards" }),
     );
   });

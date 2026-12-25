@@ -104,7 +104,8 @@ test("the frame is filled inside a module, Settings is at the top and the + is i
     await expectNoSeriousA11yIssues(page);
     // The user menu's popup stays white.
     await page.getByTestId("header-menu-button").click();
-    expect(await fill(page, "#header-menu-panel"), path).toBe(WHITE);
+    // Once it has grown out of the name (story 19.27).
+    await expect.poll(() => fill(page, "#header-menu-panel"), path).toBe(WHITE);
     await expectNoSeriousA11yIssues(page);
     await page.keyboard.press("Escape");
   }

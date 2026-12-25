@@ -1,14 +1,15 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { Search } from "@/app/ui/icons";
-import { pageChangeEnded, pageChangeRefusedOffline, pageChangeStarted } from "@/app/ui/page-change";
+import { pageChangeEnded, pageChangeRefusedOffline, pageChangeStarted, usePageChange } from "@/app/ui/page-change";
+import { land } from "./grow";
 
 /**
  * E02-UX-90 and E07-REQ-96/98. From 760px the search box sits inline in the
  * header. Below that a search button opens a full-width field with focus; the
- * field's own Search key submits to /search.
+ * field's own Search key submits to /search. On the results the field holds the words they are for.
  */
 export function HeaderSearch() {
   const [open, setOpen] = useState(false);
@@ -23,6 +24,19 @@ export function HeaderSearch() {
     pageChangeStarted(me, "/search");
     return () => pageChangeEnded(me);
   }, [searching, me]);
+  const { waiting } = usePageChange();
+
+  const pathname = usePathname();
+  const found = useSearchParams().get("q") ?? "";
+  const words = pathname === "/search" ? found : "";
+  /** The words this put in the field or sent. Others are being typed, and are left alone. */
+  const known = useRef("");
+  const sent = useRef(false);
+  useLayoutEffect(() => {
+    if (input.current!.value === known.current) input.current!.value = known.current = words;
+    if (sent.current) land(document.querySelectorAll('[data-testid="search-results"] > *'));
+    sent.current = false;
+  }, [pathname, words]);
 
   useEffect(() => {
     if (open) input.current?.focus();
@@ -66,6 +80,11 @@ export function HeaderSearch() {
           e.preventDefault();
           if (!navigator.onLine) return pageChangeRefusedOffline();
           const q = input.current!.value;
+          known.current = q;
+          // The same words again change nothing on screen, so nothing lands.
+          sent.current = pathname !== "/search" || q !== words;
+          // The phone's keyboard makes room for the results.
+          input.current!.blur();
           search(() => router.push(`/search?${new URLSearchParams({ q })}`));
         }}
         onKeyDown={(e) => {
@@ -87,6 +106,7 @@ export function HeaderSearch() {
           maxLength={200}
           className="w-full min-w-0 border-0 bg-transparent p-0 text-base text-text placeholder:text-text-muted min-[760px]:text-sm"
         />
+        {searching && waiting ? <span aria-hidden="true" data-testid="search-working" className="ui-working text-text-muted" /> : null}
         <kbd aria-hidden="true" className="hidden rounded-sm border border-border px-1.5 font-sans text-xs font-semibold text-text-muted min-[760px]:inline">
           /
         </kbd>
