@@ -19,4 +19,4 @@ Decided on the way:
 
 Built in `app/(staff)/grow.ts`, `app/(staff)/header-search.tsx` and `app/globals.css`; checked by `tests/e2e/small-interactions.spec.ts` and `tests/e2e/unsaved-work.spec.ts`.
 
-Later: story 19.29 took out the growing shape, the rows landing one by one and `grow.ts`, because they were not smooth on a phone.
+Later: story 19.30 took out the growing shape, the rows landing one by one and `grow.ts`, because they were not smooth on a phone.

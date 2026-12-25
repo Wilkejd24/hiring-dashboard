@@ -1,4 +1,4 @@
-# Story 19.29: Smooth motion
+# Story 19.30: Smooth motion
 
 The hiring manager, after 19.27 went live: the motion currently isn't smooth.
 

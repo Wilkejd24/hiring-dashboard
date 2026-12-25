@@ -423,7 +423,7 @@ Every time and easing has a name in `globals.css`. Use the names, never a number
 | Parts that load later (Home) | fade in where they belong. What stands in for them is still for its first second |
 | Another page or module in the menu | the menu and the bars dissolve from the old mark and color to the new |
 | Menus | fade + 3px rise; fade out |
-| The phone's + and the menu under the name | fade + scale from 0.94 (the menu 0.96) out of the button that opened it, and back to it (stories 19.27, 19.29) |
+| The phone's + and the menu under the name | fade + scale from 0.94 (the menu 0.96) out of the button that opened it, and back to it (stories 19.27, 19.30) |
 | Search | on a phone the field comes out of the top bar, fade + 6px, and lies over the page, which stays still. Enter changes the page like any other, and the field keeps the words |
 | Dialogs | fade + scale from 0.985; a sheet on a phone comes up 14px. Both leave the same way |
 | Saved message | fade + 6px rise; fade out |
@@ -431,7 +431,7 @@ Every time and easing has a name in `globals.css`. Use the names, never a number
 
 - **Nobody waits for motion.** Nothing runs longer than 260ms. The next page starts loading at
   the press. What dissolves is a picture: the new page under it can be pressed from its first moment.
-- **Only `opacity` and `transform` move** (story 19.29). A phone does that without laying out or drawing the page again.
+- **Only `opacity` and `transform` move** (story 19.30). A phone does that without laying out or drawing the page again.
   Never animate a height, a padding, a clip or a size, and never many small things at once.
 - Motion starts after the first drawing of what moves (`app/(staff)/when-drawn.ts`): a slow page may start late, but does not jerk.
 - Only what is close to its button comes out of it. A button at the top with a sheet at the bottom does not.

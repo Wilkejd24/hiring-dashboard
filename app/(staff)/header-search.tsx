@@ -32,7 +32,7 @@ export function HeaderSearch() {
   /** The words this put in the field or sent. Others are being typed, and are left alone. */
   const known = useRef("");
   const sent = useRef(false);
-  /** On a phone the field lies over the page it was opened on, which stays where it is (story 19.29). On the next page it has its own room. */
+  /** On a phone the field lies over the page it was opened on, which stays where it is (story 19.30). On the next page it has its own room. */
   const [openedOn, setOpenedOn] = useState<string | null>(null);
   const over = openedOn === pathname && pathname !== "/search";
   useLayoutEffect(() => {

@@ -1,5 +1,5 @@
 /**
- * Story 19.29: motion starts once the screen has what it needs. The frame in which a page, a dialog or a picture joins
+ * Story 19.30: motion starts once the screen has what it needs. The frame in which a page, a dialog or a picture joins
  * the document is the slow one; motion that has already begun by then skips the time it took, which is seen as a jerk.
  * `then` runs after that frame has been drawn.
  */

@@ -6,7 +6,7 @@ import { defaultSetupDefinition } from "../../src/hiring/setup-definition";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 import { expectNoSeriousA11yIssues } from "./axe";
 
-/** Stories 19.27 and 19.29: a sheet comes from its button and goes back to it, search changes the page in place, and only opacity and transform move. */
+/** Stories 19.27 and 19.30: a sheet comes from its button and goes back to it, search changes the page in place, and only opacity and transform move. */
 
 /** Their own surnames each time: candidates of an earlier run stay. */
 const letters = Math.random().toString(36).replace(/[^a-z]/g, "").slice(0, 6);
@@ -99,7 +99,7 @@ async function open(browser: Browser, viewport: { width: number; height: number 
   return { context, page, errors };
 }
 const drawn = (page: Page) => page.evaluate(() => (window as unknown as { moved: Moved[] }).moved.splice(0));
-/** Story 19.29: a phone moves these without laying out or drawing the page again. `display` only waits for the rest. */
+/** Story 19.30: a phone moves these without laying out or drawing the page again. `display` only waits for the rest. */
 function expectLight(moved: Moved[]) {
   expect(moved.length).toBeGreaterThan(0);
   expect(new Set(moved.flatMap((m) => m.changes).filter((c) => !["opacity", "transform", "display"].includes(c)))).toEqual(new Set());

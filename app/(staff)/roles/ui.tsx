@@ -76,7 +76,7 @@ export function Dialog({
   wide?: boolean;
   /** Above the title. */
   icon?: React.ReactNode;
-  /** The button it came from: on a phone the sheet comes up from it and goes back to it (stories 19.27, 19.29). */
+  /** The button it came from: on a phone the sheet comes up from it and goes back to it (stories 19.27, 19.30). */
   from?: React.RefObject<HTMLElement | null>;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
