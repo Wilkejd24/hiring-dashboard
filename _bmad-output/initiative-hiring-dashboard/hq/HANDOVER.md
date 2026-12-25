@@ -214,3 +214,5 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-25, hiring manager, after 19.27 went live: the motion isn't smooth. The motion thread measures frame times on a slowed phone and fixes the cause before 19.28 (a smooth plain fade beats a growing shape that stutters). Their phone seemed to be in Low Power Mode, which may lower the frame rate; not proven.
 
 2026-12-25, hiring manager: "Yes add the warning". Story 19.29 (ask before typed work is lost, also on Back) has its own thread, branch claude/unsaved-work. No migration.
+
+2026-12-25: the motion thread found why it stutters (search laid out the page each frame, the growing shape repainted each frame, page changes started during the first drawing); the fix uses opacity and transform only and drops the growing shape. 19.28: the thread reports the hiring manager's answer as "Build the new hi takes", read as its picks: frosted bottom bar, fitted corners in the switches, heavier line icons, tighter large amounts; not the optical centre and the "saved" message. Smooth motion is a PR of its own first.
