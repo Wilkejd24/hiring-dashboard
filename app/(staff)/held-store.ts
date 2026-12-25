@@ -39,3 +39,19 @@ export function keep(path: string, picture: Picture, readAt: number) {
 }
 
 export const pictureFor = (path: string) => held.get(path)?.picture;
+
+/** The page a picture is up for, so the frame can wear its colors before the address changes. */
+let previewing: string | null = null;
+const watching = new Set<() => void>();
+
+export function preview(path: string | null) {
+  previewing = path;
+  watching.forEach((tell) => tell());
+}
+
+export const previewed = () => previewing;
+
+export function subscribePreview(tell: () => void) {
+  watching.add(tell);
+  return () => void watching.delete(tell);
+}

@@ -48,12 +48,15 @@ function seen(el: Element) {
 }
 
 /**
- * The same thing in the real page, when it is there unchanged and is the only one like it; otherwise nothing is pressed.
- * A form's sending button is left to the person: what it sends was never on the screen.
+ * What may be pressed for the person: only what opens something. Much else here changes what is stored at one press
+ * (Confirm, Mark done, Remove, Retry), so a button says it only opens with `data-opens`; one not marked just waits.
  */
+const OPENS = "summary,[data-opens]";
+
+/** The same opener in the real page, when it is there unchanged and is the only one like it; otherwise nothing. */
 export function sameIn(main: HTMLElement, pressed: Element): HTMLElement | null {
-  if (pressed.matches('button:not([type="button"])') && pressed.closest("form")) return null;
+  if (!pressed.matches(OPENS)) return null;
   const want = seen(pressed);
-  const found = [...main.querySelectorAll<HTMLElement>(PRESSABLE)].filter((el) => seen(el) === want);
+  const found = [...main.querySelectorAll<HTMLElement>(OPENS)].filter((el) => seen(el) === want);
   return found.length === 1 && !found[0]!.matches(":disabled") ? found[0]! : null;
 }
