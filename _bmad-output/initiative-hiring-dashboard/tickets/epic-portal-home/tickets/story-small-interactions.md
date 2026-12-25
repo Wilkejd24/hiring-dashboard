@@ -18,3 +18,5 @@ Decided on the way:
 - Back returns to the place in the results; `app/ui/page-top.tsx` waits for the page to be long enough, on every page.
 
 Built in `app/(staff)/grow.ts`, `app/(staff)/header-search.tsx` and `app/globals.css`; checked by `tests/e2e/small-interactions.spec.ts` and `tests/e2e/unsaved-work.spec.ts`.
+
+Later: story 19.29 took out the growing shape, the rows landing one by one and `grow.ts`, because they were not smooth on a phone.

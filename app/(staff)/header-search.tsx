@@ -4,7 +4,6 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { Search } from "@/app/ui/icons";
 import { pageChangeEnded, pageChangeRefusedOffline, pageChangeStarted, usePageChange } from "@/app/ui/page-change";
-import { land } from "./grow";
 import { mayLeave } from "./leaving";
 
 /**
@@ -33,9 +32,16 @@ export function HeaderSearch() {
   /** The words this put in the field or sent. Others are being typed, and are left alone. */
   const known = useRef("");
   const sent = useRef(false);
+  /** On a phone the field lies over the page it was opened on, which stays where it is (story 19.29). On the next page it has its own room. */
+  const [openedOn, setOpenedOn] = useState<string | null>(null);
+  const over = openedOn === pathname && pathname !== "/search";
   useLayoutEffect(() => {
     if (input.current!.value === known.current) input.current!.value = known.current = words;
-    if (sent.current) land(document.querySelectorAll('[data-testid="search-results"] > *'));
+    const list = sent.current ? document.querySelector<HTMLElement>('[data-testid="search-results"]') : null;
+    if (list) {
+      list.dataset.enter = "";
+      setTimeout(() => delete list.dataset.enter, 300);
+    }
     sent.current = false;
   }, [pathname, words]);
 
@@ -66,7 +72,10 @@ export function HeaderSearch() {
         aria-expanded={open}
         aria-controls="header-search-form"
         data-testid="header-search-button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          setOpen(!open);
+          if (!open) setOpenedOn(pathname);
+        }}
         className="flex size-11 shrink-0 items-center justify-center rounded-(--radius) text-(--frame-text) hover:bg-(--frame-hover) focus-visible:outline-(--frame-focus) min-[760px]:hidden"
       >
         <Search size={18} />
@@ -83,8 +92,8 @@ export function HeaderSearch() {
           if (!mayLeave()) return;
           const q = input.current!.value;
           known.current = q;
-          // The same words again change nothing on screen, so nothing lands.
-          sent.current = pathname !== "/search" || q !== words;
+          // From another page that page dissolves into them; the same words again change nothing on screen.
+          sent.current = pathname === "/search" && q !== words;
           // The phone's keyboard makes room for the results.
           input.current!.blur();
           search(() => router.push(`/search?${new URLSearchParams({ q })}`));
@@ -95,7 +104,7 @@ export function HeaderSearch() {
             button.current?.focus();
           }
         }}
-        className={`ui-drop ${open ? "flex max-[759px]:h-11 max-[759px]:starting:h-0 max-[759px]:starting:mb-0 max-[759px]:starting:py-0 max-[759px]:starting:opacity-0" : "hidden max-[759px]:h-0 max-[759px]:mb-0! max-[759px]:py-0! max-[759px]:opacity-0"} order-last mb-2 w-full items-center gap-2 rounded-(--radius) border border-border bg-surface px-3 py-2 min-[760px]:order-none min-[760px]:mb-0 min-[760px]:flex min-[760px]:h-9 min-[760px]:w-[420px] min-[760px]:max-w-full min-[760px]:py-0`}
+        className={`ui-drop ${open ? "flex" : "hidden"} ${over ? "max-[759px]:absolute max-[759px]:inset-x-4 max-[759px]:top-full max-[759px]:isolate max-[759px]:before:absolute max-[759px]:before:-inset-x-4 max-[759px]:before:top-[-1px] max-[759px]:before:-bottom-2 max-[759px]:before:-z-2 max-[759px]:before:border-b max-[759px]:before:border-(--frame-border) max-[759px]:before:bg-(--frame-bg) max-[759px]:after:absolute max-[759px]:after:-inset-px max-[759px]:after:-z-1 max-[759px]:after:rounded-(--radius) max-[759px]:after:border max-[759px]:after:border-border max-[759px]:after:bg-surface" : "max-[759px]:border max-[759px]:border-border max-[759px]:bg-surface"} order-last mb-2 ${over ? "max-[759px]:mb-0 max-[759px]:w-auto" : ""} w-full items-center gap-2 rounded-(--radius) px-3 py-2 min-[760px]:order-none min-[760px]:mb-0 min-[760px]:flex min-[760px]:h-9 min-[760px]:w-[420px] min-[760px]:max-w-full min-[760px]:border min-[760px]:border-border min-[760px]:bg-surface min-[760px]:py-0`}
       >
         <Search size={16} className="shrink-0 text-text-faint" />
         <input

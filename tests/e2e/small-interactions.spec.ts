@@ -6,7 +6,7 @@ import { defaultSetupDefinition } from "../../src/hiring/setup-definition";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 import { expectNoSeriousA11yIssues } from "./axe";
 
-/** Story 19.27: a sheet grows out of its button and goes back into it, and search changes the page in place. */
+/** Stories 19.27 and 19.29: a sheet comes from its button and goes back to it, search changes the page in place, and only opacity and transform move. */
 
 /** Their own surnames each time: candidates of an earlier run stay. */
 const letters = Math.random().toString(36).replace(/[^a-z]/g, "").slice(0, 6);
@@ -76,31 +76,36 @@ test.afterAll(async () => {
   await pool.end();
 });
 
-type Shape = { ms: number };
+/** Everything that moves: how long it takes, delay included, and what it changes. */
+type Moved = { ms: number; changes: string[]; what: string };
 async function open(browser: Browser, viewport: { width: number; height: number }, more: { colorScheme?: "light" | "dark"; reducedMotion?: "reduce" } = {}) {
   const context = await browser.newContext({ viewport, storageState: signedIn, ...more });
   await context.addInitScript(() => {
-    const shapes: Shape[] = [];
-    const landed: { ms: number }[] = [];
-    Object.assign(window, { shapes, landed });
-    const animate = Element.prototype.animate;
-    Element.prototype.animate = function (...args) {
-      const a = animate.apply(this, args);
-      (this.matches("[data-ground]") ? shapes : landed).push({ ms: Number(a.effect!.getComputedTiming().endTime) });
-      return a;
+    const moved: Moved[] = [];
+    Object.assign(window, { moved });
+    const NOT = ["offset", "computedOffset", "easing", "composite"];
+    const note = (e: AnimationEvent | TransitionEvent) => {
+      const el = e.target as HTMLElement;
+      // A color that changes under the pointer or at a press is not motion.
+      for (const a of el.getAnimations().filter((a) => !/color|^pulse$|^ui-turn$/.test((a as CSSTransition).transitionProperty ?? (a as CSSAnimation).animationName)))
+        moved.push({ ms: Number(a.effect!.getComputedTiming().endTime), changes: (a.effect as KeyframeEffect).getKeyframes().flatMap((k) => Object.keys(k).filter((n) => !NOT.includes(n))), what: el.tagName + " " + el.className });
     };
+    addEventListener("animationstart", note, true);
+    addEventListener("transitionrun", note, true);
   });
   const page = await context.newPage();
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   return { context, page, errors };
 }
-const drawn = (page: Page) =>
-  page.evaluate(() => {
-    const w = window as unknown as { shapes: Shape[]; landed: Shape[] };
-    return { shapes: w.shapes.splice(0), landed: w.landed.splice(0) };
-  });
-const leftovers = (page: Page) => page.locator("[data-ground],[data-growing],[data-leave]");
+const drawn = (page: Page) => page.evaluate(() => (window as unknown as { moved: Moved[] }).moved.splice(0));
+/** Story 19.29: a phone moves these without laying out or drawing the page again. `display` only waits for the rest. */
+function expectLight(moved: Moved[]) {
+  expect(moved.length).toBeGreaterThan(0);
+  expect(new Set(moved.flatMap((m) => m.changes).filter((c) => !["opacity", "transform", "display"].includes(c)))).toEqual(new Set());
+  expect(Math.max(...moved.map((m) => m.ms))).toBeLessThanOrEqual(LONGEST);
+}
+const leftovers = (page: Page) => page.locator("[data-hold],[data-leave],[data-enter]");
 const plus = (page: Page) => page.getByRole("button", { name: "Add a receipt or trip" });
 const scrolled = (page: Page) => page.evaluate(() => Math.round(scrollY));
 const box = (page: Page) => page.getByRole("searchbox", { name: "Search candidates" });
@@ -108,18 +113,20 @@ const results = (page: Page) => page.getByTestId("search-result-name");
 const searches = async () => Number((await pool.query(`SELECT count(*) AS n FROM audit_event WHERE action = 'candidate.searched'`)).rows[0].n);
 
 for (const colorScheme of ["light", "dark"] as const) {
-  test(`the + grows into its sheet and back, in ${colorScheme}`, async ({ browser }) => {
+  test(`the sheet comes up from the + and goes back to it, in ${colorScheme}`, async ({ browser }) => {
     test.setTimeout(90_000);
     const { context, page, errors } = await open(browser, PHONE, { colorScheme });
     await page.goto("/receipts", { waitUntil: "networkidle" });
     await drawn(page);
 
-    // Everything in it can be pressed in the first frame.
+    // Everything in it can be pressed in the first frame, before it moves: that frame is the slow one.
     const reached = await page.evaluate(async () => {
       const button = document.querySelector<HTMLElement>('[data-guide="quick-add"]')!;
       button.focus();
       button.click();
       await new Promise(requestAnimationFrame);
+      const sheet = document.querySelector("dialog[open]")!;
+      if (sheet.getAnimations().some((a) => a.playState !== "paused")) return [false];
       return [...document.querySelectorAll("dialog[open] a, dialog[open] button")].map((el) => {
         const { left, top, width, height } = el.getBoundingClientRect();
         return el.contains(document.elementFromPoint(left + width / 2, top + height / 2));
@@ -128,14 +135,12 @@ for (const colorScheme of ["light", "dark"] as const) {
     expect(reached.length).toBeGreaterThanOrEqual(4);
     expect(new Set(reached)).toEqual(new Set([true]));
     await expect(leftovers(page)).toHaveCount(0);
-    const opened = await drawn(page);
-    expect(opened.shapes.length).toBeGreaterThan(0);
-    expect(opened.landed.length).toBeGreaterThan(3);
-    expect(Math.max(...[...opened.shapes, ...opened.landed].map((s) => s.ms))).toBeLessThanOrEqual(LONGEST);
+    await expect.poll(() => page.getByRole("dialog").evaluate((el) => el.getAnimations().length)).toBe(0);
+    expectLight(await drawn(page));
     const sheet = page.getByRole("dialog");
     const { y } = (await sheet.boundingBox())!;
     await expectNoSeriousA11yIssues(page);
-    // It stays where the shape ended, and does not come in a second time.
+    // It does not come in a second time.
     expect((await sheet.boundingBox())!.y).toBe(y);
     expect(await sheet.evaluate((el) => el.getAnimations().length)).toBe(0);
 
@@ -143,7 +148,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(sheet).toHaveCount(0);
     await expect(plus(page)).toBeFocused();
     await expect(leftovers(page)).toHaveCount(0);
-    expect((await drawn(page)).shapes.length).toBeGreaterThan(0);
+    expectLight(await drawn(page));
 
     // Quickly after each other, nothing is left behind.
     for (let i = 0; i < 3; i++) {
@@ -160,7 +165,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await context.close();
   });
 
-  test(`the menu under the name grows out of it, in ${colorScheme}`, async ({ browser }) => {
+  test(`the menu comes out of the name, in ${colorScheme}`, async ({ browser }) => {
     test.setTimeout(90_000);
     for (const viewport of [PHONE, { width: 1280, height: 800 }]) {
       const { context, page, errors } = await open(browser, viewport, { colorScheme });
@@ -172,9 +177,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(panel).toBeVisible();
       await expect(leftovers(page)).toHaveCount(0);
       await expect(panel).toHaveCSS("opacity", "1");
-      const opened = await drawn(page);
-      expect(opened.shapes.length).toBeGreaterThan(0);
-      expect(Math.max(...[...opened.shapes, ...opened.landed].map((s) => s.ms))).toBeLessThanOrEqual(LONGEST);
+      expectLight(await drawn(page));
       await expectNoSeriousA11yIssues(page);
       await page.keyboard.press("Escape");
       await expect(panel).toBeHidden();
@@ -202,10 +205,15 @@ for (const [screen, viewport] of [["a phone", PHONE], ["a laptop", LAPTOP]] as c
     await drawn(page);
 
     // Typed at once, before the field is all there.
+    const at = () => page.locator("main h1").evaluate((el) => el.getBoundingClientRect().top);
+    const top = await at();
     if (phone) await page.getByTestId("header-search-button").click();
     else await box(page).focus();
     await page.keyboard.type(MANY);
     await expect(box(page)).toHaveValue(MANY);
+    // It lies over the page, which does not move.
+    expect(await at()).toBe(top);
+    if (phone) expectLight(await drawn(page));
     await page.evaluate(() => scrollTo(0, 60));
 
     // A slow answer says so where it was asked, and to a screen reader.
@@ -224,9 +232,8 @@ for (const [screen, viewport] of [["a phone", PHONE], ["a laptop", LAPTOP]] as c
     await expect(page.getByTestId("search-working")).toHaveCount(0);
     await expect(page.getByTestId("page-change-status")).toHaveText("");
     await expect(results(page)).toHaveCount(5);
-    const came = await drawn(page);
-    expect(came.landed).toHaveLength(5);
-    expect(Math.max(...came.landed.map((s) => s.ms))).toBeLessThanOrEqual(LONGEST);
+    await expect(leftovers(page)).toHaveCount(0);
+    expectLight(await drawn(page));
     // The words stay, the title is whole and the page starts at its top; the portal itself was not loaded again.
     await expect(box(page)).toHaveValue(MANY);
     await expect(page).toHaveTitle(/\S/);
@@ -267,7 +274,7 @@ for (const [screen, viewport] of [["a phone", PHONE], ["a laptop", LAPTOP]] as c
     await page.goto(`/search?q=${MANY}`, { waitUntil: "networkidle" });
     await expect(results(page)).toHaveCount(5);
     expect(await page.title()).toBe(title);
-    expect((await drawn(page)).landed).toEqual([]);
+    expect(await drawn(page)).toEqual([]);
     expect(errors).toEqual([]);
     await context.close();
   });
@@ -288,7 +295,7 @@ test("with less motion everything is there at once", async ({ browser }) => {
   await page.keyboard.type(ONE);
   await page.keyboard.press("Enter");
   await expect(results(page)).toHaveText([`Fay ${ONE}`]);
-  expect(await drawn(page)).toEqual({ shapes: [], landed: [] });
+  expect(await drawn(page)).toEqual([]);
   expect(errors).toEqual([]);
   await context.close();
 });
