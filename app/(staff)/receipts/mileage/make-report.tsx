@@ -126,7 +126,7 @@ export function MakeReport({ setup, trips, range, words, open, onClose }: { setu
       <Dialog open={open} onClose={onClose} title="Make report" testId="make-report">
         <div className="flex flex-col gap-3">
           <div>
-            <p className="text-3xl font-bold tabular-nums">{formatCents(sum.cents)}</p>
+            <p className="text-3xl font-bold ui-amount">{formatCents(sum.cents)}</p>
             <p className="text-[15px] text-text-muted">{[miles(sum.totalMilesX100), tripCount(trips.length), words].filter(Boolean).join(" · ")}</p>
           </div>
           <p className="text-sm text-text-muted">Lists every trip in this period, with total miles and total reimbursement.</p>

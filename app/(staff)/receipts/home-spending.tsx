@@ -38,7 +38,7 @@ export function SpendingCard({ spending: { month, year }, now }: { spending: Hom
         </Link>
       </div>
       <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
-        {none ? <span className="text-xl font-bold">Nothing yet this month</span> : <span data-testid="home-spending-month" className="text-4xl font-bold tabular-nums">{formatCents(month.totalCents)}</span>}
+        {none ? <span className="text-xl font-bold">Nothing yet this month</span> : <span data-testid="home-spending-month" className="text-4xl font-bold ui-amount">{formatCents(month.totalCents)}</span>}
         <span className="text-sm text-text-muted tabular-nums" data-testid="home-spending-year">
           {formatCents(year.totalCents)} this year
         </span>

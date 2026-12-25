@@ -99,7 +99,7 @@ export function TripList({ trips, today, financeInUse, report = null, below, chi
             ))}
           </select>
         </div>
-        <p className="mt-3 text-4xl font-bold tabular-nums" data-testid="period-total">
+        <p className="mt-3 text-4xl font-bold ui-amount" data-testid="period-total">
           {formatCents(sum.cents)}
         </p>
         <p className="text-[15px] text-text-muted">

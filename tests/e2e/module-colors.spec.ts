@@ -114,7 +114,8 @@ test("the frame is filled inside a module, Settings is at the top and the + is i
   for (const [path, color] of MODULE_PAGES) {
     await page.goto(path);
     expect(await fill(page, "header[data-frame]"), path).toBe(color);
-    expect(await fill(page, 'nav[aria-label="Sections"]'), path).toBe(WHITE);
+    // White, and the page shows softly through it (story 19.28).
+    expect(await fill(page, 'nav[aria-label="Sections"]'), path).toBe("color(srgb 1 1 1 / 0.75)");
     await expectNoSeriousA11yIssues(page);
   }
   for (const width of [320, 375, 430]) {
