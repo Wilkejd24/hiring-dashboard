@@ -116,7 +116,7 @@ export function AddReceipt({
 
   return (
     <>
-      <button ref={button} type="button" className={className} aria-label={ariaLabel} style={style} data-guide={ids === "quick" ? "quick-add" : "add"} onClick={() => setOpen(true)}>
+      <button ref={button} type="button" className={className} aria-label={ariaLabel} style={style} data-guide={ids === "quick" ? "quick-add" : "add"} data-opens onClick={() => setOpen(true)}>
         {label}
       </button>
       {practice ? null : (

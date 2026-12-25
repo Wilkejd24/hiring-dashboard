@@ -12,6 +12,7 @@ import { FileOpener } from "./file-opener";
 import { UploadSender } from "./receipts/upload-sender";
 import { HeaderMenu } from "./header-menu";
 import { HeaderSearch } from "./header-search";
+import { HeldPages } from "./held-pages";
 import { PageMotion } from "./motion";
 import { MenuCountsReader } from "./menu-counts";
 import { PageChangeStatus } from "./page-change-status";
@@ -119,6 +120,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       <PageMotion />
       <PageChangeStatus />
       <PageStartsAtTop />
+      <HeldPages userId={staff.userId} />
       <FileOpener />
     </div>
   );
