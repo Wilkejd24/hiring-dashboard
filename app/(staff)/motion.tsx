@@ -1,7 +1,8 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Component, useLayoutEffect, useRef } from "react";
+import { Component, useLayoutEffect, useRef, type RefObject } from "react";
+import { grow } from "./grow";
 
 /**
  * Story 19.14: motion between staff pages (DESIGN.md "Motion"). One press is one soft change: what was there dissolves
@@ -216,8 +217,11 @@ class Watch extends Component<{ path: string }> {
   }
 }
 
+/** What lands one after the other in a dialog: its title, and each thing in its body. */
+export const rowsOf = (dialog: HTMLElement) => [...dialog.children].flatMap((el) => (el.matches("[data-ground]") || (el as HTMLElement).hidden ? [] : el.matches("div,form") && el.children.length > 1 ? [...el.children] : [el]));
+
 /** Inside a dialog's content: when that goes, a copy of the dialog fades out. React runs this before it takes it away. */
-export function DialogLeaves() {
+export function DialogLeaves({ into }: { into?: RefObject<HTMLElement | null> }) {
   const mark = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const dialog = mark.current!.closest("dialog")!;
@@ -226,6 +230,8 @@ export function DialogLeaves() {
     return () => {
       if (!dialog.open || calm()) return;
       const box = dialog.getBoundingClientRect();
+      dialog.querySelector("[data-ground]")?.remove();
+      delete dialog.dataset.growing;
       const copy = document.createElement("div");
       copy.className = `${dialog.className} overflow-hidden`;
       copy.append(...copyOf(dialog).childNodes);
@@ -238,7 +244,8 @@ export function DialogLeaves() {
       pin(behind, { left: 0, top: 0, width: innerWidth, height: innerHeight });
       pin(copy, box);
       copy.scrollTop = dialog.scrollTop;
+      if (into && innerWidth < 760) grow(copy, into.current, "close", rowsOf(copy), box);
     };
-  }, []);
+  }, [into]);
   return <span ref={mark} hidden />;
 }

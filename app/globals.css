@@ -292,9 +292,27 @@
     [data-staff] .ui-dialog { --leave: translateY(14px); }
   }
   /* The menu under the name stays on the page, so the browser eases it both ways. */
-  .ui-panel { transition: opacity var(--motion-leave) var(--motion-ease), translate var(--motion-leave) var(--motion-ease), display var(--motion-leave) allow-discrete; }
+  .ui-panel { transition: box-shadow var(--motion-quick) var(--motion-ease), border-color var(--motion-quick) var(--motion-ease), opacity var(--motion-leave) var(--motion-ease), translate var(--motion-leave) var(--motion-ease), display var(--motion-leave) allow-discrete; }
   .ui-panel[hidden] { opacity: 0; translate: 0 3px; pointer-events: none; }
   @starting-style { .ui-panel:not([hidden]) { opacity: 0; translate: 0 3px; } }
+  /* Story 19.27: what grows out of its button (`app/(staff)/grow.ts`) lends its ground to a shape while it does. */
+  [data-staff] [data-growing] { background-color: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+  [data-staff] [data-grown][data-grown][data-grown] { animation: none; }
+  [data-staff] [data-growing] > [data-ground] { position: fixed; inset: 0; z-index: -1; margin: 0; max-width: none; pointer-events: none; }
+  [data-staff] .ui-panel[data-grown] { translate: none; }
+  [data-staff] .ui-panel[data-growing] { opacity: 1; transition: display var(--motion-page) allow-discrete; }
+  /* The search field opens out of the top bar on a phone. */
+  @media (max-width: 759.98px) {
+    .ui-drop { overflow: clip; transition: height var(--motion-move) var(--motion-ease), padding var(--motion-move) var(--motion-ease), margin var(--motion-move) var(--motion-ease), opacity var(--motion-move) var(--motion-ease), display var(--motion-move) allow-discrete; }
+  }
+  /* Search results land one after the other, all of them within the page's time. */
+  .ui-rows > * { --near: 4px; animation: ui-near 170ms var(--motion-ease) backwards; }
+  .ui-rows > :nth-child(2) { animation-delay: 15ms; }
+  .ui-rows > :nth-child(3) { animation-delay: 30ms; }
+  .ui-rows > :nth-child(4) { animation-delay: 45ms; }
+  .ui-rows > :nth-child(5) { animation-delay: 60ms; }
+  .ui-rows > :nth-child(6) { animation-delay: 75ms; }
+  .ui-rows > :nth-child(n + 7) { animation-delay: 90ms; }
   /* Rows that open. A browser that can't ease to a height opens them as before; menus (`relative`) are not rows. */
   @supports (interpolate-size: allow-keywords) and selector(::details-content) {
     [data-staff] details:not(.relative) { interpolate-size: allow-keywords; }

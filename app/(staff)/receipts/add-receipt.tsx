@@ -50,6 +50,7 @@ export function AddReceipt({
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [problems, setProblems] = useState<string[]>([]);
+  const button = useRef<HTMLButtonElement>(null);
   const camera = useRef<HTMLInputElement>(null);
   const picker = useRef<HTMLInputElement>(null);
 
@@ -113,7 +114,7 @@ export function AddReceipt({
 
   return (
     <>
-      <button type="button" className={className} aria-label={ariaLabel} style={style} data-guide={ids === "quick" ? "quick-add" : "add"} onClick={() => setOpen(true)}>
+      <button ref={button} type="button" className={className} aria-label={ariaLabel} style={style} data-guide={ids === "quick" ? "quick-add" : "add"} onClick={() => setOpen(true)}>
         {label}
       </button>
       {practice ? null : (
@@ -122,7 +123,7 @@ export function AddReceipt({
           <input ref={picker} type="file" accept={RECEIPT_ACCEPT} multiple className="hidden" data-testid={`${ids}-files`} onChange={(e) => void chosen(e.currentTarget)} />
         </>
       )}
-      <Dialog open={open} onClose={() => !busy && close()} title={receiptId ? "Add another photo or page" : "Add"} testId={ids === "quick" ? "quick-add-dialog" : "add-receipt-dialog"}>
+      <Dialog from={ids === "quick" ? button : undefined} open={open} onClose={() => !busy && close()} title={receiptId ? "Add another photo or page" : "Add"} testId={ids === "quick" ? "quick-add-dialog" : "add-receipt-dialog"}>
         <div className="flex flex-col gap-3">
           {problems.length ? (
             <ErrorBox>

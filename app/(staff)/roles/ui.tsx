@@ -5,7 +5,8 @@ import { TriangleAlert } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { button, input } from "@/app/ui/styles";
 import { leavingOnPurpose } from "../kept-changes";
-import { DialogLeaves } from "../motion";
+import { grow } from "../grow";
+import { DialogLeaves, rowsOf } from "../motion";
 
 /** Shared form and dialog pieces for the hiring pages (EXPERIENCE.md: Component patterns). */
 
@@ -63,6 +64,7 @@ export function Dialog({
   testId,
   wide = false,
   icon,
+  from,
 }: {
   open: boolean;
   onClose: () => void;
@@ -73,15 +75,23 @@ export function Dialog({
   wide?: boolean;
   /** Above the title. */
   icon?: React.ReactNode;
+  /** The button it came from: on a phone the sheet grows out of it and goes back into it (story 19.27). */
+  from?: React.RefObject<HTMLElement | null>;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
+    if (open && !dialog.open) {
+      dialog.showModal();
+      if (from && innerWidth < 760) grow(dialog, from.current, "open", rowsOf(dialog));
+    }
+    if (!open && dialog.open) {
+      dialog.close();
+      delete dialog.dataset.grown;
+    }
+  }, [open, from]);
 
   return (
     <dialog
@@ -96,7 +106,7 @@ export function Dialog({
     >
       {open ? (
         <>
-          <DialogLeaves />
+          <DialogLeaves into={from} />
           {icon}
           <h2 id={titleId} className="mb-2">
             {title}
