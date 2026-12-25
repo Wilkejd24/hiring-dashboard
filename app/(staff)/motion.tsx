@@ -73,21 +73,26 @@ function framesOf(root: ParentNode) {
       paint(copy, colorsOf(el));
       // The little ring of a slow page (story 19.12) is done when the page is there.
       copy.querySelectorAll(".ui-working").forEach((ring) => ring.remove());
-      return { of: el, copy, scroll: el.querySelector(".overflow-y-auto")?.scrollTop ?? 0 };
+      return { of: el, copy, box: el.getBoundingClientRect(), scroll: el.querySelector(".overflow-y-auto")?.scrollTop ?? 0 };
     });
 }
 
-/** The menu and the bars dissolve from how they were to how they are. */
-function dissolveFrames(frames: ReturnType<typeof framesOf>) {
-  document.querySelectorAll("[data-leave][data-frame]").forEach((el) => el.remove());
-  for (const { of, copy, scroll } of frames) {
-    if (!of.offsetWidth) continue;
+/**
+ * The menu and the bars dissolve from how they were to how they are. `stays`: at the press the frame does not move, so
+ * where it was measured before anything changed will do, and the page is not laid out once more.
+ */
+function dissolveFrames(frames: ReturnType<typeof framesOf>, stays = false) {
+  // Copies still going stay on top and finish; the new ones go under them, so no color jumps.
+  const going = document.querySelector("[data-staff] > [data-leave][data-frame]");
+  for (const { of, copy, box, scroll } of frames) {
+    if (!stays && !of.offsetWidth) continue;
     copy.style.zIndex = copy.matches("aside") ? "15" : copy.matches("header") ? "20" : "30";
     // Where it is now: the page may start at another height, and going back scrolls just before the browser paints.
-    pin(copy, of.getBoundingClientRect());
-    requestAnimationFrame(() => (copy.style.top = `${of.getBoundingClientRect().top}px`));
+    pin(copy, stays ? box : of.getBoundingClientRect());
+    going?.before(copy);
+    if (!stays) requestAnimationFrame(() => (copy.style.top = `${of.getBoundingClientRect().top}px`));
     const list = copy.querySelector(".overflow-y-auto");
-    if (list) list.scrollTop = scroll;
+    if (list && scroll) list.scrollTop = scroll;
   }
 }
 
@@ -135,7 +140,7 @@ export function pageDissolves(seen: HTMLElement) {
   held.append(page);
   Object.assign(held.style, { zIndex: 11, overflow: "hidden" });
   return () => {
-    dissolveFrames(frames);
+    dissolveFrames(frames, true);
     paint(held, colors);
     pin(held, { left, top: bar, width, height: innerHeight - bar });
   };
@@ -155,7 +160,7 @@ export function PageMotion() {
 class Watch extends Component<{ path: string }> {
   watch?: MutationObserver;
   /** The menu, the top bar and the tab bar as they were, until the change is on the page. */
-  frames: { of: HTMLElement; copy: HTMLElement; scroll: number }[] = [];
+  frames: ReturnType<typeof framesOf> = [];
   moved = false;
   held = false;
   colors: ReturnType<typeof colorsOf> = [];

@@ -67,7 +67,7 @@ export default async function Home() {
         <p className="text-sm text-text-muted">{longDate.format(now)}</p>
       </header>
       {/* No stand-in here: whether there is a notice or a button is not known yet. */}
-      <Suspense fallback={null}>
+      <Suspense fallback={<i hidden data-more="" />}>
         <Top staff={staff} modules={modules} finance={finance} reads={reads} now={now} />
       </Suspense>
     </section>
@@ -110,7 +110,7 @@ async function Top({ staff, modules, finance, reads, now }: { staff: StaffSessio
         </ul>
       ) : null}
       {/* Someone without hiring often has nothing here, so no stand-in is drawn for them. */}
-      <Suspense fallback={reads.today ? <HomeListSkeleton /> : null}>
+      <Suspense fallback={reads.today ? <HomeListSkeleton /> : <i hidden data-more="" />}>
         <Needs finance={finance} card={cardFor(steps, progress) !== null} reads={reads} now={now} />
       </Suspense>
     </>

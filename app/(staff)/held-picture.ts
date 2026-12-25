@@ -5,8 +5,8 @@ import type { Picture } from "./held-store";
 
 /** A page much longer than any list here is not kept: a phone has the memory to think of. */
 const MOST_ELEMENTS = 4000;
-/** What a page still on its way draws. */
-export const LOADING = '[aria-busy="true"], .animate-pulse';
+/** What a page still on its way draws. `data-more` marks a part that is on its way and draws nothing. */
+export const LOADING = '[aria-busy="true"], .animate-pulse, [data-more]';
 /** Not part of the page: a dialog, an open menu, a message. */
 const PASSING = 'dialog,.ui-menu,.ui-toast,[role="alert"],[role="status"],[role="dialog"]';
 const TYPED = 'input:not([type="checkbox"],[type="radio"],[type="submit"],[type="button"],[type="hidden"]),textarea';
