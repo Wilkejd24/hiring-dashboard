@@ -230,7 +230,7 @@ risk = "medium"
 size = "M"
 
 [[entry]]
-id = 29
+id = 30
 type = "story"
 title = "The portal asks before typed work is lost"
 description = "Receipts, mileage, Communications, Onboarding and Settings forms ask before leaving unsaved work, as hiring does, and so does the browser's or phone's own Back."

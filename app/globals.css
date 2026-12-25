@@ -280,13 +280,14 @@
   [data-staff] > [data-leave][data-leave]:is(.bg-bg, [data-frame]) { animation-name: ui-dissolve; animation-duration: var(--motion-page); }
   /* What stands in for a late part is still at first; it only breathes when the wait is long. */
   [data-staff] .animate-pulse { animation-delay: 1s; }
-  @keyframes ui-dialog { from { opacity: 0; transform: scale(0.985); } }
-  @keyframes ui-near { from { opacity: 0; transform: translateY(var(--near)); } }
+  @keyframes ui-dialog { from { opacity: var(--first, 0); transform: scale(0.985); } }
+  @keyframes ui-near { from { opacity: var(--first, 0); transform: translateY(var(--near)); } }
   [data-staff] dialog[open] { animation: ui-dialog var(--motion-move) var(--motion-ease); }
   [data-staff] dialog[open]::backdrop { animation: ui-fade var(--motion-move) var(--motion-ease); }
   [data-staff] .ui-menu { --near: 3px; animation: ui-near var(--motion-leave) var(--motion-ease); }
   [data-staff] .ui-toast { --near: 6px; animation: ui-near var(--motion-move) var(--motion-ease); }
-  [data-staff] .ui-dialog { --leave: scale(0.985); }
+  /* Faintly there in its first drawing already, so that a press shows at once (story 19.30). */
+  [data-staff] .ui-dialog { --first: 0.25; --leave: scale(0.985); }
   @media (max-width: 759.98px) {
     [data-staff] dialog[open].ui-dialog { --near: 14px; animation-name: ui-near; }
     [data-staff] .ui-dialog { --leave: translateY(14px); }
@@ -300,7 +301,7 @@
   [data-staff] [data-hold][data-hold][data-hold], [data-staff] [data-hold][data-hold]::backdrop { animation-play-state: paused; will-change: opacity; }
   @media (max-width: 759.98px) {
     /* A sheet whose button is beside it comes up from there and goes back to it. */
-    @keyframes ui-from { from { opacity: 0; transform: scale(0.94); } }
+    @keyframes ui-from { from { opacity: var(--first, 0); transform: scale(0.94); } }
     [data-staff] dialog[open].ui-dialog[data-from] { animation-name: ui-from; }
     [data-staff] .ui-dialog[data-from] { --leave: scale(0.94); }
     /* The search field comes out of the top bar and lies over the page. */
