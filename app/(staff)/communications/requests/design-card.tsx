@@ -10,7 +10,7 @@ import type { DesignView } from "@/src/access/communications-design";
 import { BRIEF_NAMES, DESIGN_STATES, type BriefValues, DESIGN_STATE_NAMES, type DesignState } from "@/src/communications/design";
 import { monthDay } from "@/src/communications/days";
 import { REQUEST_NOTE_MAX } from "@/src/communications/model";
-import { announceSaved, ErrorBox } from "../../roles/ui";
+import { announceSaved, ErrorBox, useUnsavedGuard } from "../../roles/ui";
 import { useSave } from "../use-save";
 import { askForFactsAction, checkFactsAction, markSentAction, setJobDoneAction } from "./actions";
 
@@ -209,6 +209,7 @@ function FactsSaid({ design, asker }: { design: DesignView; asker: string }) {
 
 function LinkForm({ label, hint, action, pending, problem, submit, cancel }: { label: string; hint: string; action: string; pending: boolean; problem?: string; submit: (link: string) => void; cancel: () => void }) {
   const [value, setValue] = useState("");
+  useUnsavedGuard(value.trim() !== "" && !pending, "Discard this unsaved link?");
   return (
     <form
       noValidate
@@ -247,6 +248,7 @@ export function CheckDraft({ design }: { design: DesignView }) {
   const [wrong, setWrong] = useState(false);
   const [note, setNote] = useState(design.factsNote);
   const { save, pending, error } = useSave();
+  useUnsavedGuard(wrong && note.trim() !== design.factsNote.trim() && !pending, "Discard your unsaved note?");
   const say = (right: boolean) => save(() => checkFactsAction(design.jobId, design.version, { right, note }), "Thank you");
   return (
     <section aria-labelledby="check-title" className={card} data-testid="check-draft">

@@ -12,7 +12,7 @@ import {
 } from "../roles/actions";
 import { TaskFileField } from "../roles/[roleId]/applications/[applicationId]/task-file-field";
 import { StaffNote } from "./staff-note";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton } from "../roles/ui";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useChanged, useUnsavedGuard } from "../roles/ui";
 
 /** The onboarding dialogs (stories 8.4): start, add or edit a task, and a required reason or note. */
 
@@ -66,6 +66,7 @@ function Actions({ onClose, pending, verb, disabled = false }: { onClose: () => 
 export function StartDialog({ open, onClose, applicationId, templates, firstName, hireName }: { hireName: string; open: boolean; onClose: () => void; applicationId: string; templates: { id: string; name: string; staffOwners: string[] }[]; firstName: string }) {
   const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
   const { error, pending, run, fields } = useSubmit("Onboarding started", onClose);
+  useUnsavedGuard(useChanged(templateId) && !pending, "Discard the template you chose?");
   return (
     <Dialog open={open} onClose={() => (pending ? undefined : onClose())} title="Start onboarding" testId="onboarding-start-dialog">
       <form
@@ -132,6 +133,7 @@ export function TaskDialog({
   const set = (patch: Partial<ChecklistTaskForm>) => setForm((f) => ({ ...f, ...patch }));
   const { error, pending, run, fields } = useSubmit(task ? "Task saved" : "Task added", onClose);
   const [uploading, setUploading] = useState(false);
+  useUnsavedGuard(useChanged(form) && !pending, task ? "Discard your changes to this task?" : "Discard this unsaved task?");
   const fieldProps = (name: string, hint?: string) => ({
     "aria-invalid": fields[name] ? true : undefined,
     "aria-describedby": fields[name] ? `task-${name}-error` : hint,
@@ -246,6 +248,7 @@ export function ReasonDialog({
 }) {
   const [text, setText] = useState("");
   const { error, pending, run, fields } = useSubmit(done, onClose);
+  useUnsavedGuard(text.trim() !== "" && !pending, "Discard your unsaved note?");
   return (
     <Dialog open={open} onClose={() => (pending ? undefined : onClose())} title={title} testId={testId}>
       <form

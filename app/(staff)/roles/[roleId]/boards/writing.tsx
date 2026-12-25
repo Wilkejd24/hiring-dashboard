@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Dialog, ErrorBox, inputClass, primaryButton, secondaryButton, textButton } from "../../ui";
+import { Dialog, ErrorBox, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../ui";
 import { textarea } from "@/app/ui/styles";
 import { PIECE_TEXT_MAX, type PostPiece } from "@/src/hiring/role-posts-model";
 import type { PieceView } from "@/src/hiring/role-posts-view";
@@ -153,6 +153,8 @@ export function useEditor(piece: PostPiece, view: PieceView): Editor {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const mayDrop = useUnsavedGuard(editing && draft.trim() !== view.text.trim() && !saving, "Discard your unsaved text?");
+
   async function send(text: string | null) {
     setSaving(true);
     setError(null);
@@ -173,6 +175,7 @@ export function useEditor(piece: PostPiece, view: PieceView): Editor {
     setDraft,
     text: editing ? draft : view.text,
     start: () => {
+      if (!mayDrop()) return;
       touch();
       setDraft(view.text);
       setError(null);
@@ -180,7 +183,7 @@ export function useEditor(piece: PostPiece, view: PieceView): Editor {
     },
     cancel: () => setEditing(false),
     save: () => (draft.trim() === view.text.trim() ? Promise.resolve(setEditing(false)) : send(draft)),
-    revert: () => send(null),
+    revert: () => (mayDrop() ? send(null) : Promise.resolve()),
     saving,
     error,
   };
@@ -265,6 +268,7 @@ export function EditBox({ piece, label, editor, rows = 8 }: { piece: PostPiece; 
 export function WriteOther() {
   const { running, write, problem } = useWriting();
   const [request, setRequest] = useState("");
+  useUnsavedGuard(request.trim() !== "" && running !== "other", "Discard your unsaved request?");
   const id = useId();
   return (
     <form

@@ -4,10 +4,12 @@ import { startTransition, useEffect, useId, useRef, useState, type FormEvent } f
 import { TriangleAlert } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { button, input } from "@/app/ui/styles";
-import { leavingOnPurpose } from "../kept-changes";
-import { askBeforeLeaving } from "../leaving";
+import { openedDialog } from "../leaving";
 import { DialogLeaves } from "../motion";
 import { holdUntilDrawn } from "../when-drawn";
+
+/** Asks before typed work is lost (story 19.29); here because the forms take their other pieces from this file. */
+export { useChanged, useFormChanged, useUnsavedGuard } from "../leaving";
 
 /** Shared form and dialog pieces for the hiring pages (EXPERIENCE.md: Component patterns). */
 
@@ -55,7 +57,8 @@ export function ErrorBox({ children }: { children: React.ReactNode }) {
 
 /**
  * A centered modal dialog on the native <dialog>: traps focus, closes on Esc,
- * and returns focus to the control that opened it (Accessibility floor).
+ * and returns focus to the control that opened it (Accessibility floor). Esc
+ * asks first about unsaved work begun in it; `onClose` itself never does.
  */
 export function Dialog({
   open,
@@ -81,10 +84,12 @@ export function Dialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const mayClose = useRef<() => boolean>(() => true);
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) {
+      mayClose.current = openedDialog();
       holdUntilDrawn(dialog);
       dialog.showModal();
       const button = innerWidth < 760 && from?.current?.getBoundingClientRect();
@@ -97,6 +102,7 @@ export function Dialog({
     if (!open && dialog.open) {
       dialog.close();
       delete dialog.dataset.from;
+      delete dialog.dataset.again;
       dialog.style.transformOrigin = "";
     }
   }, [open, from]);
@@ -106,9 +112,24 @@ export function Dialog({
       ref={ref}
       aria-labelledby={titleId}
       data-testid={testId}
-      onCancel={(e) => {
+      // Esc is taken here: a second one asked of the browser's own closing may shut the dialog without a question.
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || e.defaultPrevented || e.nativeEvent.isComposing) return;
         e.preventDefault();
-        onClose();
+        if (mayClose.current()) onClose();
+      }}
+      // Closed another way (a phone's back button, or Esc with nothing in it focused). A file box and a dialog inside report here too.
+      onCancel={(e) => {
+        if (e.target !== e.currentTarget) return;
+        e.preventDefault();
+        if (mayClose.current()) onClose();
+      }}
+      onClose={(e) => {
+        if (e.target !== e.currentTarget || !open || e.currentTarget.open) return;
+        // It never left, so it doesn't come in again.
+        e.currentTarget.dataset.again = "";
+        e.currentTarget.showModal();
+        if (mayClose.current()) onClose();
       }}
       className={`ui-dialog m-auto ${wide ? "w-[min(860px,calc(100%-2rem))]" : "w-[min(520px,calc(100%-2rem))]"} rounded-(--radius-lg) bg-surface p-6 text-text shadow-pop backdrop:bg-backdrop max-[759px]:mx-0 max-[759px]:mb-0 max-[759px]:mt-auto max-[759px]:w-full max-[759px]:max-w-full max-[759px]:rounded-b-none max-[759px]:pb-[max(1.5rem,env(safe-area-inset-bottom))]`}
     >
@@ -167,37 +188,4 @@ export function SavedMessage() {
       ) : null}
     </div>
   );
-}
-
-/**
- * E02-UX-56: while `dirty`, leaving the page asks "Discard your unsaved note?"
- * (beforeunload plus a capture-phase click guard on in-page links; code that
- * changes the page asks through `mayLeave` in leaving.ts).
- */
-export function useUnsavedGuard(dirty: boolean, question: string) {
-  useEffect(() => {
-    if (!dirty) return;
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      // Reload after a failed save: the changes are kept on this device.
-      if (leavingOnPurpose()) return;
-      e.preventDefault();
-      e.returnValue = question;
-    };
-    const onClick = (e: MouseEvent) => {
-      const link = (e.target as Element | null)?.closest?.("a[href]");
-      if (!link || e.defaultPrevented || (link as HTMLAnchorElement).target === "_blank") return;
-      if (!window.confirm(question)) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    };
-    const takeBack = askBeforeLeaving(question);
-    window.addEventListener("beforeunload", onBeforeUnload);
-    document.addEventListener("click", onClick, true);
-    return () => {
-      takeBack();
-      window.removeEventListener("beforeunload", onBeforeUnload);
-      document.removeEventListener("click", onClick, true);
-    };
-  }, [dirty, question]);
 }

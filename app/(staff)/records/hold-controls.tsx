@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../roles/ui";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../roles/ui";
 import { placeLegalHoldAction, releaseLegalHoldAction } from "./actions";
 
 /** E06-REQ-10: the longest hold reason (mirrors `LEGAL_HOLD_REASON_MAX`; the server checks it). */
@@ -20,6 +20,7 @@ export function PlaceHoldButton({ scope, targetId, targetName }: { scope: "perso
   const [pending, startTransition] = useTransition();
   const button = useRef<HTMLButtonElement>(null);
   const router = useRouter();
+  useUnsavedGuard(open && reason.trim() !== "" && !pending, "Discard your unsaved reason?");
   const noun = scope === "person" ? "candidate" : "role";
 
   function close() {

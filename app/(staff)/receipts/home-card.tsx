@@ -87,7 +87,7 @@ export async function ReceiptsHome({ read, now, financeInUse }: { read: ReturnTy
               <h2 id="ready-to-hand-in" className="text-sm font-semibold">
                 Ready to hand in
               </h2>
-              <p className="mt-1 text-4xl font-bold tabular-nums">{formatCents(cents)}</p>
+              <p className="mt-1 text-4xl font-bold ui-amount">{formatCents(cents)}</p>
               <p className="text-base">{countWords({ receipts, trips })}</p>
               {needsLine ? <p className="mt-3 rounded-(--radius) bg-warning-bg px-3 py-2 text-sm font-semibold text-warning-text">{needsLine}</p> : null}
               <div className="mt-auto flex flex-col gap-2 pt-4">

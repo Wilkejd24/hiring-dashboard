@@ -14,7 +14,7 @@ function Figure({ label, cents }: { label: string; cents: number }) {
   return (
     <div>
       <p className="text-sm text-text-muted">{label}</p>
-      <p data-testid="spending-figure" className="text-[32px] font-bold leading-tight tabular-nums">
+      <p data-testid="spending-figure" className="text-[32px] font-bold leading-tight ui-amount">
         {formatCents(cents)}
       </p>
     </div>

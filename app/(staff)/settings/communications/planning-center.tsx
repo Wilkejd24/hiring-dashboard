@@ -6,7 +6,7 @@ import { button, input } from "@/app/ui/styles";
 import type { PlanningCenterSetup } from "@/src/access/communications-calendar";
 import { longDayYear } from "@/src/communications/days";
 import { useSave } from "../../communications/use-save";
-import { ErrorBox } from "../../roles/ui";
+import { ErrorBox, useUnsavedGuard } from "../../roles/ui";
 import { connectPlanningCenterAction, disconnectPlanningCenterAction } from "./actions";
 
 const KEYS_PAGE = "https://api.planningcenteronline.com/personal_access_tokens";
@@ -19,6 +19,8 @@ export function PlanningCenter({ setup }: { setup: PlanningCenterSetup }) {
   const [asking, setAsking] = useState(false);
   const { save, pending, error, fixed } = useSave();
   const { connection } = setup;
+  const connected = connection !== null && !connection.refused;
+  useUnsavedGuard((!connected || replacing) && value.id + value.secret !== "" && !pending, "Discard this unsaved key?");
 
   if (!setup.ready) return <Card>The portal can’t keep a connection safely yet. Ask whoever looks after it to finish setting it up.</Card>;
 
@@ -120,7 +122,7 @@ export function PlanningCenter({ setup }: { setup: PlanningCenterSetup }) {
             {pending ? "Connecting…" : "Connect"}
           </button>
           {replacing ? (
-            <button type="button" className={`${button({ variant: "secondary" })} min-h-11`} disabled={pending} onClick={() => setReplacing(false)}>
+            <button type="button" className={`${button({ variant: "secondary" })} min-h-11`} disabled={pending} onClick={() => (setReplacing(false), setValue(blank))}>
               Keep the one we have
             </button>
           ) : null}

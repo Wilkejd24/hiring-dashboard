@@ -5,7 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 import { button, textarea } from "@/app/ui/styles";
 import type { ActionResult } from "@/src/core/result";
 import { NOTE_MAX } from "@/src/receipts/hand-in-model";
-import { Dialog, ErrorBox, announceSaved } from "../../roles/ui";
+import { Dialog, ErrorBox, announceSaved, useUnsavedGuard } from "../../roles/ui";
 import { markPaidBackAction, sendBackAction, undoPaidBackAction } from "./actions";
 
 function useAct() {
@@ -72,12 +72,17 @@ export function SendBack({ id, itemId, what, onSent, onEmptied }: { id: string; 
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
   const { error, pending, act } = useAct();
+  useUnsavedGuard(open && note.trim() !== "" && !pending, "Discard your unsaved note?");
+  const close = () => {
+    setOpen(false);
+    setNote("");
+  };
   return (
     <>
       <button type="button" aria-label={`Send back: ${what}`} aria-haspopup="dialog" className={button({ variant: "secondary", size: "sm" })} onClick={() => setOpen(true)}>
         Send back
       </button>
-      <Dialog open={open} onClose={() => setOpen(false)} title={`Send back ${what}`} testId="send-back">
+      <Dialog open={open} onClose={close} title={`Send back ${what}`} testId="send-back">
         <div className="flex flex-col gap-3">
           <label className="flex flex-col gap-1.5 text-sm font-semibold">
             What needs fixing?
@@ -87,7 +92,7 @@ export function SendBack({ id, itemId, what, onSent, onEmptied }: { id: string; 
           {error ? <ErrorBox>{error}</ErrorBox> : null}
           <div className="grid grid-cols-2 gap-2">
             <button type="button" className={`${button({ variant: "primary" })} min-h-11`} disabled={pending || !note.trim()} onClick={() => act(() => sendBackAction(id, itemId, note), "Sent back", ({ emptied }) => {
-              setOpen(false);
+              close();
               if (!emptied) return onSent?.();
               toSay = "Sent back";
               const list = "/receipts/finance";
@@ -100,7 +105,7 @@ export function SendBack({ id, itemId, what, onSent, onEmptied }: { id: string; 
             })}>
               Send it back
             </button>
-            <button type="button" className={`${button({ variant: "secondary" })} min-h-11`} disabled={pending} onClick={() => setOpen(false)}>
+            <button type="button" className={`${button({ variant: "secondary" })} min-h-11`} disabled={pending} onClick={close}>
               Cancel
             </button>
           </div>

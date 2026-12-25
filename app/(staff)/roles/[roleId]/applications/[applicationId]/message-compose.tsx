@@ -7,7 +7,7 @@ import { SEND_LATER_MAX_DAYS, SEND_LATER_TIMES, sendLaterValue, type SendLaterTi
 import { churchDate, shiftChurchDate } from "@/src/comms/model";
 import { acceptsByName, DOCUMENT_ACCEPT } from "@/src/core/document-types";
 import { attachableFilesAction, cancelMessageAction, rescheduleMessageAction, sendNowAction } from "../../../message-actions";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";
 
 /** Epic 16, story 9: the parts of sending a message later and with files. */
 
@@ -263,6 +263,7 @@ function ChangeTimeDialog({ messageId, scheduledFor, onClose }: { messageId: str
   const [when, setWhen] = useState(() => sendLaterValue(new Date(scheduledFor)));
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
+  useUnsavedGuard(useChanged(when) && !saving, "Discard this unsaved time?");
   return (
     <Dialog open onClose={() => (saving ? undefined : onClose())} title="Change time" testId="change-time-dialog">
       <form

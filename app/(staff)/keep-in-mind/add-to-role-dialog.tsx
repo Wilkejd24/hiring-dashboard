@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import type { OtherRoleOptions } from "@/src/access/other-role";
 import { link } from "@/app/ui/styles";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton } from "../roles/ui";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard, useChanged } from "../roles/ui";
 import { addToOtherRoleAction, otherRoleOptionsAction } from "./actions";
 
 /**
@@ -39,6 +39,7 @@ function AddToRoleForm({ applicationId, onClose }: AddToRoleProps & { onClose: (
   const [bring, setBring] = useState({ files: true, answers: true, notes: false });
   const [endOriginal, setEndOriginal] = useState(false);
   const [saving, startSaving] = useTransition();
+  useUnsavedGuard(useChanged({ roleId, reason: reason.trim(), bring, endOriginal }) && !saving, "Discard your unsaved choices?");
 
   useEffect(() => {
     let current = true;

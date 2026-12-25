@@ -10,7 +10,7 @@ import { draftMessageAction, retryMessageAction, sendMessageAction } from "../..
 import { announceDecision, announceStageMove } from "./messages-card";
 import { openProfileDialog } from "./profile-dialogs";
 import { button, menu as menuLook, menuItem } from "@/app/ui/styles";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../../ui";
 
 export type Candidate = { applicationId: string; name: string; firstName: string; stageText: string };
 
@@ -326,11 +326,14 @@ export function ReasonDialog({
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
+  const [filled, setFilled] = useState({ subject: "", body: "" });
   const declineTemplate = mayTell && tell ? defaultDecisionTemplate(tell.templates, "declined") : null;
   const [drafting, setDrafting] = useState(declineTemplate !== null);
   // The decline is recorded; the message was not sent (E07-REQ-53). `recorded`: the message row exists, so Retry resends it.
   const [sendFailed, setSendFailed] = useState<{ error: string; recorded: boolean } | null>(null);
   const writing = mayTell && choice === "now";
+  const typed = reason.trim() !== initialReason.trim() || choice !== defaultChoice || (writing && (subject !== filled.subject || body !== filled.body));
+  useUnsavedGuard(move !== null && typed && sendFailed === null && !pending, "Discard this unsaved move?");
   const sentNote = useRef("Declined and message sent");
 
   // E07-REQ-51: the Not moving forward template, filled for the candidate by the server, once when the dialog opens.
@@ -345,6 +348,7 @@ export function ReasonDialog({
         setTemplateId(template.id);
         setSubject(result.data.subject);
         setBody(result.data.body);
+        setFilled({ subject: result.data.subject, body: result.data.body });
       })
       .catch(() => {})
       .finally(() => setDrafting(false));

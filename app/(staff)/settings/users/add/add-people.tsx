@@ -6,7 +6,7 @@ import { ClipboardCheck, X } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { button, iconButton, input, link, select, textarea } from "@/app/ui/styles";
 import { NEW_PERSON_ACCESS, type FullAccess } from "@/src/identity/permissions";
-import { Dialog } from "../../../roles/ui";
+import { Dialog, useUnsavedGuard } from "../../../roles/ui";
 import { addPeopleAction } from "../actions";
 import { FormError } from "../fields";
 import { levelIndex, MODULE_LEVELS, withLevel } from "../module-levels";
@@ -17,6 +17,8 @@ type Row = { key: number; name: string; email: string; access: FullAccess };
 const FAILED = "Couldn’t add them. Check your connection and try again.";
 const COLUMNS = "min-[1100px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1.5fr)_minmax(0,1.15fr)_minmax(0,.95fr)_minmax(0,1fr)_minmax(0,1.1fr)_36px]";
 const blank = (row: Row) => !row.name.trim() && !row.email.trim();
+
+const UNSAVED = "Discard your unsaved list of people?";
 
 export function AddPeople() {
   const next = useRef(1);
@@ -31,6 +33,7 @@ export function AddPeople() {
   const [pasting, setPasting] = useState(false);
   const [pending, start] = useTransition();
   const people = rows.filter((r) => !blank(r));
+  useUnsavedGuard(people.length > 0 && !pending, UNSAVED);
 
   /** There is always one empty row at the end to type in. */
   const keep = (list: Row[]) => setRows(list.length && blank(list.at(-1)!) ? list : [...list, fresh()]);
@@ -222,6 +225,7 @@ function Remove({ who, className, onClick }: { who: string; className: string; o
 function PasteList({ onUse, onCancel }: { onUse: (people: { name: string; email: string }[]) => void; onCancel: () => void }) {
   const [text, setText] = useState("");
   const { people, unread } = readPasted(text);
+  useUnsavedGuard(text.trim() !== "", UNSAVED);
   return (
     <div className="flex flex-col gap-3">
       <label htmlFor="paste-list" className="text-sm">

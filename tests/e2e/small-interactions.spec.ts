@@ -299,3 +299,22 @@ test("with less motion everything is there at once", async ({ browser }) => {
   expect(errors).toEqual([]);
   await context.close();
 });
+
+test("the phone's bottom bar is see-through, and solid for someone who asked for that (story 19.28)", async ({ browser }) => {
+  for (const [colorScheme, solid] of [["light", "0.75"], ["dark", "0.8"]] as const) {
+    const { context, page } = await open(browser, PHONE, { colorScheme });
+    await page.goto("/receipts", { waitUntil: "networkidle" });
+    const bar = page.getByRole("navigation", { name: "Sections" });
+    const look = () => bar.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).backdropFilter]);
+    const [ground, blur] = await look();
+    expect(ground).toContain(`/ ${solid})`);
+    expect(blur).toContain("blur(30px)");
+    const cdp = await context.newCDPSession(page);
+    for (const feature of [{ name: "prefers-reduced-transparency", value: "reduce" }, { name: "prefers-contrast", value: "more" }]) {
+      await cdp.send("Emulation.setEmulatedMedia", { features: [feature, { name: "prefers-color-scheme", value: colorScheme }] });
+      await expect.poll(async () => (await look())[1]).toBe("none");
+      expect((await look())[0]).toMatch(/^rgb\(/);
+    }
+    await context.close();
+  }
+});

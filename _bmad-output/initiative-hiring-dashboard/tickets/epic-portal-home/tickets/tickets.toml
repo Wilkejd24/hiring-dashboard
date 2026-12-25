@@ -230,6 +230,16 @@ risk = "medium"
 size = "M"
 
 [[entry]]
+id = 28
+type = "story"
+title = "Polish"
+description = "The page shows softly through the phone's bottom bar, line icons are as heavy as the bold words beside them, the corners inside a switch follow its own, and large amounts stand a little closer together."
+verify = "On a phone, light and dark: scroll a long page under the bottom bar; it moves evenly and the labels read. On a phone and a laptop: icons, switches and the large amounts in Receipts look right. The public job pages look as before."
+after = [30]
+risk = "low"
+size = "S"
+
+[[entry]]
 id = 29
 type = "story"
 title = "The portal asks before typed work is lost"

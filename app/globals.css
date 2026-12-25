@@ -76,6 +76,8 @@
 
   --shadow-card: 0 1px 2px rgba(36, 34, 31, 0.04), 0 1px 1px rgba(36, 34, 31, 0.02);
   --shadow-pop: 0 8px 24px rgba(36, 34, 31, 0.12), 0 2px 6px rgba(36, 34, 31, 0.06);
+  /* How solid the phone's bottom bar is over the page (story 19.28). Dark mode has 80%. */
+  --glass: 75%;
   --backdrop: rgba(36, 34, 31, 0.45);
 
   --text-title: 1.5rem;
@@ -239,6 +241,24 @@
   input, select, textarea { font-size: var(--text-body); }
   /* A native select keeps its semantics: no native arrow, a ChevronDown drawn as the background. */
   select.ui-select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B6762' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px; }
+  /* Story 19.28: in the staff portal a line icon is as heavy as the bold words beside it. A small one is drawn smaller,
+     so its line is wider. An icon that names its own weight (3) keeps it; public pages keep 1.75. */
+  [data-staff] svg.lucide:not([stroke-width="3"]) { stroke-width: 2; }
+  [data-staff] svg.lucide:is([width="12"], [width="13"], [width="14"], [width="15"]):not([stroke-width="3"]) { stroke-width: 2.4; }
+  [data-staff] svg.lucide:is([width="16"], [width="17"]) { stroke-width: 2.25; }
+  [data-staff] svg.lucide:is([width="18"], [width="20"]) { stroke-width: 2.1; }
+  [data-staff] svg.lucide:is([width="32"], [width="40"], [width="56"], [width="60"]) { stroke-width: 1.75; }
+  [data-staff] select.ui-select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B6762' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+  /* Large amounts stand a little closer together (story 19.28). */
+  .ui-amount { font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+  /* The phone's bottom bar: the page shows softly through it (story 19.28). Solid where that can't be done or isn't wanted. */
+  .ui-glass { background-color: var(--surface); }
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .ui-glass { background-color: color-mix(in srgb, var(--surface) var(--glass), transparent); -webkit-backdrop-filter: blur(30px) saturate(1.5); backdrop-filter: blur(30px) saturate(1.5); }
+  }
+  /* Asked this way round: Safari doesn't know the first question, and would take a "not" of it for a no. */
+  @media (prefers-reduced-transparency: reduce) { .ui-glass { background-color: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+  @media (prefers-contrast: more) { .ui-glass { background-color: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; } }
   @media (max-width: 759.98px) {
     input, select, textarea { font-size: 1rem; }
   }
@@ -284,6 +304,8 @@
   @keyframes ui-near { from { opacity: var(--first, 0); transform: translateY(var(--near)); } }
   [data-staff] dialog[open] { animation: ui-dialog var(--motion-move) var(--motion-ease); }
   [data-staff] dialog[open]::backdrop { animation: ui-fade var(--motion-move) var(--motion-ease); }
+  /* Shut by the browser itself and put straight back for its question (`Dialog`, story 19.29). */
+  [data-staff] dialog[data-again][open], [data-staff] dialog[data-again]::backdrop { animation: none !important; }
   [data-staff] .ui-menu { --near: 3px; animation: ui-near var(--motion-leave) var(--motion-ease); }
   [data-staff] .ui-toast { --near: 6px; animation: ui-near var(--motion-move) var(--motion-ease); }
   /* Faintly there in its first drawing already, so that a press shows at once (story 19.30). */

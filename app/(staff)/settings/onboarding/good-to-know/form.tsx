@@ -2,14 +2,18 @@
 
 import { useState, useTransition } from "react";
 import { ANSWER_MAX, GOOD_TO_KNOW_MAX, QUESTION_MAX, type GoodToKnowItem } from "@/src/hiring/hire-page-model";
-import { announceSaved, ErrorBox, inputClass, primaryButton, secondaryButton, textButton } from "../../../roles/ui";
+import { announceSaved, ErrorBox, inputClass, primaryButton, secondaryButton, textButton, useChanged, useUnsavedGuard } from "../../../roles/ui";
 import { saveGoodToKnowAction } from "../actions";
+
+const written = (item: GoodToKnowItem) => item.question.trim() !== "" || item.answer.trim() !== "";
 
 /** Story 20.1: the questions and answers every new hire sees, edited as one list and saved together. */
 export function GoodToKnowForm({ items: saved, updatedAt }: { items: GoodToKnowItem[]; updatedAt: string | null }) {
   const [items, setItems] = useState(saved);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [kept, setKept] = useState(saved);
+  useUnsavedGuard(useChanged(items.filter(written), kept.filter(written)) && !pending, "Discard your changes to Good to know?");
   const set = (i: number, patch: Partial<GoodToKnowItem>) => setItems((all) => all.map((it, j) => (j === i ? { ...it, ...patch } : it)));
   const move = (i: number) =>
     setItems((all) => {
@@ -24,8 +28,10 @@ export function GoodToKnowForm({ items: saved, updatedAt }: { items: GoodToKnowI
     start(async () => {
       try {
         const result = await saveGoodToKnowAction(items, updatedAt);
-        if (result.ok) announceSaved("Good to know saved");
-        else {
+        if (result.ok) {
+          setKept(items);
+          announceSaved("Good to know saved");
+        } else {
           // One message for the list: the first thing wrong with any question or answer.
           setError(result.error.fields?.items ?? result.error.message);
         }

@@ -28,6 +28,8 @@ import {
   primaryButton,
   secondaryButton,
   textButton,
+  useChanged,
+  useUnsavedGuard,
 } from "../../../roles/ui";
 import { StaffNote } from "../../../onboarding/staff-note";
 import {
@@ -201,8 +203,8 @@ function TaskDialog({ users, templateId, taskId, values, templateUpdatedAt: open
     for (const id of uploaded.current) if (id !== keep) void discardCompanyFileAction(id).catch(() => undefined);
     uploaded.current = [];
   };
-  const dirty = JSON.stringify(form) !== JSON.stringify(start);
   const busy = saving || upload.status === "uploading";
+  const mayClose = useUnsavedGuard(useChanged(form) && !saving, "Discard your changes to this task?");
 
   const set = <K extends keyof TaskFormValues>(key: K, value: TaskFormValues[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -212,7 +214,6 @@ function TaskDialog({ users, templateId, taskId, values, templateUpdatedAt: open
 
   function close() {
     if (busy) return;
-    if (dirty && !window.confirm("Discard your changes to this task?")) return;
     discardUnused(start.file?.id ?? null);
     onClose();
   }
@@ -442,7 +443,7 @@ function TaskDialog({ users, templateId, taskId, values, templateUpdatedAt: open
 
         {error ? <ErrorBox>{error}</ErrorBox> : null}
         <div className="flex justify-end gap-2">
-          <button type="button" className={textButton} disabled={busy} onClick={close}>
+          <button type="button" className={textButton} disabled={busy} onClick={() => mayClose() && close()}>
             Cancel
           </button>
           <button type="submit" className={primaryButton} disabled={busy}>

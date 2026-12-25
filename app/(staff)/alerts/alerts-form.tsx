@@ -2,15 +2,17 @@
 
 import { useActionState } from "react";
 import type { AlertSettings } from "@/src/access/applicant-alerts";
-import { ErrorBox, secondaryButton, submitKeepingText } from "../roles/ui";
+import { ErrorBox, secondaryButton, submitKeepingText, useFormChanged, useUnsavedGuard } from "../roles/ui";
 import { saveAlertsAction } from "./actions";
 
 const choice = "flex min-h-8 items-center gap-2 text-base max-[759px]:min-h-11";
 
 export function AlertsForm({ settings }: { settings: AlertSettings }) {
   const [state, action, pending] = useActionState(saveAlertsAction, null);
+  const { ref, changed, onChange } = useFormChanged(state?.ok ? state : null);
+  useUnsavedGuard(changed && !pending, "Discard your changes to these emails?");
   return (
-    <form onSubmit={submitKeepingText(action)} data-testid="alerts-form" className="flex max-w-xl flex-col gap-4">
+    <form ref={ref} onChange={onChange} onSubmit={submitKeepingText(action)} data-testid="alerts-form" className="flex max-w-xl flex-col gap-4">
       <label className={choice}>
         <input type="checkbox" name="enabled" defaultChecked={settings.enabled} /> Email me about new applicants
       </label>

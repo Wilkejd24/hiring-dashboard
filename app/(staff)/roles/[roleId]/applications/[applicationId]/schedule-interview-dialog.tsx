@@ -25,6 +25,8 @@ import {
   primaryButton,
   secondaryButton,
   textButton,
+  useUnsavedGuard,
+  useChanged,
 } from "../../../ui";
 
 type PlaceKind = "meet" | "in_person" | "phone" | "video";
@@ -168,6 +170,11 @@ function ScheduleForm({
   const [chosenDelivery, setDeliveredBy] = useState<"email" | "staff" | null>(null);
   const [sent, setSent] = useState<{ url: string; roleTitle: string } | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  // What the scheduler filled in itself is no one's work: the form is compared with how it stood once that was done.
+  const values = { title, typeId, length, placeKind, places, note, interviewerNote, templateId, chosen: [...chosen].sort(), slot, custom, date, time, notify, offerMode, windowDays, offerSlots };
+  const [filled, setFilled] = useState<typeof values | null>(null);
+  if (initialized && filled === null) setFilled(values);
+  useUnsavedGuard(useChanged(values, filled ?? values) && sent === null && !pending, edit ? "Discard your changes to this interview?" : "Discard this unsaved interview?");
   // Remembered per staff user in this browser; the dialog only renders once opened, so storage is read on the client.
   const deliveryKey = data ? `offer-delivery:${data.schedulerId}` : null;
   const remembered = useMemo<"email" | "staff">(() => {

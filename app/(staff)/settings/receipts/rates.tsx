@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Card } from "@/app/ui/card";
 import { formatRate, IRS_RATES_URL, type Rate } from "@/src/receipts/mileage";
 import { RATE_CHECK_MONTHS } from "@/src/receipts/model";
-import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton } from "../../roles/ui";
+import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, useChanged, useUnsavedGuard } from "../../roles/ui";
 import { confirmMileageRateAction, saveMileageRateAction, setRateCheckMonthsAction } from "./actions";
 import { useSave } from "./use-save";
 
@@ -107,6 +107,7 @@ function RateForm({ rate, close }: { rate: Rate | null; close: () => void }) {
   const [to, setTo] = useState(rate?.endsOn ?? "");
   const { save, pending, error } = useSave();
   const fields = error?.fields ?? {};
+  useUnsavedGuard(useChanged({ amount, from, to }) && !pending, rate ? "Discard your changes to this rate?" : "Discard this unsaved rate?");
   const described = (key: string) => ({ "aria-invalid": fields[key] ? true : undefined, "aria-describedby": fields[key] ? `rate-${key}-error` : undefined });
   return (
     <form
