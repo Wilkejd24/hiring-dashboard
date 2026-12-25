@@ -224,3 +224,5 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-25, speed round 5, order changed after the thread's correction (repeated reads are only about 6% of Home's): holding pages first, then Calendar, then page code ahead; fewer statements or connections only if measured worth it afterwards.
 
 2026-12-25: smooth motion (19.30) is on main (#356, efb8acaa). 19.29 (#357, 1b7c0318) is read and good; it went back for a check in WebKit, a merge of main and one renamed button in receipts-rest.spec.ts. Next after it: 19.28 polish, then speed round 5's held pages.
+
+2026-12-25: smooth motion is live (#356). First speed change is on main (#359: one write per database statement). Held pages change method: a picture of each menu page, in memory for at most 5 minutes, is shown on the press while the real page is read as today; links in it work, the rest waits for the real page. Asked the hiring manager: does the motion feel smooth on the phone now?
