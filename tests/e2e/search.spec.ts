@@ -100,7 +100,8 @@ async function headerSearch(page: Page, q: string) {
   const box = page.getByRole("searchbox", { name: "Search candidates" });
   await box.fill(q);
   await box.press("Enter");
-  await expect(page).toHaveURL(/\/search\?q=/);
+  // The results of these words: the page changes in place, so an earlier search is on screen until then.
+  await expect(page).toHaveURL((url) => url.pathname === "/search" && url.searchParams.get("q") === q);
 }
 
 const pdf = (text: string) => Buffer.from(buildPdf([{ text }]));

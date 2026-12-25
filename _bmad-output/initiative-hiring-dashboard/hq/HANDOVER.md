@@ -196,3 +196,13 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-24: live: the scroll fix (#347: a new page starts at its top, Back returns to the list's place) and 19.26 Home without the module buttons (#349; #343 closed, its last commit was not wanted). The hiring manager answered the new motion recording in its thread: "Go live"; #345 (softer motion) and #348 (tests only) are in HQ's full tests together. Next: speed thread's menu counts and Calendar, then the Worker's start-up.
 
 2026-12-24: 19.14 softer motion is live (#350, with #348). To turn it off again: revert that merge. The motion thread stays open for the hiring manager's first impression.
+
+2026-12-24: live (#352): lighter menu numbers and Calendar (#351), and Email it pressed twice now says it was sent both times. Start-up look done: a cold start costs about half a second locally; decided to change nothing (the other options gain little or touch sign-in). Left of the speed round: read real page times after a normal day (`hq/tools/pt.py`), send the speed thread what is still slow, then remove `page_timing`. Next free migration: 0091.
+
+2026-12-25: the hiring manager confirmed the sign-in code works on their phone. They want micro interactions like those in a reel; the link they sent plays a different kind of video, so HQ asked for the right one or a description. Nothing is started; it goes to the motion thread (19.14) once it is clear, with a recording before any build.
+
+2026-12-25: the right reel came: six animated menus. Story 19.27 (small interactions) went to the motion thread: a recording first, of the + button growing into its sheet, search dropping from the top bar, and rows arriving softly inside those. HQ left out the ones that hide the menu behind a button. The hiring manager picks from the recording; no build before that.
+
+2026-12-25: 19.27 decided. The hiring manager on the recording: "Whatever you recommend". HQ chose all three as recorded: + grows into its sheet, the menu under the name, and search (opens from the top bar on phones, results inside the portal). Communications' Add stays as it is; no results while typing. The motion thread finishes it and opens a PR.
+
+2026-12-25: 19.27 (#353, 1332ff61) is approved and in HQ's full tests. Code that changes the page itself must call `mayLeave()` (app/(staff)/leaving.ts) first. To decide with the hiring manager, as one story: ask about unsaved work also on the browser's own Back, and on the receipts, mileage and communications forms, which never ask today.

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { ChevronLeft, LOGO } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { StaffIcon } from "@/app/ui/staff-icon";
+import { mayLeave } from "./leaving";
 import { SECTION_COLORS } from "./module-colors";
 import { isPractice, sectionOf, type NavItem } from "./nav-items";
 import { barFor } from "./tab-bar";
@@ -20,7 +21,11 @@ function BackButton() {
       type="button"
       aria-label="Back"
       data-testid="app-back"
-      onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
+      onClick={() => {
+        if (!mayLeave()) return;
+        if (window.history.length > 1) router.back();
+        else router.push("/");
+      }}
       className="-ml-3 hidden size-11 shrink-0 cursor-pointer items-center justify-center rounded-(--radius) text-(--frame-text) hover:bg-(--frame-hover) focus-visible:outline-(--frame-focus) max-[759px]:[@media(display-mode:standalone)]:flex"
     >
       <ChevronLeft size={24} />

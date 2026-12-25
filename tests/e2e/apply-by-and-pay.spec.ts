@@ -4,6 +4,7 @@ import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 import { expectNoSeriousA11yIssues } from "./axe";
+import { churchDate } from "../../src/core/church-date";
 
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
 const HM_EMAIL = "applyby.manager@example.org";
@@ -55,7 +56,8 @@ async function createOpenRole(hm: Page, title: string): Promise<string> {
   return roleId;
 }
 
-const dayFromNow = (n: number) => new Date(Date.now() + n * 24 * 3_600_000).toISOString().slice(0, 10);
+/** In the church's own days, as the portal counts them: in the evening UTC is a day ahead. */
+const dayFromNow = (n: number) => churchDate(new Date(Date.now() + n * 24 * 3_600_000));
 
 test("apply-by date and pay: set on the Application step, shown on the job page and list, gone after the date", async ({ browser }) => {
   test.setTimeout(300_000);

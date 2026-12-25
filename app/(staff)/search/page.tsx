@@ -126,7 +126,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
       {done && count > 0 ? (
         <div className="rounded-(--radius-lg) border border-border bg-surface px-5 py-1.5 shadow-card">
-          <ul data-testid="search-results">
+          <ul key={done.q} data-testid="search-results">
             {done.results.map((r) => (
               <ResultRow key={r.applicationId} result={r} />
             ))}
