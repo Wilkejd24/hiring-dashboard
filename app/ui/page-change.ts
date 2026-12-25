@@ -19,11 +19,11 @@ const still: PageChange = { to: null, waiting: false, offline: false };
 let change = still;
 let owner: object | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
-const listeners = new Set<() => void>();
+const listeners = new Set<(change: PageChange) => void>();
 
 function publish(next: PageChange) {
   change = next;
-  listeners.forEach((listener) => listener());
+  listeners.forEach((listener) => listener(next));
 }
 
 /** A link's page is on its way. A second press takes over from the first. */
@@ -51,7 +51,7 @@ export function pageChangeRefusedOffline() {
   window.addEventListener("online", () => publish(still), { once: true });
 }
 
-export function subscribePageChange(listener: () => void) {
+export function subscribePageChange(listener: (change: PageChange) => void) {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 }

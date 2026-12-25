@@ -23,7 +23,7 @@ const FILES = "iframe,object,embed,video,audio,img,image,canvas";
  * A copy never asks for a file again: opening a candidate's document or a receipt is logged as someone viewing it.
  * It is made in a document that loads nothing, and files are drawings or empty boxes of their size before it joins the page.
  */
-function copyOf(el: HTMLElement) {
+export function copyOf(el: HTMLElement) {
   const copy = document.implementation.createHTMLDocument().importNode(el, true);
   const real = el.querySelectorAll(FILES);
   copy.querySelectorAll(FILES).forEach((file, i) => {
@@ -106,7 +106,8 @@ class Watch extends Component<{ path: string }> {
   came = -Infinity;
 
   getSnapshotBeforeUpdate(before: { path: string }) {
-    if (before.path === this.props.path || calm()) return null;
+    // Over a held picture (story 19.12) the old page was never seen last, so there is nothing to dissolve from.
+    if (before.path === this.props.path || calm() || document.querySelector("[data-held]")) return null;
     this.moved = true;
     this.scrolled = scrollY;
     const root = document.querySelector("[data-staff]")!;
