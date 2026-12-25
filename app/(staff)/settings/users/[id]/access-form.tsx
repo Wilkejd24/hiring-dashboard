@@ -179,7 +179,7 @@ function ModuleRow({ module, access, onChange, children }: { module: LeveledModu
           {module.levels.map((l, i) => (
             <label
               key={l.value}
-              className={`relative flex min-h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-3.5 text-center text-[13px] font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent max-[759px]:min-h-11 max-[759px]:flex-auto max-[759px]:px-1.5 ${i === at ? "bg-accent text-on-accent shadow-card" : "text-text-muted hover:text-text"}`}
+              className={`relative flex min-h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-[calc(var(--radius)-3px)] px-3.5 text-center text-[13px] font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent max-[759px]:min-h-11 max-[759px]:flex-auto max-[759px]:px-1.5 ${i === at ? "bg-accent text-on-accent shadow-card" : "text-text-muted hover:text-text"}`}
             >
               <input type="radio" name={name} value={l.value} checked={i === at} onChange={() => onChange(l.value)} className="absolute inset-0 m-0 size-full cursor-pointer opacity-0" />
               {l.label}

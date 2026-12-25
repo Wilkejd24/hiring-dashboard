@@ -68,6 +68,20 @@ describe("dark colors", () => {
     ]);
   });
 
+  it("the labels of the see-through bottom bar read over anything, light and dark (story 19.28)", () => {
+    const css = readFileSync("app/globals.css", "utf8");
+    const light = (name: string) => css.match(new RegExp(`--${name}: (#[0-9A-F]{6})`))![1]!;
+    const share = (text: string, from: RegExp) => Number(text.match(from)![1]) / 100;
+    const mix = (a: string, b: string, part: number) =>
+      "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * part + parseInt(b.slice(i, i + 2), 16) * (1 - part)).toString(16).padStart(2, "0")).join("");
+    const grounds = [
+      [light("surface"), light("text"), light("text-muted"), share(css, /--glass: (\d+)%/)],
+      [DARK_GROUND.surface, DARK_GROUND.text, DARK_GROUND["text-muted"], share(darkRules("home"), /--glass:(\d+)%/)],
+    ] as const;
+    // Black or white is the most the page can do to it.
+    atLeast(4.5, grounds.flatMap(([surface, text, muted, solid]) => ["#000000", "#FFFFFF"].flatMap((page): Pair[] => [[mix(muted, text, 0.5), mix(surface, page, solid), `label over ${page}`], [text, mix(surface, page, solid), `open label over ${page}`]])));
+  });
+
   it("chips, initials and modules shown outside themselves read", () => {
     atLeast(4.5, [
       ...Object.entries(DARK_STATUS).map(([name, [bg, text]]): Pair => [text, bg, name]),

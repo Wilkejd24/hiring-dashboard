@@ -1,6 +1,6 @@
 /**
  * Four Lucide glyphs for the stage and step rows (grip, up, down, remove), drawn inline so this
- * story needs no change to `app/ui/icons.tsx`. Same 1.75 stroke and `aria-hidden` as the shared set.
+ * story needs no change to `app/ui/icons.tsx`. The staff portal's stroke at 16px (2.25) and `aria-hidden` as the shared set.
  * The controls that hold them keep their own accessible names.
  */
 type Props = { size?: number; className?: string };
@@ -14,7 +14,7 @@ function Svg({ size = 16, className, children }: Props & { children: React.React
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.75}
+      strokeWidth={2.25}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

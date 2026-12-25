@@ -162,7 +162,7 @@ clickable, visible focus) are restated here.
    one primary action, the active place and focus. Nothing else in the page.
 2. **Whitespace and elevation, not borders.** Cards have a hairline and a faint shadow.
    No dark outlines on secondary buttons, chips or inputs.
-3. **One icon set.** Lucide line icons (`lucide-react`, ISC licence), 16–20px, 1.75 stroke. Home,
+3. **One icon set.** Lucide line icons (`lucide-react`, ISC licence), 16–20px (stroke: "Icons"). Home,
    Settings and the modules have solid logos of our own ("Module logos").
    No text glyphs as icons (`▾ ⋯ ⌕ ☰ ⚠ ↕ ↓ › +`).
 4. **People have faces.** Every candidate and user shows an initials avatar.
@@ -370,12 +370,15 @@ jobs headline.
   `.brand-headline` (900, uppercase, `-0.01em`, 30px) is allowed on the public jobs
   page titles only.
 - No italic. No letter spacing above `0.01em`. Numbers use `tabular-nums`.
+- Large amounts of money or miles (30px and up) use `.ui-amount`: `-0.03em`, `tabular-nums`. Titles keep `-0.01em`.
 
 ### Icons
 
 `lucide-react`, imported one by one through `app/ui/icons.tsx` (the only file that
 imports the package), so the set stays small and consistent. 16px in buttons and chips,
-18px in navigation and list rows, 20px in empty states. Stroke 1.75. Colour
+18px in navigation and list rows, 20px in empty states. Stroke 1.75 on public pages. In the staff portal the line is as heavy
+as the bold words beside it (`globals.css`): 2.4 up to 15px, 2.25 at 16px, 2.1 at 18–20px, 2 at
+22–28px, 1.75 from 32px. Colour
 `currentColor`. Decorative icons get `aria-hidden`; an icon-only button has an
 `aria-label`.
 
@@ -543,7 +546,7 @@ A bar or sheet of its own leaves room with `env(safe-area-inset-top)` and `env(s
 
 ### Bottom tab bar (phone, below 760px)
 
-Fixed, 64px plus the safe area, `--surface`, top hairline (logo 22px or line icon 20px over an 11px 600 label).
+Fixed, 64px plus the safe area, top hairline (logo 22px or line icon 20px over an 11px 600 label).
 The open entry's icon sits on a pill in the module's fill (charcoal outside a module), its
 label in `--text`. Outside a module: Home and the modules. Inside one: Home and its pages.
 Hiring: Home, Today, Roles, Search. Onboarding: Home, New hires, Checklists, Good to know
@@ -552,12 +555,17 @@ Spending, Mileage, the + exactly in the middle. Communications: Home, This week,
 To do, Requests. Settings is not here: it is the gear in the top bar. A page's own sticky
 action bar sits **above** it, and the page keeps bottom padding equal to both bars.
 
+**Its ground** is `.ui-glass` (story 19.28): `--surface` at 75% (80% in dark) over a 30px blur of the page. Solid
+`--surface` with reduced transparency (Safari doesn't tell a page about that), with more contrast, or without `backdrop-filter`. Labels that aren't open are halfway between
+`--text-muted` and `--text`, so they read over anything. Only this bar is see-through; the top bar is solid.
+
 ### Tabs
 
 Text tabs, 600, `--text-muted`; active `--text` with a 2px `--brand` underline; counts
 as a small `neutral` pill. A list filter (Active / Needs you / Declined / All) is a
 segmented control: `--surface-sunken` track, `--radius`, the selected segment white with
-`--shadow-card` and `--accent-soft-text`.
+`--shadow-card` and `--accent-soft-text`. A segment's corners are the track's less the space
+between them (8 − 2 = 6px), so both curves run side by side.
 
 **Choosing a level** (a person's page, story 19.22) is the same control made of radio buttons, with the chosen
 segment in `--accent` and `--on-accent` text: it is a choice that gets saved, not a view of a list. 32px high, 44px and
