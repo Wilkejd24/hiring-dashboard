@@ -18,6 +18,8 @@ import {
   primaryButton,
   secondaryButton,
   textButton,
+  useUnsavedGuard,
+  useChanged,
 } from "../../../ui";
 import { saveScorecardAction } from "./scorecard-actions";
 
@@ -83,6 +85,7 @@ function ScorecardForm({ interviewId, view, onClose }: { interviewId: string; vi
   const [comment, setComment] = useState(view.mine?.comment ?? "");
   const [error, setError] = useState<{ message: string; fields: Record<string, string> } | null>(null);
   const [pending, startTransition] = useTransition();
+  useUnsavedGuard(useChanged({ recommendation, ratings, comment: comment.trim() }) && !pending, "Discard your unsaved scorecard?");
   return (
     <form
       className="flex max-h-[calc(100dvh-8rem)] flex-col gap-3 overflow-y-auto pr-1"

@@ -41,7 +41,7 @@ import {
 } from "../../../message-actions";
 import { sendWelcomeAction } from "../../../actions";
 import { CorrectContactDialog } from "./correct-contact-dialog";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";
 
 const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
 const BASE = "inline-block whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold";
@@ -487,6 +487,7 @@ export function LogContactDialog({
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<ContactFields>({});
   const [saving, startSaving] = useTransition();
+  useUnsavedGuard(useChanged({ contactedOn, way, note: note.trim(), isDecision }) && open && !saving, "Discard this unsaved contact?");
 
   function save() {
     setError(null);
@@ -643,7 +644,7 @@ export function SendMessageDialog({
   const [templateId, setTemplateId] = useState("");
   const current = useRef("");
   // The subject and body as the last draft filled them: anything else is the person's own edit.
-  const drafted = useRef({ subject: "", body: "" });
+  const [drafted, setDrafted] = useState({ subject: "", body: "" });
   const [kind, setKind] = useState<SendableMessageKind>(initialKind);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
@@ -654,9 +655,10 @@ export function SendMessageDialog({
   const [fields, setFields] = useState<Fields>({});
   const [loading, startLoading] = useTransition();
   const [sending, startSending] = useTransition();
+  const edited = subject !== drafted.subject || body !== drafted.body;
+  useUnsavedGuard(open && !sending && (edited || files.length > 0 || later !== null), "Discard your unsaved message?");
 
   function choose(next: string) {
-    const edited = subject !== drafted.current.subject || body !== drafted.current.body;
     if (next && edited && (subject.trim() || body.trim()) && !window.confirm("Replace your changes with this template?")) return;
     current.current = next;
     setTemplateId(next);
@@ -675,7 +677,7 @@ export function SendMessageDialog({
         // A late answer for a template no longer chosen is ignored.
         if (current.current !== next) return;
         if (!result.ok) return failed(result.error.message);
-        drafted.current = { subject: result.data.subject, body: result.data.body };
+        setDrafted({ subject: result.data.subject, body: result.data.body });
         setKind(result.data.kind);
         setSubject(result.data.subject);
         setBody(result.data.body);

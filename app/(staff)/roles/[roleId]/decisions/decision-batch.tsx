@@ -13,7 +13,7 @@ import { button } from "@/app/ui/styles";
 import { OutcomeBadge } from "../../badges";
 import { CancelAllButton } from "../../held-controls";
 import { sendDecisionBatchAction, type DecisionBatchActionResult } from "../../message-actions";
-import { announceSaved, ErrorBox, FieldError, inputClass, primaryButton } from "../../ui";
+import { announceSaved, ErrorBox, FieldError, inputClass, primaryButton, useUnsavedGuard, useChanged } from "../../ui";
 
 type Recipient = { applicationId: string; personName: string; hasEmail: boolean; outcome: DecidedOutcome; unconfirmed: boolean };
 type Template = { id: string; name: string; subject: string; body: string };
@@ -102,6 +102,8 @@ export function DecisionBatch({
 
   const chosen = templates.find((t) => t.id === templateId);
   const edited = chosen ? subject !== chosen.subject || body !== chosen.body : subject !== "" || body !== "";
+  const picksChanged = useChanged([...ticked].sort());
+  useUnsavedGuard((edited || picksChanged) && results === null && !sending, "Discard your unsaved message?");
   const toSend = listed.filter((r) => sendable(r) && ticked.has(r.applicationId));
   const previewable = listed.filter((r) => r.hasEmail);
   const previewed = previewable.find((r) => r.applicationId === previewFor) ?? previewable[0];
@@ -399,7 +401,7 @@ export function DecisionBatch({
           </table>
           {error ? <ErrorBox>{error}</ErrorBox> : null}
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <Link href={`/roles/${roleId}`} className={button({ variant: "ghost" })}>
+            <Link data-cancel href={`/roles/${roleId}`} className={button({ variant: "ghost" })}>
               Cancel
             </Link>
             <button type="submit" className={primaryButton} disabled={sending || toSend.length === 0 || subject.trim() === "" || body.trim() === ""}>

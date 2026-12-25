@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { onboardingTemplateNameSchema, TEMPLATE_NAME_MAX } from "@/src/hiring/onboarding-template-model";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../roles/ui";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../roles/ui";
 import { createTemplateAction, renameTemplateAction, restoreTemplateAction, retireTemplateAction } from "./actions";
 
 /** The Onboarding templates' controls (story 8.3): New template, Rename, Retire and Restore. Never delete. */
@@ -56,9 +56,10 @@ function NewTemplateDialog({ templates, onClose }: { templates: { id: string; na
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
 
+  const mayClose = useUnsavedGuard((name !== "" || copyFrom !== "") && !saving, "Discard this new template?");
+
   function close() {
     if (saving) return;
-    if ((name || copyFrom) && !window.confirm("Discard this new template?")) return;
     onClose();
   }
 
@@ -125,7 +126,7 @@ function NewTemplateDialog({ templates, onClose }: { templates: { id: string; na
         </div>
         {error ? <ErrorBox>{error}</ErrorBox> : null}
         <div className="flex justify-end gap-2">
-          <button type="button" className={textButton} disabled={saving} onClick={close}>
+          <button type="button" className={textButton} disabled={saving} onClick={() => mayClose() && close()}>
             Cancel
           </button>
           <button type="submit" className={primaryButton} disabled={saving}>
@@ -156,9 +157,10 @@ function RenameDialog({ template, onClose }: { template: { id: string; name: str
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
 
+  const mayClose = useUnsavedGuard(name !== template.name && !saving, "Discard your changes to this name?");
+
   function close() {
     if (saving) return;
-    if (name !== template.name && !window.confirm("Discard your changes to this name?")) return;
     onClose();
   }
 
@@ -211,7 +213,7 @@ function RenameDialog({ template, onClose }: { template: { id: string; name: str
         </div>
         {error ? <ErrorBox>{error}</ErrorBox> : null}
         <div className="flex justify-end gap-2">
-          <button type="button" className={textButton} disabled={saving} onClick={close}>
+          <button type="button" className={textButton} disabled={saving} onClick={() => mayClose() && close()}>
             Cancel
           </button>
           <button type="submit" className={primaryButton} disabled={saving}>

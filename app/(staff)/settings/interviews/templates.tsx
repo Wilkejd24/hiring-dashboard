@@ -24,6 +24,8 @@ import {
   primaryButton,
   secondaryButton,
   textButton,
+  useChanged,
+  useUnsavedGuard,
 } from "../../roles/ui";
 import { deleteInterviewTemplateAction, saveInterviewTemplateAction } from "./actions";
 
@@ -105,6 +107,7 @@ function TemplateForm({ template, staff, onClose }: { template: InterviewTemplat
   const [error, setError] = useState<{ message: string; fields: Record<string, string> } | null>(null);
   const [pending, startTransition] = useTransition();
   const fields = error?.fields ?? {};
+  useUnsavedGuard(useChanged({ name, typeId, length, place, note, items, chosen: [...chosen].sort() }) && !pending, template ? "Discard your changes to this template?" : "Discard this new template?");
   const label = "mb-1 block text-sm font-semibold";
   const described = (key: string, hint?: string) => ({
     "aria-invalid": fields[key] ? true : undefined,

@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { sideOf } from "@/src/http/staff-host";
+import { mayLeave } from "./leaving";
 
 const FileSheet = dynamic(() => import("./file-sheet"), { ssr: false });
 
@@ -45,7 +46,7 @@ export function FileOpener() {
       const kind = linkKind(a.href, window.location.origin, { download: a.hasAttribute("download"), target: a.target });
       if (!kind) return;
       e.preventDefault();
-      if (kind === "page") return window.location.assign(a.href);
+      if (kind === "page") return mayLeave() ? window.location.assign(a.href) : undefined;
       // Asked for at once: a link made for this press may stop working right after it.
       const response = fetch(a.href);
       response.catch(() => {});

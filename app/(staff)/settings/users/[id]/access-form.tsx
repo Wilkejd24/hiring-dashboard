@@ -5,7 +5,7 @@ import { chipClass } from "@/app/ui/chip";
 import { ShieldCheck } from "@/app/ui/icons";
 import { button, link } from "@/app/ui/styles";
 import { settledAccess, type FullAccess, type HiringLevel } from "@/src/identity/permissions";
-import { announceSaved, Dialog, SavedMessage } from "../../../roles/ui";
+import { announceSaved, Dialog, SavedMessage, useChanged, useUnsavedGuard } from "../../../roles/ui";
 import { inHandsAction, updateUserAction, type InHandsView, type SavedUser } from "../actions";
 import { FormError, ModuleIcon } from "../fields";
 import { isPortalAdmin, levelIndex, MODULE_LEVELS, withLevel, type LeveledModule } from "../module-levels";
@@ -41,19 +41,24 @@ export function AccessForm({ id, firstName, access: stored, isSelf }: { id: stri
   const [inHands, setInHands] = useState<InHandsView | null>(null);
   const [note, setNote] = useState("");
   const [pending, start] = useTransition();
+  /** On its way. Not while only looking up what is still in their hands: nothing is saved by that. */
+  const [sending, setSending] = useState(false);
+  useUnsavedGuard(useChanged(access, stored) && !sending, `Discard your changes to what ${firstName} can use?`);
   const admin = isPortalAdmin(access);
   const off = goingOff(stored, settledAccess(access));
 
   const save = async () => {
     const result = await updateUserAction(id, { access, was }).catch(() => null);
     setInHands(null);
+    setSending(false);
     if (!result?.ok) return setError(result?.error.message ?? FAILED);
     const words = savedWords(result.data);
     announceSaved("Saved");
     setNote(words === "Saved." ? "" : words);
   };
 
-  const submit = () =>
+  const submit = () => {
+    setSending(off.length === 0);
     start(async () => {
       setError(null);
       setNote("");
@@ -62,6 +67,7 @@ export function AccessForm({ id, firstName, access: stored, isSelf }: { id: stri
       if (!found?.ok) return setError(found?.error.message ?? FAILED);
       setInHands(found.data);
     });
+  };
 
   return (
     <>
@@ -135,7 +141,7 @@ export function AccessForm({ id, firstName, access: stored, isSelf }: { id: stri
               <button type="button" className={button({ variant: "secondary" })} onClick={() => setInHands(null)}>
                 Cancel
               </button>
-              <button type="button" disabled={pending} className={button()} onClick={() => start(save)}>
+              <button type="button" disabled={pending} className={button()} onClick={() => (setSending(true), start(save))}>
                 {pending ? "Saving…" : `Turn off ${off.length === 1 ? off[0]!.title : `${off.length} modules`}`}
               </button>
             </div>

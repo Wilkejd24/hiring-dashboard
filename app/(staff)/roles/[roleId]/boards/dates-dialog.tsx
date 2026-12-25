@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { addDays } from "@/src/hiring/start-date";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton } from "../../ui";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, useUnsavedGuard, useChanged } from "../../ui";
 
 export type Problem = { message: string; fields?: Record<string, string> } | null;
 
@@ -40,6 +40,7 @@ export function DatesDialog({
   const [boardUrl, setBoardUrl] = useState("");
   const [problem, setProblem] = useState<Problem>(null);
   const [pending, start] = useTransition();
+  useUnsavedGuard(useChanged({ postedOn, endsOn, boardName, boardUrl }) && open && !pending, "Discard these unsaved dates?");
   const ids = useId();
   const fieldError = (k: string) => problem?.fields?.[k];
 

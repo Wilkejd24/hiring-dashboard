@@ -7,10 +7,11 @@ import { chosenPlaces, planDates } from "@/src/communications/dates";
 import { isDay, monthDay } from "@/src/communications/days";
 import { LEVEL_NAMES, LEVELS, REASON_MAX, WEEKS_MAX, type Level, type Timing } from "@/src/communications/model";
 import { JOB_KINDS, JOB_NAMES, readyBy } from "@/src/communications/request";
-import { ErrorBox } from "../../roles/ui";
+import { ErrorBox, useChanged, useUnsavedGuard } from "../../roles/ui";
 import { useSave } from "../use-save";
 import { askTheAskerAction, declineRequestAction, sayYesAction } from "./actions";
 
+const UNSAVED = "Discard your unsaved answer?";
 const pill = "relative inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent";
 const on = "border-accent bg-accent-soft text-accent";
 const off = "border-border-strong bg-surface text-text";
@@ -46,6 +47,7 @@ export function AnswerForm({ view }: { view: RequestView }) {
   }));
   const [other, setOther] = useState<"ask" | "decline" | null>(null);
   const yes = useSave();
+  useUnsavedGuard(useChanged({ ...value, placeIds: [...value.placeIds].sort() }) && !yes.pending, UNSAVED);
   const set = <K extends keyof YesInput>(key: K, v: YesInput[K]) => {
     yes.fixed(...(key === "placeIds" ? ["places"] : key === "line" ? ["line"] : ["eventDate", "startDate", "weeks"]));
     setValue((was) => ({ ...was, [key]: v }));
@@ -226,6 +228,7 @@ export function AnswerForm({ view }: { view: RequestView }) {
 function Other({ kind, view, first, close }: { kind: "ask" | "decline"; view: RequestView; first: string; close: () => void }) {
   const [words, setWords] = useState("");
   const { save, pending, error } = useSave();
+  useUnsavedGuard(words.trim() !== "" && !pending, UNSAVED);
   const problem = error?.fields.note ?? error?.fields.reason;
   return (
     <form

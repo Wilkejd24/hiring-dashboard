@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import type { RolePage } from "@/src/access/roles";
-import { ErrorBox, FieldError, inputClass, secondaryButton, submitKeepingText } from "../../ui";
+import { ErrorBox, FieldError, inputClass, secondaryButton, submitKeepingText, useUnsavedGuard, useFormChanged } from "../../ui";
 import { saveRoleTeamAction } from "./team-actions";
 
 const choice = "flex min-h-8 items-center gap-2 text-base max-[759px]:min-h-11";
@@ -10,13 +10,15 @@ const choice = "flex min-h-8 items-center gap-2 text-base max-[759px]:min-h-11";
 /** Epic 16 story 2: the hiring lead, the team, and the off-by-default limit on who can see the role. Saved on its own button. */
 export function HiringTeamForm({ roleId, team, staff }: { roleId: string; team: RolePage["team"]; staff: RolePage["staff"] }) {
   const [state, action, pending] = useActionState(saveRoleTeamAction, null);
+  const { ref: form, changed, onChange } = useFormChanged(state?.ok ? state : null);
+  useUnsavedGuard(changed && !pending, "Discard your changes to the hiring team?");
   // Someone already on the team who has since been deactivated stays listed, so saving doesn't drop them.
   const onTeam = [...(team.lead ? [team.lead] : []), ...team.members];
   const people = [...staff, ...onTeam.filter((p) => !p.active).map((p) => ({ userId: p.userId, name: `${p.name} (inactive)` }))];
   const members = new Set(team.members.map((m) => m.userId));
   const error = state && !state.ok ? state.error : null;
   return (
-    <form onSubmit={submitKeepingText(action)} data-testid="hiring-team-form" noValidate>
+    <form ref={form} onChange={onChange} onSubmit={submitKeepingText(action)} data-testid="hiring-team-form" noValidate>
       <input type="hidden" name="roleId" value={roleId} />
       <h5 className="mb-2 text-base font-semibold">Hiring team</h5>
       <label htmlFor="hiring-lead" className="mb-1 block text-sm font-semibold">

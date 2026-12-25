@@ -6,7 +6,7 @@ import { button, input } from "@/app/ui/styles";
 import type { UsualTrip } from "@/src/access/receipts-mileage";
 import type { ActionResult } from "@/src/core/result";
 import { USUAL_NAME_MAX, routeLine } from "@/src/receipts/trip-model";
-import { ErrorBox, announceSaved } from "../../roles/ui";
+import { ErrorBox, announceSaved, useUnsavedGuard } from "../../roles/ui";
 import { addUsualTripAction, removeUsualTripAction, renameUsualTripAction } from "./actions";
 import { miles } from "./format";
 
@@ -19,6 +19,9 @@ export function UsualTrips({ usual }: { usual: UsualTrip[] }) {
   const [names, setNames] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+
+  const renamed = usual.some((u) => names[u.id] !== undefined && names[u.id]!.trim() !== u.name);
+  const mayClose = useUnsavedGuard(editing && renamed && !pending, "Discard your changes to these names?");
 
   function act(run: () => Promise<ActionResult<unknown>>, done: string, after?: () => void) {
     setError("");
@@ -37,7 +40,7 @@ export function UsualTrips({ usual }: { usual: UsualTrip[] }) {
       bodyClassName="p-0"
       data-testid="usual-trips"
       actions={
-        <button type="button" className={button({ variant: "ghost", size: "sm" })} onClick={() => { setEditing(!editing); setRemoving(null); setNames({}); setError(""); }}>
+        <button type="button" className={button({ variant: "ghost", size: "sm" })} onClick={() => { if (!mayClose()) return; setEditing(!editing); setRemoving(null); setNames({}); setError(""); }}>
           {editing ? "Done" : "Edit"}
         </button>
       }

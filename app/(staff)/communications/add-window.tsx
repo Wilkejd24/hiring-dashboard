@@ -7,7 +7,7 @@ import { button, input, textarea } from "@/app/ui/styles";
 import { dayNote, nextFree, partsOf, type Part } from "@/src/communications/adding";
 import { addDays, monthDay } from "@/src/communications/days";
 import { AUDIENCE_MAX, NOTES_MAX, TITLE_MAX, type EventChoice, type PlaceRule } from "@/src/communications/model";
-import { announceSaved, Dialog, ErrorBox } from "../roles/ui";
+import { announceSaved, Dialog, ErrorBox, useChanged, useUnsavedGuard } from "../roles/ui";
 import { addToPlanAction } from "./actions";
 import { PlaceGlyph } from "./place-icon";
 import { useSave } from "./use-save";
@@ -100,6 +100,7 @@ function AddForm({ today, places, counts, events, start, close }: Given & { star
   const [eventId, setEvent] = useState("");
   const { save, pending, error, fixed } = useSave();
   const fields = error?.fields ?? {};
+  const mayClose = useUnsavedGuard(useChanged({ title, picks, notes, audience, eventId }) && !pending, "Discard this unsaved item?");
 
   const change = (channel: string, next: Partial<Pick>) => {
     fixed(...partsIn(channel).flatMap((p) => p.places.map((x) => x.id)));
@@ -290,7 +291,7 @@ function AddForm({ today, places, counts, events, start, close }: Given & { star
         </Link>
       </p>
       {/* Last, so opening the window lands on the first question. */}
-      <button type="button" aria-label="Close" className="absolute top-4 right-4 inline-flex size-11 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-text-muted" onClick={close}>
+      <button type="button" aria-label="Close" className="absolute top-4 right-4 inline-flex size-11 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-text-muted" onClick={() => mayClose() && close()}>
         <X size={20} />
       </button>
     </form>

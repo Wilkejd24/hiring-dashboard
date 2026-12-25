@@ -5,7 +5,7 @@ import { input, select } from "@/app/ui/styles";
 import type { ReceiptListRow } from "@/src/access/receipts-add";
 import { SAVED_FILTER_NAME_MAX, type ListFilters, type SavedFilter } from "@/src/receipts/list-filters";
 import { formatCents } from "@/src/receipts/money";
-import { Dialog, ErrorBox, announceSaved, textButton } from "../../roles/ui";
+import { Dialog, ErrorBox, announceSaved, textButton, useUnsavedGuard } from "../../roles/ui";
 import { handInAction } from "../hand-in/actions";
 import { MAX_EXPORT, exportUrl } from "../hand-in/parts";
 import { PdfLink } from "../open-pdf";
@@ -23,6 +23,7 @@ export function SavedFilters({ saved, current, narrowed, onSaved, onPick }: { sa
   const [deleting, setDeleting] = useState("");
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+  useUnsavedGuard(naming && name.trim() !== "" && !pending, "Discard this unsaved filter?");
   if (!saved.length && !narrowed) return null;
 
   function change(run: () => ReturnType<typeof saveFilterAction>, done: string) {
@@ -55,7 +56,7 @@ export function SavedFilters({ saved, current, narrowed, onSaved, onPick }: { sa
           Save filter
         </button>
       ) : null}
-      <Dialog open={naming} onClose={() => setNaming(false)} title="Save this filter" testId="save-filter">
+      <Dialog open={naming} onClose={() => (setNaming(false), setName(""))} title="Save this filter" testId="save-filter">
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {

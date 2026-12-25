@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { acceptsByName, DOCUMENT_ACCEPT } from "@/src/core/document-types";
 import { addCandidateAction, type AddCandidateState } from "../actions";
 import { EmailInput, PhoneInput } from "@/app/ui/contact-inputs";
-import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton } from "../ui";
+import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton, useUnsavedGuard, useChanged } from "../ui";
 
 /**
  * E02-UX-73..78: + Add candidate. A matching email address first shows the
@@ -38,6 +38,8 @@ function AddCandidateForm({ roleId, onCancel }: { roleId: string; onCancel: () =
   const [resumeError, setResumeError] = useState<string | null>(null);
   // A server refusal of the resume no longer applies once another file is chosen (until the next submit).
   const [resumeChanged, setResumeChanged] = useState(false);
+  const [hasResume, setHasResume] = useState(false);
+  useUnsavedGuard((useChanged(values) || hasResume) && !pending, "Discard this unsaved candidate?");
   const samePerson = state?.ok && !emailEdited ? state.data.samePerson : null;
   const { resume: serverResume, ...serverFields } = state && !state.ok ? (state.error.fields ?? {}) : {};
   if (serverResume && !resumeChanged) serverFields.resume = serverResume;
@@ -104,6 +106,7 @@ function AddCandidateForm({ roleId, onCancel }: { roleId: string; onCancel: () =
           const check = file ? acceptsByName(file.name, file.size) : null;
           setResumeError(check && !check.ok ? check.message : null);
           setResumeChanged(true);
+          setHasResume(Boolean(file));
         }}
         aria-invalid={fields.resume ? true : undefined}
         aria-describedby={["add-resume-hint", fields.resume ? "add-resume-error" : ""].filter(Boolean).join(" ")}

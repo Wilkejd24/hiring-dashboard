@@ -7,7 +7,7 @@ import { button, input, textarea } from "@/app/ui/styles";
 import type { Brief } from "@/src/access/communications-design";
 import { BRIEF_NAMES, BRIEF_TEXT_MAX, DESIGN_STATE_NAMES, FILE_TYPES, SIZES, type BriefValues } from "@/src/communications/design";
 import { monthDay } from "@/src/communications/days";
-import { announceSaved, ErrorBox } from "../../../../roles/ui";
+import { announceSaved, ErrorBox, useChanged, useUnsavedGuard } from "../../../../roles/ui";
 import { saveBriefAction } from "../../actions";
 import { useSave } from "../../../use-save";
 
@@ -19,6 +19,7 @@ export function BriefForm({ brief }: { brief: Brief }) {
   const [failed, setFailed] = useState(false);
   const { save, pending, error } = useSave();
   const { design } = brief;
+  useUnsavedGuard(useChanged(values) && !pending, "Discard your changes to this brief?");
   const router = useRouter();
   const back = `/communications/requests/${brief.requestId}`;
   const set = <K extends keyof BriefValues>(key: K, v: BriefValues[K]) => setValues((was) => ({ ...was, [key]: v }));

@@ -5,7 +5,7 @@ import type { ContactItem } from "@/src/access/messages";
 import { churchDate, CONTACT_MAX_AGE_DAYS, contactWayLabel, CORRECTION_REASON_MAX_LENGTH, shiftChurchDate } from "@/src/comms/model";
 import { formatChurchDate } from "../../../../format";
 import { correctContactAction, type CorrectContactResult } from "../../../message-actions";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton } from "../../../ui";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";
 
 const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
 
@@ -26,6 +26,7 @@ export function CorrectContactDialog({ open, onClose, contact: c }: { open: bool
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Fields>({});
   const [saving, startSaving] = useTransition();
+  useUnsavedGuard(useChanged({ contactedOn, isDecision, reason: reason.trim() }) && open && !saving, "Discard this unsaved correction?");
   const unchanged = contactedOn === c.contactedOn && isDecision === c.isDecision;
 
   function save() {

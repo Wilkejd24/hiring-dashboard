@@ -15,6 +15,8 @@ import {
   primaryButton,
   secondaryButton,
   textButton,
+  useUnsavedGuard,
+  useFormChanged,
 } from "../../../ui";
 
 const ACCEPT = ".pdf,.docx,.doc";
@@ -28,6 +30,8 @@ function StepForm({ applicationId, view, live, firstName, onClose }: { applicati
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const { ref: form, changed, onChange } = useFormChanged();
+  useUnsavedGuard(changed && !pending, "Discard these unsaved answers?");
   const answerOf = (id: string) => live?.answers.find((a) => a.questionId === id)?.answer ?? "";
   // A correction also shows what was answered under a question the role has since taken out.
   const questions =
@@ -74,7 +78,7 @@ function StepForm({ applicationId, view, live, firstName, onClose }: { applicati
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+    <form ref={form} onChange={onChange} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <input type="hidden" name="kind" value={step.kind} />
       {live ? <input type="hidden" name="corrects" value={live.id} /> : null}
       <p className="text-sm text-text-muted">Nothing is sent to {firstName}.</p>
