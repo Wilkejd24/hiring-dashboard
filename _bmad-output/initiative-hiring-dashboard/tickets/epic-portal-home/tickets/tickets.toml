@@ -238,3 +238,13 @@ verify = "Half-fill a trip, a receipt and an Add, then press a menu item, Escape
 after = [27]
 risk = "medium"
 size = "M"
+
+[[entry]]
+id = 30
+type = "story"
+title = "Smooth motion"
+description = "Motion in the portal keeps steady frames on a phone: only opacity and position change, and it starts once the screen is drawn. The growing shape of story 19.27 is gone."
+verify = "On a phone, also in Low Power Mode: open and close the +, the menu under the name and the search field, and change pages. Nothing jerks, and the page stays still under the search field."
+after = [27]
+risk = "medium"
+size = "S"

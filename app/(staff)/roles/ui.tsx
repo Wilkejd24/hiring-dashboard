@@ -5,8 +5,8 @@ import { TriangleAlert } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { button, input } from "@/app/ui/styles";
 import { openedDialog } from "../leaving";
-import { grow } from "../grow";
-import { DialogLeaves, rowsOf } from "../motion";
+import { DialogLeaves } from "../motion";
+import { holdUntilDrawn } from "../when-drawn";
 
 /** Asks before typed work is lost (story 19.29); here because the forms take their other pieces from this file. */
 export { useChanged, useFormChanged, useUnsavedGuard } from "../leaving";
@@ -79,7 +79,7 @@ export function Dialog({
   wide?: boolean;
   /** Above the title. */
   icon?: React.ReactNode;
-  /** The button it came from: on a phone the sheet grows out of it and goes back into it (story 19.27). */
+  /** The button it came from: on a phone the sheet comes up from it and goes back to it (stories 19.27, 19.30). */
   from?: React.RefObject<HTMLElement | null>;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -90,12 +90,20 @@ export function Dialog({
     if (!dialog) return;
     if (open && !dialog.open) {
       mayClose.current = openedDialog();
+      holdUntilDrawn(dialog);
       dialog.showModal();
-      if (from && innerWidth < 760) grow(dialog, from.current, "open", rowsOf(dialog));
+      const button = innerWidth < 760 && from?.current?.getBoundingClientRect();
+      if (button) {
+        dialog.dataset.from = "";
+        // The sheet stands on the lower edge of the window, as wide as it.
+        dialog.style.transformOrigin = `${button.left + button.width / 2}px ${button.top + button.height / 2 - innerHeight + dialog.offsetHeight}px`;
+      }
     }
     if (!open && dialog.open) {
       dialog.close();
-      delete dialog.dataset.grown;
+      delete dialog.dataset.from;
+      delete dialog.dataset.again;
+      dialog.style.transformOrigin = "";
     }
   }, [open, from]);
 
@@ -118,6 +126,8 @@ export function Dialog({
       }}
       onClose={(e) => {
         if (e.target !== e.currentTarget || !open || e.currentTarget.open) return;
+        // It never left, so it doesn't come in again.
+        e.currentTarget.dataset.again = "";
         e.currentTarget.showModal();
         if (mayClose.current()) onClose();
       }}
@@ -125,7 +135,7 @@ export function Dialog({
     >
       {open ? (
         <>
-          <DialogLeaves into={from} />
+          <DialogLeaves />
           {icon}
           <h2 id={titleId} className="mb-2">
             {title}
