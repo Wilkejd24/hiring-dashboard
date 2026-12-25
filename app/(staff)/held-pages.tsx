@@ -3,15 +3,18 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { subscribePageChange } from "@/app/ui/page-change";
-import { copyOf } from "./motion";
+import { paint } from "./motion";
+import { isDark, LOADING, PRESSABLE, pictureOf, sameIn } from "./held-picture";
+import { drop, dropCount, forget, keep, pictureFor, type Picture } from "./held-store";
 
 /**
  * Story 19.12: a menu page someone has been on shows at once when they go back to it. What is kept is a picture of it,
  * not its data: the page is asked for as ever, so every read, permission check and log line happens as before, and the
- * picture is taken away when the answer is on screen. In the picture, links work; anything else waits for the page.
+ * picture is taken away when the answer is on screen. In the picture, links work; anything else waits for the page, and
+ * a press is then done for the person if the same thing is there unchanged.
  *
  * Kept in this tab's memory only, for five minutes, and dropped by anything that may change something (any request that
- * is not a read), by another person, and by a full load.
+ * is not a read), by another person, by leaving the portal's frame, and by a full load.
  */
 const HELD = new Set([
   "/", "/today", "/roles", "/keep-in-mind", "/my-tasks", "/onboarding",
@@ -19,23 +22,11 @@ const HELD = new Set([
   "/communications", "/communications/calendar", "/communications/requests",
   "/settings",
 ]);
-const KEEP_MS = 5 * 60 * 1000;
 const UPDATING_AFTER_MS = 1000;
 const GIVE_UP_MS = 15_000;
-/** What a page still on its way draws. */
-const LOADING = '[aria-busy="true"], .animate-pulse';
-
-const pictures = new Map<string, { main: HTMLElement; at: number }>();
-let owner: string | null = null;
-/** Counts the drops, so a page read before one is never kept after it. */
-let drops = 0;
-
-function drop() {
-  drops += 1;
-  pictures.clear();
-}
 
 let watching = false;
+let owner: string | null = null;
 /** Anything that is not a read may change what a picture shows: a save, a hand-in, signing out. */
 function watchForChanges() {
   if (watching) return;
@@ -53,19 +44,6 @@ function watchForChanges() {
   } as typeof open;
 }
 
-/** A copy of the page as it looks: nothing finds it twice, and no file in it is asked for again. */
-function pictureOf(main: HTMLElement) {
-  // A plain block with the page's own classes and contents: there is only ever one `main`.
-  const copy = document.createElement("div");
-  copy.className = main.className;
-  copy.append(...copyOf(main).childNodes);
-  for (const el of [copy, ...copy.querySelectorAll<HTMLElement>("*")]) {
-    for (const name of ["id", "name", "data-testid", "data-guide", "aria-live", "role"]) el.removeAttribute(name);
-    if (el.matches("a,button,input,select,textarea,summary,[tabindex]")) el.tabIndex = -1;
-  }
-  return copy;
-}
-
 export function HeldPages({ userId }: { userId: string }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -78,45 +56,52 @@ export function HeldPages({ userId }: { userId: string }) {
     if (owner !== userId) drop();
     owner = userId;
     watchForChanges();
-    let shown: { close: () => void } | null = null;
+    let shown: { close: (real?: boolean) => void } | null = null;
     /** When the page on screen was asked for: an old one is not kept longer for being looked at. */
-    let read = { path: here.current, at: Date.now(), drops };
+    let read = { path: here.current, at: Date.now(), drops: dropCount() };
 
-    const show = (to: string, held: { main: HTMLElement }) => {
+    const show = (to: string, held: Picture) => {
       const root = document.querySelector<HTMLElement>("[data-staff]");
       const main = root?.querySelector("main");
       if (!root || !main) return;
       const from = here.current;
       const box = main.getBoundingClientRect();
-      const bar = document.querySelector("header[data-frame]")?.getBoundingClientRect().bottom ?? 0;
+      const bar = Math.max(0, document.querySelector("header[data-frame]")?.getBoundingClientRect().bottom ?? 0);
 
       const over = document.createElement("div");
       over.dataset.held = to;
       over.ariaHidden = "true";
       over.className = "bg-bg";
-      Object.assign(over.style, { position: "fixed", zIndex: "10", left: `${box.left}px`, width: `${box.width}px`, top: `${Math.max(0, bar)}px`, bottom: "0", overflowY: "auto" });
-      over.append(held.main.cloneNode(true));
+      paint(over, held.colors);
+      Object.assign(over.style, { position: "fixed", zIndex: "10", left: `${box.left}px`, width: `${box.width}px`, top: `${bar}px`, bottom: "0", overflowY: "auto" });
+      over.append(held.page);
       const updating = document.createElement("p");
       updating.setAttribute("role", "status");
       updating.className = "fixed left-1/2 z-10 -translate-x-1/2 rounded-full border border-border bg-surface px-3 py-1 text-sm text-text-muted shadow-card";
-      updating.style.top = `${Math.max(0, bar) + 8}px`;
+      updating.style.top = `${bar + 8}px`;
 
+      /** The last thing pressed that had to wait. */
+      let waited: Element | null = null;
       over.addEventListener("click", (event) => {
-        event.preventDefault();
         const pressed = event.target as HTMLElement;
         const link = pressed.closest("a");
         const href = link?.getAttribute("href");
-        if (link && href?.startsWith("/") && !link.target && !link.hasAttribute("download")) {
+        // A new tab or a file is the browser's own business.
+        if (link && href && ((link.target && link.target !== "_self") || link.hasAttribute("download"))) return;
+        event.preventDefault();
+        if (link && href?.startsWith("/")) {
           close();
           router.push(href);
           return;
         }
         // It acts on what is shown, so it waits for the page: said on the thing pressed, not swallowed.
-        const thing = pressed.closest<HTMLElement>("button,a,label,summary,input,select,textarea");
-        if (thing && !thing.querySelector(".ui-working")) thing.insertAdjacentHTML("beforeend", '<span class="ui-working"></span>');
+        const thing = pressed.closest<HTMLElement>(`${PRESSABLE},label,input,select,textarea`);
+        if (!thing) return;
+        waited = thing.matches(PRESSABLE) ? thing : null;
+        if (!thing.querySelector(".ui-working")) thing.insertAdjacentHTML("beforeend", '<span class="ui-working"></span>');
       });
       // Nothing can be typed into a picture, where it would be lost.
-      over.addEventListener("mousedown", (event) => event.preventDefault());
+      over.addEventListener("mousedown", (event) => event.target !== over && event.preventDefault());
 
       main.inert = true;
       root.append(over);
@@ -126,31 +111,37 @@ export function HeldPages({ userId }: { userId: string }) {
       }, UPDATING_AFTER_MS);
 
       let gone = false;
-      const close = () => {
+      /** `real`: the page asked for is on screen under the picture. */
+      const close = (real = false) => {
         if (gone) return;
         gone = true;
         clearTimeout(later);
         clearTimeout(tired);
         watch.disconnect();
         const scrolled = over.scrollTop;
+        held.page.querySelectorAll(".ui-working").forEach((ring) => ring.remove());
         over.remove();
         updating.remove();
         main.inert = false;
         shown = null;
-        if (scrolled && window.location.pathname === to) window.scrollTo({ top: scrolled, behavior: "instant" });
+        if (!real) return;
+        // Where the picture had been scrolled to, the page now is.
+        if (scrolled) window.scrollTo({ top: scrolled, behavior: "instant" });
+        if (waited) sameIn(main, waited)?.click();
       };
       // The answer may be the page, or somewhere else (signed out, moved on): either way, what is real is shown.
       const arrived = () => {
         if (window.location.pathname === from) return;
-        if (window.location.pathname !== to) pictures.delete(to);
+        const there = window.location.pathname === to;
+        if (!there) forget(to);
         else if (main.querySelector(LOADING)) return;
-        close();
+        close(there);
       };
       const watch = new MutationObserver(arrived);
       watch.observe(root, { childList: true, subtree: true });
       // No answer: the picture does not stay as if it were current.
       const tired = setTimeout(() => {
-        pictures.delete(to);
+        forget(to);
         close();
       }, GIVE_UP_MS);
       shown = { close };
@@ -162,15 +153,17 @@ export function HeldPages({ userId }: { userId: string }) {
       shown?.close();
       const from = here.current;
       const main = document.querySelector<HTMLElement>("[data-staff] main");
-      if (read.path !== from) read = { path: from, at: Date.now(), drops };
-      if (main && HELD.has(from) && !window.location.search && !main.querySelector(LOADING) && read.drops === drops) {
-        pictures.set(from, { main: pictureOf(main), at: read.at });
+      if (read.path !== from) read = { path: from, at: Date.now(), drops: dropCount() };
+      if (main && HELD.has(from) && !window.location.search && read.drops === dropCount()) {
+        const picture = pictureOf(main);
+        if (picture) keep(from, picture, read.at);
       }
-      const held = pictures.get(to);
-      if (held && Date.now() - held.at < KEEP_MS) show(to, held);
+      const held = pictureFor(to);
+      // Light has turned dark, or the other way: an old picture is not shown.
+      if (held && held.dark === isDark()) show(to, held);
     });
     const arrivedAt = new MutationObserver(() => {
-      if (read.path !== window.location.pathname) read = { path: window.location.pathname, at: Date.now(), drops };
+      if (read.path !== window.location.pathname) read = { path: window.location.pathname, at: Date.now(), drops: dropCount() };
     });
     arrivedAt.observe(document.querySelector("[data-staff]")!, { childList: true, subtree: true });
     const back = () => shown?.close();
@@ -180,6 +173,8 @@ export function HeldPages({ userId }: { userId: string }) {
       arrivedAt.disconnect();
       window.removeEventListener("popstate", back);
       shown?.close();
+      // The frame is gone (signed out, say): so is everything kept.
+      drop();
     };
   }, [userId, router]);
 

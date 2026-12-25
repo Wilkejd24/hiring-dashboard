@@ -75,12 +75,12 @@ function outOfSight(el: Element): Element[] {
 }
 const elements = (nodes: Iterable<Node>) => [...nodes].filter((n): n is HTMLElement => n instanceof HTMLElement && !("leave" in n.dataset));
 /** The colors in use where `el` is: they change with the module at once, and the picture keeps the old ones. */
-function colorsOf(el: Element) {
+export function colorsOf(el: Element) {
   const style = getComputedStyle(el);
   const names = document.querySelector('[data-testid="section-colors"]')?.textContent?.match(/--[\w-]+(?=:)/g) ?? [];
   return [...new Set(names)].map((name) => [name, style.getPropertyValue(name)] as const);
 }
-const paint = (el: HTMLElement, colors: ReturnType<typeof colorsOf>) => colors.forEach(([name, value]) => el.style.setProperty(name, value));
+export const paint = (el: HTMLElement, colors: ReturnType<typeof colorsOf>) => colors.forEach(([name, value]) => el.style.setProperty(name, value));
 
 /** Where a page's parts were, from the top of the document. */
 const spot = (el: Element) => {
@@ -107,7 +107,12 @@ class Watch extends Component<{ path: string }> {
 
   getSnapshotBeforeUpdate(before: { path: string }) {
     // Over a held picture (story 19.12) the old page was never seen last, so there is nothing to dissolve from.
-    if (before.path === this.props.path || calm() || document.querySelector("[data-held]")) return null;
+    if (before.path === this.props.path || calm()) return null;
+    if (document.querySelector("[data-held]")) {
+      // No second motion, for the parts that come after it either.
+      this.came = -Infinity;
+      return null;
+    }
     this.moved = true;
     this.scrolled = scrollY;
     const root = document.querySelector("[data-staff]")!;
