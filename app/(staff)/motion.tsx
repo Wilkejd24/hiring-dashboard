@@ -91,24 +91,6 @@ function dissolveFrames(frames: ReturnType<typeof framesOf>) {
   }
 }
 
-/** Story 19.12: the old page and frame dissolve away over the picture of the page pressed for, which is put under them. */
-export function pageDissolves(main: HTMLElement, bar: number) {
-  if (calm()) return;
-  const root = document.querySelector("[data-staff]")!;
-  dissolveFrames(framesOf(root));
-  const { left, top, width } = main.getBoundingClientRect();
-  const held = document.createElement("div");
-  held.className = "bg-bg";
-  paint(held, colorsOf(root));
-  const page = document.createElement("div");
-  page.className = main.className;
-  page.append(...copyOf(main).childNodes);
-  Object.assign(page.style, { position: "absolute", margin: 0, left: 0, top: `${top - bar}px`, width: `${width}px` });
-  held.append(page);
-  Object.assign(held.style, { zIndex: 11, overflow: "hidden" });
-  pin(held, { left, top: bar, width, height: innerHeight - bar });
-}
-
 const PAGES = "main,[data-pages]";
 /** What lies below the window, a little further down so that no edge moves into sight. The rows of a table set its columns, so those stay. */
 function outOfSight(el: Element): Element[] {
@@ -126,6 +108,38 @@ export function colorsOf(el: Element) {
   return [...new Set(names)].map((name) => [name, style.getPropertyValue(name)] as const);
 }
 export const paint = (el: HTMLElement, colors: ReturnType<typeof colorsOf>) => colors.forEach(([name, value]) => el.style.setProperty(name, value));
+
+/**
+ * Story 19.12: what is on screen, a page or a held picture of one, and the frame dissolve into what comes under them. They
+ * are measured and copied now; the function that comes back puts the copies there, once nothing more is measured.
+ */
+export function pageDissolves(seen: HTMLElement) {
+  if (calm()) return () => {};
+  const root = document.querySelector("[data-staff]")!;
+  const frames = framesOf(root);
+  const bar = Math.max(0, document.querySelector("header[data-frame]")?.getBoundingClientRect().bottom ?? 0);
+  const { left, top, width } = seen.getBoundingClientRect();
+  const held = document.createElement("div");
+  held.className = "bg-bg";
+  const colors = colorsOf(seen);
+  // What lies below the window would be laid out only to go.
+  const below = outOfSight(seen) as HTMLElement[];
+  below.forEach((part) => (part.dataset.below = ""));
+  const copy = copyOf(seen);
+  below.forEach((part) => delete part.dataset.below);
+  copy.querySelectorAll("[data-below]").forEach((part) => part.remove());
+  const page = document.createElement("div");
+  page.className = seen.className;
+  page.append(...copy.childNodes);
+  Object.assign(page.style, { position: "absolute", margin: 0, left: 0, top: `${top - bar}px`, width: `${width}px` });
+  held.append(page);
+  Object.assign(held.style, { zIndex: 11, overflow: "hidden" });
+  return () => {
+    dissolveFrames(frames);
+    paint(held, colors);
+    pin(held, { left, top: bar, width, height: innerHeight - bar });
+  };
+}
 
 /** Where a page's parts were, from the top of the document. */
 const spot = (el: Element) => {
@@ -153,7 +167,7 @@ class Watch extends Component<{ path: string }> {
 
   getSnapshotBeforeUpdate(before: { path: string }) {
     if (before.path === this.props.path || calm()) return null;
-    // Over a held picture (story 19.12) only the frame has something left to dissolve from.
+    // Over a held picture (story 19.12) the page itself has dissolved at the press; only the menu and the bars are left.
     this.held = !!document.querySelector("[data-held]");
     this.moved = true;
     this.scrolled = scrollY;

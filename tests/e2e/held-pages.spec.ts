@@ -118,6 +118,24 @@ test("a page been on shows at once, its links work, the rest waits, and a change
   await at("/settings", "Settings");
   await page.setViewportSize({ width: 1280, height: 720 });
 
+  // Presses in quick succession leave one picture, of the page pressed last, and nothing over the page after.
+  await to("Receipts");
+  await at("/receipts", "Receipts");
+  await to("Settings");
+  await at("/settings", "Settings");
+  slow = true;
+  await to("Receipts");
+  await page.locator("aside").getByRole("link", { name: "Home", exact: true }).click();
+  await expect(held).toHaveCount(1);
+  await expect(held).toHaveAttribute("data-held", "/");
+  answer();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(held).toHaveCount(0);
+  await expect(page.locator("[data-staff] > [data-leave]")).toHaveCount(0);
+  expect(await page.locator("main").evaluate((m) => (m as HTMLElement).inert)).toBe(false);
+  await to("Settings");
+  await at("/settings", "Settings");
+
   // A press that waited too long is not done for the person.
   await to("Receipts");
   await at("/receipts", "Receipts");

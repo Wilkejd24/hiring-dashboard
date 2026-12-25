@@ -113,8 +113,7 @@ export function HeldPages({ userId }: { userId: string }) {
       // Nothing can be typed into a picture, where it would be lost.
       over.addEventListener("mousedown", (event) => event.target !== over && event.preventDefault());
 
-      // The old page and the frame dissolve into the picture, and the frame takes the new module's colors now.
-      pageDissolves(main, bar);
+      // The frame takes the new module's colors now.
       preview(to);
       main.inert = true;
       root.append(over);
@@ -169,17 +168,21 @@ export function HeldPages({ userId }: { userId: string }) {
       if (!to || to === here.current || shown?.to === to) return;
       // Over another picture the frame still wears its colors: the page under it was kept at the first press.
       const covered = !!shown;
-      shown?.close();
       const from = here.current;
       const main = document.querySelector<HTMLElement>("[data-staff] main");
+      const held = pictureFor(to);
+      // Light has turned dark, or the other way: an old picture is not shown.
+      const fits = held?.dark === isDark();
+      // From what was seen last, which is a picture when presses follow each other quickly.
+      const dissolve = main && (shown || fits) ? pageDissolves(document.querySelector<HTMLElement>("[data-held] > *") ?? main) : null;
+      shown?.close();
       if (read.path !== from) read = { path: from, at: Date.now(), drops: dropCount() };
       if (!covered && main && HELD.has(from) && !window.location.search && read.drops === dropCount()) {
         const picture = pictureOf(main);
         if (picture) keep(from, picture, read.at);
       }
-      const held = pictureFor(to);
-      // Light has turned dark, or the other way: an old picture is not shown.
-      if (held && held.dark === isDark()) show(to, held);
+      if (held && fits) show(to, held);
+      dissolve?.();
     });
     const arrivedAt = new MutationObserver(() => {
       if (read.path !== window.location.pathname) read = { path: window.location.pathname, at: Date.now(), drops: dropCount() };
