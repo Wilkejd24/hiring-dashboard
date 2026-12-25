@@ -53,3 +53,27 @@ test("the menu's page code is fetched ahead, without asking for any page, and no
   await other.waitForTimeout(2000);
   expect(listed).toBe(false);
 });
+
+test("a missing or out-of-date list means no code ahead, never an error", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const page = await (await browser.newContext()).newPage();
+  await signIn(page);
+  const failed: string[] = [];
+  page.on("pageerror", (e) => void failed.push(e.message));
+
+  let asked = 0;
+  await page.route("**/page-code.json", (route) => (asked++, route.fulfill({ status: 404, contentType: "text/html", body: "<p>Not found</p>" })));
+  await page.goto("/", { waitUntil: "networkidle" });
+  await expect.poll(() => asked).toBe(1);
+
+  let gone = 0;
+  await page.unroute("**/page-code.json");
+  await page.route("**/page-code.json", (route) => route.fulfill({ json: { "/today": ["/_next/static/chunks/gone-a.js", "/_next/static/chunks/gone-b.js"] } }));
+  await page.route("**/gone-*.js", (route) => (gone++, route.fulfill({ status: 404, body: "" })));
+  await page.goto("/", { waitUntil: "networkidle" });
+  await expect.poll(() => gone).toBe(1);
+  await page.waitForTimeout(1000);
+  // The first file that is gone ends it.
+  expect(gone).toBe(1);
+  expect(failed).toEqual([]);
+});

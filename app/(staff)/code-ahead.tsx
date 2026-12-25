@@ -10,11 +10,12 @@ import { useEffect } from "react";
  */
 let list: Promise<Record<string, string[]>> | undefined;
 const fetched = new Set<string>();
+const STALE = "stale";
 
 export function CodeAhead() {
   const pathname = usePathname();
   useEffect(() => {
-    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    if (fetched.has(STALE) || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
     let left = false;
     const ahead = async () => {
       if (!navigator.onLine) return;
@@ -27,7 +28,10 @@ export function CodeAhead() {
         if (left) return;
         if (fetched.has(file)) continue;
         fetched.add(file);
-        await (await fetch(file, { priority: "low" })).arrayBuffer();
+        const got = await fetch(file, { priority: "low" });
+        // A list from before a new version names files that are gone: nothing more is fetched by it.
+        if (!got.ok) return fetched.add(STALE).size;
+        await got.arrayBuffer();
       }
     };
     const quiet = () => void ahead().catch(() => (list = undefined));
