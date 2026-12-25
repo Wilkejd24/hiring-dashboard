@@ -218,3 +218,13 @@ verify = "On a laptop and a phone: Home goes from the greeting to Needs you toda
 after = [6]
 risk = "low"
 size = "S"
+
+[[entry]]
+id = 27
+type = "story"
+title = "Small interactions"
+description = "The phone's + and the menu under the name grow out of the button and go back into it; search opens out of the top bar, and its results come in without loading the whole portal again."
+verify = "On a phone and a laptop, light and dark: open and close the + and the name menu, also quickly after each other; search twice and go back; with less motion everything opens at once."
+after = [12, 14]
+risk = "medium"
+size = "M"

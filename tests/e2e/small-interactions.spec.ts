@@ -1,0 +1,294 @@
+import { readFile } from "node:fs/promises";
+import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { Pool } from "pg";
+import { v7 as uuidv7 } from "uuid";
+import { defaultSetupDefinition } from "../../src/hiring/setup-definition";
+import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { expectNoSeriousA11yIssues } from "./axe";
+
+/** Story 19.27: a sheet grows out of its button and goes back into it, and search changes the page in place. */
+
+/** Their own surnames each time: candidates of an earlier run stay. */
+const letters = Math.random().toString(36).replace(/[^a-z]/g, "").slice(0, 6);
+const MANY = `Quill${letters}`;
+const ONE = `Marrow${letters}`;
+const ids = { role: uuidv7(), version: uuidv7() };
+const PHONE = { width: 390, height: 780 };
+const LAPTOP = { width: 1280, height: 420 };
+/** The longest time in DESIGN.md "Motion". */
+const LONGEST = 260;
+
+async function emailsTo(address: string): Promise<{ to: string; text: string }[]> {
+  try {
+    return (await readFile(E2E_EMAIL_FILE, "utf8"))
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => JSON.parse(l) as { to: string; text: string })
+      .filter((m) => m.to === address);
+  } catch {
+    return [];
+  }
+}
+
+async function signIn(page: Page, email: string) {
+  const before = (await emailsTo(email)).length;
+  await page.goto("/sign-in");
+  await page.getByLabel("Church email address").fill(email);
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await expect(page.getByRole("status")).toContainText("a sign-in link is on its way");
+  await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
+  const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
+  for (let attempt = 0; attempt < 15; attempt++) {
+    const response = await page.goto(link);
+    if (response?.status() !== 429) break;
+    await page.waitForTimeout(5_000);
+  }
+  await expect(page).toHaveURL(/\/(roles)?$/);
+}
+
+let pool: Pool;
+/** Signed in once for all of them: links are limited per minute. */
+let signedIn: Awaited<ReturnType<BrowserContext["storageState"]>>;
+
+test.beforeAll(async ({ browser }) => {
+  test.setTimeout(240_000);
+  pool = new Pool({ connectionString: E2E_DATABASE_URL });
+  const page = await browser.newPage();
+  await signIn(page, E2E_ADMIN_EMAIL);
+  signedIn = await page.context().storageState();
+  const admin = (await pool.query<{ id: string }>(`SELECT id FROM "user" WHERE email = $1`, [E2E_ADMIN_EMAIL])).rows[0]!.id;
+  await pool.query(`INSERT INTO role (id, title, status, created_by) VALUES ($1, 'Made-up Organist', 'open', $2)`, [ids.role, admin]);
+  await pool.query(`INSERT INTO role_setup_version (id, role_id, version, definition, created_by) VALUES ($1, $2, 1, $4, $3)`, [ids.version, ids.role, admin, JSON.stringify(defaultSetupDefinition())]);
+  for (const name of [...["Ada", "Ben", "Cy", "Dee", "Eve"].map((first) => `${first} ${MANY}`), `Fay ${ONE}`]) {
+    await page.goto(`/roles/${ids.role}`);
+    await page.getByRole("button", { name: "+ Add candidate" }).click();
+    const dialog = page.getByTestId("add-candidate-dialog");
+    await dialog.getByLabel("Name").fill(name);
+    await dialog.getByRole("button", { name: "Add candidate" }).click();
+    await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+  }
+  await page.context().close();
+});
+
+test.afterAll(async () => {
+  // The candidates stay, as in the other specs; closed, the role is in nobody's way.
+  await pool.query(`UPDATE role SET status = 'closed' WHERE id = $1`, [ids.role]).catch(() => {});
+  await pool.end();
+});
+
+type Shape = { ms: number };
+async function open(browser: Browser, viewport: { width: number; height: number }, more: { colorScheme?: "light" | "dark"; reducedMotion?: "reduce" } = {}) {
+  const context = await browser.newContext({ viewport, storageState: signedIn, ...more });
+  await context.addInitScript(() => {
+    const shapes: Shape[] = [];
+    const landed: { ms: number }[] = [];
+    Object.assign(window, { shapes, landed });
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      const a = animate.apply(this, args);
+      (this.matches("[data-ground]") ? shapes : landed).push({ ms: Number(a.effect!.getComputedTiming().endTime) });
+      return a;
+    };
+  });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  return { context, page, errors };
+}
+const drawn = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { shapes: Shape[]; landed: Shape[] };
+    return { shapes: w.shapes.splice(0), landed: w.landed.splice(0) };
+  });
+const leftovers = (page: Page) => page.locator("[data-ground],[data-growing],[data-leave]");
+const plus = (page: Page) => page.getByRole("button", { name: "Add a receipt or trip" });
+const scrolled = (page: Page) => page.evaluate(() => Math.round(scrollY));
+const box = (page: Page) => page.getByRole("searchbox", { name: "Search candidates" });
+const results = (page: Page) => page.getByTestId("search-result-name");
+const searches = async () => Number((await pool.query(`SELECT count(*) AS n FROM audit_event WHERE action = 'candidate.searched'`)).rows[0].n);
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`the + grows into its sheet and back, in ${colorScheme}`, async ({ browser }) => {
+    test.setTimeout(90_000);
+    const { context, page, errors } = await open(browser, PHONE, { colorScheme });
+    await page.goto("/receipts", { waitUntil: "networkidle" });
+    await drawn(page);
+
+    // Everything in it can be pressed in the first frame.
+    const reached = await page.evaluate(async () => {
+      const button = document.querySelector<HTMLElement>('[data-guide="quick-add"]')!;
+      button.focus();
+      button.click();
+      await new Promise(requestAnimationFrame);
+      return [...document.querySelectorAll("dialog[open] a, dialog[open] button")].map((el) => {
+        const { left, top, width, height } = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+      });
+    });
+    expect(reached.length).toBeGreaterThanOrEqual(4);
+    expect(new Set(reached)).toEqual(new Set([true]));
+    await expect(leftovers(page)).toHaveCount(0);
+    const opened = await drawn(page);
+    expect(opened.shapes.length).toBeGreaterThan(0);
+    expect(opened.landed.length).toBeGreaterThan(3);
+    expect(Math.max(...[...opened.shapes, ...opened.landed].map((s) => s.ms))).toBeLessThanOrEqual(LONGEST);
+    const sheet = page.getByRole("dialog");
+    const { y } = (await sheet.boundingBox())!;
+    await expectNoSeriousA11yIssues(page);
+    // It stays where the shape ended, and does not come in a second time.
+    expect((await sheet.boundingBox())!.y).toBe(y);
+    expect(await sheet.evaluate((el) => el.getAnimations().length)).toBe(0);
+
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(plus(page)).toBeFocused();
+    await expect(leftovers(page)).toHaveCount(0);
+    expect((await drawn(page)).shapes.length).toBeGreaterThan(0);
+
+    // Quickly after each other, nothing is left behind.
+    for (let i = 0; i < 3; i++) {
+      await plus(page).dispatchEvent("click");
+      await page.keyboard.press("Escape");
+    }
+    await plus(page).dispatchEvent("click");
+    await expect(sheet).toBeVisible();
+    await expect(leftovers(page)).toHaveCount(0);
+    await sheet.getByRole("link", { name: /Log a trip/ }).click();
+    await expect(page).toHaveURL(/\/receipts\/mileage\/new$/);
+    await expect(leftovers(page)).toHaveCount(0);
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+
+  test(`the menu under the name grows out of it, in ${colorScheme}`, async ({ browser }) => {
+    test.setTimeout(90_000);
+    for (const viewport of [PHONE, { width: 1280, height: 800 }]) {
+      const { context, page, errors } = await open(browser, viewport, { colorScheme });
+      await page.goto("/receipts", { waitUntil: "networkidle" });
+      await drawn(page);
+      const name = page.getByTestId("header-menu-button");
+      const panel = page.locator("#header-menu-panel");
+      await name.click();
+      await expect(panel).toBeVisible();
+      await expect(leftovers(page)).toHaveCount(0);
+      await expect(panel).toHaveCSS("opacity", "1");
+      const opened = await drawn(page);
+      expect(opened.shapes.length).toBeGreaterThan(0);
+      expect(Math.max(...[...opened.shapes, ...opened.landed].map((s) => s.ms))).toBeLessThanOrEqual(LONGEST);
+      await expectNoSeriousA11yIssues(page);
+      await page.keyboard.press("Escape");
+      await expect(panel).toBeHidden();
+      await expect(name).toBeFocused();
+      await expect(leftovers(page)).toHaveCount(0);
+      for (let i = 0; i < 5; i++) await name.dispatchEvent("click");
+      await expect(panel).toBeVisible();
+      await expect(leftovers(page)).toHaveCount(0);
+      await panel.getByRole("link", { name: "Getting started" }).click();
+      await expect(page).toHaveURL(/\/getting-started$/);
+      await expect(panel).toBeHidden();
+      expect(errors).toEqual([]);
+      await context.close();
+    }
+  });
+}
+
+for (const [screen, viewport] of [["a phone", PHONE], ["a laptop", LAPTOP]] as const) {
+  test(`search changes the page in place, on ${screen}`, async ({ browser }) => {
+    test.setTimeout(120_000);
+    const phone = viewport === PHONE;
+    const { context, page, errors } = await open(browser, phone ? { width: 390, height: 420 } : viewport);
+    await page.goto("/roles", { waitUntil: "networkidle" });
+    await page.evaluate(() => Object.assign(window, { same: true }));
+    await drawn(page);
+
+    // Typed at once, before the field is all there.
+    if (phone) await page.getByTestId("header-search-button").click();
+    else await box(page).focus();
+    await page.keyboard.type(MANY);
+    await expect(box(page)).toHaveValue(MANY);
+    await page.evaluate(() => scrollTo(0, 60));
+
+    // A slow answer says so where it was asked, and to a screen reader.
+    let slow = true;
+    await context.route(/\/search\?/, async (route) => {
+      if (slow) await new Promise((done) => setTimeout(done, 1200));
+      await route.continue();
+    });
+    let before = await searches();
+    await page.keyboard.press("Enter");
+    if (phone) await expect(page.getByRole("navigation", { name: "Sections" }).locator('a[href="/search"][data-pressed]')).toBeVisible();
+    await expect(page.getByTestId("search-working")).toBeVisible();
+    await expect(page.getByTestId("page-change-status")).toHaveText("Loading the page");
+    await expect(page.locator("main h1")).toHaveText(`“${MANY}”`);
+    slow = false;
+    await expect(page.getByTestId("search-working")).toHaveCount(0);
+    await expect(page.getByTestId("page-change-status")).toHaveText("");
+    await expect(results(page)).toHaveCount(5);
+    const came = await drawn(page);
+    expect(came.landed).toHaveLength(5);
+    expect(Math.max(...came.landed.map((s) => s.ms))).toBeLessThanOrEqual(LONGEST);
+    // The words stay, the title is whole and the page starts at its top; the portal itself was not loaded again.
+    await expect(box(page)).toHaveValue(MANY);
+    await expect(page).toHaveTitle(/\S/);
+    const title = await page.title();
+    expect(await scrolled(page)).toBe(0);
+    expect(await page.evaluate(() => (window as unknown as { same?: boolean }).same)).toBe(true);
+    // One search is one line in the log.
+    expect(await searches()).toBe(before + 1);
+
+    // Other words, from the results: at the top again, and one more line.
+    await page.evaluate(() => scrollTo(0, 150));
+    await expect.poll(() => scrolled(page)).toBeGreaterThan(60);
+    const place = await scrolled(page);
+    before = await searches();
+    await box(page).fill(ONE);
+    await box(page).press("Enter");
+    await expect(page.locator("main h1")).toHaveText(`“${ONE}”`);
+    await expect(results(page)).toHaveText([`Fay ${ONE}`]);
+    await expect.poll(() => scrolled(page)).toBe(0);
+    await page.waitForLoadState("networkidle");
+    expect(await searches()).toBe(before + 1);
+
+    // Back: the first results, their words, and the place they were left at.
+    await page.goBack();
+    await expect(page.locator("main h1")).toHaveText(`“${MANY}”`);
+    await expect(box(page)).toHaveValue(MANY);
+    await expect.poll(() => scrolled(page)).toBe(place);
+
+    // A result opens, and elsewhere the field is empty again.
+    await results(page).last().click();
+    await expect(page).toHaveURL(/\/applications\//);
+    await expect(box(page)).toHaveValue("");
+    await page.goBack();
+    await expect(results(page)).toHaveCount(5);
+    await expect(box(page)).toHaveValue(MANY);
+
+    // The address itself gives the same page, and it is simply there.
+    await page.goto(`/search?q=${MANY}`, { waitUntil: "networkidle" });
+    await expect(results(page)).toHaveCount(5);
+    expect(await page.title()).toBe(title);
+    expect((await drawn(page)).landed).toEqual([]);
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+}
+
+test("with less motion everything is there at once", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const { context, page, errors } = await open(browser, PHONE, { reducedMotion: "reduce" });
+  await page.goto("/receipts", { waitUntil: "networkidle" });
+  await plus(page).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(plus(page)).toBeFocused();
+  await page.getByTestId("header-menu-button").click();
+  await expect(page.locator("#header-menu-panel")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByTestId("header-search-button").click();
+  await page.keyboard.type(ONE);
+  await page.keyboard.press("Enter");
+  await expect(results(page)).toHaveText([`Fay ${ONE}`]);
+  expect(await drawn(page)).toEqual({ shapes: [], landed: [] });
+  expect(errors).toEqual([]);
+  await context.close();
+});

@@ -423,13 +423,17 @@ Every time and easing has a name in `globals.css`. Use the names, never a number
 | Parts that load later (Home) | fade in where they belong. What stands in for them is still for its first second |
 | Another page or module in the menu | the menu and the bars dissolve from the old mark and color to the new |
 | Menus | fade + 3px rise; fade out |
+| The phone's + and the menu under the name | the button grows into its sheet, then the rows land 8ms apart; it goes back into the button (`grow.ts`, story 19.27) |
+| Search | on a phone the field opens out of the top bar. Enter changes the page like any other, the field keeps the words, and the results land under it |
 | Dialogs | fade + scale from 0.985; a sheet on a phone comes up 14px. Both leave the same way |
 | Saved message | fade + 6px rise; fade out |
 | Rows that open (`details`) | ease to their height, where the browser can |
 
 - **Nobody waits for motion.** Nothing runs longer than 260ms. The next page starts loading at
   the press. What dissolves is a picture: the new page under it can be pressed from its first moment.
-- No bouncing, no sliding, nothing that arrives in steps.
+- What grows is only the ground behind the words. The sheet is there, whole, from its first moment.
+- Only what is close to its button grows out of it. A button at the top with a sheet at the bottom does not.
+- No bouncing, no sliding. Rows land after each other only where the table says so, and are all there within 260ms.
 - `app/(staff)/motion.tsx` marks what comes and goes. A page, `Dialog`, `.ui-menu` and
   `.ui-toast` get this without any work. A picture never asks the server for a file again.
 - Public job pages keep still: only their dialogs and hover changes ease, as before.
