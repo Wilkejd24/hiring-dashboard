@@ -14,6 +14,7 @@ Decided on the way:
 - Results come after Enter, not while typing.
 - As soft as story 19.14: the same names and times. The sheet can be pressed and the field typed in from the first moment, focus and Escape work as before, less motion shows it at once, and a browser that can't do it opens as before. No library, no migration.
 - A search is recorded as before, once each time someone searches. Going back to earlier results no longer searches again, so it adds no second line.
+- Unsaved work is asked about before a search leaves the page, as before a link. Code that changes the page asks through `mayLeave` (`app/(staff)/leaving.ts`); the app's own Back button does too.
 - Back returns to the place in the results; `app/ui/page-top.tsx` waits for the page to be long enough, on every page.
 
-Built in `app/(staff)/grow.ts`, `app/(staff)/header-search.tsx` and `app/globals.css`; checked by `tests/e2e/small-interactions.spec.ts`.
+Built in `app/(staff)/grow.ts`, `app/(staff)/header-search.tsx` and `app/globals.css`; checked by `tests/e2e/small-interactions.spec.ts` and `tests/e2e/unsaved-work.spec.ts`.
