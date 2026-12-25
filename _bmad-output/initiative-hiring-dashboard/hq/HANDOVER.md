@@ -210,3 +210,5 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-25: 19.27 small interactions are live (#354). Asked and not yet answered: the wider unsaved-work warnings.
 
 2026-12-25, hiring manager: "Here's more ui input." (two screenshots of a reel with six polish rules: frosted bar, concentric corners, optical centre, tighter big type, icons as heavy as text, grow not pop). Story 19.28 went to the motion thread: before and after pictures first, then they choose. Still unanswered: the wider unsaved-work warnings.
+
+2026-12-25, hiring manager, after 19.27 went live: the motion isn't smooth. The motion thread measures frame times on a slowed phone and fixes the cause before 19.28 (a smooth plain fade beats a growing shape that stutters). Their phone seemed to be in Low Power Mode, which may lower the frame rate; not proven.
