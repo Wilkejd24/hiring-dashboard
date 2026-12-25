@@ -67,13 +67,6 @@ async function open(browser: Browser, viewport: { width: number; height: number 
         if (name !== "pulse") list.push({ kind: e.type, name, what: el.dataset.enter ?? el.className, path: location.pathname, ms: Number(t.endTime), from: performance.now() });
       }
     };
-    // What grows out of its button (story 19.27) is started from code, which sends no event.
-    const animate = Element.prototype.animate;
-    Element.prototype.animate = function (...args) {
-      const a = animate.apply(this, args);
-      list.push({ kind: "grow", name: this.matches("[data-ground]") ? "ground" : "row", what: this.className.toString(), path: location.pathname, ms: Number(a.effect!.getComputedTiming().endTime), from: performance.now() });
-      return a;
-    };
     addEventListener("animationstart", note, true);
     addEventListener("transitionrun", note, true);
   });
@@ -157,7 +150,7 @@ test("dialogs, sheets and the menu under the name leave as they came", async ({ 
   test.setTimeout(120_000);
   for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
     const { context, page } = await open(browser, viewport);
-    // On a phone the + of Receipts grows instead (small-interactions.spec.ts); this sheet comes up as every other.
+    // On a phone the sheet of Receipts comes up from its + instead (small-interactions.spec.ts); this one as every other.
     await page.goto(viewport.width < 760 ? "/communications" : "/receipts", { waitUntil: "networkidle" });
     await seen(page);
     const add = page.locator("main").getByRole("button", { name: viewport.width < 760 ? "Add" : "Add a receipt", exact: viewport.width < 760 }).first();
@@ -175,11 +168,11 @@ test("dialogs, sheets and the menu under the name leave as they came", async ({ 
     await expect(page.locator("#header-menu-panel")).toBeVisible();
     await expect(page.locator("#header-menu-panel")).toHaveCSS("opacity", "1");
     const grown = await seen(page);
-    expect(grown.some((s) => s.name === "ground")).toBe(true);
+    expect(grown.some((s) => s.name === "transform")).toBe(true);
     await page.keyboard.press("Escape");
     await expect(page.locator("#header-menu-panel")).toBeHidden();
     const panel = await seen(page);
-    expect(panel.some((s) => s.name === "ground")).toBe(true);
+    expect(panel.some((s) => s.name === "transform")).toBe(true);
     expect(Math.max(...[...dialog, ...grown, ...panel].map((s) => s.ms))).toBeLessThanOrEqual(LONGEST);
     await context.close();
   }

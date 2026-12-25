@@ -6,8 +6,8 @@ import Link from "@/app/ui/link";
 import { button, input } from "@/app/ui/styles";
 import { leavingOnPurpose } from "../kept-changes";
 import { askBeforeLeaving } from "../leaving";
-import { grow } from "../grow";
-import { DialogLeaves, rowsOf } from "../motion";
+import { DialogLeaves } from "../motion";
+import { holdUntilDrawn } from "../when-drawn";
 
 /** Shared form and dialog pieces for the hiring pages (EXPERIENCE.md: Component patterns). */
 
@@ -76,7 +76,7 @@ export function Dialog({
   wide?: boolean;
   /** Above the title. */
   icon?: React.ReactNode;
-  /** The button it came from: on a phone the sheet grows out of it and goes back into it (story 19.27). */
+  /** The button it came from: on a phone the sheet comes up from it and goes back to it (stories 19.27, 19.30). */
   from?: React.RefObject<HTMLElement | null>;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -85,12 +85,19 @@ export function Dialog({
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) {
+      holdUntilDrawn(dialog);
       dialog.showModal();
-      if (from && innerWidth < 760) grow(dialog, from.current, "open", rowsOf(dialog));
+      const button = innerWidth < 760 && from?.current?.getBoundingClientRect();
+      if (button) {
+        dialog.dataset.from = "";
+        // The sheet stands on the lower edge of the window, as wide as it.
+        dialog.style.transformOrigin = `${button.left + button.width / 2}px ${button.top + button.height / 2 - innerHeight + dialog.offsetHeight}px`;
+      }
     }
     if (!open && dialog.open) {
       dialog.close();
-      delete dialog.dataset.grown;
+      delete dialog.dataset.from;
+      dialog.style.transformOrigin = "";
     }
   }, [open, from]);
 
@@ -107,7 +114,7 @@ export function Dialog({
     >
       {open ? (
         <>
-          <DialogLeaves into={from} />
+          <DialogLeaves />
           {icon}
           <h2 id={titleId} className="mb-2">
             {title}

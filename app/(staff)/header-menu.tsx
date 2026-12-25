@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/app/ui/avatar";
 import Link from "@/app/ui/link";
 import { button as buttonClass } from "@/app/ui/styles";
 import type { Appearance } from "@/src/core/appearance";
 import { AppearanceChoice } from "./appearance";
-import { grow } from "./grow";
 import { ChevronDown, ExternalLink } from "@/app/ui/icons";
 
 const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled])";
@@ -38,14 +37,6 @@ export function HeaderMenu({
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
-  const was = useRef(open);
-  // Story 19.27: it grows out of the picture or name that opened it.
-  useLayoutEffect(() => {
-    if (was.current === open) return;
-    was.current = open;
-    grow(panel.current!, button.current, open ? "open" : "close", panel.current!.children);
-  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -103,10 +94,9 @@ export function HeaderMenu({
         <ChevronDown size={16} className="hidden text-(--frame-muted) min-[760px]:block" />
       </button>
       <div
-        ref={panel}
         id="header-menu-panel"
         hidden={!open}
-        className="ui-panel absolute right-0 top-full z-30 mt-2 w-[min(18rem,calc(100vw-2rem))] rounded-(--radius-lg) border border-border bg-surface p-3 shadow-pop min-[760px]:inset-x-3 min-[760px]:bottom-full min-[760px]:top-auto min-[760px]:mb-2 min-[760px]:mt-0 min-[760px]:w-auto"
+        className="ui-panel origin-top-right min-[760px]:origin-bottom-left absolute right-0 top-full z-30 mt-2 w-[min(18rem,calc(100vw-2rem))] rounded-(--radius-lg) border border-border bg-surface p-3 shadow-pop min-[760px]:inset-x-3 min-[760px]:bottom-full min-[760px]:top-auto min-[760px]:mb-2 min-[760px]:mt-0 min-[760px]:w-auto"
       >
         <p className="mb-3 px-2 text-sm text-text">
           {name} ·{" "}
