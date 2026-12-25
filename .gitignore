@@ -23,5 +23,7 @@ playwright-report/
 
 # pdf.js, copied from node_modules before dev and build (scripts/copy-pdfjs.mjs)
 public/pdfjs/
+# which script files each page needs, written after each build (scripts/page-code.mjs)
+public/page-code.json
 # sql.js, copied the same way
 public/sqljs/
