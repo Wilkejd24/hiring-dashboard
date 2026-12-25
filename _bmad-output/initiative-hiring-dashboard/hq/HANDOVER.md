@@ -222,3 +222,5 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-25: speed round 5 plan agreed with the speed thread. Most of a click's work is talking to the database (Home: 113 statements, 10 connections). 1: menu pages held in memory for at most 5 minutes, shown at once and refreshed behind, dropped on sign-out, a save or a refusal. 2: only page code is fetched ahead, never data, because reads write "viewed" lines. 3: fewer statements and connections, first. 4: a lighter Calendar. HQ accepted that someone just turned off may see their own earlier view for under a second. Smooth motion (19.30, #355) is in HQ's full tests.
 
 2026-12-25, speed round 5, order changed after the thread's correction (repeated reads are only about 6% of Home's): holding pages first, then Calendar, then page code ahead; fewer statements or connections only if measured worth it afterwards.
+
+2026-12-25: smooth motion (19.30) is on main (#356, efb8acaa). 19.29 (#357, 1b7c0318) is read and good; it went back for a check in WebKit, a merge of main and one renamed button in receipts-rest.spec.ts. Next after it: 19.28 polish, then speed round 5's held pages.
