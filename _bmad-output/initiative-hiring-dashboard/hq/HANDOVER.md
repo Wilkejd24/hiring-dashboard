@@ -230,3 +230,5 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-25: 19.29 (#357, 7bde793c, checked in WebKit, where a real bug was found and fixed) and 19.28 polish (#360, 6d34d566) are approved and in HQ's full tests together. After release ask the hiring manager to try on the iPhone, in Safari and installed: half-fill a trip, swipe back, No, swipe again, Yes.
 
 2026-12-25: 19.28 and 19.29 are on main (#362, 9e287183). Held pages (#361) went back: a picture that was rebuilt after 0.4 s, a hard cut without the soft change, the bars' color at the press, a press done for someone only within 2 s, and checks with 19.29 and the see-through bar. The Calendar's size follows as its own PR.
+
+2026-12-25: held pages (#361, ad447aa1) are on main as 6ace43f6 (#363) after 2,639 tests and 24 browser specs. The hiring manager asked: "tell me when the faster return is live". Next from the speed thread: page code fetched ahead for first visits, its own PR. The Calendar's size was measured and dropped. After a few normal days: read live times with pt.py, then remove `page_timing`.
