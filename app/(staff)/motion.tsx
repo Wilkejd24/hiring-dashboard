@@ -1,8 +1,8 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Component, useLayoutEffect, useRef, type RefObject } from "react";
-import { grow } from "./grow";
+import { Component, useLayoutEffect, useRef } from "react";
+import { holdUntilDrawn, whenDrawn } from "./when-drawn";
 
 /**
  * Story 19.14: motion between staff pages (DESIGN.md "Motion"). One press is one soft change: what was there dissolves
@@ -51,7 +51,10 @@ function still(copy: HTMLElement) {
   copy.ariaHidden = "true";
   copy.dataset.leave = "";
   for (const el of [copy, ...copy.querySelectorAll(NAMES.map((name) => `[${name}]`).join())]) for (const name of NAMES) el.removeAttribute(name);
-  setTimeout(() => copy.remove(), OVER);
+  holdUntilDrawn(copy);
+  whenDrawn(() => setTimeout(() => copy.remove(), OVER));
+  // A window nobody looks at draws nothing.
+  setTimeout(() => copy.remove(), OVER * 5);
   return copy;
 }
 
@@ -62,6 +65,14 @@ function pin(copy: HTMLElement, { left, top, width, height }: { left: number; to
 }
 
 const PAGES = "main,[data-pages]";
+/** What lies below the window, a little further down so that no edge moves into sight. The rows of a table set its columns, so those stay. */
+function outOfSight(el: Element): Element[] {
+  if (el.matches("table,svg")) return [];
+  return [...el.children].flatMap((part) => {
+    const { top, bottom } = part.getBoundingClientRect();
+    return top > innerHeight + 80 ? [part] : bottom > innerHeight + 80 ? outOfSight(part) : [];
+  });
+}
 const elements = (nodes: Iterable<Node>) => [...nodes].filter((n): n is HTMLElement => n instanceof HTMLElement && !("leave" in n.dataset));
 /** The colors in use where `el` is: they change with the module at once, and the picture keeps the old ones. */
 function colorsOf(el: Element) {
@@ -90,6 +101,7 @@ class Watch extends Component<{ path: string }> {
   colors: ReturnType<typeof colorsOf> = [];
   spots = new Map<Element, ReturnType<typeof spot>>();
   scrolled = 0;
+  below: Element[] = [];
   /** Never yet: the first page is simply there. */
   came = -Infinity;
 
@@ -100,6 +112,8 @@ class Watch extends Component<{ path: string }> {
     const root = document.querySelector("[data-staff]")!;
     this.colors = colorsOf(root);
     this.spots = new Map([...root.querySelectorAll(PAGES)].flatMap((pages) => [...pages.children].map((el) => [el, spot(el)] as const)));
+    // A long list would be laid out and drawn once more only to go.
+    this.below = [...root.querySelectorAll("main")].flatMap(outOfSight);
     this.frames = [...root.querySelectorAll<HTMLElement>("[data-frame]")]
       .filter((el) => !el.closest("[data-leave]") && el.offsetWidth)
       .map((el) => {
@@ -137,6 +151,7 @@ class Watch extends Component<{ path: string }> {
       this.came = performance.now();
       const old = gone.filter(({ n, in: pages }) => this.spots.has(n) && pages.isConnected && pages.matches(PAGES));
       if (old.length) this.picture(old);
+      this.below = [];
       return;
     }
     const fade = (part: HTMLElement) => {
@@ -189,6 +204,8 @@ class Watch extends Component<{ path: string }> {
     const held = document.createElement("div");
     held.className = "bg-bg";
     paint(held, this.colors);
+    // Only what React has let go of.
+    this.below.forEach((part) => !part.isConnected && part.remove());
     old.forEach(({ n }, i) => {
       n.querySelectorAll("iframe,object,embed,video,audio").forEach((file) => {
         const box = document.createElement("span");
@@ -217,11 +234,8 @@ class Watch extends Component<{ path: string }> {
   }
 }
 
-/** What lands one after the other in a dialog: its title, and each thing in its body. */
-export const rowsOf = (dialog: HTMLElement) => [...dialog.children].flatMap((el) => (el.matches("[data-ground]") || (el as HTMLElement).hidden ? [] : el.matches("div,form") && el.children.length > 1 ? [...el.children] : [el]));
-
 /** Inside a dialog's content: when that goes, a copy of the dialog fades out. React runs this before it takes it away. */
-export function DialogLeaves({ into }: { into?: RefObject<HTMLElement | null> }) {
+export function DialogLeaves() {
   const mark = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const dialog = mark.current!.closest("dialog")!;
@@ -230,8 +244,6 @@ export function DialogLeaves({ into }: { into?: RefObject<HTMLElement | null> })
     return () => {
       if (!dialog.open || calm()) return;
       const box = dialog.getBoundingClientRect();
-      dialog.querySelector("[data-ground]")?.remove();
-      delete dialog.dataset.growing;
       const copy = document.createElement("div");
       copy.className = `${dialog.className} overflow-hidden`;
       copy.append(...copyOf(dialog).childNodes);
@@ -244,8 +256,11 @@ export function DialogLeaves({ into }: { into?: RefObject<HTMLElement | null> })
       pin(behind, { left: 0, top: 0, width: innerWidth, height: innerHeight });
       pin(copy, box);
       copy.scrollTop = dialog.scrollTop;
-      if (into && innerWidth < 760) grow(copy, into.current, "close", rowsOf(copy), box);
+      if (dialog.dataset.from !== undefined) {
+        copy.dataset.from = "";
+        copy.style.transformOrigin = dialog.style.transformOrigin;
+      }
     };
-  }, [into]);
+  }, []);
   return <span ref={mark} hidden />;
 }

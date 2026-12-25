@@ -291,25 +291,27 @@
     [data-staff] dialog[open].ui-dialog { --near: 14px; animation-name: ui-near; }
     [data-staff] .ui-dialog { --leave: translateY(14px); }
   }
-  /* The menu under the name stays on the page, so the browser eases it both ways. */
-  .ui-panel { transition: box-shadow var(--motion-quick) var(--motion-ease), border-color var(--motion-quick) var(--motion-ease), opacity var(--motion-leave) var(--motion-ease), translate var(--motion-leave) var(--motion-ease), display var(--motion-leave) allow-discrete; }
-  .ui-panel[hidden] { opacity: 0; translate: 0 3px; pointer-events: none; }
-  @starting-style { .ui-panel:not([hidden]) { opacity: 0; translate: 0 3px; } }
-  /* Story 19.27: what grows out of its button (`app/(staff)/grow.ts`) lends its ground to a shape while it does. */
-  [data-staff] [data-growing] { background-color: transparent !important; border-color: transparent !important; box-shadow: none !important; }
-  [data-staff] [data-grown][data-grown][data-grown] { animation: none; }
-  [data-staff] [data-growing] > [data-ground] { position: fixed; inset: 0; z-index: -1; margin: 0; max-width: none; pointer-events: none; }
-  [data-staff] .ui-panel[data-grown] { translate: none; }
-  [data-staff] .ui-panel[data-growing] { opacity: 1; transition: display var(--motion-page) allow-discrete; }
-  /* The search field opens out of the top bar on a phone. */
+  /* The menu under the name stays on the page, so the browser eases it both ways: out of the name, and back. */
+  .ui-panel { transition: opacity var(--motion-leave) var(--motion-ease), transform var(--motion-leave) var(--motion-ease), display var(--motion-leave) allow-discrete; }
+  .ui-panel[hidden] { opacity: 0; transform: scale(0.96); pointer-events: none; }
+  @starting-style { .ui-panel:not([hidden]) { opacity: 0; transform: scale(0.96); } }
+  /* Story 19.30: motion changes only opacity and transform, which a phone moves without drawing the page again, and it
+     waits for the first drawing of what it moves (`app/(staff)/when-drawn.ts`). */
+  [data-staff] [data-hold][data-hold][data-hold], [data-staff] [data-hold][data-hold]::backdrop { animation-play-state: paused; will-change: opacity; }
   @media (max-width: 759.98px) {
-    .ui-drop { overflow: clip; transition: height var(--motion-move) var(--motion-ease), padding var(--motion-move) var(--motion-ease), margin var(--motion-move) var(--motion-ease), opacity var(--motion-move) var(--motion-ease), display var(--motion-move) allow-discrete; }
+    /* A sheet whose button is beside it comes up from there and goes back to it. */
+    @keyframes ui-from { from { opacity: 0; transform: scale(0.94); } }
+    [data-staff] dialog[open].ui-dialog[data-from] { animation-name: ui-from; }
+    [data-staff] .ui-dialog[data-from] { --leave: scale(0.94); }
+    /* The search field comes out of the top bar and lies over the page. */
+    .ui-drop { transition: opacity var(--motion-leave) var(--motion-ease), transform var(--motion-leave) var(--motion-ease), display var(--motion-leave) allow-discrete; }
+    .ui-drop.hidden { opacity: 0; transform: translateY(-6px); pointer-events: none; }
+    @starting-style { .ui-drop.flex { opacity: 0; transform: translateY(-6px); } }
   }
-  /* Rows that open. A browser that can't ease to a height opens them as before; menus (`relative`) are not rows. */
-  @supports (interpolate-size: allow-keywords) and selector(::details-content) {
-    [data-staff] details:not(.relative) { interpolate-size: allow-keywords; }
-    [data-staff] details:not(.relative)::details-content { height: 0; overflow: clip; transition: height var(--motion-move) var(--motion-ease), content-visibility var(--motion-move) allow-discrete, overflow 0s allow-discrete; }
-    [data-staff] details[open]:not(.relative)::details-content { height: auto; overflow: visible; transition-delay: 0s, 0s, var(--motion-move); }
+  /* Rows that open have their height at once, and their words fade in. */
+  @supports selector(::details-content) {
+    [data-staff] details[open]:not(.relative)::details-content { opacity: 1; transition: opacity var(--motion-move) var(--motion-ease); }
+    @starting-style { [data-staff] details[open]:not(.relative)::details-content { opacity: 0; } }
   }
   /* Story 19.12: a link whose page is taking a moment. With reduced motion the ring stands still and is still seen. */
   @keyframes ui-turn { to { transform: rotate(360deg); } }
