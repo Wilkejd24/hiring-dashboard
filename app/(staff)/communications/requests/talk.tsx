@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { button, textarea } from "@/app/ui/styles";
 import type { ActionResult } from "@/src/core/result";
 import { REQUEST_NOTE_MAX } from "@/src/communications/model";
-import { ErrorBox } from "../../roles/ui";
+import { ErrorBox, useUnsavedGuard } from "../../roles/ui";
 import { useSave } from "../use-save";
 import { markAnswersSeenAction, settleChangeAction, writeBackAction } from "./actions";
 
@@ -19,6 +19,7 @@ export function Seen({ id, stamp }: { id: string; stamp: string }) {
 function Write({ label, action, done, call, cancel }: { label: string; action: string; done: string; call: (body: string) => Promise<ActionResult<{ id: string }>>; cancel?: () => void }) {
   const [body, setBody] = useState("");
   const { save, pending, error } = useSave();
+  useUnsavedGuard(body.trim() !== "" && !pending, "Discard your unsaved message?");
   return (
     <form
       noValidate

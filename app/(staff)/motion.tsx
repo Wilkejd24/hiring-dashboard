@@ -64,6 +64,38 @@ function pin(copy: HTMLElement, { left, top, width, height }: { left: number; to
   document.querySelector("[data-staff]")?.append(still(copy));
 }
 
+/** The frame's parts on screen, as they look now. */
+function framesOf(root: ParentNode) {
+  return [...root.querySelectorAll<HTMLElement>("[data-frame]")]
+    .filter((el) => !el.closest("[data-leave]") && el.offsetWidth)
+    .map((el) => {
+      const copy = copyOf(el);
+      paint(copy, colorsOf(el));
+      // The little ring of a slow page (story 19.12) is done when the page is there.
+      copy.querySelectorAll(".ui-working").forEach((ring) => ring.remove());
+      return { of: el, copy, box: el.getBoundingClientRect(), scroll: el.querySelector(".overflow-y-auto")?.scrollTop ?? 0 };
+    });
+}
+
+/**
+ * The menu and the bars dissolve from how they were to how they are. `stays`: at the press the frame does not move, so
+ * where it was measured before anything changed will do, and the page is not laid out once more.
+ */
+function dissolveFrames(frames: ReturnType<typeof framesOf>, stays = false) {
+  // Copies still going stay on top and finish; the new ones go under them, so no color jumps.
+  const going = document.querySelector("[data-staff] > [data-leave][data-frame]");
+  for (const { of, copy, box, scroll } of frames) {
+    if (!stays && !of.offsetWidth) continue;
+    copy.style.zIndex = copy.matches("aside") ? "15" : copy.matches("header") ? "20" : "30";
+    // Where it is now: the page may start at another height, and going back scrolls just before the browser paints.
+    pin(copy, stays ? box : of.getBoundingClientRect());
+    going?.before(copy);
+    if (!stays) requestAnimationFrame(() => (copy.style.top = `${of.getBoundingClientRect().top}px`));
+    const list = copy.querySelector(".overflow-y-auto");
+    if (list && scroll) list.scrollTop = scroll;
+  }
+}
+
 const PAGES = "main,[data-pages]";
 /** What lies below the window, a little further down so that no edge moves into sight. The rows of a table set its columns, so those stay. */
 function outOfSight(el: Element): Element[] {
@@ -82,6 +114,38 @@ export function colorsOf(el: Element) {
 }
 export const paint = (el: HTMLElement, colors: ReturnType<typeof colorsOf>) => colors.forEach(([name, value]) => el.style.setProperty(name, value));
 
+/**
+ * Story 19.12: what is on screen, a page or a held picture of one, and the frame dissolve into what comes under them. They
+ * are measured and copied now; the function that comes back puts the copies there, once nothing more is measured.
+ */
+export function pageDissolves(seen: HTMLElement) {
+  if (calm()) return () => {};
+  const root = document.querySelector("[data-staff]")!;
+  const frames = framesOf(root);
+  const bar = Math.max(0, document.querySelector("header[data-frame]")?.getBoundingClientRect().bottom ?? 0);
+  const { left, top, width } = seen.getBoundingClientRect();
+  const held = document.createElement("div");
+  held.className = "bg-bg";
+  const colors = colorsOf(seen);
+  // What lies below the window would be laid out only to go.
+  const below = outOfSight(seen) as HTMLElement[];
+  below.forEach((part) => (part.dataset.below = ""));
+  const copy = copyOf(seen);
+  below.forEach((part) => delete part.dataset.below);
+  copy.querySelectorAll("[data-below]").forEach((part) => part.remove());
+  const page = document.createElement("div");
+  page.className = seen.className;
+  page.append(...copy.childNodes);
+  Object.assign(page.style, { position: "absolute", margin: 0, left: 0, top: `${top - bar}px`, width: `${width}px` });
+  held.append(page);
+  Object.assign(held.style, { zIndex: 11, overflow: "hidden" });
+  return () => {
+    dissolveFrames(frames, true);
+    paint(held, colors);
+    pin(held, { left, top: bar, width, height: innerHeight - bar });
+  };
+}
+
 /** Where a page's parts were, from the top of the document. */
 const spot = (el: Element) => {
   const { left, top, width } = el.getBoundingClientRect();
@@ -96,8 +160,9 @@ export function PageMotion() {
 class Watch extends Component<{ path: string }> {
   watch?: MutationObserver;
   /** The menu, the top bar and the tab bar as they were, until the change is on the page. */
-  frames: { of: HTMLElement; copy: HTMLElement; scroll: number }[] = [];
+  frames: ReturnType<typeof framesOf> = [];
   moved = false;
+  held = false;
   colors: ReturnType<typeof colorsOf> = [];
   spots = new Map<Element, ReturnType<typeof spot>>();
   scrolled = 0;
@@ -106,13 +171,9 @@ class Watch extends Component<{ path: string }> {
   came = -Infinity;
 
   getSnapshotBeforeUpdate(before: { path: string }) {
-    // Over a held picture (story 19.12) the old page was never seen last, so there is nothing to dissolve from.
     if (before.path === this.props.path || calm()) return null;
-    if (document.querySelector("[data-held]")) {
-      // No second motion, for the parts that come after it either.
-      this.came = -Infinity;
-      return null;
-    }
+    // Over a held picture (story 19.12) the page itself has dissolved at the press; only the menu and the bars are left.
+    this.held = !!document.querySelector("[data-held]");
     this.moved = true;
     this.scrolled = scrollY;
     const root = document.querySelector("[data-staff]")!;
@@ -120,15 +181,7 @@ class Watch extends Component<{ path: string }> {
     this.spots = new Map([...root.querySelectorAll(PAGES)].flatMap((pages) => [...pages.children].map((el) => [el, spot(el)] as const)));
     // A long list would be laid out and drawn once more only to go.
     this.below = [...root.querySelectorAll("main")].flatMap(outOfSight);
-    this.frames = [...root.querySelectorAll<HTMLElement>("[data-frame]")]
-      .filter((el) => !el.closest("[data-leave]") && el.offsetWidth)
-      .map((el) => {
-        const copy = copyOf(el);
-        paint(copy, colorsOf(el));
-        // The little ring of a slow page (story 19.12) is done when the page is there.
-        copy.querySelectorAll(".ui-working").forEach((ring) => ring.remove());
-        return { of: el, copy, scroll: el.querySelector(".overflow-y-auto")?.scrollTop ?? 0 };
-      });
+    this.frames = framesOf(root);
     return null;
   }
 
@@ -153,8 +206,14 @@ class Watch extends Component<{ path: string }> {
     const added = records.flatMap((r) => elements(r.addedNodes)).filter((n) => n.isConnected);
     const gone = records.flatMap((r) => elements(r.removedNodes).map((n) => ({ n, in: r.target as HTMLElement, next: r.nextSibling }))).filter(({ n }) => !n.isConnected);
     if (moved) {
-      this.frame();
-      this.came = performance.now();
+      dissolveFrames(this.frames);
+      this.frames = [];
+      // No second motion after a picture, for the parts that come after it either.
+      this.came = this.held ? -Infinity : performance.now();
+      if (this.held) {
+        this.below = [];
+        return;
+      }
       const old = gone.filter(({ n, in: pages }) => this.spots.has(n) && pages.isConnected && pages.matches(PAGES));
       if (old.length) this.picture(old);
       this.below = [];
@@ -176,21 +235,6 @@ class Watch extends Component<{ path: string }> {
       // Another one in its place shows itself.
       if (kind && from.isConnected && !from.querySelector(kind)) from.insertBefore(still(copyOf(n)), next?.parentNode === from ? next : null);
     }
-  }
-
-  /** The menu and the bars dissolve from how they were to how they are. */
-  frame() {
-    document.querySelectorAll("[data-leave][data-frame]").forEach((el) => el.remove());
-    for (const { of, copy, scroll } of this.frames) {
-      if (!of.offsetWidth) continue;
-      copy.style.zIndex = copy.matches("aside") ? "15" : copy.matches("header") ? "20" : "30";
-      // Where it is now: the page may start at another height, and going back scrolls just before the browser paints.
-      pin(copy, of.getBoundingClientRect());
-      requestAnimationFrame(() => (copy.style.top = `${of.getBoundingClientRect().top}px`));
-      const list = copy.querySelector(".overflow-y-auto");
-      if (list) list.scrollTop = scroll;
-    }
-    this.frames = [];
   }
 
   /**

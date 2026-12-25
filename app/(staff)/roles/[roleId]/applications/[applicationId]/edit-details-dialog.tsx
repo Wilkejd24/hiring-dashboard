@@ -5,7 +5,7 @@ import { useActionState, useState } from "react";
 import { updateApplicantAction, type FormState } from "../../../actions";
 import { EmailInput, PhoneInput } from "@/app/ui/contact-inputs";
 import { formatPhone } from "@/src/core/phone-format";
-import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton } from "../../../ui";
+import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton, useUnsavedGuard, useChanged } from "../../../ui";
 
 type Details = { applicationId: string; name: string; email: string; phone: string; source: string };
 
@@ -43,6 +43,7 @@ function EditDetailsForm({ details, onCancel, onSaved }: { details: Details; onC
     if (result?.ok) onSaved();
     return result;
   }, null);
+  useUnsavedGuard(useChanged(values) && !pending, "Discard your changes to these details?");
   const error = state && !state.ok ? state.error : null;
   const fields: Record<string, string | undefined> = { ...(blurred.email ? { email: blurred.email } : {}), ...(blurred.phone ? { phone: blurred.phone } : {}), ...(error?.fields ?? {}) };
   const owner = error?.code === "email_taken" ? error.details : undefined;

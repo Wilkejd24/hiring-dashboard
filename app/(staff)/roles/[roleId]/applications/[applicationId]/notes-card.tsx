@@ -9,6 +9,7 @@ import { noteThreads, type NoteThread } from "@/src/hiring/note-threads";
 import { formatDay, formatDayTime } from "../../../../format";
 import { editNoteAction, replyToNoteAction, type FormState } from "../../../actions";
 import { announceSaved, ErrorBox, FieldError, primaryButton, textButton, useUnsavedGuard } from "../../../ui";
+import { mayDiscard } from "../../../../leaving";
 import { MentionTextarea } from "./mention-textarea";
 import { openProfileDialog } from "./profile-dialogs";
 
@@ -19,7 +20,7 @@ const inlineAction = "ml-1 px-1 text-[13px] font-semibold text-charcoal underlin
 /**
  * E02-UX-52..56 (story 8: the composer moved to the header's Note dialog): every note newest first, each with its
  * replies (Epic 16 story 7). Edit appears only on the signed-in user's own notes and replies; there is no delete.
- * Leaving with an open edit or reply asks first.
+ * Leaving with a changed edit or a typed reply asks first.
  */
 export function NotesCard({
   currentUserId,
@@ -39,7 +40,6 @@ export function NotesCard({
   allHref?: string;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
-  useUnsavedGuard(editing !== null, DISCARD);
   const threads = noteThreads(notes);
 
   return (
@@ -114,7 +114,6 @@ function NoteForm({
   submitLabel,
   onDone,
   savedText,
-  guard = false,
 }: {
   fieldId: string;
   label: string;
@@ -124,14 +123,12 @@ function NoteForm({
   submitLabel: string;
   onDone: () => void;
   savedText: string;
-  /** Ask before leaving with typed text (an open edit is already guarded by its list). */
-  guard?: boolean;
 }) {
   const [text, setText] = useState(initial);
   const [picked] = useState(() => new Set<string>());
   const [error, setError] = useState<{ message: string; field?: string } | null>(null);
   const [pending, startTransition] = useTransition();
-  useUnsavedGuard(guard && text.trim() !== initial.trim(), DISCARD);
+  useUnsavedGuard(text.trim() !== initial.trim() && !pending, DISCARD);
 
   function save() {
     setError(null);
@@ -198,7 +195,6 @@ function ReplyForm({ noteId, people, onDone }: { noteId: string; people: Mention
       fieldId={`note-reply-${noteId}`}
       label="Write a reply"
       initial=""
-      guard
       people={people}
       submit={(body, mentions) => replyToNoteAction(noteId, body, mentions)}
       submitLabel="Save reply"
@@ -219,7 +215,7 @@ function NoteEntry({ note, testId, currentUserId, canWrite, people, editing, set
         <span>· {formatDayTime(note.createdAt)}</span>
         {note.edited ? <span data-testid={`${testId}-edited`}>· edited {formatDay(note.updatedAt)}</span> : null}
         {own && editing !== note.id ? (
-          <button type="button" className={inlineAction} onClick={() => setEditing(note.id)}>
+          <button type="button" className={inlineAction} onClick={() => (editing === null || mayDiscard(DISCARD)) && setEditing(note.id)}>
             Edit
           </button>
         ) : null}

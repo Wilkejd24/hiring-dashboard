@@ -14,7 +14,7 @@ import { PAYMENT_MAX, PURPOSE_MAX, SPLIT_MAX, VENDOR_MAX, shownState, type PaidB
 import { centsToInput, formatCents, parseCents } from "@/src/receipts/money";
 import { suggestAccounts } from "@/src/receipts/suggest";
 import { normalizeVendor } from "@/src/receipts/vendor";
-import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../../roles/ui";
+import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useChanged, useUnsavedGuard } from "../../../../roles/ui";
 import { useSave } from "../../../../settings/receipts/use-save";
 import { AddReceipt } from "../../../add-receipt";
 import { requestReading } from "../../../queue";
@@ -101,6 +101,8 @@ export function CheckReceipt({ view, userId, practice, financeInUse }: { view: R
   const router = useRouter();
   // Only what the person typed is kept here, so a reading that comes back later never replaces it.
   const [edits, setEdits] = useState<Partial<Record<Field, string>>>({});
+  /** What a second reading filled in: the portal's words, not theirs. */
+  const [filled, setFilled] = useState<Partial<Record<Field, string>>>({});
   const [editedParts, setParts] = useState<Part[] | null>(null);
   const [asking, setAsking] = useState(false);
   const [now] = useState(() => Date.now());
@@ -139,6 +141,7 @@ export function CheckReceipt({ view, userId, practice, financeInUse }: { view: R
         if (found) {
           const fields: Partial<Record<Field, string>> = found;
           setEdits((e) => ({ ...e, ...fields }));
+          setFilled((f) => ({ ...f, ...fields }));
           setReadNote("Read again. Check the fields, then press Save.");
           router.refresh();
         } else {
@@ -160,7 +163,13 @@ export function CheckReceipt({ view, userId, practice, financeInUse }: { view: R
     return account ? [{ number: account.number, amount: centsToInput(s.amountCents) }] : [];
   });
   const top = view.draft && view.reading !== "pending" ? chart.find((a) => a.id === suggestions[0]?.accountId) : undefined;
-  const parts: Part[] = editedParts ?? (savedParts.length ? savedParts : [{ number: top?.number ?? "", amount: "" }]);
+  const shownParts: Part[] = savedParts.length ? savedParts : [{ number: top?.number ?? "", amount: "" }];
+  const parts: Part[] = editedParts ?? shownParts;
+  // One part is the whole receipt, whatever amount an earlier split left in it.
+  const partsOf = (list: Part[]) => (list.length === 1 ? list[0]!.number : list);
+  const typedParts = useChanged(partsOf(parts), partsOf(shownParts));
+  const typed = typedParts || (Object.keys(edits) as Field[]).some((f) => edits[f] !== (filled[f] ?? read[f]));
+  useUnsavedGuard(typed && !locked && !practice && !save.pending && !remove.pending && !back.pending, "Discard your changes to this receipt?");
   const split = parts.length > 1;
   // A change to the parts answers what was wrong with them.
   const changeParts = (next: Part[]) => {

@@ -5,7 +5,7 @@ import { applicationRatings, ratingLabel, type ApplicationRating } from "@/src/h
 import { setRatingAction, type FormState } from "../../../actions";
 import { RatingBadge } from "../../../badges";
 import { select } from "@/app/ui/styles";
-import { announceSaved, ErrorBox, inputClass } from "../../../ui";
+import { announceSaved, ErrorBox, inputClass, useUnsavedGuard } from "../../../ui";
 
 const ADD_NOTE = "__note";
 
@@ -29,6 +29,8 @@ export function RatingControl({
   // Story 9.3 (E09-REQ-08): an optional one-line note, saved with the next rating change and shown on the timeline.
   const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState("");
+
+  useUnsavedGuard(noteOpen && note.trim() !== "" && !pending, "Discard your unsaved rating note?");
 
   if (!canRate) {
     return (

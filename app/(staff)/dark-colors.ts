@@ -103,7 +103,7 @@ export const DARK_COMMON = {
 
 const vars = (set: Record<string, string>) => Object.entries(set).map(([name, value]) => `--${name}:${value}`).join(";");
 
-const CHEVRON = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23BBB0A5' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")`;
+const CHEVRON = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23BBB0A5' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")`;
 
 /** The rules themselves; `html:root:root` outranks `sectionCss`. `frameOf` is the section whose color fills the frame. */
 export function darkRules(section: Section, frameOf: Section = section): string {
@@ -158,7 +158,7 @@ export function darkRules(section: Section, frameOf: Section = section): string 
   const inFrame: Record<string, string> = { ...DARK_GROUND };
   if (filled) for (const n of [1, 2, 3, 4, 5]) Object.assign(inFrame, { [`avatar-${n}-bg`]: CREAM, [`avatar-${n}-text`]: frame.pillText });
   return [
-    `html:root:root{color-scheme:dark;${vars(all)}}`,
+    `html:root:root{color-scheme:dark;--glass:80%;${vars(all)}}`,
     // Behind the page: a phone shows it when scrolled past the edge.
     `html:root:root body{background:var(--bg)}`,
     `html:root:root [data-frame]{${vars(inFrame)}}`,

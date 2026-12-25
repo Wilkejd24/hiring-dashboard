@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { cancelOfferAction, confirmRequestAction, copySchedulingLinkAction } from "./offer-actions";
 import { ScheduleInterviewDialog } from "./schedule-interview-dialog";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../../ui";
 
 /** What Confirm says afterwards, the calendar warnings included (also used on Today). */
 export function confirmedMessage(result: { busyWarning: boolean; unreadable: string[] }): string {
@@ -27,6 +27,7 @@ export function OfferedActions({ interviewId, title, context, requested = null }
   const [noteError, setNoteError] = useState<string | undefined>();
   const [link, setLink] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  useUnsavedGuard(cancelOpen && note.trim() !== "" && !pending, "Discard your unsaved note?");
   const offerButton = useRef<HTMLButtonElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
 
@@ -142,6 +143,7 @@ export function OfferedActions({ interviewId, title, context, requested = null }
         open={cancelOpen}
         onClose={() => {
           setCancelOpen(false);
+          setNote("");
           cancelButton.current?.focus();
         }}
         title="Withdraw these times?"

@@ -64,7 +64,7 @@ export function WriteupCard({
   const [drafting, startDrafting] = useTransition();
   /** The editor's text came from an AI draft (E03-REQ-11); kept until saved or cancelled. */
   const [draftedWithAi, setDraftedWithAi] = useState(false);
-  useUnsavedGuard(editing && !sameTexts(draft, start), DISCARD);
+  useUnsavedGuard(editing && !sameTexts(draft, start) && !pending, DISCARD);
 
   function edit() {
     const texts = textsOf(writeup);

@@ -10,7 +10,7 @@ import { formatCents } from "@/src/receipts/money";
 import { NotABackup, openBackup, type Backup } from "@/src/receipts/move/backup";
 import { hasRecords, matchPeople } from "@/src/receipts/move/match";
 import { VERIFY_AT_ONCE, type OldPerson } from "@/src/receipts/move/wire";
-import { Dialog, ErrorBox, inputClass, primaryButton, secondaryButton } from "../../../roles/ui";
+import { Dialog, ErrorBox, inputClass, primaryButton, secondaryButton, useChanged, useUnsavedGuard } from "../../../roles/ui";
 import { sendFile, sqlJs, step, StepFailed } from "./api";
 
 const STEPS = ["Choose the backup", "Who is who", "Check", "Move", "Compare"];
@@ -31,12 +31,15 @@ export function Move({ people, othersUse, counts, financeInUse }: { people: Port
   const [at, setAt] = useState(0);
   const [backup, setBackup] = useState<Backup | null>(null);
   const [who, setWho] = useState<Record<string, string>>({});
+  /** Who the portal took each person for by itself. */
+  const [matched, setMatched] = useState(who);
   const [checked, setChecked] = useState<Checked | null>(null);
   const [compared, setCompared] = useState<Compared | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
+  useUnsavedGuard(useChanged(who, matched) && (at === 1 || at === 2), "Discard who you chose for each person?");
 
   const withRecords = backup?.data.people.filter(hasRecords) ?? [];
   const chosen: Chosen[] = withRecords.flatMap((old) => {
@@ -64,7 +67,9 @@ export function Move({ people, othersUse, counts, financeInUse }: { people: Port
     run("Reading the backup…", async () => {
       const opened = await openBackup(file, sqlJs);
       setBackup(opened);
-      setWho(matchPeople(opened.data.people, people));
+      const found = matchPeople(opened.data.people, people);
+      setWho(found);
+      setMatched(found);
       setChecked(null);
       setCompared(null);
       setAt(1);

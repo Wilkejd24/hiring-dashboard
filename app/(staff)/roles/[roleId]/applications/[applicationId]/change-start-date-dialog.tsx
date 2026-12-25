@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { startDateRange } from "@/src/hiring/start-date";
 import { changeStartDateAction } from "../../../actions";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton } from "../../../ui";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";
 
 /**
  * Story 8.1 (E08-REQ-07): ⋯ More → Change start date…, for a Hired application. A date and a reason; the history
@@ -26,6 +26,7 @@ export function ChangeStartDateDialog({
   const [reason, setReason] = useState("");
   const [error, setError] = useState<{ message: string; fields: Record<string, string> } | null>(null);
   const [pending, startTransition] = useTransition();
+  useUnsavedGuard(useChanged({ startDate, reason: reason.trim() }) && open && !pending, "Discard this unsaved date?");
   const [range] = useState(() => startDateRange());
   const fields = error?.fields ?? {};
 

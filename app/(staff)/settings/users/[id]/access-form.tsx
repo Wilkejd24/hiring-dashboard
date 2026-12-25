@@ -5,7 +5,7 @@ import { chipClass } from "@/app/ui/chip";
 import { ShieldCheck } from "@/app/ui/icons";
 import { button, link } from "@/app/ui/styles";
 import { settledAccess, type FullAccess, type HiringLevel } from "@/src/identity/permissions";
-import { announceSaved, Dialog, SavedMessage } from "../../../roles/ui";
+import { announceSaved, Dialog, SavedMessage, useChanged, useUnsavedGuard } from "../../../roles/ui";
 import { inHandsAction, updateUserAction, type InHandsView, type SavedUser } from "../actions";
 import { FormError, ModuleIcon } from "../fields";
 import { isPortalAdmin, levelIndex, MODULE_LEVELS, withLevel, type LeveledModule } from "../module-levels";
@@ -41,19 +41,24 @@ export function AccessForm({ id, firstName, access: stored, isSelf }: { id: stri
   const [inHands, setInHands] = useState<InHandsView | null>(null);
   const [note, setNote] = useState("");
   const [pending, start] = useTransition();
+  /** On its way. Not while only looking up what is still in their hands: nothing is saved by that. */
+  const [sending, setSending] = useState(false);
+  useUnsavedGuard(useChanged(access, stored) && !sending, `Discard your changes to what ${firstName} can use?`);
   const admin = isPortalAdmin(access);
   const off = goingOff(stored, settledAccess(access));
 
   const save = async () => {
     const result = await updateUserAction(id, { access, was }).catch(() => null);
     setInHands(null);
+    setSending(false);
     if (!result?.ok) return setError(result?.error.message ?? FAILED);
     const words = savedWords(result.data);
     announceSaved("Saved");
     setNote(words === "Saved." ? "" : words);
   };
 
-  const submit = () =>
+  const submit = () => {
+    setSending(off.length === 0);
     start(async () => {
       setError(null);
       setNote("");
@@ -62,6 +67,7 @@ export function AccessForm({ id, firstName, access: stored, isSelf }: { id: stri
       if (!found?.ok) return setError(found?.error.message ?? FAILED);
       setInHands(found.data);
     });
+  };
 
   return (
     <>
@@ -135,7 +141,7 @@ export function AccessForm({ id, firstName, access: stored, isSelf }: { id: stri
               <button type="button" className={button({ variant: "secondary" })} onClick={() => setInHands(null)}>
                 Cancel
               </button>
-              <button type="button" disabled={pending} className={button()} onClick={() => start(save)}>
+              <button type="button" disabled={pending} className={button()} onClick={() => (setSending(true), start(save))}>
                 {pending ? "Saving…" : `Turn off ${off.length === 1 ? off[0]!.title : `${off.length} modules`}`}
               </button>
             </div>
@@ -173,7 +179,7 @@ function ModuleRow({ module, access, onChange, children }: { module: LeveledModu
           {module.levels.map((l, i) => (
             <label
               key={l.value}
-              className={`relative flex min-h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-3.5 text-center text-[13px] font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent max-[759px]:min-h-11 max-[759px]:flex-auto max-[759px]:px-1.5 ${i === at ? "bg-accent text-on-accent shadow-card" : "text-text-muted hover:text-text"}`}
+              className={`relative flex min-h-8 cursor-pointer items-center justify-center whitespace-nowrap rounded-[calc(var(--radius)-3px)] px-3.5 text-center text-[13px] font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent max-[759px]:min-h-11 max-[759px]:flex-auto max-[759px]:px-1.5 ${i === at ? "bg-accent text-on-accent shadow-card" : "text-text-muted hover:text-text"}`}
             >
               <input type="radio" name={name} value={l.value} checked={i === at} onChange={() => onChange(l.value)} className="absolute inset-0 m-0 size-full cursor-pointer opacity-0" />
               {l.label}

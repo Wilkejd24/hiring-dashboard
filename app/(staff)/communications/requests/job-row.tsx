@@ -6,7 +6,7 @@ import { ExternalLink } from "@/app/ui/icons";
 import { button, input, link as linkStyle } from "@/app/ui/styles";
 import { monthDay } from "@/src/communications/days";
 import type { ShownJob } from "@/src/access/communication-answers";
-import { ErrorBox } from "../../roles/ui";
+import { ErrorBox, useUnsavedGuard } from "../../roles/ui";
 import { useSave } from "../use-save";
 import { removeJobAction, setJobDoneAction } from "./actions";
 import { DesignChip } from "./design-chip";
@@ -17,6 +17,7 @@ export function JobItem({ job, name, today, canChange, canRemove = false, showOw
   const [removing, setRemoving] = useState(false);
   const [url, setUrl] = useState("");
   const { save, pending, error } = useSave();
+  useUnsavedGuard(finishing && url.trim() !== "" && !pending, "Discard this unsaved link?");
   const late = job.doneOn === null && job.dueOn !== null && job.dueOn < today;
   const of = <span className="sr-only">: {name}</span>;
   return (
@@ -85,7 +86,7 @@ export function JobItem({ job, name, today, canChange, canRemove = false, showOw
             <button type="submit" disabled={pending} className={button({ size: "sm" })}>
               {pending ? "Saving…" : "Mark it done"}
             </button>
-            <button type="button" disabled={pending} className={button({ variant: "ghost", size: "sm" })} onClick={() => setFinishing(false)}>
+            <button type="button" disabled={pending} className={button({ variant: "ghost", size: "sm" })} onClick={() => (setFinishing(false), setUrl(""))}>
               Cancel
             </button>
           </div>

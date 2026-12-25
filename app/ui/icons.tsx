@@ -1,6 +1,6 @@
 /**
  * The only file that imports `lucide-react` (DESIGN.md "Icons"). Every icon is
- * 1.75 stroke, `currentColor`, and `aria-hidden` unless a caller passes an
+ * 1.75 stroke (heavier in the staff portal, `globals.css`), `currentColor`, and `aria-hidden` unless a caller passes an
  * `aria-label` (icon-only buttons name the button instead).
  * The logos of the modules, Home and Settings are at the end: our own drawings, not from the set.
  */

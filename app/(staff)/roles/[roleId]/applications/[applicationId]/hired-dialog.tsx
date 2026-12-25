@@ -5,7 +5,7 @@ import type { HirePrep } from "@/src/hiring/onboarding";
 import { formatChurchDate } from "../../../../format";
 import { hirePrepAction, moveAction } from "../../../actions";
 import { StatusDialog, type Item } from "../../status-menu";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton } from "../../../ui";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";
 import { announceDecision } from "./messages-card";
 import type { Candidate } from "./move-menu";
 
@@ -42,6 +42,8 @@ export function HiredDialog({
   const [pending, startTransition] = useTransition();
   // After the hire is saved: the close-out the client opens (E08-REQ-04), with the count its dialog needs.
   const [closeOut, setCloseOut] = useState<{ prep: HirePrep } | null>(null);
+
+  useUnsavedGuard(useChanged({ startDate, reason: reason.trim(), closeRole }) && open && closeOut === null && !pending, "Discard this unsaved hire?");
 
   useEffect(() => {
     if (!open) return;

@@ -5,14 +5,16 @@ import { Card } from "@/app/ui/card";
 import { button, textarea } from "@/app/ui/styles";
 import type { ActionResult } from "@/src/core/result";
 import { parseReportEmails } from "@/src/receipts/report-emails";
-import { ErrorBox } from "../../roles/ui";
+import { ErrorBox, useChanged, useUnsavedGuard } from "../../roles/ui";
 import { useSave } from "../../settings/receipts/use-save";
 
 /** "Send reports to" (story 21.11): the same form for one's own addresses and, in Settings, the church's. */
 export function ReportEmailsForm({ emails, hint, save: send }: { emails: string[]; hint: string; save: (emails: string) => Promise<ActionResult<{ count: number }>> }) {
   const [value, setValue] = useState(emails.join(", "));
   const [problem, setProblem] = useState("");
+  const [kept, setKept] = useState(value);
   const { save, pending, error } = useSave();
+  useUnsavedGuard(useChanged(value, kept) && !pending, "Discard your changes to these addresses?");
   const hintId = useId();
   return (
     <Card>
@@ -25,7 +27,7 @@ export function ReportEmailsForm({ emails, hint, save: send }: { emails: string[
           if ("problem" in parsed) return setProblem(parsed.problem);
           setProblem("");
           setValue(parsed.list.join(", "));
-          save(() => send(value), parsed.list.length ? "Saved" : "Removed");
+          save(() => send(value), parsed.list.length ? "Saved" : "Removed", () => setKept(parsed.list.join(", ")));
         }}
       >
         <label className="flex flex-col gap-1.5 text-sm font-semibold">

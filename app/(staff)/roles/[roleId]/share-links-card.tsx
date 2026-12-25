@@ -8,7 +8,7 @@ import { button } from "@/app/ui/styles";
 import { formatDay, formatDayTime } from "../../format";
 import { createShareLinkAction, revokeShareLinkAction, setShareLinkCandidatesAction } from "../share-link-actions";
 import { emailedAttachmentsText, openedThroughLinkText } from "./share-link-text";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../ui";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard, useChanged } from "../ui";
 
 export type PickableCandidate = { id: string; name: string };
 /** Any application of the role (for naming picks that are no longer open). */
@@ -73,6 +73,7 @@ export function CreateDialog({
   const [address, setAddress] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [pending, start] = useTransition();
+  useUnsavedGuard(useChanged({ label: label.trim(), picked: [...picked].sort() }) && address === null && !pending, "Discard this unsaved link?");
 
   function create() {
     setProblem(null);
@@ -203,6 +204,7 @@ function EditDialog({
   const [picked, setPicked] = useState<Set<string>>(start0);
   const [problem, setProblem] = useState<Problem>(null);
   const [pending, start] = useTransition();
+  useUnsavedGuard(useChanged([...picked].sort()) && !pending, "Discard your changes to this link?");
   const open = new Set(candidates.map((c) => c.id));
   const items = [
     ...candidates.map((c) => ({ ...c, addable: true })),

@@ -7,7 +7,7 @@ import { button, input, textarea } from "@/app/ui/styles";
 import { dayNote, nextFree, partsOf, type Part } from "@/src/communications/adding";
 import { addDays, monthDay } from "@/src/communications/days";
 import { AUDIENCE_MAX, NOTES_MAX, TITLE_MAX, type EventChoice, type PlaceRule } from "@/src/communications/model";
-import { announceSaved, Dialog, ErrorBox } from "../roles/ui";
+import { announceSaved, Dialog, ErrorBox, useChanged, useUnsavedGuard } from "../roles/ui";
 import { addToPlanAction } from "./actions";
 import { PlaceGlyph } from "./place-icon";
 import { useSave } from "./use-save";
@@ -43,7 +43,7 @@ export function AddWindow({ children, ...given }: Given & { children: React.Reac
 export function AddButton({ from }: { from?: string }) {
   const open = useContext(Opener);
   return (
-    <button type="button" className={`${button()} min-h-11 px-5 text-base max-[759px]:flex-1`} onClick={() => open({ from })}>
+    <button type="button" className={`${button()} min-h-11 px-5 text-base max-[759px]:flex-1`} onClick={() => open({ from })} data-opens>
       <Plus size={18} />
       Add
     </button>
@@ -58,6 +58,7 @@ export function AddSpot({ channel, from, week }: { channel: string; from: string
       type="button"
       className="flex min-h-9 w-full cursor-pointer items-center gap-1 rounded-md border border-dashed border-border-strong bg-transparent px-2 py-1.5 text-xs font-semibold text-accent hover:bg-accent-soft"
       onClick={() => open({ channel, from })}
+      data-opens
     >
       <Plus size={14} />
       Add<span className="sr-only">: {channel}, {week}</span>
@@ -100,6 +101,7 @@ function AddForm({ today, places, counts, events, start, close }: Given & { star
   const [eventId, setEvent] = useState("");
   const { save, pending, error, fixed } = useSave();
   const fields = error?.fields ?? {};
+  const mayClose = useUnsavedGuard(useChanged({ title, picks, notes, audience, eventId }) && !pending, "Discard this unsaved item?");
 
   const change = (channel: string, next: Partial<Pick>) => {
     fixed(...partsIn(channel).flatMap((p) => p.places.map((x) => x.id)));
@@ -290,7 +292,7 @@ function AddForm({ today, places, counts, events, start, close }: Given & { star
         </Link>
       </p>
       {/* Last, so opening the window lands on the first question. */}
-      <button type="button" aria-label="Close" className="absolute top-4 right-4 inline-flex size-11 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-text-muted" onClick={close}>
+      <button type="button" aria-label="Close" className="absolute top-4 right-4 inline-flex size-11 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-text-muted" onClick={() => mayClose() && close()}>
         <X size={20} />
       </button>
     </form>

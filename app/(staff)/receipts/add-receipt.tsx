@@ -5,7 +5,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { Camera, Car, Upload } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { RECEIPT_ACCEPT, RECEIPT_MAX_FILES } from "@/src/receipts/model";
-import { Dialog, ErrorBox, primaryButton, secondaryButton } from "../roles/ui";
+import { Dialog, ErrorBox, primaryButton, secondaryButton, useUnsavedGuard } from "../roles/ui";
 import { keep, refusalOf, requestReading, send, type Waiting } from "./queue";
 
 /**
@@ -53,6 +53,8 @@ export function AddReceipt({
   const button = useRef<HTMLButtonElement>(null);
   const camera = useRef<HTMLInputElement>(null);
   const picker = useRef<HTMLInputElement>(null);
+
+  useUnsavedGuard(several !== null, "Discard the files you chose?");
 
   const close = () => {
     setOpen(false);
@@ -114,7 +116,7 @@ export function AddReceipt({
 
   return (
     <>
-      <button ref={button} type="button" className={className} aria-label={ariaLabel} style={style} data-guide={ids === "quick" ? "quick-add" : "add"} onClick={() => setOpen(true)}>
+      <button ref={button} type="button" className={className} aria-label={ariaLabel} style={style} data-guide={ids === "quick" ? "quick-add" : "add"} data-opens onClick={() => setOpen(true)}>
         {label}
       </button>
       {practice ? null : (

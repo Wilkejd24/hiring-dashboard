@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Card } from "@/app/ui/card";
 import { NOTICE_LINE_MAX, NOTICE_TITLE_MAX, type PortalNotice } from "@/src/core/portal-model";
-import { announceSaved, ErrorBox, FieldError, inputClass, primaryButton, textButton } from "../../roles/ui";
+import { announceSaved, ErrorBox, FieldError, inputClass, primaryButton, textButton, useChanged, useUnsavedGuard } from "../../roles/ui";
 import { removePortalNoticeAction, savePortalNoticeAction } from "./actions";
 
 const label = "mb-1 block text-sm font-semibold";
@@ -14,6 +14,8 @@ export function NoticeForm({ notice, today }: { notice: PortalNotice | null; tod
   const [lastDay, setLastDay] = useState(notice?.lastDay ?? "");
   const [error, setError] = useState<{ message: string; fields: Record<string, string> } | null>(null);
   const [pending, startTransition] = useTransition();
+  const [kept, setKept] = useState({ title, line, lastDay });
+  useUnsavedGuard(useChanged({ title, line, lastDay }, kept) && !pending, "Discard your unsaved notice?");
   const fields = error?.fields ?? {};
   const ended = Boolean(notice?.lastDay && notice.lastDay < today);
   const described = (key: string, hint?: string) => ({
@@ -32,6 +34,7 @@ export function NoticeForm({ notice, today }: { notice: PortalNotice | null; tod
         setTitle("");
         setLine("");
         setLastDay("");
+        setKept({ title: "", line: "", lastDay: "" });
         announceSaved("Notice removed");
       } else failed(result);
     });
@@ -47,8 +50,9 @@ export function NoticeForm({ notice, today }: { notice: PortalNotice | null; tod
           setError(null);
           startTransition(async () => {
             const result = await savePortalNoticeAction({ title, line, lastDay }).catch(() => null);
-            if (result?.ok) announceSaved("Notice pinned");
-            else failed(result);
+            if (!result?.ok) return failed(result);
+            setKept({ title, line, lastDay });
+            announceSaved("Notice pinned");
           });
         }}
       >

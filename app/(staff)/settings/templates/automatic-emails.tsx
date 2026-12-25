@@ -11,7 +11,7 @@ import {
   sampleValues,
   type AutoEmailKey,
 } from "@/src/comms/automatic-emails";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../roles/ui";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useChanged, useUnsavedGuard } from "../../roles/ui";
 import { resetAutomaticEmailAction, saveAutomaticEmailAction } from "./automatic-actions";
 
 /** One automatic email on the Message templates page: its row, and the editor (subject, message, fields, live preview, Reset to default). */
@@ -62,13 +62,14 @@ function AutomaticDialog({ row, onClose }: { row: AutomaticRow; onClose: () => v
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const subjectRef = useRef<HTMLInputElement>(null);
   const lastFocus = useRef<"subject" | "body">("body");
-  const dirty = values.subject !== row.subject || values.body !== row.body;
+  /** As last saved: a save with a warning leaves the editor open. */
+  const [kept, setKept] = useState(values);
+  const mayClose = useUnsavedGuard(useChanged(values, kept) && !busy, "Discard your changes to this email?");
   const checks = checkAutoEmail(row.key, values);
   const preview = renderAutoEmail(row.key, values, sampleValues(row.key));
 
   function close() {
     if (busy) return;
-    if (dirty && !window.confirm("Discard your changes to this email?")) return;
     onClose();
   }
 
@@ -105,6 +106,7 @@ function AutomaticDialog({ row, onClose }: { row: AutomaticRow; onClose: () => v
         return;
       }
       if (result.ok) {
+        setKept(values);
         announceSaved("Email saved");
         // A warning stays on screen, so the editor stays open to show it.
         if (result.data.warnings.length > 0) return setSaved(result.data.warnings);
@@ -236,7 +238,7 @@ function AutomaticDialog({ row, onClose }: { row: AutomaticRow; onClose: () => v
             Reset to default
           </button>
           <div className="flex gap-2">
-            <button type="button" className={textButton} disabled={busy} onClick={close}>
+            <button type="button" className={textButton} disabled={busy} onClick={() => mayClose() && close()}>
               {saved ? "Close" : "Cancel"}
             </button>
             <button type="submit" className={primaryButton} disabled={busy}>
