@@ -9,7 +9,7 @@ import { announceSaved, Dialog, ErrorBox, secondaryButton, textButton } from "..
 import { ArchiveDialog } from "./applications/[applicationId]/archive-controls";
 import { DocumentViewer } from "./applications/[applicationId]/document-viewer";
 import { HiredDialog } from "./applications/[applicationId]/hired-dialog";
-import { SendMessageDialog } from "./applications/[applicationId]/messages-card";
+import { SendMessageDialog } from "./applications/[applicationId]/send-message-dialog";
 import { moves, ReasonDialog, type Candidate, type Move } from "./applications/[applicationId]/move-menu";
 import { NoteDialog } from "./applications/[applicationId]/note-dialog";
 import { downloadDocument } from "./applications/[applicationId]/overview-document";

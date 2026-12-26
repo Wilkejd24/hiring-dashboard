@@ -22,7 +22,7 @@ import { formatChurchDate, formatDay } from "../../../../format";
 import { editFeedbackAction, moveAction, recordFeedbackAction, recordVoteAction, type FormState, type MoveKind, type VoteResult } from "../../../actions";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";
 import { startDateRange } from "@/src/hiring/start-date";
-import { announceDecision, announceStageMove } from "./messages-card";
+import { announceDecision, announceStageMove } from "./move-announcements";
 import { OfferedMoveButton, type Candidate, type OfferedMove } from "./move-menu";
 
 type MoveInput = { kind: MoveKind; stageId?: string; reason: string; startDate?: string };

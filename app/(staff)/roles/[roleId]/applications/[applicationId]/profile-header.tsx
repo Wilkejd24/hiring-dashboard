@@ -3,7 +3,6 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { TemplateOption } from "@/src/access/messages";
-
 import { defaultDecisionTemplate, type SendableMessageKind } from "@/src/comms/model";
 import type { Stage } from "@/src/hiring/setup-definition";
 import { Dialog, primaryButton, secondaryButton, textButton } from "../../../ui";
@@ -11,7 +10,8 @@ import { ArchiveDialog, DeleteDialog } from "./archive-controls";
 import { ChangeStartDateDialog } from "./change-start-date-dialog";
 import { EditDetailsDialog } from "./edit-details-dialog";
 import { HiredDialog } from "./hired-dialog";
-import { DECISION_EVENT, SendMessageDialog, STAGE_MOVE_EVENT, type DecisionAnnounced, type StageMoveAnnounced } from "./messages-card";
+import { DECISION_EVENT, STAGE_MOVE_EVENT, type DecisionAnnounced, type StageMoveAnnounced } from "./move-announcements";
+import { SendMessageDialog } from "./send-message-dialog";
 import { AddToRoleDialog } from "../../../../keep-in-mind/add-to-role-dialog";
 import { KeepDialog } from "../../../../keep-in-mind/keep-dialog";
 import { MoreMenu, PanelDialog, type MoreItem } from "./more-menu";

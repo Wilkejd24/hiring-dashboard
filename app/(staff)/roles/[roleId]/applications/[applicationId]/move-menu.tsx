@@ -7,7 +7,7 @@ import type { TemplateOption } from "@/src/access/messages";
 import { defaultDecisionTemplate } from "@/src/comms/model";
 import { moveAction, type FormState, type MoveKind } from "../../../actions";
 import { draftMessageAction, retryMessageAction, sendMessageAction } from "../../../message-actions";
-import { announceDecision, announceStageMove } from "./messages-card";
+import { announceDecision, announceStageMove } from "./move-announcements";
 import { openProfileDialog } from "./profile-dialogs";
 import { button, menu as menuLook, menuItem } from "@/app/ui/styles";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../../ui";

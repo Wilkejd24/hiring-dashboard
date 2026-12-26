@@ -6,7 +6,7 @@ import { formatChurchDate } from "../../../../format";
 import { hirePrepAction, moveAction } from "../../../actions";
 import { StatusDialog, type Item } from "../../status-menu";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";
-import { announceDecision } from "./messages-card";
+import { announceDecision } from "./move-announcements";
 import type { Candidate } from "./move-menu";
 
 const CLOSE_OUT: Item = { kind: "closeOut", label: "Mark filled…", to: "filled" };

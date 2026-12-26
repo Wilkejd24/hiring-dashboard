@@ -9,7 +9,6 @@
   "app/(staff)/receipts/mileage/trip-form.tsx": 381,
   "app/(staff)/roles/[roleId]/applications/[applicationId]/committee-card.tsx": 687,
   "app/(staff)/roles/[roleId]/applications/[applicationId]/documents-card.tsx": 402,
-  "app/(staff)/roles/[roleId]/applications/[applicationId]/messages-card.tsx": 824,
   "app/(staff)/roles/[roleId]/applications/[applicationId]/move-menu.tsx": 542,
   "app/(staff)/roles/[roleId]/applications/[applicationId]/page.tsx": 737,
   "app/(staff)/roles/[roleId]/applications/[applicationId]/profile-header.tsx": 420,

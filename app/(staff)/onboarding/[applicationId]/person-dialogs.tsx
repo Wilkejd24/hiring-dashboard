@@ -7,7 +7,7 @@ import type { NewHire } from "@/src/access/onboarding-staff";
 import type { TaskView } from "@/src/hiring/onboarding";
 import { cancelOnboardingAction, completeOnboardingTaskAction, skipOnboardingTaskAction } from "../../roles/actions";
 import { ChangeStartDateDialog } from "../../roles/[roleId]/applications/[applicationId]/change-start-date-dialog";
-import { SendMessageDialog } from "../../roles/[roleId]/applications/[applicationId]/messages-card";
+import { SendMessageDialog } from "../../roles/[roleId]/applications/[applicationId]/send-message-dialog";
 import { pageWarning, SendDialog } from "../../roles/[roleId]/applications/[applicationId]/welcome-editor";
 import { ReasonDialog, StartDialog, TaskDialog } from "../dialogs";
 
