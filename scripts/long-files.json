@@ -63,7 +63,6 @@
   "src/access/steps.ts": 422,
   "src/access/today.ts": 582,
   "src/communications/schema.ts": 321,
-  "src/hiring/candidates.ts": 638,
   "src/hiring/interviews.ts": 515,
   "src/hiring/needs-you.ts": 463,
   "src/hiring/onboarding.ts": 823,

@@ -3,7 +3,7 @@ import { type PgTable } from "drizzle-orm/pg-core";
 import { loggedContact, message, messageAttachment, messageReply, replyAddress } from "@/src/comms/schema";
 import { document, documentText, person, user } from "@/src/core/schema";
 import { safeZipName } from "@/src/core/zip-stream";
-import { ofRole, versionsOf } from "@/src/hiring/candidates";
+import { ofRole, versionsOf } from "@/src/hiring/role-versions";
 import { openDetails } from "@/src/hiring/new-hire-details-seal";
 import {
   applicantLink,

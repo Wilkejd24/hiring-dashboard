@@ -3,7 +3,8 @@ import { importedOutcomeReason, parseImportDate } from "@/src/core/import-values
 import { type ZipEntry } from "@/src/core/import-zip-rules";
 import { type ImportFile } from "@/src/core/import-format";
 import type { Tx } from "@/src/platform/db";
-import { addCandidateTx, candidateSchema } from "./candidates";
+import { addCandidateTx } from "./candidate-add";
+import { candidateSchema } from "./candidates";
 import { HiringInputError } from "./errors";
 import { currentVersionTx, roleIdSchema } from "./roles";
 import * as schema from "./schema";

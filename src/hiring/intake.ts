@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { Tx } from "@/src/platform/db";
-import { addCandidateTx, type AddedCandidate } from "./candidates";
+import { addCandidateTx, type AddedCandidate } from "./candidate-add";
 import { attachDocumentTx, type StoredFile } from "./documents";
 import type { IntakeFormInput } from "./intake-form";
 import { person as personTable } from "@/src/core/schema";

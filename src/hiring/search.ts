@@ -2,7 +2,7 @@ import { asc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import * as z from "zod";
 import { person } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
-import { ofRole, versionsOf } from "./candidates";
+import { ofRole, versionsOf } from "./role-versions";
 import type { ApplicationOutcome } from "./model";
 import * as schema from "./schema";
 import { stageLabel, type StageLabel } from "./setup-definition";

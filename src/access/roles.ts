@@ -5,7 +5,7 @@ import { can, type Permission } from "@/src/identity/permissions";
 import { lastContactByApplicationTx, staleCountByRoleTx, type LastContact } from "@/src/comms/contacts";
 import { decisionReadoutTx, type DecisionReadout } from "@/src/comms/decisions";
 import { listTemplatesTx } from "@/src/comms/messages/templates";
-import { listApplicationsWithArchivedTx, type ApplicationListItem } from "@/src/hiring/candidates";
+import { listApplicationsWithArchivedTx, type ApplicationListItem } from "@/src/hiring/application-list";
 import { votesByApplicationTx } from "@/src/hiring/committee-votes";
 import { documentCountsTx, resumeHoldersTx } from "@/src/hiring/documents";
 import { HiringInputError } from "@/src/hiring/errors";

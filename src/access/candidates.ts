@@ -4,17 +4,17 @@ import { fail, ok, type ActionResult } from "@/src/core/result";
 import { keepInMindOfTx } from "@/src/hiring/keep-in-mind";
 import {
   addCandidateTx,
+  findSamePersonTx,
+  type AddedCandidate,
+  type SamePerson,
+} from "@/src/hiring/candidate-add";
+import {
   applicationIdSchema,
   candidateSchema,
-  findSamePersonTx,
-  getApplicationTx,
   markFirstOpenedTx,
   updateApplicantTx,
-  type AddedCandidate,
-  type ApplicationDetail,
-  type OtherApplication,
-  type SamePerson,
 } from "@/src/hiring/candidates";
+import { getApplicationTx, type ApplicationDetail, type OtherApplication } from "@/src/hiring/application-detail";
 import { listFeedbackTx, type FeedbackItem } from "@/src/hiring/committee-feedback"; import { listVotesTx, type ApplicationVotes } from "@/src/hiring/committee-votes";
 import { listHistoryTx, type HistoryItem } from "@/src/hiring/history-list";
 import { listNotesTx, type NoteItem } from "@/src/hiring/notes";
