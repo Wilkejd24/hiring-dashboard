@@ -51,6 +51,8 @@ const EXPECTED: Record<(typeof appRoles)[number], Permission[]> = {
     "communications.manage",
     "communications.connect",
     "communications.own_job",
+    "time_off.use",
+    "time_off.set_up",
   ],
   hiring_manager: [
     "role.manage",
@@ -75,11 +77,12 @@ const EXPECTED: Record<(typeof appRoles)[number], Permission[]> = {
     "receipts.use",
     "communications.view",
     "communications.own_job",
+    "time_off.use",
   ],
-  interviewer: ["candidate.view", "note.write_own", "candidate.search", "onboarding.view", "receipts.use", "communications.view", "communications.own_job"],
+  interviewer: ["candidate.view", "note.write_own", "candidate.search", "onboarding.view", "receipts.use", "communications.view", "communications.own_job", "time_off.use"],
   // Story 19.1: every staff member can sign in, and sees nothing of hiring. Story 21.1: their own receipts.
   // Story 22.1: the communications plan, once it is open to them.
-  staff: ["receipts.use", "communications.view", "communications.own_job"],
+  staff: ["receipts.use", "communications.view", "communications.own_job", "time_off.use"],
 };
 
 describe("role permissions", () => {

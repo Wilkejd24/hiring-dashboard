@@ -7,13 +7,14 @@ import * as core from "@/src/core/schema";
 import { messageTemplate } from "@/src/comms/schema";
 import { calendarConnection, interviewTemplate, onboardingTemplate } from "@/src/hiring/schema";
 import { can, type Permission, type Who } from "@/src/identity/permissions";
-import { getDb } from "@/src/platform/db";
+import { getDb, type Tx } from "@/src/platform/db";
 import { listAccounts, listChartYears } from "@/src/receipts/accounts";
 import { pickChartYear } from "@/src/receipts/chart-year";
 import { rateForDate } from "@/src/receipts/mileage";
 import { listRates } from "@/src/receipts/rates";
 import { readChurchReportEmails, readReceiptSettings } from "@/src/receipts/settings";
 import { readChurchPlace } from "@/src/receipts/trips";
+import { readDeciders } from "@/src/time-off/queries";
 
 /**
  * Story 19.7: what each row of the Settings page says is set now. Each is a count or one word, never a name or an
@@ -32,7 +33,8 @@ export type SettingValueKey =
   | "reportEmails"
   | "places"
   | "designSite"
-  | "planningCenter";
+  | "planningCenter"
+  | "timeOff";
 
 export type SettingValue = { text: string; warn?: boolean };
 
@@ -73,6 +75,10 @@ const READS: Record<SettingValueKey, (now: Date) => Promise<SettingValue>> = {
   planningCenter: async () => {
     const found = await readConnection(getDb());
     return !found ? { text: "Not connected" } : found.refused ? { text: "Needs connecting again", warn: true } : { text: "Connected" };
+  },
+  timeOff: async (now) => {
+    const found = await readDeciders(getDb() as unknown as Tx, churchDate(now));
+    return !found ? notSet : found.approver.active && found.backup.active ? { text: "Set" } : { text: "Choose someone", warn: true };
   },
   designSite: async () => ((await readDesignUrl(getDb())) ? { text: "Set" } : notSet),
 };

@@ -40,7 +40,7 @@ export async function BeforeYoureDone({ staff, userId }: { staff: StaffSession; 
   const receipts = left && left.receipts + left.trips > 0 ? left : null;
   const links = leaving.links.length + leaving.hiddenLinks;
   const interviews = leaving.interviews.length + leaving.hiddenInterviews;
-  if (!receipts && !links && !interviews && !leaving.calendar) {
+  if (!receipts && !links && !interviews && !leaving.calendar && !leaving.timeOff.job && !leaving.timeOff.waiting) {
     return (
       <Section>
         <p className="text-base" data-testid="leaving-nothing">
@@ -95,6 +95,19 @@ export async function BeforeYoureDone({ staff, userId }: { staff: StaffSession; 
           <Link href="/settings/calendar" className={`${link} inline-flex min-h-11 items-center text-base`}>
             Calendar settings
           </Link>
+        </Card>
+      ) : null}
+      {leaving.timeOff.job || leaving.timeOff.waiting ? (
+        <Card title="Time off" data-testid="leaving-time-off">
+          {leaving.timeOff.waiting ? <p className="text-base">{leaving.timeOff.waiting === 1 ? "A request of theirs was" : `${leaving.timeOff.waiting} requests of theirs were`} still waiting. Nobody needs to answer now.</p> : null}
+          {leaving.timeOff.job ? (
+            <>
+              <p className="text-base">{leaving.timeOff.job === "approver" ? "They were the one who answers requests." : "They were the backup for answering requests."} Choose someone else.</p>
+              <Link href="/settings/time-off" className={`${link} inline-flex min-h-11 items-center text-base`}>
+                Time off settings
+              </Link>
+            </>
+          ) : null}
         </Card>
       ) : null}
     </Section>

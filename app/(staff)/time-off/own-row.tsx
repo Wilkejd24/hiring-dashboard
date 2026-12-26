@@ -1,0 +1,80 @@
+"use client";
+
+import { useState } from "react";
+import { ChevronRight } from "@/app/ui/icons";
+import { button } from "@/app/ui/styles";
+import type { MyTimeOff } from "@/src/access/time-off";
+import { daysWords, rowWords } from "@/src/time-off/model";
+import { useSave } from "../communications/use-save";
+import { announceSaved, Dialog } from "../roles/ui";
+import { takeBackAskedAction } from "./actions";
+import { AskSheet } from "./ask-sheet";
+import { Problem } from "./problem";
+
+const partLabel = { all: "", morning: "Morning", afternoon: "Afternoon" };
+
+/** One stretch of one's own time off. One that waits, or has more to read, opens. */
+export function OwnRow({ r, today, chip }: { r: MyTimeOff; today: string; chip: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const [changing, setChanging] = useState(false);
+  const { save, pending, error } = useSave();
+  const more = r.state === "asked" || r.note !== "" || r.reason !== "";
+  const words = (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold break-words">{rowWords(r)}</span>
+        <span className="block text-sm text-text-muted">{[partLabel[r.part], r.line].filter(Boolean).join(" · ")}</span>
+      </span>
+      {chip}
+    </>
+  );
+  const row = "flex min-h-14 w-full items-center gap-3 px-5 py-2.5 text-left max-[759px]:px-4";
+  return (
+    <li data-testid="own-time-off">
+      {more ? (
+        <button type="button" className={`${row} hover:bg-surface-subtle`} onClick={() => setOpen(true)}>
+          {words}
+          <ChevronRight size={16} className="shrink-0 text-text-faint" />
+        </button>
+      ) : (
+        <div className={row}>{words}</div>
+      )}
+      <Dialog open={open} onClose={() => setOpen(false)} title={daysWords(r, today)} testId="own-time-off-sheet">
+        <div className="flex flex-col gap-4">
+          <p className="m-0 text-sm text-text-muted">{r.line}</p>
+          {r.reason ? <p className="m-0 break-words whitespace-pre-line">{r.by}: “{r.reason}”</p> : null}
+          {r.note ? <p className="m-0 break-words whitespace-pre-line">Your note: “{r.note}”</p> : null}
+          {error ? <Problem error={error} onReload={() => setOpen(false)} /> : null}
+          {r.state === "asked" ? (
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                className={`${button({ variant: "secondary" })} w-full`}
+                onClick={() => {
+                  setOpen(false);
+                  setChanging(true);
+                }}
+              >
+                Change the days
+              </button>
+              <button
+                type="button"
+                className={`${button({ variant: "secondary" })} w-full`}
+                disabled={pending}
+                onClick={() =>
+                  save(() => takeBackAskedAction(r.id, r.stamp), null, () => {
+                    announceSaved("Taken back");
+                    setOpen(false);
+                  })
+                }
+              >
+                Take it back
+              </button>
+            </div>
+          ) : null}
+        </div>
+      </Dialog>
+      <AskSheet open={changing} onClose={() => setChanging(false)} today={today} editing={r} />
+    </li>
+  );
+}

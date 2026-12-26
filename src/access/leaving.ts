@@ -20,6 +20,7 @@ import { handInTotals, type HandInReceipt, type HandInTrip } from "@/src/receipt
 import { formatCents, parseCents } from "@/src/receipts/money";
 import { receipt, receiptFile, receiptSplit, receiptTrip } from "@/src/receipts/schema";
 import { readReceiptSettings } from "@/src/receipts/settings";
+import { leftTimeOff } from "@/src/time-off/queries";
 import { withAccess, type Actor, type UserActor } from "./index";
 import { canSee, roleScopeTx, type Viewer } from "./role-limit";
 
@@ -296,6 +297,8 @@ export type Leaving = {
   interviews: { id: string; roleId: string; applicationId: string; candidate: string; roleTitle: string; startsAt: Date | null }[];
   hiddenInterviews: number;
   calendar: boolean;
+  /** Epic 24: their part in time off, and how many of their own requests wait. */
+  timeOff: { job: "approver" | "backup" | null; waiting: number };
 };
 
 /** Active links on roles where they are on the hiring team, or that they made. */
@@ -362,7 +365,7 @@ export async function getLeaving(actor: Actor | null, userId: string, now: Date 
     async (tx, a) => {
       if (!isId(userId) || !(await departedTx(tx, userId))) return null;
       const [calendar] = await tx.select({ id: s.calendarConnection.id }).from(s.calendarConnection).where(eq(s.calendarConnection.connectedBy, userId)).limit(1);
-      return { ...(await leftLinksTx(tx, a, userId)), ...(await leftInterviewsTx(tx, a, userId, now)), calendar: !!calendar };
+      return { ...(await leftLinksTx(tx, a, userId)), ...(await leftInterviewsTx(tx, a, userId, now)), calendar: !!calendar, timeOff: await leftTimeOff(tx, userId) };
     },
   );
 }

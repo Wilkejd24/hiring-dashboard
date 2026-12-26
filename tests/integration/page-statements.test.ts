@@ -6,11 +6,12 @@ import type { UserActor } from "@/src/access";
 import { saveProgress } from "@/src/access/getting-started";
 import { recordHire } from "@/src/access/moves";
 import { addOnboardingTask, startOnboarding } from "@/src/access/onboarding";
+import { askForTimeOff, saveTimeOffSetup } from "@/src/access/time-off";
 import { STARTER_TEMPLATE_ID } from "@/src/hiring/onboarding-template-model";
 import Home from "@/app/(staff)/(home)/page";
 import TodayPage from "@/app/(staff)/today/page";
 import { GET as menuCounts } from "@/app/api/menu-counts/route";
-import { actorFor, addCandidateOk, addUser, openRole, resetDatabase, signIn } from "./helpers";
+import { actorFor, addCandidateOk, addUser, openRole, ownerDb, resetDatabase, signIn } from "./helpers";
 import { HIRE_START } from "./onboarding-helpers";
 
 const request = vi.hoisted(() => ({ cookie: "" }));
@@ -26,9 +27,15 @@ vi.mock("next/headers", () => ({
  * are higher than the live log's.
  */
 const LIMITS: Record<string, Record<string, number>> = {
-  "admin@example.org": { home: 59, today: 44, menu: 41 },
+  "admin@example.org": { home: 59, today: 44, menu: 42 },
   // Plain staff: no Today, and their menu has nothing to count here.
-  "sam@example.org": { home: 15, menu: 2 },
+  "sam@example.org": { home: 15, menu: 3 },
+};
+
+/** The same once time off is set up (epic 24), with two requests waiting for the admin and one of Sam's own. */
+const WITH_TIME_OFF: typeof LIMITS = {
+  "admin@example.org": { home: 64, menu: 46 },
+  "sam@example.org": { home: 20, menu: 3 },
 };
 
 /**
@@ -80,9 +87,20 @@ const page = (of: () => Promise<React.ReactNode>) => async () => {
   await new Response(stream).text();
 };
 
+let ready = false;
+async function setUpTimeOff() {
+  if (ready) return;
+  ready = true;
+  const [sam, backup] = [await ownerDb().query.user.findFirst({ where: (u, { eq }) => eq(u.email, "sam@example.org") }), await addUser({ email: "backup@example.org", name: "Bo Backup", appRole: "staff" })];
+  unwrap(await saveTimeOffSetup(admin, { approverId: admin.userId, backupId: backup.id }));
+  for (const who of [sam!, backup]) unwrap(await askForTimeOff(actorFor(who), { first: "2027-01-11", last: "2027-01-12", part: "all", note: "" }));
+}
+
 describe("database statements per view", () => {
-  for (const [email, limits] of Object.entries(LIMITS)) {
-    it(`stays within the limit for ${email}`, async () => {
+  const cases = [...Object.entries(LIMITS).map((c) => [...c, false] as const), ...Object.entries(WITH_TIME_OFF).map((c) => [...c, true] as const)];
+  for (const [email, limits, timeOff] of cases) {
+    it(`stays within the limit for ${email}${timeOff ? ", with time off set up" : ""}`, async () => {
+      if (timeOff) await setUpTimeOff();
       request.cookie = await signIn(email);
       const took: Record<string, number> = {};
       took.home = await statementsFor(page(Home));

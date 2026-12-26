@@ -91,6 +91,8 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/keep-in-mind/page.tsx": "refused",
   // Story 20.3: the reader's own onboarding tasks. No permission; bound to "assigned to me".
   "app/(staff)/my-tasks/page.tsx": "own",
+  // Epic 24: one's own time off; not there until an admin has set it up (time-off.test.ts).
+  "app/(staff)/time-off/page.tsx": "closed",
   // Story 19.10: how far the reader is with the walkthrough, and nothing else.
   "app/(staff)/getting-started/page.tsx": "own",
   "app/(staff)/getting-started/phone/page.tsx": "own",
@@ -159,6 +161,7 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/settings/receipts/reports/page.tsx": "refused",
   "app/(staff)/settings/records/page.tsx": "refused",
   "app/(staff)/settings/templates/page.tsx": "refused",
+  "app/(staff)/settings/time-off/page.tsx": "refused",
   "app/(staff)/settings/users/(list)/page.tsx": "refused",
   "app/(staff)/settings/users/add/page.tsx": "refused",
   "app/(staff)/settings/users/[id]/page.tsx": "refused",
@@ -552,6 +555,17 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     setDesignUrlAction: () => ["https://example.org"],
     saveDeadlinesAction: () => [DEFAULT_DEADLINES],
   },
+  // Epic 24: everyone's, once an admin has set it up; here it is not (time-off.test.ts).
+  [`${APP}/time-off/actions.ts`]: {
+    openAskAction: () => [],
+    askForTimeOffAction: () => [{ first: "2027-02-01", last: "2027-02-01", part: "all", note: "" }],
+    changeAskedAction: () => [X(), AT(), { first: "2027-02-01", last: "2027-02-01", part: "all", note: "" }],
+    takeBackAskedAction: () => [X(), AT()],
+    answerTimeOffAction: () => [X(), AT(), { yes: true }],
+    undoYesAction: () => [X(), AT()],
+    markTimeOffSeenAction: () => [X(), AT()],
+  },
+  [`${APP}/settings/time-off/actions.ts`]: { saveTimeOffSetupAction: () => [{ approverId: staffId, backupId: real.id }] },
   [`${APP}/settings/home/actions.ts`]: {
     savePortalLinkAction: () => [null, { place: "tool", name: "Made by staff", line: "", url: "https://example.org", icon: "link" }],
     deletePortalLinkAction: () => [X()],

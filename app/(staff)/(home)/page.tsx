@@ -4,7 +4,9 @@ import { readPortal } from "@/src/access/portal";
 import { listMyTasks, type MyTasks } from "@/src/access/my-tasks";
 import { countLateTasksForHome } from "@/src/access/onboarding-staff";
 import { isRateCheckDue } from "@/src/access/receipts-setup";
+import { getTimeOffHome } from "@/src/access/time-off";
 import { getToday, type TodayData } from "@/src/access/today";
+import { churchDate } from "@/src/core/church-date";
 import { homeWaiting, needsYouTotal } from "@/src/hiring/needs-you-total";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession, type StaffSession } from "@/src/identity/session";
@@ -19,6 +21,7 @@ import { financeInUse } from "../receipts-open";
 import { Refused } from "../refused";
 import { HomeListSkeleton } from "../skeletons";
 import { TodayNumber } from "../menu-counts";
+import { timeOffRows, TimeOffSection } from "../time-off/home-rows";
 import { NeedsYou } from "../today/needs-you-list";
 import { dueSoon, HomeTasks, NOTHING } from "./my-tasks";
 import { ButtonTile, Notice, Resources } from "./portal";
@@ -38,6 +41,7 @@ type Read = Promise<TodayData | null>;
  * Story 20.3: someone who does not manage hiring and onboarding sees the tasks given to them; for a manager they are in Today.
  * Story 20.4: that includes an interviewer, whose tasks join their own "Needs you today" under one heading.
  * Story 19.10: "Getting started", until it is hidden or done.
+ * Epic 24: time off, read only once the portal read says it is set up. Requests to answer come first among the other rows.
  * Story 22.3: requests waiting and unseen answers are rows of the same list.
  */
 export default async function Home() {
@@ -57,9 +61,10 @@ export default async function Home() {
   // With or without Communications: a job given to them is theirs to do (story 19.22).
   const others = started(communicationRows(staff));
   const progress = started(readProgress(actorFromSession(staff)));
+  const timeOff = started(portal.then(({ timeOff: on }) => (on ? readTimeOff(staff, now) : null)));
   // Receipts is drawn last, so it is read after these: started with them it would take connections Today reads beside.
-  const receipts = has("receipts") ? started(Promise.allSettled([portal, tasks, rateDue, others, progress]).then(() => readReceiptsHome(staff, now))) : null;
-  const reads: Reads = { portal, progress, today, late, tasks, rateDue, others, receipts };
+  const receipts = has("receipts") ? started(Promise.allSettled([portal, tasks, rateDue, others, progress, timeOff]).then(() => readReceiptsHome(staff, now))) : null;
+  const reads: Reads = { portal, progress, today, late, tasks, rateDue, others, timeOff, receipts };
   return (
     <section className="flex flex-col gap-7 min-[760px]:px-2" data-testid="home">
       <header className="flex flex-col gap-1">
@@ -74,6 +79,8 @@ export default async function Home() {
   );
 }
 
+type TimeOff = { rows: Awaited<ReturnType<typeof getTimeOffHome>> };
+
 /** Home's reads, on their way. Null: not this person's to read. */
 type Reads = {
   portal: ReturnType<typeof readPortal>;
@@ -83,6 +90,8 @@ type Reads = {
   tasks: Promise<MyTasks> | null;
   rateDue: Promise<boolean>;
   others: ReturnType<typeof communicationRows> | null;
+  /** Null: not set up. */
+  timeOff: Promise<TimeOff | null>;
   receipts: ReturnType<typeof readReceiptsHome> | null;
 };
 
@@ -119,16 +128,17 @@ async function Top({ staff, modules, finance, reads, now }: { staff: StaffSessio
 
 /** "Needs you today", then everything under it. */
 async function Needs({ finance, card, reads, now }: { finance: boolean; /** "Getting started" is on the page. */ card: boolean; reads: Reads; now: Date }) {
-  const [{ links }, data, tasks, rateDue, others, late] = await Promise.all([reads.portal, reads.today, reads.tasks, reads.rateDue, reads.others ?? [], reads.late ?? 0]);
+  const [{ links }, data, tasks, rateDue, others, late, timeOff] = await Promise.all([reads.portal, reads.today, reads.tasks, reads.rateDue, reads.others ?? [], reads.late ?? 0, reads.timeOff]);
+  const asked = timeOff?.rows ? timeOffRows(timeOff.rows) : [];
   // Rows that are not from the Today read.
-  const extra = late > 0 || rateDue || others.length > 0;
+  const extra = late > 0 || rateDue || others.length > 0 || asked.length > 0;
   // A demotion since the request began: said, not drawn as an empty list.
   const refused = reads.today !== null && !data;
   const listed = extra || (data ? data.today.length + data.waiting.length + data.newByRole.length > 0 : false);
   // Story 19.26: the one line, wherever nothing needs them: not beside "Getting started", nor a receipt to check.
   // The receipts read is waited for only when there is no row.
   const nothing = !refused && !listed && !(tasks && dueSoon(tasks).length > 0) && !card && !(reads.receipts && (await receiptsNeedChecking(reads.receipts)));
-  const rows = <NeedsYou today={data?.today ?? []} waiting={data?.waiting ?? []} newByRole={data?.newByRole ?? []} late={late} rateDue={rateDue} others={others} />;
+  const rows = <NeedsYou today={data?.today ?? []} waiting={data?.waiting ?? []} newByRole={data?.newByRole ?? []} late={late} rateDue={rateDue} others={[...asked, ...others]} />;
   return (
     <>
       {refused ? <Refused /> : data || extra ? rows : null}
@@ -136,6 +146,7 @@ async function Needs({ finance, card, reads, now }: { finance: boolean; /** "Get
       {/* Where the list mounts, it mounts the saved message too (once per page). */}
       {tasks && !refused ? <HomeTasks tasks={tasks} alone={nothing} beside={Boolean(data) || extra} headed={!listed} /> : null}
       {nothing && !tasks ? <p className="m-0 text-base">{NOTHING}</p> : null}
+      {timeOff ? <TimeOffSection today={churchDate(now)} mine={timeOff.rows?.mine ?? []} /> : null}
       {/* Story 19.6: under "Needs you today", above Guides. */}
       {reads.receipts ? (
         <Suspense fallback={<ReceiptsHomeSkeleton />}>
@@ -147,6 +158,15 @@ async function Needs({ finance, card, reads, now }: { finance: boolean; /** "Get
       )}
     </>
   );
+}
+
+async function readTimeOff(staff: StaffSession, now: Date): Promise<TimeOff | null> {
+  try {
+    return { rows: await getTimeOffHome(actorFromSession(staff), now) };
+  } catch (error) {
+    if (isAccessRefused(error)) return null;
+    throw error;
+  }
 }
 
 async function readToday(staff: StaffSession, now: Date): Read {

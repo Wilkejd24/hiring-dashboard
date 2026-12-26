@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import type { ActionResult } from "@/src/core/result";
 import { announceSaved } from "../roles/ui";
 
-export type SaveError = { message: string; fields: Record<string, string> };
+export type SaveError = { message: string; fields: Record<string, string>; code?: string };
 
 const OFFLINE: SaveError = { message: "Couldn't save. Check your connection and try again.", fields: {} };
 
@@ -17,7 +17,7 @@ export function useSave() {
     startTransition(async () => {
       const result = await call().catch(() => null);
       if (!result) return setError(OFFLINE);
-      if (!result.ok) return setError({ message: result.error.message, fields: result.error.fields ?? {} });
+      if (!result.ok) return setError({ message: result.error.message, fields: result.error.fields ?? {}, code: result.error.code });
       if (done) announceSaved(done);
       after?.(result.data);
     });
@@ -30,5 +30,5 @@ export function useSave() {
       return Object.keys(fields).length > 0 ? { ...was, fields } : null;
     });
   }
-  return { save, pending, error, fixed };
+  return { save, pending, error, fixed, clear: () => setError(null) };
 }

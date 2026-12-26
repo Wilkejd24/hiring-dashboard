@@ -2,6 +2,7 @@ import { actorFromSession, isAccessRefused, type UserActor } from "@/src/access"
 import { countRequestsForMenu } from "@/src/access/communication-requests";
 import { countLateTasksForMenu } from "@/src/access/onboarding-staff";
 import { countSentBackForMenu, countWaitingForMenu } from "@/src/access/receipts-hand-in";
+import { countTimeOffForMenu } from "@/src/access/time-off";
 import { countTodayForMenu } from "@/src/access/today";
 import { errorFields } from "@/src/core/log";
 import { can, type Permission } from "@/src/identity/permissions";
@@ -11,7 +12,8 @@ import { modulesFor, type PortalModule } from "./modules";
 import type { NavKey } from "./nav-items";
 
 type Counter = {
-  module: PortalModule["key"];
+  /** None: everyone's. */
+  module?: PortalModule["key"];
   /** Not asked for someone without it, so the menu never leaves a refusal in the access log. */
   needs: Permission;
   /**
@@ -26,6 +28,8 @@ type Counter = {
  * show it, add it to the module's own entry and read it out. The count itself is made in `src/access/`, where counting writes no log line.
  */
 export const MENU_COUNTERS: Partial<Record<NavKey, Counter>> = {
+  // Epic 24: requests for time off that wait for this person. Home has no module.
+  home: { needs: "time_off.use", count: (a) => countTimeOffForMenu(a) },
   today: { module: "hiring", needs: "candidate.view", count: (a) => countTodayForMenu(a) },
   "new-hires": { module: "onboarding", needs: "onboarding.manage", count: (a) => countLateTasksForMenu(a) },
   "my-receipts": { module: "receipts", needs: "receipts.use", count: (a) => countSentBackForMenu(a, "receipt") },
@@ -41,7 +45,7 @@ const AT_ONCE = 2;
 export async function readMenuCounts(staff: StaffSession, except: readonly NavKey[] = []): Promise<MenuCounts> {
   const open = new Set(modulesFor(staff).map((m) => m.key));
   const actor = actorFromSession(staff);
-  const waiting = (Object.entries(MENU_COUNTERS) as [NavKey, Counter][]).filter(([key, c]) => !except.includes(key) && open.has(c.module) && can(actor, c.needs));
+  const waiting = (Object.entries(MENU_COUNTERS) as [NavKey, Counter][]).filter(([key, c]) => !except.includes(key) && (!c.module || open.has(c.module)) && can(actor, c.needs));
   const found: MenuCounts = {};
   const lane = async () => {
     for (let next = waiting.shift(); next; next = waiting.shift()) {
