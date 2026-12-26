@@ -35,7 +35,6 @@
   "src/access/roles.ts": 509,
   "src/access/steps.ts": 422,
   "src/access/today.ts": 582,
-  "src/communications/schema.ts": 321,
   "src/hiring/assessments.ts": 333,
   "src/hiring/candidates.ts": 638,
   "src/hiring/committee.ts": 406,

@@ -6,7 +6,8 @@ import type { Db, Tx } from "@/src/platform/db";
 import { addDays } from "./days";
 import { WHAT_MAX, type EventChoice } from "./model";
 import { LINE_MAX } from "./request";
-import { communicationItem, communicationRequest, planningCenterConnection, planningCenterEvent } from "./schema";
+import { planningCenterConnection, planningCenterEvent } from "./planning-center-schema";
+import { communicationItem, communicationRequest } from "./schema";
 
 /** Story 22.9: what is kept of Planning Center's events, and which of them still have no plan. */
 

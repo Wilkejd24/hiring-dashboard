@@ -10,7 +10,7 @@ import { PlanningCenterError, readCalendar, type PlanningCenterKey } from "@/src
 import { isKeyUsable, open, seal } from "@/src/platform/secret-box";
 import { addDays, isDay, weekStart } from "@/src/communications/days";
 import { ASK_DAYS, claimCheck, COPY_DAYS, eventsOf, keepEventsTx, listEvents, listHappenings, readConnection, type FoundEvent, type Happening } from "@/src/communications/planning-center";
-import { planningCenterConnection, planningCenterEvent } from "@/src/communications/schema";
+import { planningCenterConnection, planningCenterEvent } from "@/src/communications/planning-center-schema";
 import { assertOpen, getPlan, Refusal, type Plan } from "./communications";
 import { runAfterResponse } from "@/src/http/after-response";
 import { assertAccess, isAccessRefused, withAccess, type Actor } from "./index";
