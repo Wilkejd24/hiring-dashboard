@@ -1,9 +1,9 @@
-import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
-import { E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { E2E_DATABASE_URL } from "../../playwright.config";
 import { expectNoSeriousA11yIssues } from "./axe";
+import { signIn } from "./sign-in-by-link";
 
 /**
  * Stories 21.5 and 21.8: a made-up person looks at their spending on a phone and switches the page to Everyone; someone
@@ -15,34 +15,6 @@ const STAFF = "quinn.spending.e2e@example.org";
 const OTHER = "harper.spending.e2e@example.org";
 const FINANCE = "casey.spending.e2e@example.org";
 const SHOTS = process.env.SHOTS;
-
-async function emailsTo(address: string): Promise<{ to: string; text: string }[]> {
-  try {
-    return (await readFile(E2E_EMAIL_FILE, "utf8"))
-      .split("\n")
-      .filter(Boolean)
-      .map((l) => JSON.parse(l) as { to: string; text: string })
-      .filter((m) => m.to === address);
-  } catch {
-    return [];
-  }
-}
-
-async function signIn(page: Page, email: string) {
-  const before = (await emailsTo(email)).length;
-  await page.goto("/sign-in");
-  await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a code" }).click();
-  await expect(page.getByRole("status")).toContainText("a sign-in link is on its way");
-  await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
-  const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
-  for (let attempt = 0; attempt < 15; attempt++) {
-    const response = await page.goto(link);
-    if (response?.status() !== 429) break;
-    await page.waitForTimeout(5_000);
-  }
-  await expect(page).toHaveURL(/\/(roles)?$/);
-}
 
 const settled = (page: Page) => expect(page.getByTestId("saved-message")).toHaveCount(0, { timeout: 15_000 });
 const a11y = async (page: Page) => {

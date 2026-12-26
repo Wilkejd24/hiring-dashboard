@@ -11,6 +11,7 @@ import { isKeyUsable, open, seal } from "@/data/platform/secret-box";
 import { addDays, isDay, weekStart } from "@/data/communications/days";
 import { ASK_DAYS, claimCheck, COPY_DAYS, eventsOf, keepEventsTx, listEvents, listHappenings, readConnection, type FoundEvent, type Happening } from "@/data/communications/planning-center";
 import { planningCenterConnection, planningCenterEvent } from "@/data/communications/planning-center-schema";
+import { MANAGE, VIEW } from "./communications-rules";
 import { assertOpen, getPlan, Refusal, type Plan } from "./communications";
 import { runAfterResponse } from "@/data/http/after-response";
 import { assertAccess, isAccessRefused, withAccess, type Actor } from "./index";
@@ -21,8 +22,6 @@ import { assertAccess, isAccessRefused, withAccess, type Actor } from "./index";
  * need `communications.manage`. Planning Center is only read. The key is sealed, and never leaves again.
  */
 
-const VIEW = "communications.view" as const;
-const MANAGE = "communications.manage" as const;
 const CONNECT = "communications.connect" as const;
 
 const clock = new Intl.DateTimeFormat("en-US", { timeZone: CHURCH_TIME_ZONE, month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });

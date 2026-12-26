@@ -4,10 +4,10 @@ import { fillInValues, fillTemplate, unfilledFillIns } from "@/data/comms/fill-i
 
 describe("E05-REQ-17: the message email (AD-27)", () => {
   const body = "Hi <b>Sam</b>,\nsee https://example.org/x?a=1&b=2\n\nSecond paragraph \"quoted\" & 'single'.";
-  const mail = messageEmail("sam@example.org", "Subject <i>", body, "justin@example.org");
+  const mail = messageEmail("sam@example.org", "Subject <i>", body, "quincy@example.org");
 
   it("the text part is the body exactly; to, subject and Reply-To set", () => {
-    expect(mail).toMatchObject({ to: "sam@example.org", subject: "Subject <i>", text: body, replyTo: "justin@example.org" });
+    expect(mail).toMatchObject({ to: "sam@example.org", subject: "Subject <i>", text: body, replyTo: "quincy@example.org" });
   });
 
   it("the HTML escapes markup and keeps paragraphs and line breaks", () => {
@@ -34,11 +34,11 @@ describe("E05-REQ-17: the message email (AD-27)", () => {
 });
 
 describe("fill-ins (E05-REQ-02, 04)", () => {
-  const values = fillInValues({ personName: "  Sam  Rivera ", roleTitle: "Youth Pastor", senderName: "Justin Wilke" });
+  const values = fillInValues({ personName: "  Sam  Rivera ", roleTitle: "Youth Pastor", senderName: "Quincy Holt" });
 
   it("fills the four allowed fill-ins, exact and case-sensitive", () => {
     expect(fillTemplate("{first name}|{full name}|{role title}|{sender name}|{First name}|{x}", values)).toBe(
-      "Sam|Sam  Rivera|Youth Pastor|Justin Wilke|{First name}|{x}",
+      "Sam|Sam  Rivera|Youth Pastor|Quincy Holt|{First name}|{x}",
     );
   });
 

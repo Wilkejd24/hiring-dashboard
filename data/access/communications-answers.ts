@@ -14,7 +14,8 @@ import { askerName, findJob, listDoneSince, listNotes, listOpenJobs, lockRequest
 import { communicationJob, communicationRequest, communicationRequestNote } from "@/data/communications/schema";
 import type { DesignStep } from "@/data/communications/design";
 import { listDesignJobs, stepOf } from "@/data/communications/work";
-import { after, answerBy, answerTx, change, hasNews, lockWaitingTx, read, REQUEST_CHANGED, REQUEST_GONE, stampOf } from "./communication-requests";
+import { MANAGE, VIEW } from "./communications-rules";
+import { after, answerBy, answerTx, change, hasNews, lockWaitingTx, read, REQUEST_CHANGED, REQUEST_GONE, stampOf } from "./communications-requests";
 import { readDesignTx, type DesignView } from "./communications-design";
 import { cleanItem, handles, invalid, putOnPlanTx, Refusal } from "./communications";
 import { withAccess, type Actor, type UserActor } from "./index";
@@ -28,8 +29,6 @@ import { isId } from "@/data/core/ids";
  * done by its owner or by whoever handles requests. Events hold ids and counts only. Nothing is emailed.
  */
 
-const VIEW: Permission = "communications.view";
-const MANAGE: Permission = "communications.manage";
 const OWN_JOB: Permission = "communications.own_job";
 const LINK_MAX = 500;
 

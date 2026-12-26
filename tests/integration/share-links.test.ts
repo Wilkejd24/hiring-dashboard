@@ -1,51 +1,19 @@
+// Creating, changing and revoking a share link.
+
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
-import { v7 as uuidv7 } from "uuid";
-import { getApplication } from "@/data/access/candidates";
-import { declineApplication, recordHire } from "@/data/access/moves";
-import { emailedAttachmentsText, openedThroughLinkText } from "@/app/(staff)/roles/[roleId]/share-link-text";
-import { getReviewCandidate, nameViewer, openShareLink } from "@/data/access/review";
+import { describe, expect, it } from "vitest";
+import { declineApplication } from "@/data/access/moves";
+import { getReviewCandidate, openShareLink } from "@/data/access/review";
 import { changeRoleStatus } from "@/data/access/roles";
 import { createShareLink, listShareLinks, revokeShareLink, setShareLinkCandidates, shareAddress } from "@/data/access/share-links";
 import { hashLinkToken } from "@/data/core/review-session";
-import { applicationHistory, shareLink, shareLinkApplication, shareLinkViewer } from "@/data/hiring/schema";
+import { applicationHistory, shareLink, shareLinkApplication } from "@/data/hiring/schema";
 import { getDb } from "@/data/platform/db";
-import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, ownerDb, resetDatabase } from "./helpers";
-import { HIRE_START } from "./onboarding-helpers";
-
-/** Story 3.3, staff side (E03-REQ-15..25, 35, 51..53, T18): create, pick, list, revoke, role close-out. */
-
-async function setup() {
-  const hm = actorFor(await addUser({ email: "hm@example.org", name: "Hana Manager", appRole: "hiring_manager" }));
-  const admin = actorFor(await addUser({ email: "admin@example.org", name: "Ada Admin", appRole: "admin" }));
-  const chad = actorFor(await addUser({ email: "chad@example.org", name: "Chad Interviewer", appRole: "interviewer" }));
-  const role = await openRole(hm);
-  const sam = await addCandidateOk(hm, role.id, { name: "Sam Rivera", email: "sam@example.org" });
-  const kim = await addCandidateOk(hm, role.id, { name: "Kim Lee", email: "kim@example.org" });
-  const lou = await addCandidateOk(hm, role.id, { name: "Lou Park", email: "lou@example.org" });
-  return { hm, admin, chad, role, sam, kim, lou };
-}
-
-async function created(actor: Parameters<typeof createShareLink>[0], roleId: string, applicationIds: string[], label = "Personnel committee") {
-  const result = await createShareLink(actor, roleId, { label, applicationIds });
-  if (!result.ok) throw new Error(JSON.stringify(result));
-  return result.data;
-}
-
-const events = async (action: string) => (await auditEvents()).filter((e) => e.action === action);
-const ENUMS = new Set(["revoked", "role_ended", "link", "link_dead", "not_on_link", "open", "filled", "closed", "on_hold", "share_link.manage", "candidate.view"]);
-
-/** A named viewer on the link, through the real open and name steps. */
-async function viewer(token: string) {
-  const opened = await openShareLink(token, null);
-  if (opened.kind !== "open") throw new Error("link not open");
-  const named = await nameViewer({ kind: "pending", linkId: opened.linkId }, "Committee Member");
-  if (!named.ok) throw new Error("name refused");
-  return { kind: "link" as const, shareLinkId: opened.linkId, viewerId: named.viewerId };
-}
+import { addCandidateOk, openRole, ownerDb } from "./helpers";
+import { setup, created, events, viewer, suiteHooks } from "./share-links-setup";
 
 describe("share links (staff)", () => {
-  beforeEach(resetDatabase);
+  suiteHooks();
 
   it("E03-REQ-15, 16: creates an Active link; the token is returned once and only its SHA-256 is stored", async () => {
     const { hm, role, sam, kim } = await setup();
@@ -185,126 +153,5 @@ describe("share links (staff)", () => {
     expect(await getReviewCandidate(actor, sam)).not.toBeNull();
     expect(await changeRoleStatus(hm, role.id, { to: "filled", attachmentCount: 0, declineReason: "Filled" })).toMatchObject({ ok: true });
     await expect(getReviewCandidate(actor, sam)).rejects.toThrow("This link no longer works.");
-  });
-
-  it("E03-REQ-53: an interviewer's create, change and revoke are refused and recorded; the interviewer reads the list", async () => {
-    const { hm, chad, role, sam } = await setup();
-    const link = await created(hm, role.id, [sam]);
-    expect(await createShareLink(chad, role.id, { label: "X", applicationIds: [sam] })).toMatchObject({ ok: false, error: { code: "forbidden" } });
-    expect(await setShareLinkCandidates(chad, link.id, { remove: [sam] })).toMatchObject({ ok: false, error: { code: "forbidden" } });
-    expect(await revokeShareLink(chad, link.id)).toMatchObject({ ok: false, error: { code: "forbidden" } });
-    const refused = (await auditEvents()).filter((e) => e.outcome === "refused" && e.actorUserId === chad.userId);
-    expect(refused.map((e) => e.action).sort()).toEqual(["share_link.candidates_changed", "share_link.created", "share_link.revoked"]);
-    expect(await getDb().select().from(shareLink)).toHaveLength(1);
-
-    const list = await listShareLinks(chad, role.id);
-    expect(list!.links).toHaveLength(1);
-    const [listed] = await events("share_link.listed");
-    expect(listed).toMatchObject({ actorUserId: chad.userId, recordId: role.id, details: { count: 1, openedCount: 0 } });
-  });
-
-  it("E03-REQ-32: staff access functions refuse a LinkActor, and the refusal carries the link and viewer", async () => {
-    const { hm, role, sam } = await setup();
-    const link = await created(hm, role.id, [sam]);
-    const actor = await viewer(link.token);
-    expect(await revokeShareLink(actor, link.id)).toMatchObject({ ok: false, error: { code: "forbidden" } });
-    expect(await declineApplication(actor, sam, { reason: "x" })).toMatchObject({ ok: false, error: { code: "forbidden" } });
-    await expect(getApplication(actor, sam)).rejects.toThrow();
-    const refused = (await auditEvents()).filter((e) => e.outcome === "refused" && e.actorUserId === null);
-    expect(refused.length).toBeGreaterThanOrEqual(3);
-    for (const e of refused) expect(e.details).toMatchObject({ actor: "link", shareLinkId: link.id, viewerId: actor.viewerId });
-    expect(await getDb().select().from(shareLink).where(eq(shareLink.id, link.id))).toMatchObject([{ revokedAt: null }]);
-  });
-
-  it("E03-REQ-24, 35: viewers with first and last open; 'opened through a link' counts distinct candidates", async () => {
-    const { hm, role, sam, kim, lou } = await setup();
-    const link = await created(hm, role.id, [sam, kim, lou]);
-    const actor = await viewer(link.token);
-    await getReviewCandidate(actor, sam);
-    await getReviewCandidate(actor, sam);
-    await getReviewCandidate(actor, kim);
-    const list = (await listShareLinks(hm, role.id))!;
-    expect(list.openedCount).toBe(2);
-    // The exact line the role page's card renders (OKR-3): 2 of 3 opened.
-    expect(openedThroughLinkText(list.openedCount)).toBe("Opened through a link: 2");
-    // Hiring manager, 2026-12-15: the emailed-attachment count shows beside it at all times.
-    expect(emailedAttachmentsText(null)).toBe("Emailed attachments: entered when the role is Filled or Closed");
-    expect(emailedAttachmentsText(0)).toBe("Emailed attachments: 0");
-    expect(emailedAttachmentsText(3)).toBe("Emailed attachments: 3");
-    const [v] = list.links[0].viewers;
-    expect(v).toMatchObject({ id: actor.viewerId, name: "Committee Member" });
-    expect(v.lastSeenAt.getTime()).toBeGreaterThanOrEqual(v.firstSeenAt.getTime());
-  });
-
-  it("E03-REQ-25: the profile shows labels of Active links holding the application only", async () => {
-    const { hm, role, sam, kim } = await setup();
-    const a = await created(hm, role.id, [sam], "Personnel committee");
-    await created(hm, role.id, [sam, kim], "Consistory");
-    const gone = await created(hm, role.id, [sam], "Old link");
-    await revokeShareLink(hm, gone.id);
-    expect((await getApplication(hm, sam))!.shareLinkLabels).toEqual(["Personnel committee", "Consistory"]);
-    expect((await getApplication(hm, kim))!.shareLinkLabels).toEqual(["Consistory"]);
-    await revokeShareLink(hm, a.id);
-    expect((await getApplication(hm, sam))!.shareLinkLabels).toEqual(["Consistory"]);
-  });
-
-  it("Hired picks stay shown and counted; Declined drop from the count and the profile labels; any pick can be removed", async () => {
-    const { hm, role, sam, kim, lou } = await setup();
-    const link = await created(hm, role.id, [sam, kim, lou]);
-    expect(await recordHire(hm, sam, { reason: "Consistory vote", startDate: HIRE_START })).toMatchObject({ ok: true });
-    expect(await declineApplication(hm, kim, { reason: "Not a fit" })).toMatchObject({ ok: true });
-    const before = (await listShareLinks(hm, role.id))!.links[0];
-    expect(before.candidateCount).toBe(2);
-    expect([...before.applicationIds].sort()).toEqual([sam, kim, lou].sort());
-    expect((await getApplication(hm, sam))!.shareLinkLabels).toEqual(["Personnel committee"]);
-    expect((await getApplication(hm, kim))!.shareLinkLabels).toEqual([]);
-
-    expect(await setShareLinkCandidates(hm, link.id, { remove: [sam, kim] })).toEqual({ ok: true, data: { applicationCount: 1 } });
-    expect((await listShareLinks(hm, role.id))!.links[0]).toMatchObject({ candidateCount: 1, applicationIds: [lou] });
-    // Adding stays limited to open applications.
-    expect(await setShareLinkCandidates(hm, link.id, { add: [sam] })).toMatchObject({ ok: false, error: { code: "application_not_shareable" } });
-  });
-
-  it("E03-REQ-24: the list shows the 50 most recently seen viewers and counts them all", async () => {
-    const { hm, role, sam } = await setup();
-    const link = await created(hm, role.id, [sam]);
-    const base = Date.now() - 1_000_000;
-    await getDb()
-      .insert(shareLinkViewer)
-      .values(
-        Array.from({ length: 52 }, (_, i) => ({
-          id: uuidv7(),
-          shareLinkId: link.id,
-          name: `Viewer ${i}`,
-          firstSeenAt: new Date(base),
-          lastSeenAt: new Date(base + i * 1000),
-        })),
-      );
-    const [l] = (await listShareLinks(hm, role.id))!.links;
-    expect(l.viewerCount).toBe(52);
-    expect(l.viewers).toHaveLength(50);
-    expect(l.viewers[0].name).toBe("Viewer 51");
-    expect(l.viewers.at(-1)!.name).toBe("Viewer 2");
-  });
-
-  it("AD-4: staff share link events hold ids, enums and counts only (no token, hash, label)", async () => {
-    const { hm, role, sam, kim } = await setup();
-    const link = await created(hm, role.id, [sam], "Secret label");
-    await setShareLinkCandidates(hm, link.id, { add: [kim] });
-    await listShareLinks(hm, role.id);
-    await revokeShareLink(hm, link.id);
-    const all = await auditEvents();
-    const text = JSON.stringify(all);
-    expect(text).not.toContain(link.token);
-    expect(text).not.toContain("Secret label");
-    expect(text).not.toContain(Buffer.from(await hashLinkToken(link.token)).toString("hex"));
-    for (const e of all.filter((e) => e.action.startsWith("share_link."))) expect(nonIdDetails(e.details as Record<string, unknown>, ENUMS)).toEqual([]);
-  });
-
-  it("unknown link and role ids answer not found", async () => {
-    const { hm } = await setup();
-    expect(await revokeShareLink(hm, uuidv7())).toMatchObject({ ok: false, error: { code: "not_found" } });
-    expect(await setShareLinkCandidates(hm, "nope", { add: [] })).toMatchObject({ ok: false, error: { code: "not_found" } });
-    expect(await listShareLinks(hm, uuidv7())).toBeNull();
   });
 });

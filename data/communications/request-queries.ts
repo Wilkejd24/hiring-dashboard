@@ -4,7 +4,7 @@ import type { Tx } from "@/data/platform/db";
 import type { JobKind } from "./request";
 import { communicationDesignWork, communicationItemDate, communicationItemPlace, communicationJob, communicationRequest, communicationRequestNote } from "./schema";
 
-/** The queries behind requests (story 22.3). Who may see what is decided in data/access/communication-requests.ts. */
+/** The queries behind requests (story 22.3). Who may see what is decided in data/access/communications-requests.ts. */
 
 export type RequestRow = typeof communicationRequest.$inferSelect;
 

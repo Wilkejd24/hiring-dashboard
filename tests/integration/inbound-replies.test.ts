@@ -1,108 +1,37 @@
-import { createHmac } from "node:crypto";
+// A candidate's reply to an email.
+
 import { eq, sql } from "drizzle-orm";
-import { v7 as uuidv7 } from "uuid";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { InboundMail, ReceivedAttachment, ReceivedEmail } from "@/data/platform/inbound-email";
+import { describe, expect, it, vi } from "vitest";
+import {
+  recordEmailEvent,
+  listReplies,
+  listDocuments,
+  archiveCandidate,
+  applicantViewTx,
+  deleteApplicationDataTx,
+  replyAddress,
+  getDb,
+  user,
+  actorFor,
+  needsReasons,
+  addCandidateOk,
+  addUser,
+  auditEvents,
+  clearEmails,
+  ownerDb,
+  readEmails,
+  DOMAIN,
+  PDF,
+  attachment,
+  receive,
+  setup,
+  written,
+  replies,
+  outcomes,
+  setUpFile,
+} from "./inbound-replies-setup";
 
-/**
- * Epic 16, story 3: a candidate's emailed reply lands on their profile and a copy goes to whoever wrote; mail that
- * matches nothing is forwarded or dropped, never written against a person. Mail is matched by the private address
- * only, and everything in it is treated as untrusted.
- */
-
-const { recordEmailEvent } = await import("@/data/access/email-events");
-const { listReplies, sendMessage } = await import("@/data/access/messages");
-const { getToday } = await import("@/data/access/today");
-const { listDocuments } = await import("@/data/access/documents");
-const { archiveCandidate } = await import("@/data/access/candidates");
-const { applicantViewTx } = await import("@/data/hiring/applicant-links");
-const { deleteApplicationDataTx } = await import("@/data/hiring/purge-delete");
-const { setInboundMailForTests } = await import("@/data/platform/inbound-email");
-const { memoryFileStore, setFileStoreForTests } = await import("@/data/platform/files");
-const { inboundEmail, message, messageReply, replyAddress } = await import("@/data/comms/schema");
-const { FORWARDS_PER_DAY } = await import("@/data/comms/inbound");
-const { getDb } = await import("@/data/platform/db");
-const { user } = await import("@/data/core/schema");
-const { actorFor, needsReasons, addCandidateOk, addUser, auditEvents, clearEmails, openRole, ownerDb, readEmails, resetDatabase } = await import("./helpers");
-
-const KEY = Buffer.from("inbound-test-signing-key-1234567");
-const SECRET = `whsec_${KEY.toString("base64")}`;
-const DOMAIN = "mail.example.org";
-const PDF = new TextEncoder().encode("%PDF-1.4\nhello");
-
-type Mail = Partial<ReceivedEmail> & { bytes?: Record<string, Uint8Array> };
-const mailbox = new Map<string, Mail>();
-const fake: InboundMail = {
-  async get(id) {
-    const m = mailbox.get(id);
-    if (!m) throw new Error("no such mail");
-    return { text: "Thursday works for me.", html: "", headers: {}, attachments: [], ...m };
-  },
-  async download(a, max) {
-    const bytes = [...mailbox.values()].map((m) => m.bytes?.[a.downloadUrl]).find(Boolean)!;
-    return bytes.byteLength > max ? null : bytes;
-  },
-};
-
-const attachment = (name: string, bytes: Uint8Array): ReceivedAttachment => ({
-  fileName: name,
-  contentType: "application/octet-stream",
-  inline: false,
-  sizeBytes: bytes.byteLength,
-  downloadUrl: `https://files.example/${name}`,
-});
-
-async function receive(to: string, mail: Mail = {}, opts: { id?: string; from?: string; subject?: string } = {}) {
-  const id = opts.id ?? `em_${uuidv7()}`;
-  mailbox.set(id, mail);
-  const body = JSON.stringify({
-    type: "email.received",
-    created_at: new Date().toISOString(),
-    data: { email_id: id, from: opts.from ?? "Sam Rivera <sam@example.org>", to: [to], subject: opts.subject ?? "Re: Hello" },
-  });
-  const msgId = `msg_${uuidv7()}`;
-  const timestamp = String(Math.floor(Date.now() / 1000));
-  const signature = createHmac("sha256", KEY).update(`${msgId}.${timestamp}.${body}`).digest("base64");
-  const headers = new Headers({ "webhook-id": msgId, "webhook-timestamp": timestamp, "webhook-signature": `v1,${signature}` });
-  return { id, body, headers, answer: await recordEmailEvent(headers, body) };
-}
-
-async function setup() {
-  const hm = actorFor(await addUser({ email: "justin@example.org", name: "Justin Wilke", appRole: "hiring_manager" }));
-  const role = await openRole(hm, "Youth Pastor");
-  const sam = await addCandidateOk(hm, role.id, { name: "Sam Rivera", email: "sam@example.org" });
-  return { hm, role, sam };
-}
-
-/** Sends Sam a message and returns the private address its replies go to. */
-async function written(hm: ReturnType<typeof actorFor>, app: string) {
-  const sent = await sendMessage(hm, app, { messageId: uuidv7(), templateId: null, kind: "update", subject: "Hello", body: "Hi Sam" });
-  if (!sent.ok) throw new Error(JSON.stringify(sent.error));
-  const [row] = await ownerDb().select().from(message).where(eq(message.id, sent.data.messageId));
-  await clearEmails();
-  return row.replyTo!;
-}
-
-const replies = () => ownerDb().select().from(messageReply);
-const outcomes = async () => (await ownerDb().select().from(inboundEmail)).map((r) => r.outcome).sort();
-
-beforeEach(async () => {
-  await resetDatabase();
-  await clearEmails();
-  mailbox.clear();
-  setFileStoreForTests(memoryFileStore());
-  setInboundMailForTests(fake);
-  vi.stubEnv("EMAIL_INBOUND_DOMAIN", DOMAIN);
-  vi.stubEnv("RESEND_INBOUND_API_KEY", "test-read-key");
-  vi.stubEnv("EMAIL_REPLY_TO", "office@example.org");
-  vi.stubEnv("EMAIL_WEBHOOK_SECRET", SECRET);
-  vi.stubEnv("MESSAGE_HOLD_SECONDS", "0");
-});
-afterEach(() => {
-  vi.unstubAllEnvs();
-  setInboundMailForTests(null);
-  setFileStoreForTests(null);
-});
+setUpFile();
 
 describe("reply addresses", () => {
   it("one unguessable address per candidate and sender; the sender's own address while receiving isn't set up", async () => {
@@ -111,7 +40,7 @@ describe("reply addresses", () => {
     expect(first).toMatch(/^r-[a-z2-7]{26}@mail\.example\.org$/);
     expect(await written(hm, sam)).toBe(first);
     vi.stubEnv("RESEND_INBOUND_API_KEY", "");
-    expect(await written(hm, sam)).toBe("justin@example.org");
+    expect(await written(hm, sam)).toBe("quincy@example.org");
   });
 });
 
@@ -121,7 +50,7 @@ describe("a reply", () => {
     const address = await written(hm, sam);
     await ownerDb().update(user).set({ appRole: "staff" }).where(eq(user.id, hm.userId));
     expect((await receive(address)).answer.status).toBe(200);
-    expect((await readEmails()).map((m) => m.to)).not.toContain("justin@example.org");
+    expect((await readEmails()).map((m) => m.to)).not.toContain("quincy@example.org");
   });
 
   it("lands on the profile, emails the sender a copy, shows New reply until opened, and happens once", async () => {
@@ -133,7 +62,7 @@ describe("a reply", () => {
 
     const [copy, ...rest] = await readEmails();
     expect(rest).toEqual([]);
-    expect(copy).toMatchObject({ to: "justin@example.org", replyTo: "sam@example.org", subject: "Reply from Sam Rivera: Re: Hello" });
+    expect(copy).toMatchObject({ to: "quincy@example.org", replyTo: "sam@example.org", subject: "Reply from Sam Rivera: Re: Hello" });
     expect(copy.text).toContain(`Reply in the dashboard: http://localhost:3000/roles/`);
     expect(copy.text).toContain("isn't saved on their profile");
     expect(copy.html).toContain("&lt;img src=x");
@@ -157,7 +86,7 @@ describe("a reply", () => {
   it("leaves the earlier email out of the staff copy and keeps the stored body whole", async () => {
     const { hm, sam } = await setup();
     const address = await written(hm, sam);
-    const text = `Thursday works.\n\nOn Tue, Dec 22, 2026 at 9:14 AM Justin Wilke <${address}> wrote:\n\n> Earlier words from us`;
+    const text = `Thursday works.\n\nOn Tue, Dec 22, 2026 at 9:14 AM Quincy Holt <${address}> wrote:\n\n> Earlier words from us`;
     await receive(address, { text });
     const [copy] = await readEmails();
     expect(copy.text).toContain("Thursday works.");
@@ -171,16 +100,16 @@ describe("a reply", () => {
     const { hm, sam } = await setup();
     const address = await written(hm, sam);
     // Sam's address on file is changed to the sender's own.
-    await ownerDb().execute(sql`update person set email = 'justin@example.org' where email = 'sam@example.org'`);
+    await ownerDb().execute(sql`update person set email = 'quincy@example.org' where email = 'sam@example.org'`);
     await receive(address, {}, { from: "sam@example.org" });
     expect(await readEmails()).toEqual([]);
     expect(await replies()).toHaveLength(1);
     expect((await listReplies(hm, sam, false))[0].isNew).toBe(true);
     // And the ordinary case: one email, to staff only, with nobody copied in.
-    await ownerDb().execute(sql`update person set email = 'sam@example.org' where email = 'justin@example.org'`);
+    await ownerDb().execute(sql`update person set email = 'sam@example.org' where email = 'quincy@example.org'`);
     await receive(address);
     const sent = (await readEmails()) as unknown as Record<string, unknown>[];
-    expect(sent.map((m) => m.to)).toEqual(["justin@example.org"]);
+    expect(sent.map((m) => m.to)).toEqual(["quincy@example.org"]);
     expect(Object.keys(sent[0])).not.toEqual(expect.arrayContaining(["cc", "bcc"]));
   });
 
@@ -271,95 +200,5 @@ describe("a reply", () => {
     await receive(address);
     expect((await readEmails()).map((m) => m.to)).toEqual(["office@example.org"]);
     expect(await replies()).toEqual([]);
-  });
-});
-
-describe("mail that matches nothing", () => {
-  it("is forwarded from jobs@ and unknown reply addresses; anything else is dropped and only counted", async () => {
-    await setup();
-    await receive(`jobs@${DOMAIN}`, { text: "Question about the job" }, { from: "new@person.test", subject: "Question" });
-    await receive(`r-${"a".repeat(26)}@${DOMAIN}`);
-    await receive(`sales@${DOMAIN}`);
-    const sent = (await readEmails()) as unknown as { to: string; replyTo: string; subject: string; headers: Record<string, string> }[];
-    expect(sent.map((m) => m.to)).toEqual(["office@example.org", "office@example.org"]);
-    expect(sent[0]).toMatchObject({ replyTo: "new@person.test", subject: "Fwd: Question", headers: { "Auto-Submitted": "auto-generated" } });
-    expect(await outcomes()).toEqual(["dropped", "forwarded", "forwarded"]);
-  });
-
-  it("does not loop: our own mail and the mailbox's automatic answers are not sent on", async () => {
-    await setup();
-    await receive(`jobs@${DOMAIN}`, { headers: { "x-hiring-dashboard": "1" } });
-    await receive(`jobs@${DOMAIN}`, { headers: { "auto-submitted": "auto-replied" } }, { from: "office@example.org" });
-    await receive(`jobs@${DOMAIN}`, {}, { from: `jobs@${DOMAIN}` });
-    expect(await readEmails()).toEqual([]);
-    expect(await outcomes()).toEqual(["dropped", "dropped", "dropped"]);
-  });
-
-  it("never fetches a file its name rules out", async () => {
-    const { hm, sam } = await setup();
-    const address = await written(hm, sam);
-    const download = vi.fn(fake.download);
-    setInboundMailForTests({ ...fake, download });
-    await receive(address, { attachments: [attachment("a.zip", PDF), attachment("b.gif", PDF)] });
-    expect(download).not.toHaveBeenCalled();
-    expect((await replies())[0].files.map((f) => f.documentId)).toEqual([null, null]);
-  });
-
-  it("holds the limit when many arrive at once", async () => {
-    await setup();
-    await Promise.all(Array.from({ length: FORWARDS_PER_DAY + 5 }, () => receive(`jobs@${DOMAIN}`)));
-    expect(await readEmails()).toHaveLength(FORWARDS_PER_DAY);
-  });
-
-  it("stops at the daily limit and says so on Today", async () => {
-    const { hm } = await setup();
-    const notForwarded = async () => (await getToday(hm)).extras.some((x) => x.key === "not-forwarded");
-    await ownerDb()
-      .insert(inboundEmail)
-      .values(Array.from({ length: FORWARDS_PER_DAY }, (_, i) => ({ providerEmailId: `old-${i}`, outcome: "forwarded" })));
-    expect((await receive(`jobs@${DOMAIN}`)).answer.status).toBe(200);
-    expect(await readEmails()).toEqual([]);
-    expect(await notForwarded()).toBe(true);
-  });
-});
-
-describe("failures and setup", () => {
-  it("asks for the event again when the mail can't be read, and owns up to it a day later", async () => {
-    const { hm, sam } = await setup();
-    const notForwarded = async (now?: Date) => (await getToday(hm, now)).extras.some((x) => x.key === "not-forwarded");
-    const address = await written(hm, sam);
-    setInboundMailForTests({ ...fake, get: async () => Promise.reject(new Error("down")) });
-    const first = await receive(address);
-    expect(first.answer.status).toBe(503);
-    expect(await outcomes()).toEqual(["pending"]);
-    expect(await notForwarded()).toBe(false);
-    expect(await notForwarded(new Date(Date.now() + 25 * 3_600_000))).toBe(true);
-    setInboundMailForTests(fake);
-    expect((await recordEmailEvent(first.headers, first.body)).status).toBe(200);
-    expect(await replies()).toHaveLength(1);
-  });
-
-  it("does nothing while no receiving domain is set, and refuses an unsigned event", async () => {
-    const { sam, hm } = await setup();
-    const address = await written(hm, sam);
-    vi.stubEnv("EMAIL_INBOUND_DOMAIN", "");
-    expect((await receive(address)).answer).toEqual({ status: 200, recorded: false });
-    expect(await outcomes()).toEqual([]);
-    const forged = await recordEmailEvent(new Headers(), JSON.stringify({ type: "email.received", data: { email_id: "x", to: [address] } }));
-    expect(forged.status).toBe(401);
-  });
-
-  it("a held send-later message is on Needs you until it is dealt with", async () => {
-    const { hm, sam } = await setup();
-    const sent = await sendMessage(hm, sam, { messageId: uuidv7(), templateId: null, kind: "update", subject: "Hello", body: "Hi Sam" });
-    if (!sent.ok) throw new Error("send");
-    await ownerDb().execute(
-      sql`update message set status = 'scheduled', send_after = now(), scheduled_for = now(), held_reason = 'address_changed', sent_at = null where id = ${sent.data.messageId}`,
-    );
-    const keys = async () => (await needsReasons(hm)).map((x) => x.key);
-    expect(await keys()).toContain("message_held");
-    const { cancelMessage } = await import("@/data/access/messages");
-    expect((await cancelMessage(hm, sent.data.messageId)).ok).toBe(true);
-    expect(await keys()).not.toContain("message_held");
   });
 });

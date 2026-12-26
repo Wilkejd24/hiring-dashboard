@@ -1,5 +1,5 @@
 import { actorFromSession, isAccessRefused } from "@/data/access";
-import { openAttachment } from "@/data/access/communication-attachments";
+import { openAttachment } from "@/data/access/communications-attachments";
 import { attachmentNotFound, attachmentResponse } from "@/data/http/attachment-response";
 import { staffSessionFrom } from "@/data/identity/session";
 

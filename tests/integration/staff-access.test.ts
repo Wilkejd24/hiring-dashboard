@@ -1,7 +1,6 @@
 // Story 19.1: the Staff role signs in and sees nothing of hiring. This file
 // reads app/, components/ and data/ from disk, so a new page, route or server action fails
 // here until someone decides whether Staff may reach it.
-import { DEFAULT_DEADLINES } from "@/data/communications/deadlines";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { isValidElement, type ReactNode } from "react";
@@ -10,11 +9,13 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { AccessRefusedError } from "@/data/access";
 import { Refused } from "@/components/display/refused";
 import { ROLE_PERMISSIONS } from "@/data/identity/permissions";
-import { accessFor, actorFor, addCandidateOk, addUser, auditEvents, openRole, ownerDb, resetDatabase, signIn } from "./helpers";
-import { requestActions } from "./fixtures/staff-access-requests";
+import { actorFor, addCandidateOk, addUser, auditEvents, openRole, ownerDb, resetDatabase, signIn } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
 import { snapshot } from "./staff-access-snapshot";
-import { TIME_OFF_PAGES, timeOffActions } from "./staff-access-time-off";
+import { ACTIONS } from "./staff-access-actions";
+import { missing, real, setRecords, staffId, type Ids } from "./staff-access-ids";
+import { PAGES } from "./staff-access-pages";
+import { ROUTES, type RouteDecision } from "./staff-access-routes";
 
 const request = vi.hoisted(() => ({ cookie: "", kept: [] as unknown[][] }));
 vi.mock("next/headers", () => ({
@@ -29,19 +30,6 @@ const root = path.resolve(__dirname, "../..");
 const files = (dir: string) =>
   readdirSync(path.join(root, dir), { recursive: true, encoding: "utf8" }).map((f) => `${dir}/${f.split(path.sep).join("/")}`);
 
-/** Real records, and ids that name nothing: the answer to Staff must not differ. */
-type Ids = { roleId: string; applicationId: string; personId: string; id: string; token: string; linkId: string };
-const missing: Ids = {
-  roleId: "0193e0a0-0000-7000-8000-0000000000a1",
-  applicationId: "0193e0a0-0000-7000-8000-0000000000a2",
-  personId: "0193e0a0-0000-7000-8000-0000000000a3",
-  id: "0193e0a0-0000-7000-8000-0000000000a4",
-  token: "not-a-token",
-  linkId: "0193e0a0-0000-7000-8000-0000000000a5",
-};
-let real: Ids;
-let staffId: string;
-let documentId: string;
 /** Text that only hiring data holds. */
 const SECRETS = ["Zebedee Quillfeather", "zebedee.q@example.org", "Night Shift Sexton"];
 
@@ -49,129 +37,22 @@ beforeAll(async () => {
   await resetDatabase();
   const admin = actorFor(await addUser({ email: "admin@example.org", appRole: "admin", name: "Ada Admin" }));
   const staff = await addUser({ email: "sam@example.org", appRole: "staff", name: "Sam Staff" });
-  staffId = staff.id;
+  const staffId = staff.id;
   const role = await openRole(admin, SECRETS[2]);
   const applicationId = await addCandidateOk(admin, role.id, { name: SECRETS[0], email: SECRETS[1] });
   const { uploadDocument } = await import("@/data/access/documents");
   const uploaded = await uploadDocument(admin, applicationId, { name: "resume.txt", bytes: new TextEncoder().encode("Sexton since 1999.") });
   if (!uploaded.ok) throw new Error(uploaded.error.message);
-  documentId = uploaded.data.documentId;
+  const documentId = uploaded.data.documentId;
   const person = await ownerDb().execute(sql`SELECT person_id FROM application WHERE id = ${applicationId}`);
-  real = { ...missing, roleId: role.id, applicationId, personId: String(person.rows[0].person_id), id: admin.userId };
+  const real = { ...missing, roleId: role.id, applicationId, personId: String(person.rows[0].person_id), id: admin.userId };
+  setRecords({ real, staffId, documentId });
   request.cookie = await signIn("sam@example.org");
 });
 
 const staffEvents = async () => (await auditEvents()).filter((e) => e.actorUserId === staffId);
 
 // Pages -------------------------------------------------------------------
-
-/**
- * `refused`: renders <Refused/>. `redirect`: an old address that only sends on to a
- * refused page. `home`: the portal home, which for Staff is the greeting with nothing of hiring. `own`: open to
- * Staff, but holds only what was given to them: with nothing given, nothing of hiring and nothing recorded
- * (what it shows with a task is staff-tasks.test.ts). `closed`: a page that does not exist while its module is
- * closed, as the receipt module starts (receipts.test.ts opens it). `public`: has no staff session at all.
- */
-type PageDecision = "refused" | "home" | "own" | "closed" | "public" | { redirect: string };
-const PAGES: Record<string, PageDecision> = {
-  ...TIME_OFF_PAGES,
-  "app/(staff)/(home)/page.tsx": "home",
-  "app/(staff)/today/page.tsx": "refused",
-  "app/(staff)/access-log/page.tsx": { redirect: "/settings/access-log" },
-  "app/(staff)/alerts/page.tsx": "refused",
-  "app/(staff)/keep-in-mind/page.tsx": "refused",
-  // Story 20.3: the reader's own onboarding tasks. No permission; bound to "assigned to me".
-  "app/(staff)/my-tasks/page.tsx": "own",
-  // Story 19.10: how far the reader is with the walkthrough, and nothing else.
-  "app/(staff)/getting-started/page.tsx": "own",
-  "app/(staff)/getting-started/phone/page.tsx": "own",
-  "app/(staff)/my-calendar/page.tsx": "refused",
-  // Story 20.2: the Onboarding module. `candidate.view`, so nothing of it for Staff (their own tasks are story 20.3).
-  "app/(staff)/onboarding/(list)/page.tsx": "refused",
-  "app/(staff)/onboarding/[applicationId]/page.tsx": "refused",
-  "app/(staff)/records/page.tsx": { redirect: "/settings/records" },
-  // Story 22.1: communications. Refused while the module is closed, as it starts; communications.test.ts opens it.
-  "app/(staff)/communications/page.tsx": "refused",
-  "app/(staff)/communications/calendar/page.tsx": "refused",
-  "app/(staff)/communications/[id]/page.tsx": "refused",
-  "app/(staff)/communications/[id]/edit/page.tsx": "refused",
-  // Story 22.2: design work and To do, for those who change the plan.
-  "app/(staff)/communications/requests/[id]/brief/page.tsx": "refused",
-  "app/(staff)/communications/to-do/page.tsx": { redirect: "/communications/requests" },
-  "app/(staff)/communications/requests/page.tsx": "refused",
-  "app/(staff)/communications/requests/new/page.tsx": "refused",
-  "app/(staff)/communications/requests/[id]/edit/page.tsx": "refused",
-  "app/(staff)/communications/requests/[id]/page.tsx": "refused",
-  "app/(staff)/receipts/(mine)/page.tsx": "closed",
-  "app/(staff)/receipts/(mine)/check/[id]/page.tsx": "closed",
-  "app/(staff)/receipts/mileage/page.tsx": "closed",
-  "app/(staff)/receipts/mileage/new/page.tsx": "closed",
-  "app/(staff)/receipts/mileage/[id]/page.tsx": "closed",
-  "app/(staff)/receipts/mileage/places/page.tsx": "closed",
-  "app/(staff)/receipts/practice/[step]/page.tsx": "closed",
-  "app/(staff)/receipts/spending/page.tsx": "closed",
-  // Story 21.4: handing in, and finance's pages, which do not exist without finance access either.
-  "app/(staff)/receipts/hand-in/page.tsx": "closed",
-  // Story 21.11: where one's own reports are emailed.
-  "app/(staff)/receipts/send-to/page.tsx": "closed",
-  "app/(staff)/receipts/finance/page.tsx": "closed",
-  "app/(staff)/receipts/finance/[id]/page.tsx": "closed",
-  "app/(staff)/receipts/finance/left/[id]/page.tsx": "closed",
-  "app/(staff)/reports/page.tsx": "refused",
-  "app/(staff)/roles/page.tsx": "refused",
-  "app/(staff)/roles/[roleId]/page.tsx": "refused",
-  "app/(staff)/roles/[roleId]/applications/[applicationId]/page.tsx": "refused",
-  "app/(staff)/roles/[roleId]/boards/page.tsx": "refused",
-  "app/(staff)/roles/[roleId]/committee/page.tsx": "refused",
-  "app/(staff)/roles/[roleId]/compare/page.tsx": "refused",
-  "app/(staff)/roles/[roleId]/decisions/page.tsx": "refused",
-  "app/(staff)/roles/[roleId]/import/page.tsx": "refused",
-  "app/(staff)/roles/[roleId]/review/page.tsx": "refused",
-  "app/(staff)/roles/[roleId]/setup/page.tsx": "refused",
-  "app/(staff)/search/page.tsx": "refused",
-  "app/(staff)/settings/(index)/page.tsx": "refused",
-  "app/(staff)/settings/access-log/page.tsx": "refused",
-  "app/(staff)/settings/calendar/page.tsx": "refused",
-  "app/(staff)/settings/communications/page.tsx": "refused",
-  "app/(staff)/settings/communications/deadlines/page.tsx": "refused",
-  "app/(staff)/settings/communications/design-site/page.tsx": "refused",
-  "app/(staff)/settings/communications/places/page.tsx": "refused",
-  "app/(staff)/settings/communications/planning-center/page.tsx": "refused",
-  "app/(staff)/settings/home/page.tsx": "refused",
-  "app/(staff)/settings/interviews/page.tsx": "refused",
-  "app/(staff)/settings/onboarding/(list)/page.tsx": "refused",
-  "app/(staff)/settings/onboarding/[id]/page.tsx": "refused",
-  "app/(staff)/settings/onboarding/good-to-know/page.tsx": "refused",
-  "app/(staff)/settings/receipts/page.tsx": "refused",
-  "app/(staff)/settings/receipts/accounts/page.tsx": "refused",
-  "app/(staff)/settings/receipts/church/page.tsx": "refused",
-  "app/(staff)/settings/receipts/mileage/page.tsx": "refused",
-  "app/(staff)/settings/receipts/move/page.tsx": "refused",
-  "app/(staff)/settings/receipts/reports/page.tsx": "refused",
-  "app/(staff)/settings/records/page.tsx": "refused",
-  "app/(staff)/settings/templates/page.tsx": "refused",
-  "app/(staff)/settings/users/(list)/page.tsx": "refused",
-  "app/(staff)/settings/users/add/page.tsx": "refused",
-  "app/(staff)/settings/users/[id]/page.tsx": "refused",
-  "app/(staff)/settings/website/page.tsx": "refused",
-  "app/(staff)/templates/page.tsx": { redirect: "/settings/templates" },
-  "app/(staff)/users/page.tsx": { redirect: "/settings/users" },
-  "app/(staff)/users/[id]/page.tsx": { redirect: "/settings/users/" },
-  "app/(preview)/roles/[roleId]/preview/page.tsx": "refused",
-  // Story 20.1, "See their page": `onboarding.manage` only.
-  "app/(preview)/applications/[applicationId]/their-page/page.tsx": "refused",
-  "app/(apply)/jobs/page.tsx": "public",
-  "app/(apply)/jobs/[roleId]/page.tsx": "public",
-  "app/(apply)/jobs/[roleId]/apply/page.tsx": "public",
-  "app/(apply)/my/page.tsx": "public",
-  "app/(apply)/my/expired/page.tsx": "public",
-  "app/(apply)/my/welcome-tasks/[taskId]/page.tsx": "public",
-  "app/(embed)/embed/jobs/page.tsx": "public",
-  "app/(review)/review/[linkId]/page.tsx": "public",
-  "app/(review)/review/[linkId]/[applicationId]/page.tsx": "public",
-  "app/r/page.tsx": "public",
-  "app/sign-in/page.tsx": "public",
-};
 
 /** Walks a rendered (not yet mounted) element tree. */
 function contains(node: ReactNode, type: unknown): boolean {
@@ -243,78 +124,6 @@ describe("pages, as Staff", () => {
 
 // Routes ------------------------------------------------------------------
 
-/**
- * `status`: the one answer Staff gets, for a real id and a made-up one.
- * `open`: sign-in, sign-out and keep-alive. `public` and `worker`: never read a staff session.
- */
-type RouteDecision =
-  | { method: "GET" | "POST"; status: number; location?: string; body?: unknown; numbers?: true }
-  | "open"
-  | "public"
-  | "worker";
-const ROUTES: Record<string, RouteDecision> = {
-  "app/(preview)/roles/[roleId]/preview/share-image/route.tsx": { method: "GET", status: 403 },
-  "app/(staff)/interviews/confirm/[token]/route.ts": { method: "GET", status: 403 },
-  "app/(staff)/interviews/decline/[token]/route.ts": { method: "GET", status: 403 },
-  "app/(staff)/my-calendar/connect/route.ts": { method: "POST", status: 403 },
-  "app/(staff)/communications/requests/[id]/files/route.ts": { method: "GET", status: 404 },
-  "app/(staff)/communications/requests/files/[id]/route.ts": { method: "GET", status: 404 },
-  "app/(staff)/communications/requests/upload/route.ts": { method: "POST", status: 404 },
-  "app/(staff)/records/export/candidates/[personId]/route.ts": { method: "GET", status: 403 },
-  "app/(staff)/records/export/system/route.ts": { method: "GET", status: 403 },
-  // Story 21.2: the receipt module is closed here, so there is nothing (receipts-add.test.ts opens it).
-  "app/(staff)/receipts/files/[fileId]/route.ts": { method: "GET", status: 404 },
-  "app/(staff)/receipts/read/route.ts": { method: "POST", status: 404 },
-  "app/(staff)/receipts/upload/route.ts": { method: "POST", status: 404 },
-  // Story 21.4: the PDF and spreadsheet, and handed-in files for finance (receipts-hand-in.test.ts opens them).
-  "app/(staff)/receipts/export/route.ts": { method: "GET", status: 404 },
-  // Story 21.11: the mileage report (receipts-report.test.ts opens it).
-  "app/(staff)/receipts/mileage/report/route.ts": { method: "GET", status: 404 },
-  "app/(staff)/receipts/finance/export/route.ts": { method: "GET", status: 404 },
-  "app/(staff)/receipts/finance/files/[fileId]/route.ts": { method: "GET", status: 404 },
-  "app/(staff)/roles/[roleId]/boards/write/route.ts": { method: "POST", status: 200, body: { mode: "auto" } },
-  "app/(staff)/settings/calendar/callback/route.ts": { method: "GET", status: 303, location: "/settings/calendar" },
-  "app/(staff)/settings/calendar/connect/route.ts": { method: "POST", status: 403 },
-  "app/(staff)/settings/onboarding/files/route.ts": { method: "POST", status: 403 },
-  "app/(staff)/settings/onboarding/files/[id]/route.ts": { method: "GET", status: 403 },
-  // Story 21.6: moving from the old receipt app, for admins and finance (receipts-move.test.ts).
-  "app/(staff)/settings/receipts/move/file/route.ts": { method: "POST", status: 403 },
-  "app/(staff)/settings/receipts/move/step/route.ts": { method: "POST", status: 403 },
-  "app/applications/[applicationId]/documents/route.ts": { method: "POST", status: 403 },
-  "app/imports/[roleId]/route.ts": { method: "POST", status: 403 },
-  // A signed five-minute link, checked against the person it was made for: tested below.
-  "app/files/[token]/route.ts": { method: "GET", status: 403 },
-  "app/api/auth/[...all]/route.ts": "open",
-  "app/(apply)/jobs/[roleId]/apply/send/route.ts": "public",
-  "app/(apply)/jobs/[roleId]/opengraph-image/route.tsx": "public",
-  "app/(apply)/jobs/feed.xml/route.ts": "public",
-  "app/(apply)/jobs/opengraph-image/route.tsx": "public",
-  // Story 20.1: the new hire's own calendar file, by their private link's cookie.
-  "app/(apply)/my/first-day/ics/route.ts": "public",
-  "app/(apply)/my/forget/route.ts": "public",
-  "app/(apply)/my/interview/[interviewId]/ics/route.ts": "public",
-  "app/(apply)/my/interview/[interviewId]/pick/route.ts": "public",
-  "app/(apply)/my/link-again/route.ts": "public",
-  "app/(apply)/my/open/[token]/route.ts": "public",
-  "app/(apply)/my/steps/[stepId]/route.ts": "public",
-  "app/(apply)/my/welcome-tasks/[taskId]/file/route.ts": "public",
-  "app/(apply)/my/welcome-tasks/[taskId]/submit/route.ts": "public",
-  "app/(apply)/my/quick-word/route.ts": "public",
-  "app/(review)/review/[linkId]/session/route.ts": "public",
-  // Story 21.3: place search, closed with the receipt module (receipts-mileage.test.ts opens it).
-  "app/(staff)/receipts/mileage/lookup/route.ts": { method: "POST", status: 404, body: { kind: "search", q: "Zebedee" } },
-  "app/r/open/route.ts": "public",
-  "app/internal/email-events/route.ts": "worker",
-  // Story 19.8: everyone signed in gets their own menu numbers, and nothing but numbers (menu-counts.test.ts).
-  "app/api/menu-counts/route.ts": { method: "GET", status: 200, numbers: true },
-  "app/internal/interview-sync/route.ts": "worker",
-  "app/internal/message-release/route.ts": "worker",
-  "app/internal/onboarding-reminders/route.ts": "worker",
-  "app/internal/posts-write/route.ts": "worker",
-  "app/internal/purge/route.ts": "worker",
-  "app/internal/text-sweep/route.ts": "worker",
-};
-
 async function callRoute(file: string, decision: Exclude<RouteDecision, string>, ids: Ids) {
   const route = (await import(path.join(root, file))) as Record<string, (r: Request, c: unknown) => Promise<Response>>;
   const headers: Record<string, string> = {
@@ -367,252 +176,6 @@ describe("routes, as Staff", () => {
 });
 
 // Server actions ----------------------------------------------------------
-
-const form = (fields: Record<string, string>) => {
-  const data = new FormData();
-  for (const [key, value] of Object.entries(fields)) data.set(key, value);
-  return data;
-};
-
-/** For each "use server" file: the arguments to call each export with as Staff, or why it is not a staff action. */
-type Call = () => unknown[];
-const A = () => real.applicationId;
-const R = () => real.roleId;
-const X = () => missing.id;
-const AT = () => new Date().toISOString();
-const APP = "app/(staff)";
-const TASK = { title: "t", details: "", assigneeKind: "hire", assigneeUserId: "", hireTaskKind: "", dueDate: "2027-01-05" };
-const PROFILE = `${APP}/roles/[roleId]/applications/[applicationId]`;
-const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
-  "app/(review)/review/[linkId]/actions.ts": "public",
-  "data/identity/actions.ts": "open",
-  // Story 19.11: light or dark, for anyone signed in, in a cookie on their own browser. Checked below.
-  [`${APP}/appearance-action.ts`]: "open",
-  [`${APP}/alerts/actions.ts`]: { saveAlertsAction: () => [null, form({ enabled: "on", mentions: "on" })] },
-  [`${APP}/keep-in-mind/actions.ts`]: {
-    otherRoleOptionsAction: () => [A()],
-    addToOtherRoleAction: () => [A(), { roleId: R(), reason: "x", files: true, answers: true, notes: true, endOriginal: false }],
-    keepInMindAction: () => [A(), "note"],
-    removeFromKeepInMindAction: () => [real.personId],
-  },
-  [`${APP}/my-calendar/actions.ts`]: { disconnectOwnCalendarAction: () => [] },
-  // Story 20.3: Staff may call this, for their own tasks only. A task not given to them is refused and recorded.
-  [`${APP}/my-tasks/actions.ts`]: { completeMyTaskAction: () => [X()] },
-  [`${APP}/onboarding/[applicationId]/actions.ts`]: { markAnswerReadAction: () => [{ applicationId: A(), question: "before", answeredAt: AT() }] },
-  [`${APP}/needs-you/alert-actions.ts`]: { dismissInterviewAlertAction: () => [X()] },
-  [`${APP}/records/actions.ts`]: {
-    placeLegalHoldAction: () => [{ scope: "person", targetId: real.personId, reason: "x" }],
-    releaseLegalHoldAction: () => [X()],
-  },
-  [`${PROFILE}/document-actions.ts`]: {
-    documentLinkAction: () => [documentId, "inline"],
-    removeDocumentAction: () => [documentId],
-    eraseDocumentAction: () => [documentId],
-  },
-  [`${PROFILE}/interview-actions.ts`]: {
-    loadScheduleDataAction: () => [A()],
-    bookInterviewAction: () => [A(), {}],
-    changeInterviewAction: () => [X(), {}],
-    cancelInterviewAction: () => [X(), ""],
-  },
-  [`${PROFILE}/offer-actions.ts`]: {
-    offerInterviewAction: () => [A(), {}],
-    cancelOfferAction: () => [X(), ""],
-    copySchedulingLinkAction: () => [X()],
-    answerRequestAction: () => [X(), "confirmed"],
-    replaceInterviewerAction: () => [X(), X(), X()],
-    confirmRequestAction: () => [X()],
-  },
-  [`${PROFILE}/scorecard-actions.ts`]: { saveScorecardAction: () => [X(), {}] },
-  [`${APP}/roles/[roleId]/boards/actions.ts`]: {
-    markPostedAction: () => [R(), { boardKey: "indeed", postedOn: "2026-01-05", endsOn: "2026-02-05" }],
-    markOtherPostedAction: () => [R(), { boardName: "Board", boardUrl: "https://example.org", postedOn: "2026-01-05", endsOn: "2026-02-05" }],
-    editPostAction: () => [X(), { postedOn: "2026-01-05", endsOn: "2026-02-05" }],
-    takeDownPostAction: () => [X()],
-    undoPostAction: () => [X(), "posted"],
-    savePostTextAction: () => [R(), "description", "text"],
-  },
-  [`${APP}/roles/[roleId]/bulk-actions.ts`]: {
-    bulkMoveAction: () => [A(), { stageId: "interview", reason: "x" }],
-    bulkDeclineAction: () => [A(), "x"],
-    bulkSendAction: () => [A(), { messageId: X(), templateId: X() }],
-    bulkDoneAction: () => [],
-  },
-  [`${APP}/roles/[roleId]/row-actions-server.ts`]: { openRowDialogAction: () => [R(), A(), "decline"] },
-  [`${APP}/roles/[roleId]/setup/scorecard-actions.ts`]: { saveScorecardItemsAction: () => [R(), "Care\nCraft"] },
-  [`${APP}/roles/[roleId]/setup/team-actions.ts`]: { saveRoleTeamAction: () => [null, form({ roleId: R(), leadId: staffId })] },
-  [`${APP}/roles/role-actions.ts`]: {
-    createRoleAction: () => [null, form({ title: "Made by staff" })],
-    deleteDraftRoleAction: () => [R()],
-    updateRoleAction: () => [null, form({ roleId: R(), title: "Renamed" })],
-    updateRolePublicAction: () => [null, form({ roleId: R(), publicDescription: "x" })],
-    changeRoleStatusAction: () => [null, form({ roleId: R(), to: "closed" })],
-  },
-  [`${APP}/roles/stage-actions.ts`]: { saveStagesAction: () => [R(), {}], changeStageAction: () => [R(), { kind: "add", name: "Extra" }] },
-  [`${APP}/roles/candidate-actions.ts`]: {
-    addCandidateAction: () => [null, form({ roleId: R(), name: "New Person", email: "new@example.org" })],
-    updateApplicantAction: () => [null, form({ applicationId: A(), name: "Renamed" })],
-    setArchivedAction: () => [A(), true],
-    deleteCandidateAction: () => [A(), "Zebedee Quillfeather"],
-  },
-  [`${APP}/roles/note-actions.ts`]: { writeNoteAction: () => [A(), "a note"], replyToNoteAction: () => [X(), "a reply"], editNoteAction: () => [X(), "an edit"], markMentionsSeenAction: () => [A()] },
-  [`${APP}/roles/writeup-actions.ts`]: { saveWriteupAction: () => [A(), { summary: "s", strengths: "", concerns: "", questions: "", baseVersion: 0 }], draftWriteupAction: () => [A()] },
-  [`${APP}/roles/committee-actions.ts`]: {
-    recordFeedbackAction: () => [A(), { receivedOn: "2026-01-05", source: "Board", body: "x" }],
-    editFeedbackAction: () => [X(), { receivedOn: "2026-01-05", source: "Board", body: "x" }],
-    recordVoteAction: () => [A(), { body: "committee", outcome: "approved", decidedOn: "2026-01-05", note: "", correctionReason: "" }],
-  },
-  [`${APP}/roles/rating-actions.ts`]: { setRatingAction: () => [A(), "yes"] },
-  [`${APP}/roles/move-actions.ts`]: { moveAction: () => [A(), { kind: "decline", reason: "x" }], hirePrepAction: () => [A()] },
-  [`${APP}/roles/onboarding-actions.ts`]: {
-    changeStartDateAction: () => [A(), { startDate: "2027-01-05", reason: "x" }],
-    startOnboardingAction: () => [A(), { templateId: X() }],
-    addOnboardingTaskAction: () => [A(), TASK],
-    editOnboardingTaskAction: () => [X(), TASK],
-    skipOnboardingTaskAction: () => [X(), { reason: "x" }],
-    completeOnboardingTaskAction: () => [X(), {}],
-    saveWelcomeDetailsAction: () => [A(), { arrivalTime: "09:00", place: "x", contactUserId: staffId, bring: "", schedule: [] }],
-    sendWelcomeAction: () => [A()],
-    cancelOnboardingAction: () => [A(), { reason: "x" }],
-  },
-  [`${APP}/roles/assessment-actions.ts`]: { recordAssessmentAction: () => [A(), "disc", {}] },
-  [`${APP}/roles/message-actions.ts`]: {
-    draftMessageAction: () => [A(), X()],
-    sendMessageAction: () => [A(), { messageId: X(), templateId: null, kind: "other", subject: "s", body: "b" }],
-    attachableFilesAction: () => [A()],
-    rescheduleMessageAction: () => [X(), { date: "2027-01-05", time: "09:00" }],
-    retryMessageAction: () => [X()],
-    resendMessageAction: () => [X(), true],
-    logContactAction: () => [A(), { contactedOn: "2026-01-05", way: "phone", note: "x", isDecision: false }],
-    correctContactAction: () => [X(), { contactedOn: "2026-01-05", isDecision: false, reason: "x" }],
-    sendDecisionBatchAction: () => [R(), { outcome: "declined", templateId: null, subject: "s", body: "b", recipients: [{ applicationId: A(), messageId: X() }] }],
-    cancelMessageAction: () => [X()],
-    sendNowAction: () => [X()],
-    cancelBatchAction: () => [[X()], R()],
-  },
-  [`${APP}/roles/share-link-actions.ts`]: {
-    createShareLinkAction: () => [R(), { label: "x", applicationIds: [A()] }],
-    setShareLinkCandidatesAction: () => [X(), { add: [A()], remove: [] }],
-    revokeShareLinkAction: () => [X()],
-  },
-  [`${APP}/roles/step-actions.ts`]: {
-    saveStepsAction: () => [R(), {}],
-    stepAction: () => ["send", A(), "step"],
-    recordStepAction: () => [A(), "step", form({ kind: "intro_video", url: "https://example.org/v" })],
-  },
-  // Story 21.3: one's own trips and places, which Staff may use; closed with the module (receipts-mileage.test.ts).
-  [`${APP}/receipts/mileage/actions.ts`]: "open",
-  // Story 19.10: one's own progress through the walkthrough, which everyone may note and clear (getting-started.test.ts).
-  [`${APP}/getting-started/actions.ts`]: "open",
-  [`${APP}/settings/calendar/actions.ts`]: { saveSchedulingSettingsAction: () => [{}], disconnectCalendarAction: () => [] },
-  // Story 22.1: changing the plan needs communications access, open or closed.
-  [`${APP}/communications/actions.ts`]: {
-    skipEventAction: () => ["1", true],
-    updateItemAction: () => [X(), { title: "x", audience: "", level: 1, kind: "event", date: "2027-02-05", weeks: "", time: "", notes: "", ownerId: staffId }, { version: 1, moveDays: false }],
-    deleteItemAction: () => [X(), 1],
-    addPlaceAction: () => [X(), { placeId: X(), day: "2027-01-05" }],
-    changePlaceAction: () => [X(), { state: "ready" }],
-    removePlaceAction: () => [X()],
-    moveDayAction: () => [X(), "2027-01-05", "2027-01-12"],
-    takeOffAction: () => [X(), "2027-01-05"],
-    markReadyAction: () => [[{ id: X(), version: 1 }]],
-    addDesignToItemAction: () => [X()],
-    addToPlanAction: () => [{ title: "x", places: [{ placeId: X(), days: ["2027-01-10"] }], notes: "", audience: "", eventId: "" }],
-  },
-  // Story 22.3: requests are everyone's once the module is open; here it is closed (communication-requests.test.ts).
-  [`${APP}/communications/requests/actions.ts`]: requestActions(X),
-  [`${APP}/settings/communications/actions.ts`]: {
-    connectPlanningCenterAction: () => [{ id: "x", secret: "x" }],
-    disconnectPlanningCenterAction: () => [],
-    savePlaceAction: () => [X(), { name: "x", weekday: 0, spots: "1", inUse: true, weeks: ["1", "", "", "", ""] }],
-    movePlaceAction: () => [X(), "up"],
-    setDesignUrlAction: () => ["https://example.org"],
-    saveDeadlinesAction: () => [DEFAULT_DEADLINES],
-  },
-  ...timeOffActions({ X, AT, staffId: () => staffId, otherId: () => real.id }),
-  [`${APP}/settings/home/actions.ts`]: {
-    savePortalLinkAction: () => [null, { place: "tool", name: "Made by staff", line: "", url: "https://example.org", icon: "link" }],
-    deletePortalLinkAction: () => [X()],
-    movePortalLinkAction: () => [X(), "up"],
-    savePortalNoticeAction: () => [{ title: "Made by staff", line: "", lastDay: "" }],
-    removePortalNoticeAction: () => [],
-  },
-  [`${APP}/settings/interviews/actions.ts`]: { saveInterviewTemplateAction: () => [null, {}], deleteInterviewTemplateAction: () => [X()] },
-  [`${APP}/settings/onboarding/actions.ts`]: {
-    saveGoodToKnowAction: () => [[{ question: "q", answer: "a" }], null],
-    createTemplateAction: () => ["Made by staff", null],
-    renameTemplateAction: () => [X(), "x", AT()],
-    retireTemplateAction: () => [X(), AT()],
-    restoreTemplateAction: () => [X(), AT()],
-    addTaskAction: () => [X(), {}],
-    updateTaskAction: () => [X(), {}, AT()],
-    discardCompanyFileAction: () => [X()],
-    removeTaskAction: () => [X()],
-    moveTaskAction: () => [X(), "up"],
-  },
-  [`${APP}/receipts/(mine)/check/[id]/actions.ts`]: {
-    saveReceiptAction: () => [X(), { vendor: "Made by staff", date: "2027-01-01", total: "1.00", tax: "", tip: "", paymentMethod: "", cardLast4: "", purpose: "", paidBy: "own", splits: [], suggestedAccountId: null }],
-    deleteReceiptAction: () => [X()],
-    setReceiptPaidByAction: () => [X(), "own"],
-    putBackReceiptAction: () => [X()],
-    readReceiptAgainAction: () => [X()],
-  },
-  // Story 21.12: the person's own saved filters, which Staff may use; closed with the module (receipts-rest.test.ts).
-  [`${APP}/receipts/(mine)/filter-actions.ts`]: "open",
-  [`${APP}/receipts/hand-in/actions.ts`]: {
-    handInAction: () => [{ receiptIds: [X()], tripIds: [], totalCents: 1 }],
-    takeBackAction: () => [X()],
-    setReceiptAccountAction: () => [X(), X()],
-    handInMileageAction: () => [{ from: "", to: "", tripIds: [X()], totalCents: 1 }],
-    emailReceiptsAction: () => [{ key: X(), receiptIds: [X()], totalCents: 1, summary: true, order: "date", mark: true }],
-    emailMileageAction: () => [{ key: X(), from: "", to: "", tripIds: [X()], totalCents: 1 }],
-    setMyReportEmailsAction: () => ["office@example.org"],
-  },
-  [`${APP}/receipts/finance/actions.ts`]: {
-    markPaidBackAction: () => [X()],
-    undoPaidBackAction: () => [X()],
-    sendBackAction: () => [X(), X(), "x"],
-  },
-  [`${APP}/settings/receipts/actions.ts`]: {
-    addAccountAction: () => [{ year: 2027, number: "1000", name: "x", group: "" }],
-    renameAccountAction: () => [X(), { name: "x", group: "" }],
-    setAccountRetiredAction: () => [X(), true],
-    addChartYearAction: () => [{ year: 2027, copyFrom: null }],
-    previewImportAction: () => [{ year: 2027, mode: "add", text: "1000 x" }],
-    applyImportAction: () => [{ year: 2027, mode: "add", text: "1000 x", expected: "x" }],
-    saveMileageRateAction: () => [null, { from: "2027-01-01", to: "", rate: "0.5" }],
-    confirmMileageRateAction: () => [],
-    setRateCheckMonthsAction: () => [3],
-    searchChurchPlacesAction: () => ["chapel"],
-    setChurchPlaceAction: () => [null],
-    setChurchReportEmailsAction: () => ["office@example.org"],
-  },
-  [`${APP}/settings/templates/actions.ts`]: {
-    createTemplateAction: () => [{ name: "n", kind: "other", subject: "s", body: "b" }],
-    updateTemplateAction: () => [X(), { name: "n", kind: "other", subject: "s", body: "b" }, AT()],
-    retireTemplateAction: () => [X(), AT()],
-    restoreTemplateAction: () => [X(), AT()],
-  },
-  [`${APP}/settings/templates/automatic-actions.ts`]: {
-    saveAutomaticEmailAction: () => ["application_received", { subject: "s", body: "b" }],
-    resetAutomaticEmailAction: () => ["application_received"],
-  },
-  [`${APP}/settings/users/[id]/leaving-actions.ts`]: {
-    handInForAction: () => [staffId, { count: 1, totalCents: 1 }],
-    fillLeftReceiptAction: () => [staffId, X(), { accountId: "" }],
-  },
-  [`${APP}/settings/users/actions.ts`]: {
-    addPeopleAction: () => [[{ email: "made@example.org", access: accessFor("admin") }]],
-    updateUserAction: () => [staffId, { access: accessFor("admin"), was: accessFor("staff") }],
-    inHandsAction: () => [staffId],
-    setUserActiveAction: () => [null, form({ id: real.id, active: "false" })],
-  },
-  [`${APP}/settings/users/welcome-actions.ts`]: { sendWelcomeAction: () => [null, form({ id: real.id })] },
-  [`${APP}/today/actions.ts`]: {
-    laterAction: () => [{ subject: "application", id: A(), kinds: ["answer_needed"] }, false],
-    todayDialogAction: () => [A()],
-  },
-};
 
 describe("server actions, as Staff", () => {
   const found = [...files("app"), ...files("components"), ...files("data")].filter((f) => /\.tsx?$/.test(f) && /^\s*["']use server["']/m.test(readFileSync(path.join(root, f), "utf8")));

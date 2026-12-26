@@ -1,7 +1,7 @@
 import { Chip } from "@/components/display/chip";
 import Link from "@/components/controls/link";
 import { button } from "@/components/controls/styles";
-import type { WaitingRequest } from "@/data/access/communication-waiting";
+import type { WaitingRequest } from "@/data/access/communications-waiting";
 import { monthDay, shortDay, WEEKDAY_NAMES, weekdayOf, addDays } from "@/data/communications/days";
 import { NEED_LABELS } from "@/data/communications/request";
 import { List, Row } from "./rows";

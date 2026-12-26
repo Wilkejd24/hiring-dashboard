@@ -1,5 +1,5 @@
 import { actorFromSession, isAccessRefused } from "@/data/access";
-import { listRequestFiles } from "@/data/access/communication-attachments";
+import { listRequestFiles } from "@/data/access/communications-attachments";
 import { attachmentEntries } from "@/data/communications/attachment-zip";
 import { safeZipName, zipStream } from "@/data/core/zip-stream";
 import { attachmentNotFound, attachmentResponse } from "@/data/http/attachment-response";
