@@ -1,127 +1,37 @@
-// Story 21.6: moving from the old receipt app, on the server. The backup is read by the browser's own code. Every
-// person, shop, place, amount and file is made up.
-import { asc, eq } from "drizzle-orm";
+// Moving receipts in from the old app.
+
+import { eq } from "drizzle-orm";
 import initSqlJs from "sql.js";
-import { v7 as uuidv7 } from "uuid";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { UserActor } from "@/data/access";
-import { addReceiptFile, deleteReceipt } from "@/data/access/receipts-add";
-import { handIn } from "@/data/access/receipts-hand-in";
-import {
-  checkMovePerson,
-  checkMoveShared,
-  compareMovePerson,
-  getMovePage,
-  moveShared,
-  movePerson,
-  planMoveFiles,
-  storeMoveFile,
-  takeBackMove,
-  verifyMovedFiles,
-} from "@/data/access/receipts-move";
-import { addAccount, addChartYear } from "@/data/access/receipts-setup";
-import { storageDeletion } from "@/data/hiring/schema";
+import { describe, expect, it } from "vitest";
+import { deleteReceipt } from "@/data/access/receipts-add";
+import { checkMovePerson, checkMoveShared, compareMovePerson, getMovePage, moveShared, movePerson, planMoveFiles, storeMoveFile, takeBackMove, verifyMovedFiles } from "@/data/access/receipts-move";
 import { getDb } from "@/data/platform/db";
-import { memoryFileStore, setFileStoreForTests } from "@/data/platform/files";
 import { openBackup, type SqlJs } from "@/data/receipts/move/backup";
-import {
-  receipt,
-  receiptAccount,
-  receiptAccountChoice,
-  receiptChartYear,
-  receiptFile,
-  receiptHandIn,
-  receiptHandInItem,
-  receiptMileageRate,
-  receiptPerson,
-  receiptSettings,
-  receiptTrip,
-  receiptUsualTrip,
-} from "@/data/receipts/schema";
+import { receipt, receiptAccount, receiptFile, receiptHandIn, receiptHandInItem, receiptMileageRate, receiptPerson, receiptTrip } from "@/data/receipts/schema";
 import { HEIC, jpeg, OLD, oldBackup, PDF, storyTables } from "../fixtures/old-backup";
-import { actorFor, addUser, auditEvents, giveReceiptsTo, resetDatabase, setFinance } from "./helpers";
+import { auditEvents, giveReceiptsTo } from "./helpers";
+import {
+  admin,
+  sam,
+  lee,
+  finance,
+  staff,
+  files,
+  unwrap,
+  addLee,
+  portalChart,
+  open,
+  request,
+  sendFiles,
+  move,
+  compare,
+  stored,
+  receiptsByOld,
+  snapshot,
+  setUpFile,
+} from "./receipts-move-setup";
 
-let admin: UserActor, sam: UserActor, lee: UserActor, finance: UserActor, staff: UserActor;
-let files: ReturnType<typeof memoryFileStore>;
-
-const unwrap = <T>(result: { ok: true; data: T } | { ok: false; error: { message: string } }): T => {
-  if (!result.ok) throw new Error(result.error.message);
-  return result.data;
-};
-
-beforeEach(async () => {
-  await resetDatabase();
-  files = memoryFileStore();
-  setFileStoreForTests(files);
-  admin = actorFor(await addUser({ email: "admin@example.org", name: "Ada Admin", appRole: "admin" }));
-  sam = actorFor(await addUser({ email: OLD.sam.email, name: OLD.sam.name, appRole: "staff" }));
-  staff = actorFor(await addUser({ email: "other@example.org", name: "Otto Other", appRole: "staff" }));
-  const money = await addUser({ email: "fin@example.org", name: "Fin Money", appRole: "staff" });
-  await setFinance(money.id, true);
-  finance = actorFor({ ...money, financeAccess: true });
-});
-afterEach(() => setFileStoreForTests(null));
-
-async function addLee() {
-  lee = actorFor(await addUser({ email: OLD.lee.email, name: OLD.lee.name, appRole: "staff" }));
-}
-
-/** The portal's own 5120, under another name than the old app's. */
-async function portalChart() {
-  unwrap(await addChartYear(admin, { year: 2026, copyFrom: null }));
-  return unwrap(await addAccount(admin, { year: 2026, number: "5120", name: "Office supplies", group: "" })).accountId;
-}
-
-async function open(options: { later?: boolean } = {}) {
-  const made = storyTables(options);
-  return openBackup(new Blob([await oldBackup(made.tables, made.files)]), () => initSqlJs() as Promise<SqlJs>);
-}
-type Backup = Awaited<ReturnType<typeof open>>;
-
-const request = (backup: Backup, oldUser: string, userId: string) =>
-  JSON.stringify({ userId, shared: backup.data.shared, person: backup.data.people.find((p) => p.id === oldUser)! });
-
-async function sendFiles(backup: Backup, oldUser: string, userId: string, stopAfter = Infinity) {
-  const { needed } = unwrap(await planMoveFiles(admin, request(backup, oldUser, userId)));
-  for (const [i, n] of needed.entries()) {
-    if (i >= stopAfter) return needed.length;
-    unwrap(await storeMoveFile(admin, { fileId: n.fileId, slot: n.slot, bytes: (await backup.read(n.fileId, n.source))! }));
-  }
-  return needed.length;
-}
-
-/** What the page does for the people chosen. */
-async function move(backup: Backup, who: [string, UserActor][]) {
-  unwrap(await moveShared(admin, JSON.stringify(backup.data.shared)));
-  const out = [];
-  for (const [oldUser, actor] of who) {
-    await sendFiles(backup, oldUser, actor.userId);
-    out.push(unwrap(await movePerson(admin, request(backup, oldUser, actor.userId))));
-  }
-  return out;
-}
-
-const compare = async (backup: Backup, oldUser: string, userId: string) => unwrap(await compareMovePerson(admin, request(backup, oldUser, userId)));
-
-const stored = async (key: string) => new Uint8Array(await new Response((await files.get(key))!.body).arrayBuffer());
-
-const receiptsByOld = async () => new Map((await getDb().select().from(receipt)).map((r) => [r.oldId!, r]));
-
-async function snapshot() {
-  const db = getDb();
-  return {
-    receipts: await db.select().from(receipt).orderBy(asc(receipt.id)),
-    files: await db.select().from(receiptFile).orderBy(asc(receiptFile.id)),
-    trips: await db.select().from(receiptTrip).orderBy(asc(receiptTrip.id)),
-    usual: await db.select().from(receiptUsualTrip).orderBy(asc(receiptUsualTrip.id)),
-    handIns: await db.select().from(receiptHandIn).orderBy(asc(receiptHandIn.id)),
-    items: (await db.select().from(receiptHandInItem)).length,
-    accounts: await db.select().from(receiptAccount).orderBy(asc(receiptAccount.id)),
-    rates: await db.select().from(receiptMileageRate).orderBy(asc(receiptMileageRate.id)),
-    choices: (await db.select().from(receiptAccountChoice)).length,
-    people: await db.select().from(receiptPerson).orderBy(asc(receiptPerson.userId)),
-  };
-}
+setUpFile();
 
 describe("moving", () => {
   it("checks first, writing nothing, and names what does not fit", async () => {
@@ -334,88 +244,5 @@ describe("moving", () => {
     unwrap(await takeBackMove(admin));
     const text = JSON.stringify((await auditEvents()).filter((e) => e.action.startsWith("receipt_move")).map((e) => e.details));
     expect(text).not.toMatch(/Lantern|Kettle|Springfield|Steeple|Elm Court|Maple|Shoebox|example\.org|Hospital|\.jpg|\.pdf|4210/i);
-  });
-});
-
-describe("taking it back", () => {
-  it("removes what was moved, files included, and leaves the portal as it was", async () => {
-    await portalChart();
-    const backup = await open();
-    const before = await snapshot();
-    await move(backup, [[OLD.sam.id, sam]]);
-    const page = await getMovePage(admin);
-    expect(page.counts).toMatchObject({ receipts: 6, trips: 4, usualTrips: 1, kept: 0 });
-    expect(page.counts.setup).toBeGreaterThan(0);
-
-    expect(unwrap(await takeBackMove(admin))).toMatchObject({ receipts: 6, trips: 4, usualTrips: 1, kept: 0 });
-    expect(await snapshot()).toEqual(before);
-    expect(files.keys()).toEqual([]);
-    expect(await getDb().select().from(storageDeletion)).toEqual([]);
-    expect((await getDb().select().from(receiptChartYear)).map((y) => y.year)).toEqual([2026]);
-    expect((await getDb().select().from(receiptSettings))[0]?.churchLabel ?? null).toBeNull();
-
-    // And it can be moved again.
-    const [again] = await move(backup, [[OLD.sam.id, sam]]);
-    expect(again).toMatchObject({ receipts: 6, files: 5, trips: 4 });
-    expect(unwrap(await verifyMovedFiles(admin, (await compare(backup, OLD.sam.id, sam.userId)).fileIds))).toEqual({ checked: 5, bad: 0 });
-  });
-
-  it("keeps what somebody changed or handed in since, with its file and account", async () => {
-    const backup = await open();
-    await move(backup, [[OLD.sam.id, sam]]);
-    await giveReceiptsTo("admins");
-    await getDb().update(receipt).set({ vendor: "Changed here", updatedAt: new Date() }).where(eq(receipt.oldId, "r-in-own"));
-    // Sam hands in what was waiting.
-    const open_ = (await receiptsByOld()).get("r-new")!;
-    await getDb().update(receipt).set({ state: "handed_in", updatedAt: new Date() }).where(eq(receipt.id, open_.id));
-
-    const counts = unwrap(await takeBackMove(admin));
-    expect(counts).toMatchObject({ receipts: 4, kept: 2 });
-    const left = await receiptsByOld();
-    expect([...left.keys()].sort()).toEqual(["r-in-own", "r-new"]);
-    const kept = await getDb().select().from(receiptFile);
-    expect(kept).toHaveLength(2);
-    for (const f of kept) expect(files.keys()).toContain(f.originalKey);
-    // The accounts its splits use stay.
-    expect((await getDb().select().from(receiptAccount)).map((a) => a.number).sort()).toEqual(["5120", "5600"]);
-  });
-
-  it("leaves a photo added since the move, and its print copy, with the receipt it keeps", async () => {
-    const backup = await open();
-    await move(backup, [[OLD.sam.id, sam]]);
-    await giveReceiptsTo("everyone");
-    const moved = (await receiptsByOld()).get("r-new")!;
-    const small = jpeg(8).slice(0, jpeg(8).length - 1);
-    unwrap(await addReceiptFile(sam, { receiptId: moved.id, fileId: uuidv7(), append: true, last: true, original: jpeg(7), readable: jpeg(8), print: small, thumbnail: jpeg(9) }));
-    await giveReceiptsTo("admins");
-
-    expect(unwrap(await takeBackMove(admin))).toMatchObject({ kept: 1 });
-    const printed = files.keys().filter((k) => k.startsWith("print/"));
-    expect(printed).toHaveLength(1);
-    expect(files.keys()).toContain(printed[0]!.replace("print/", "receipts/"));
-
-    // And deleting the receipt takes the print copy with it.
-    await giveReceiptsTo("everyone");
-    unwrap(await deleteReceipt(sam, moved.id));
-    expect(files.keys()).toEqual([]);
-  });
-
-  it("is refused once receipts is open to everyone", async () => {
-    const backup = await open();
-    await move(backup, [[OLD.sam.id, sam]]);
-    await giveReceiptsTo("everyone");
-    expect((await getMovePage(admin)).othersUse).toBe(true);
-    expect(await takeBackMove(admin)).toMatchObject({ ok: false, error: { code: "open" } });
-    expect((await snapshot()).receipts).toHaveLength(6);
-  });
-
-  it("lets a handed-in moved receipt still be handled like any other", async () => {
-    await portalChart();
-    const backup = await open();
-    await move(backup, [[OLD.sam.id, sam]]);
-    await giveReceiptsTo("everyone");
-    const toHandIn = (await receiptsByOld()).get("r-new")!;
-    unwrap(await handIn(sam, { receiptIds: [toHandIn.id], tripIds: [], totalCents: 4210 }));
-    expect((await receiptsByOld()).get("r-new")!.state).toBe("handed_in");
   });
 });

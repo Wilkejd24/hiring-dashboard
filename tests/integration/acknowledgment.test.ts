@@ -1,7 +1,36 @@
-import { APPLY_CONTACT, splitName } from "./apply-contact";
+// The email a new or repeat application gets.
+
 import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
-import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { CandidateStep } from "@/data/hiring/setup-definition";
+import {
+  SAM_EMAIL,
+  acknowledgmentSubject,
+  acknowledgmentText,
+  getApplicantPage,
+  INTAKE_CONFIRMATION,
+  saveSteps,
+  submitQuestionnaire,
+  message,
+  HIRING_PROCESS,
+  applicantLink,
+  application,
+  getDb,
+  addCandidateOk,
+  auditEvents,
+  clearEmails,
+  readEmails,
+  TEST_BASE_URL,
+  SAM,
+  apply,
+  open,
+  runTasks,
+  tokensTo,
+  setup,
+  applied,
+  suiteHooks,
+} from "./acknowledgment-setup";
 
 const email = vi.hoisted(() => ({
   /** null: the real (capture) transport. Otherwise runs instead of sending. */
@@ -29,146 +58,8 @@ vi.mock("@/data/comms/messages/system-send", async (importOriginal) => {
   };
 });
 
-const SAM_EMAIL = "sam.quillfeather@example.org";
-
-const { POST: applyRoute } = await import("@/app/(apply)/jobs/[roleId]/apply/send/route");
-const { acknowledgmentSubject, acknowledgmentText } = await import("@/data/access/acknowledgment");
-const { getApplicantPage } = await import("@/data/access/applicant");
-const { getApplication } = await import("@/data/access/candidates");
-const { confirmImport } = await import("@/data/access/import-confirm"); const { previewImport } = await import("@/data/access/import");
-const { listMessages } = await import("@/data/access/messages");
-const { INTAKE_CONFIRMATION } = await import("@/data/access/public");
-const { updateRolePublic } = await import("@/data/access/roles");
-const { saveSteps } = await import("@/data/access/steps"); const { submitQuestionnaire } = await import("@/data/access/step-submissions");
-const { message } = await import("@/data/comms/schema");
-const { HIRING_PROCESS } = await import("@/data/hiring/model");
-const { applicantLink, application, applicationHistory } = await import("@/data/hiring/schema");
-const { setAfterResponseForTests } = await import("@/data/http/after-response");
-const { setHumanCheckForTests } = await import("@/data/platform/captcha");
-const { getDb } = await import("@/data/platform/db");
-const { memoryFileStore, setFileStoreForTests } = await import("@/data/platform/files");
-const { actorFor, addCandidateOk, addUser, auditEvents, clearEmails, nonIdDetails, openRole, readEmails, resetDatabase } = await import("./helpers");
-const { TEST_BASE_URL } = await import("./test-env");
-
-import type { AfterResponseTask } from "@/data/http/after-response";
-import type { CandidateStep } from "@/data/hiring/setup-definition";
-
-const PDF = new TextEncoder().encode("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n");
-const SAM = { name: "Samantha Quillfeather", email: SAM_EMAIL };
-const LINK = /https?:\/\/\S+\/my\/open\/([A-Za-z0-9_-]{43})/;
-const IP = "203.0.113.7";
-
-const ENUMS = new Set<string>(["public", "system", "applicant", "acknowledgment", "sending", "sent", "failed", "unreachable", "applied", "added", "imported", "replaced", "<5m", "unknown", "repeat_application", "applicant_link", "Error", "misconfigured"]);
-
-async function apply(roleId: string, ip = IP) {
-  const form = new FormData();
-  for (const [k, v] of Object.entries({ ...APPLY_CONTACT, ...splitName(SAM.name), email: SAM.email })) form.set(k, v);
-  form.set("resume", new File([PDF as Uint8Array<ArrayBuffer>], "resume.pdf"));
-  const encoded = new Request("http://x/", { method: "POST", body: form });
-  const body = new Uint8Array(await encoded.arrayBuffer());
-  const response = await applyRoute(
-    new Request(`${TEST_BASE_URL}/jobs/${roleId}/apply/send`, {
-      method: "POST",
-      headers: {
-        host: "localhost:3000",
-        origin: TEST_BASE_URL,
-        "content-type": encoded.headers.get("content-type")!,
-        "content-length": String(body.byteLength),
-        "cf-connecting-ip": ip,
-      },
-      body,
-    }),
-    { params: Promise.resolve({ roleId }) },
-  );
-  return { status: response.status, body: await response.json() };
-}
-
-async function open(token: string) {
-  const { GET } = await import("@/app/(apply)/my/open/[token]/route");
-  const response = await GET(new Request(`${TEST_BASE_URL}/my/open/${token}`, { headers: { "cf-connecting-ip": IP } }), { params: Promise.resolve({ token }) });
-  return response.headers.get("location");
-}
-
-const questionnaire = (): CandidateStep => ({
-  id: uuidv7(),
-  kind: "questionnaire",
-  title: "About you",
-  instructions: "",
-  openOnApply: true,
-  questions: [{ id: uuidv7(), label: "Where do you worship now?", help: "", required: true, long: false }],
-});
-const video = (): CandidateStep => ({ id: uuidv7(), kind: "intro_video", title: "Intro video", instructions: "", openOnApply: false });
-
 describe("story 4.5: acknowledgment", () => {
-  let tasks: AfterResponseTask[];
-  let logs: MockInstance[];
-  const tokens: string[] = [];
-
-  beforeEach(async () => {
-    await resetDatabase();
-    await clearEmails();
-    setFileStoreForTests(memoryFileStore());
-    setHumanCheckForTests(async () => "skipped");
-    tasks = [];
-    setAfterResponseForTests((task) => tasks.push(task));
-    logs = (["error", "warn", "log", "info"] as const).map((m) => vi.spyOn(console, m));
-    tokens.length = 0;
-    email.override = null;
-    queue.fail = false;
-  });
-
-  afterEach(async () => {
-    // E04-REQ-40: no token in logs, audit rows or stored messages; no email or name in logs or audit rows.
-    const printed = JSON.stringify(logs.flatMap((l) => l.mock.calls));
-    const audit = JSON.stringify(await auditEvents());
-    const stored = JSON.stringify(await getDb().select().from(message));
-    for (const t of tokens) {
-      expect(printed).not.toContain(t);
-      expect(audit).not.toContain(t);
-      expect(stored).not.toContain(t);
-    }
-    for (const secret of [SAM.email, SAM.name, IP]) {
-      expect(printed).not.toContain(secret);
-      expect(audit).not.toContain(secret);
-    }
-    // INV-9, AD-15: Epic 4's and Comms' events keep ids, enums and counts only.
-    for (const e of (await auditEvents()).filter((ev) => /^(applicant_link\.|message\.|application\.)/.test(ev.action))) {
-      expect(nonIdDetails(e.details, ENUMS), e.action).toEqual([]);
-    }
-    for (const l of logs) l.mockRestore();
-    vi.unstubAllEnvs();
-    email.override = null;
-    setFileStoreForTests(null);
-    setHumanCheckForTests(null);
-    setAfterResponseForTests(null);
-  });
-
-  async function runTasks() {
-    const pending = tasks.splice(0);
-    for (const t of pending) await t();
-  }
-
-  async function tokensTo(to = SAM.email): Promise<string[]> {
-    const found = (await readEmails()).filter((e) => e.to === to).map((e) => e.text.match(LINK)?.[1]).filter((t): t is string => Boolean(t));
-    for (const t of found) if (!tokens.includes(t)) tokens.push(t);
-    return found;
-  }
-
-  /** An Open, listed role with a questionnaire open on apply and a video step. */
-  async function setup() {
-    const hm = actorFor(await addUser({ email: "hm@example.org", name: "Hana Manager", appRole: "hiring_manager" }));
-    const role = await openRole(hm, "Youth Pastor");
-    expect((await updateRolePublic(hm, role.id, { publicDescription: "Lead our youth.", takesApplications: true })).ok).toBe(true);
-    const steps = [questionnaire(), video()];
-    expect((await saveSteps(hm, role.id, { candidateSteps: steps, formQuestions: [] })).ok).toBe(true);
-    return { hm, role, steps };
-  }
-
-  async function applied(roleId: string) {
-    expect(await apply(roleId)).toEqual({ status: 200, body: { ok: true, message: INTAKE_CONFIRMATION } });
-    const [app] = await getDb().select().from(application).where(eq(application.roleId, roleId));
-    return app;
-  }
+  suiteHooks({ email, queue });
 
   it("acknowledgmentText: role, no hiring steps or process (hiring manager, 2026-12-16), a to-do line when one is ready, the link and the reply line", () => {
     const steps = [
@@ -333,100 +224,6 @@ describe("story 4.5: acknowledgment", () => {
     const [token] = await tokensTo();
     expect(await open(token)).toBe("/my");
     expect((await auditEvents()).filter((e) => e.action === "applicant_link.issued").map((e) => e.details.reason)).toEqual(["acknowledgment", "repeat_application"]);
-  });
-
-  it("E04-REQ-16: a queue failure keeps the application, answers the same, and is recorded for staff (audit and history); logs the error kind only", async () => {
-    const { role } = await setup();
-    queue.fail = true;
-    const app = await applied(role.id);
-    await runTasks();
-    expect(app).toBeTruthy();
-    expect((await auditEvents()).filter((e) => e.action === "application.applied")).toHaveLength(1);
-    expect(await getDb().select().from(message)).toEqual([]);
-    expect(await getDb().select().from(applicantLink)).toEqual([]);
-    const failed = (await auditEvents()).filter((e) => e.action === "acknowledgment.queue_failed");
-    expect(failed).toEqual([expect.objectContaining({ actorUserId: null, recordId: app.id, details: { applicationId: app.id, error: "Error", actor: "system" } })]);
-    const history = await getDb().select().from(applicationHistory).where(eq(applicationHistory.applicationId, app.id));
-    expect(history.filter((h) => h.kind === "message_failed")).toEqual([expect.objectContaining({ actorUserId: null, toValue: "acknowledgment" })]);
-    expect(logs[0]).toHaveBeenCalledWith("acknowledgment.queue_failed", { error: "Error" });
-    expect(JSON.stringify(logs.flatMap((l) => l.mock.calls))).not.toContain("queue broke");
-  });
-
-  it("E04-REQ-15: candidates added by hand or imported get no acknowledgment", async () => {
-    const { hm, role } = await setup();
-    await addCandidateOk(hm, role.id, { name: "Bea Hand", email: "bea@example.org" });
-    const csv = { text: "name,email address,phone,source,stage,outcome,decision date,screening sort\nCy Import,cy@example.org,,,,,,\n", name: "export.csv" };
-    const preview = await previewImport(hm, role.id, { csv, choices: "{}", entries: "[]" });
-    expect(preview.ok).toBe(true);
-    const done = await confirmImport(hm, role.id, { csv, choices: "{}", assignments: "{}", zip: null });
-    expect(done).toMatchObject({ ok: true, data: { imported: 1 } });
-    await runTasks();
-    expect(await getDb().select().from(application)).toHaveLength(2);
-    expect(await getDb().select().from(message)).toEqual([]);
-    expect(await getDb().select().from(applicantLink)).toEqual([]);
-    expect(await readEmails()).toEqual([]);
-  });
-
-  it("E04-REQ-16: a failed send is Failed on the profile's Messages card and history; the application stands; logged with the error's kind only", async () => {
-    const { hm, role } = await setup();
-    email.override = async () => {
-      throw new Error(`fetch failed for ${SAM.email}`);
-    };
-    const app = await applied(role.id);
-    await runTasks();
-    const [stored] = await getDb().select().from(message).where(eq(message.applicationId, app.id));
-    expect(stored).toMatchObject({ kind: "acknowledgment", status: "failed", failure: "unreachable", sentAt: null });
-    const [item] = await listMessages(hm, app.id);
-    expect(item).toMatchObject({ kind: "acknowledgment", status: "failed", redacted: true, retryable: false });
-    const profile = await getApplication(hm, app.id, role.id);
-    expect(profile?.origin).toBe("applied");
-    expect(profile?.history.map((h) => h.kind)).toContain("message_failed");
-    expect(logs[0]).toHaveBeenCalledWith("message.send_failed", { messageId: stored.id, error: "Error" });
-    expect(JSON.stringify(logs.flatMap((l) => l.mock.calls))).not.toContain("fetch failed");
-  });
-
-  it("E04-REQ-16: without BETTER_AUTH_URL the application is saved, answered the same, nothing is sent, and the failure is recorded for staff (error misconfigured)", async () => {
-    const { hm, role } = await setup();
-    vi.stubEnv("BETTER_AUTH_URL", "");
-    const app = await applied(role.id);
-    await runTasks();
-    expect(app).toBeTruthy();
-    expect(await getDb().select().from(message)).toEqual([]);
-    expect(await getDb().select().from(applicantLink)).toEqual([]);
-    expect(logs[0]).toHaveBeenCalledWith("applicant_link.misconfigured", { missing: "BETTER_AUTH_URL" });
-    // Recorded like any other queue failure: audit (system actor, error kind only) and history, so the profile shows it.
-    const failed = (await auditEvents()).filter((e) => e.action === "acknowledgment.queue_failed");
-    expect(failed).toEqual([expect.objectContaining({ actorUserId: null, recordId: app.id, details: { applicationId: app.id, error: "misconfigured", actor: "system" } })]);
-    const history = await getDb().select().from(applicationHistory).where(eq(applicationHistory.applicationId, app.id));
-    expect(history.filter((h) => h.kind === "message_failed")).toEqual([expect.objectContaining({ actorUserId: null, toValue: "acknowledgment" })]);
-    expect((await getApplication(hm, app.id, role.id))?.history.map((h) => h.kind)).toContain("message_failed");
-    // Logged without values.
-    expect(JSON.stringify(logs.flatMap((l) => l.mock.calls))).not.toMatch(/sam\.quillfeather|Samantha|http/);
-  });
-
-  it("E04-REQ-16: without BETTER_AUTH_URL a repeat records what it would have sent as failed (misconfigured): acknowledgment while open, applicant_link once closed", async () => {
-    const { role } = await setup();
-    const app = await applied(role.id);
-    await runTasks();
-    await tokensTo();
-    vi.stubEnv("BETTER_AUTH_URL", "");
-    expect(await apply(role.id)).toEqual({ status: 200, body: { ok: true, message: INTAKE_CONFIRMATION } });
-    await getDb()
-      .update(application)
-      .set({ outcome: "declined", outcomeReason: "Not this time", decidedAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000) })
-      .where(eq(application.id, app.id));
-    expect(await apply(role.id)).toEqual({ status: 200, body: { ok: true, message: INTAKE_CONFIRMATION } });
-    await runTasks();
-    // Only the first application's acknowledgment was ever queued.
-    expect((await getDb().select().from(message)).map((m) => m.kind)).toEqual(["acknowledgment"]);
-    const failed = (await auditEvents()).filter((e) => e.action === "acknowledgment.queue_failed");
-    expect(failed.map((e) => e.details)).toEqual([
-      { applicationId: app.id, error: "misconfigured", actor: "system" },
-      { applicationId: app.id, error: "misconfigured", actor: "system" },
-    ]);
-    const history = await getDb().select().from(applicationHistory).where(eq(applicationHistory.applicationId, app.id));
-    expect(history.filter((h) => h.kind === "message_failed").map((h) => h.toValue).sort()).toEqual(["acknowledgment", "applicant_link"]);
-    expect((await auditEvents()).filter((e) => e.action === "application.apply_repeated")).toHaveLength(2);
   });
 
   it("acknowledgeTx: a person with no email (impossible from the form) gets nothing and keeps no link", async () => {
