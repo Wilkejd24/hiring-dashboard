@@ -4,7 +4,7 @@ import { fail, ok, type ActionResult } from "@/src/core/result";
 import { can, type Permission } from "@/src/identity/permissions";
 import { lastContactByApplicationTx, staleCountByRoleTx, type LastContact } from "@/src/comms/contacts";
 import { decisionReadoutTx, type DecisionReadout } from "@/src/comms/decisions";
-import { listTemplatesTx } from "@/src/comms/messages";
+import { listTemplatesTx } from "@/src/comms/messages/templates";
 import { listApplicationsWithArchivedTx, type ApplicationListItem } from "@/src/hiring/candidates";
 import { votesByApplicationTx } from "@/src/hiring/committee";
 import { documentCountsTx, resumeHoldersTx } from "@/src/hiring/documents";

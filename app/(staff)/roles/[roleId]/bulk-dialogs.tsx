@@ -4,7 +4,7 @@ import Link from "@/app/ui/link";
 import { useRef, useState } from "react";
 import { v7 as uuidv7 } from "uuid";
 import type { TemplateOption } from "@/src/access/messages";
-import type { MessageDraft } from "@/src/comms/messages";
+import type { MessageDraft } from "@/src/comms/messages/templates";
 import { unfilledFillIns } from "@/src/comms/fill-ins";
 import type { Stage } from "@/src/hiring/setup-definition";
 import { button, link } from "@/app/ui/styles";

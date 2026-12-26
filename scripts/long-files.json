@@ -64,7 +64,6 @@
   "src/access/today.ts": 582,
   "src/comms/automatic-emails.ts": 420,
   "src/comms/interview-emails.ts": 367,
-  "src/comms/messages.ts": 1066,
   "src/communications/schema.ts": 321,
   "src/hiring/assessments.ts": 333,
   "src/hiring/candidates.ts": 638,

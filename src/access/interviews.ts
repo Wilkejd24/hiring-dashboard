@@ -24,7 +24,7 @@ import {
   type InterviewFacts,
 } from "@/src/comms/interview-emails";
 import { messageEmail } from "@/src/comms/email-body";
-import { queueSystemMessageTx, SystemMessageInputError, type QueuedSystemMessage } from "@/src/comms/messages";
+import { queueSystemMessageTx, SystemMessageInputError, type QueuedSystemMessage } from "@/src/comms/messages/system-send";
 import { assertNotArchivedTx } from "@/src/hiring/archive";
 import { HiringInputError } from "@/src/hiring/errors";
 import {

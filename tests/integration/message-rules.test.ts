@@ -39,7 +39,7 @@ const {
 const { declineApplication, recordHire, reopenApplication } = await import("@/src/access/moves");
 const { getRole, listRoles } = await import("@/src/access/roles");
 const { NOT_LOGGER_MESSAGE, REASON_REQUIRED, REASON_TOO_LONG, FUTURE_CONTACT_DATE, OLD_CONTACT_DATE } = await import("@/src/comms/contacts");
-const { ALREADY_TOLD_RETRY_MESSAGE, DECISION_CHANGED_RETRY_MESSAGE, NO_DECISION_RETRY_MESSAGE } = await import("@/src/comms/messages");
+const { ALREADY_TOLD_RETRY_MESSAGE, DECISION_CHANGED_RETRY_MESSAGE, NO_DECISION_RETRY_MESSAGE } = await import("@/src/comms/messages/refusals");
 const { defaultDecisionTemplate } = await import("@/src/comms/model");
 const { loggedContact, message } = await import("@/src/comms/schema");
 const { STARTER_TEMPLATES } = await import("@/src/comms/starter-templates");

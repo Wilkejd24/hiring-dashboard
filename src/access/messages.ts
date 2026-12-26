@@ -7,36 +7,35 @@ import {
   batchRoleTx,
   cancelBatchTx,
   cancelHeldTx,
-  claimDueMessagesTx,
-  createMessageTx,
-  CANCELLED_MESSAGE,
-  deliverMessage,
-  draftMessageTx,
-  listMessagesTx,
-  listTemplatesTx,
-  messageIdSchema,
-  messageSchema,
-  prepareRetryTx,
   rescheduleTx,
   sendNowTx,
-  settleMessageTx,
+  type Rescheduled,
+} from "@/src/comms/messages/held-actions";
+import {
+  claimDueMessagesTx,
+  type HeldCancelled,
+  type HeldBack,
+  type ReleasedMessage,
+} from "@/src/comms/messages/release";
+import { createMessageTx, type AlreadyRecorded, type OutgoingMessage } from "@/src/comms/messages/create";
+import {
+  CANCELLED_MESSAGE,
   ALREADY_SENT_MESSAGE,
   HELD_CHANGED_MESSAGE,
   MESSAGE_NOT_FOUND,
   SENDING_NOW_MESSAGE,
   TEMPLATE_NOT_FOUND,
-  type AlreadyRecorded,
+} from "@/src/comms/messages/refusals";
+import { deliverMessage, settleMessageTx, type SettledMessage } from "@/src/comms/messages/send-and-settle";
+import {
+  draftMessageTx,
+  listTemplatesTx,
   type MessageDraft,
-  type MessageItem,
-  type HeldCancelled,
-  type HeldBack,
-  type OutgoingMessage,
-  type ReleasedMessage,
-  type Rescheduled,
-  type RetryPrepared,
-  type SettledMessage,
   type TemplateOption,
-} from "@/src/comms/messages";
+} from "@/src/comms/messages/templates";
+import { listMessagesTx, type MessageItem } from "@/src/comms/messages/list";
+import { messageIdSchema, messageSchema } from "@/src/comms/messages/input";
+import { prepareRetryTx, type RetryPrepared } from "@/src/comms/messages/retry";
 import { messageHeldText, type MessageStatus } from "@/src/comms/model";
 import { attachableFilesTx, type AttachableFile } from "@/src/comms/attachments";
 import { signalHeldMessage } from "@/src/platform/release-signal";
@@ -111,16 +110,16 @@ export { DUPLICATE_TEMPLATE_NAME, TEMPLATE_CHANGED, TEMPLATE_GONE };
 /**
  * E04's system send (arch-epic "Contract offered to E04"): runs in the
  * caller's transaction with the `comms` system actor (`COMMS_ACTOR` in
- * `./index`); call the returned `send()` after commit. See `src/comms/messages.ts`.
+ * `./index`); call the returned `send()` after commit. See `src/comms/messages/`.
  */
+export { MESSAGE_NOT_FOUND } from "@/src/comms/messages/refusals";
 export {
-  MESSAGE_NOT_FOUND,
   queueSystemMessageTx,
   PERSONAL_LINK,
   SystemMessageInputError,
   type QueuedSystemMessage,
   type SystemMessageInput,
-} from "@/src/comms/messages";
+} from "@/src/comms/messages/system-send";
 
 
 /** `sendAfter`: story 9.4 (E09-REQ-11), when a Scheduled message goes out; null for every other status. */

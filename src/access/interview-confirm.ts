@@ -11,7 +11,7 @@ import { fail, ok, type ActionResult } from "@/src/core/result";
 import { buildInvite, addressOf, ICS_FILENAME, icsContentType } from "@/src/comms/ics";
 import { messageEmail } from "@/src/comms/email-body";
 import { appBaseUrl, candidateInterviewEmail, eventDescription, interviewSummary, locationText, staffInterviewEmail, type InterviewFacts } from "@/src/comms/interview-emails";
-import { queueSystemMessageTx, SystemMessageInputError, type QueuedSystemMessage } from "@/src/comms/messages";
+import { queueSystemMessageTx, SystemMessageInputError, type QueuedSystemMessage } from "@/src/comms/messages/system-send";
 import { answersTx, requiredInterviewersTx } from "@/src/hiring/interview-answers";
 import { readConfirmToken, type ConfirmClaims } from "@/src/hiring/confirm-token";
 import { HiringInputError } from "@/src/hiring/errors";
