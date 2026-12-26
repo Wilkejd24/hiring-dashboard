@@ -17,7 +17,6 @@
   "tests/e2e/writeup.spec.ts": 311,
   "tests/integration/acknowledgment.test.ts": 440,
   "tests/integration/archive.test.ts": 301,
-  "tests/integration/assessments.test.ts": 752,
   "tests/integration/calendar-connection.test.ts": 418,
   "tests/integration/candidate-export.test.ts": 523,
   "tests/integration/check-ins.test.ts": 353,
