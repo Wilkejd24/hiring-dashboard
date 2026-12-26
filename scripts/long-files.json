@@ -15,7 +15,6 @@
   "tests/e2e/unsaved-forms.spec.ts": 323,
   "tests/e2e/usability.spec.ts": 481,
   "tests/e2e/writeup.spec.ts": 311,
-  "tests/integration/committee.test.ts": 469,
   "tests/integration/communication-requests.test.ts": 500,
   "tests/integration/communications-calendar.test.ts": 360,
   "tests/integration/communications-design.test.ts": 307,
