@@ -6,7 +6,9 @@ import type { IntakeFormInput } from "./intake-form";
 import { person as personTable } from "@/src/core/schema";
 import { recordResultsTx } from "./assessment-results";
 import type { CheckedAssessment } from "./assessment-form";
-import { attachResultFilesTx, openOnApplyTx, saveFormAnswersTx, type StoredResultFile } from "./steps";
+import { attachResultFilesTx, type StoredResultFile } from "./step-submit";
+import { openOnApplyTx } from "./step-sending";
+import { saveFormAnswersTx } from "./form-answers";
 import * as schema from "./schema";
 import { sourceLabel } from "./sources";
 

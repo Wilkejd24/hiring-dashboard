@@ -4,21 +4,19 @@ import { HiringInputError, isHiringInputError } from "@/src/hiring/errors";
 import { roleIdSchema } from "@/src/hiring/roles";
 import {
   NOTHING_RECORDED,
-  reopenStepTx,
-  saveStepsTx,
-  sendStepTx,
-  stepsInputSchema,
   stepKindOfApplicationTx,
   submitStepTx,
+  type StepInput,
+  type StepSubmitted,
+  type StoredResultFile,
+} from "@/src/hiring/step-submit";
+import { reopenStepTx, sendStepTx, type StepChange } from "@/src/hiring/step-sending";
+import { saveStepsTx, stepsInputSchema, type StepsSave } from "@/src/hiring/step-setup";
+import {
   staffRecordStepTx,
   type StaffStepInput,
   type StaffStepRecorded,
-  type StepChange,
-  type StepInput,
-  type StepsSave,
-  type StepSubmitted,
-  type StoredResultFile,
-} from "@/src/hiring/steps";
+} from "@/src/hiring/step-staff-record";
 import { checkDocumentFile, checkResultFile, type DocumentMediaType } from "@/src/core/document-types";
 import { findLinkTx, hashToken, isTokenShaped, linkState } from "@/src/hiring/applicant-links";
 import { assessmentFileField, assessmentKeys, type AssessmentKey } from "@/src/hiring/assessments"; import { checkAssessments } from "@/src/hiring/assessment-form";

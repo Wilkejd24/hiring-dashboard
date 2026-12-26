@@ -21,7 +21,7 @@ import { listNotesTx, type NoteItem } from "@/src/hiring/notes";
 import { unseenMentionsTx } from "@/src/hiring/mentions";
 import { roleIdSchema } from "@/src/hiring/roles";
 import type { FormAnswer } from "@/src/hiring/schema";
-import { formAnswersTx, stepsOfApplicationTx, type StepView } from "@/src/hiring/steps";
+import { formAnswersTx } from "@/src/hiring/form-answers"; import { stepsOfApplicationTx, type StepView } from "@/src/hiring/step-views";
 import { resultsOfApplicationTx, type ResultView } from "@/src/hiring/assessment-results";
 import { activeLinkLabelsTx } from "@/src/hiring/share-link-list";
 import { getWriteupTx, type WriteupView } from "@/src/hiring/writeups";

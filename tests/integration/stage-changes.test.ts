@@ -9,7 +9,7 @@ import { changeRoleStatus, changeStage, getRole, saveStages } from "@/src/access
 import { application, roleSetupVersion } from "@/src/hiring/schema";
 import { needsYouFactsTx } from "@/src/hiring/needs-you-facts";
 import { notesToWriteTx } from "@/src/hiring/notes-to-write";
-import { saveStepsTx } from "@/src/hiring/steps";
+import { saveStepsTx } from "@/src/hiring/step-setup";
 import { message } from "@/src/comms/schema";
 import { getDb } from "@/src/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase } from "./helpers";

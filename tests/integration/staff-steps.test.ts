@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { applicantStepsTx } from "@/src/hiring/steps";
+import { applicantStepsTx } from "@/src/hiring/step-views";
 import { createShareLink } from "@/src/access/share-links";
 import { filesOfTx } from "@/src/hiring/other-role";
 import { linkStateTx, reviewCandidateTx, reviewDocumentTx } from "@/src/hiring/share-link-review";
@@ -14,7 +14,7 @@ import { document } from "@/src/core/schema";
 import { message } from "@/src/comms/schema";
 import { application, candidateStep, roleSetupVersion, shareLink, stepSubmission } from "@/src/hiring/schema";
 import type { CandidateStep } from "@/src/hiring/setup-definition";
-import { submitStepTx } from "@/src/hiring/steps";
+import { submitStepTx } from "@/src/hiring/step-submit";
 import { candidateRecordTx } from "@/src/records/candidate-export";
 import { getDb } from "@/src/platform/db";
 import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";

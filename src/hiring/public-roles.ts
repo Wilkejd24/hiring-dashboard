@@ -6,7 +6,7 @@ import type { Tx } from "@/src/platform/db";
 import { employmentTypeLabel, isListed, PAY_UNITS, shownHook, type EmploymentType, type PayUnit, type RoleStatus } from "./model";
 import { currentVersionTx, roleIdSchema } from "./roles";
 import { formQuestionsOf, type FormQuestion } from "./setup-definition";
-import { publicStepsOf, type PublicStep } from "./steps";
+import { publicStepsOf, type PublicStep } from "./step-views";
 import * as schema from "./schema";
 
 export type PublicRole = {

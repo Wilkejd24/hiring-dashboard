@@ -21,7 +21,7 @@ import {
   type FoundLink,
   type LinkRefusal,
 } from "@/src/hiring/applicant-links";
-import { applicantStepsTx, type ApplicantStep } from "@/src/hiring/steps";
+import { applicantStepsTx, type ApplicantStep } from "@/src/hiring/step-views";
 import { applyKeys, checkLinkAgainRateTx, countRefusalTx, linkAgainKeys, RECORDED_REFUSALS_PER_ADDRESS_PER_HOUR } from "@/src/hiring/intake-rate-limits";
 import { runAfterResponse } from "@/src/http/after-response";
 import { CHURCH_NAME } from "@/src/comms/automatic-emails/fields"; import { renderAutoEmail } from "@/src/comms/automatic-emails/render";

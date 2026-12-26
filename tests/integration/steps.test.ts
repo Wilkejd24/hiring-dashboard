@@ -15,7 +15,7 @@ import { ANSWER_REQUIRED } from "@/src/hiring/answers";
 import { listHistoryTx } from "@/src/hiring/history-list";
 import { applicationFormAnswer, application, applicationHistory, candidateStep, roleSetupVersion, stepSubmission } from "@/src/hiring/schema";
 import { stepKinds, type CandidateStep, type FormQuestion } from "@/src/hiring/setup-definition";
-import { stepRefusals } from "@/src/hiring/steps";
+import { stepRefusals } from "@/src/hiring/step-submit";
 import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
 import { setHumanCheckForTests } from "@/src/platform/captcha";
 import { getDb } from "@/src/platform/db";

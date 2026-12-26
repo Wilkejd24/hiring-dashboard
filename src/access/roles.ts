@@ -35,7 +35,7 @@ import { getRoleTeamTx, listStaffTx, type RoleTeam } from "@/src/hiring/role-tea
 import { previewRoleTx, type PublicRoleDetail } from "@/src/hiring/public-roles";
 import type { CurrentVotes } from "@/src/hiring/vote-model"; import type { RoleStatus } from "@/src/hiring/model";
 import { setupDefinitionSchema, stageSchema } from "@/src/hiring/setup-definition";
-import { stepCountsTx } from "@/src/hiring/steps";
+import { stepCountsTx } from "@/src/hiring/step-views";
 import { needsYouReasonsTx, type NeedsYouReason } from "./needs-you";
 import { scheduleRolePosts } from "./role-posts";
 import { AccessRefusedError, assertAccess, withAccess, type Actor, type Tx, type UserActor } from "./index";

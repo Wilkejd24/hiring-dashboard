@@ -26,7 +26,7 @@ import { checkAssessments, isAdjacentWing } from "@/src/hiring/assessment-form";
 import { listHistoryTx } from "@/src/hiring/history-list";
 import { application, applicationHistory, assessmentResult, candidateStep, stepSubmission } from "@/src/hiring/schema";
 import { stepKinds, type CandidateStep } from "@/src/hiring/setup-definition";
-import { stepRefusals } from "@/src/hiring/steps";
+import { stepRefusals } from "@/src/hiring/step-submit";
 import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
 import { setHumanCheckForTests } from "@/src/platform/captcha";
 import { getDb } from "@/src/platform/db";
