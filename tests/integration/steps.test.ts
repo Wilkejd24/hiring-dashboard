@@ -9,7 +9,7 @@ import { saveAutomaticEmail } from "@/src/access/automatic-emails";
 import { getApplication } from "@/src/access/candidates";
 import { getJob, INTAKE_CONFIRMATION } from "@/src/access/public";
 import { getRole, saveStages, updateRolePublic } from "@/src/access/roles";
-import { NO_EMAIL_FOR_STEP, reopenStep, saveSteps, sendStep, STEP_EMAIL_SUBJECT, submitQuestionnaire } from "@/src/access/steps";
+import { NO_EMAIL_FOR_STEP, reopenStep, saveSteps, sendStep, STEP_EMAIL_SUBJECT } from "@/src/access/steps"; import { submitQuestionnaire } from "@/src/access/step-submissions";
 import { message } from "@/src/comms/schema";
 import { ANSWER_REQUIRED } from "@/src/hiring/answers";
 import { listHistoryTx } from "@/src/hiring/history-list";

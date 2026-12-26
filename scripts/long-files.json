@@ -54,7 +54,6 @@
   "src/access/receipts-move.ts": 382,
   "src/access/receipts-report.ts": 385,
   "src/access/receipts-setup.ts": 440,
-  "src/access/steps.ts": 422,
   "src/access/today.ts": 582,
   "src/communications/schema.ts": 321,
   "src/receipts/hand-in.ts": 441,

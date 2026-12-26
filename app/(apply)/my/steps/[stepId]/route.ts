@@ -1,5 +1,5 @@
 import { APPLICANT_COOKIE } from "@/src/access/applicant";
-import { submitAssessmentsStep, submitIntroVideo, submitQuestionnaire, type StepSubmitAnswer } from "@/src/access/steps";
+import { submitAssessmentsStep, submitIntroVideo, submitQuestionnaire, type StepSubmitAnswer } from "@/src/access/step-submissions";
 import { extractDocumentText } from "@/src/access/text-extraction";
 import { ASSESSMENT_FIELD, assessmentFileField, assessmentKeys, MAX_ASSESSMENT_FIELDS, MAX_RESULT_FILES, TOO_MANY_ASSESSMENT_FIELDS, type AssessmentKey } from "@/src/hiring/assessments";
 import { BODY_TOO_LARGE, MAX_INTAKE_BYTES } from "@/src/hiring/intake-form";

@@ -39,7 +39,7 @@ const { confirmImport, previewImport } = await import("@/src/access/import");
 const { listMessages } = await import("@/src/access/messages");
 const { INTAKE_CONFIRMATION } = await import("@/src/access/public");
 const { updateRolePublic } = await import("@/src/access/roles");
-const { saveSteps, submitQuestionnaire } = await import("@/src/access/steps");
+const { saveSteps } = await import("@/src/access/steps"); const { submitQuestionnaire } = await import("@/src/access/step-submissions");
 const { message } = await import("@/src/comms/schema");
 const { HIRING_PROCESS } = await import("@/src/hiring/model");
 const { applicantLink, application, applicationHistory } = await import("@/src/hiring/schema");

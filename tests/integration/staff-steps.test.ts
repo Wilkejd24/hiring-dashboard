@@ -9,7 +9,8 @@ import { archiveCandidate, deleteCandidate, getApplication } from "@/src/access/
 import { listDocuments, uploadDocument } from "@/src/access/documents";
 import { getRole } from "@/src/access/roles";
 import { saveRoleTeam } from "@/src/access/role-team";
-import { QUESTIONNAIRE_FILE_TYPE, recordStepForCandidate, saveSteps, type StaffStepPost } from "@/src/access/steps";
+import { QUESTIONNAIRE_FILE_TYPE, recordStepForCandidate, type StaffStepPost } from "@/src/access/step-staff-record";
+import { saveSteps } from "@/src/access/steps";
 import { document } from "@/src/core/schema";
 import { message } from "@/src/comms/schema";
 import { application, candidateStep, roleSetupVersion, shareLink, stepSubmission } from "@/src/hiring/schema";
