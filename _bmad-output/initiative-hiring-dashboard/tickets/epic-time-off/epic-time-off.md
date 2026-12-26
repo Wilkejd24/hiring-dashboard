@@ -24,7 +24,7 @@ Days earned or left, pay, sick leave as a type, blocking overlap, several approv
 - No email goes out unless a person presses Send, except the agreed automatic ones. Whether "you have a request" and "it's approved" may be automatic emails is for the hiring manager to agree.
 
 ## To settle with the drawings
-- Who approves: one person for everyone, or each person's own supervisor. HQ's pick: each person has one approver, the same one for everybody unless an admin changes it for someone; and who approves the approver's own.
+- Who approves: **settled**, one person for everyone ("Right now it's one person for all.", 2026-12-26), set by an admin. Leave room in the data for one per person later. Open: who approves the approver's own, and who stands in while they are away.
 - Whether it is a module of its own or lives on Home. It is small: HQ leans to Home and Needs you, with one page behind them, no new color.
 - Whether approved time off should also reach the staff's Google calendars or Planning Center. Nothing is written to either without their choice; typing it in twice is what fails today.
 - What happens with what is already in Planning Center.

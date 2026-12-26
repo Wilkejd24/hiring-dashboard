@@ -262,3 +262,5 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-26: `research-portal-needs/research-portal-needs.md` is in: time off (small version), then getting the staff in a few at a time, then three things without building. Shown to the hiring manager, no answer yet. Open: whether to draw time off, who approves it, and what holds back inviting staff. Epic number for time off: 24.
 
 2026-12-26, hiring manager: "Draw time off". Epic 24 (`tickets/epic-time-off/epic-time-off.md`), with its own design thread.
+
+2026-12-26, hiring manager on who approves time off: "Right now it's one person for all." Passed to the Time off thread.
