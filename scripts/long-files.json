@@ -8,7 +8,6 @@
   "app/(staff)/settings/onboarding/[id]/task-controls.tsx": 456,
   "app/(staff)/settings/receipts/accounts.tsx": 397,
   "app/(staff)/settings/receipts/move/move.tsx": 502,
-  "app/globals.css": 387,
   "scripts/perf/measure.mjs": 638,
   "src/access/applicant.ts": 588,
   "src/access/calendar.ts": 344,

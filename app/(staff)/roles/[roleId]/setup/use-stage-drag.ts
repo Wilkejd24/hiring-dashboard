@@ -9,7 +9,7 @@ type Drag = { id: string; start: Stage[]; order: Stage[]; stop: () => void };
 
 /**
  * While dragging: the grabbing hand over the whole page (`html.stage-dragging` in
- * globals.css), and no scroll anchoring
+ * controls.css), and no scroll anchoring
  * (on a scrolled page the browser would shift the page as rows swap, and the row
  * would run past the pointer). Returns the undo.
  */
