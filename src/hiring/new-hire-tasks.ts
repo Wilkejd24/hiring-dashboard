@@ -1,16 +1,15 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import * as z from "zod";
 import { churchDate } from "@/src/core/church-date";
 import { NotPermittedError } from "@/src/core/errors";
-import { document } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
 import { applicationIdSchema } from "./candidates";
 import { attachDocumentTx, type StoredFile } from "./documents";
 import { HiringInputError } from "./errors";
 import { nothingToRead, TASK_NOT_READY } from "./hire-page-model";
 import { appendHistoryTx } from "./history";
-import { openDetails, parseNewHireDetails, sealDetails, DETAILS_KEY_VERSION, type NewHireDetails } from "./new-hire-details-seal";
-import { ONBOARDING_NOT_ACTIVE, TASK_NOT_OPEN, type TaskState } from "./onboarding-model";
+import { parseNewHireDetails, sealDetails, DETAILS_KEY_VERSION } from "./new-hire-details-seal";
+import { ONBOARDING_NOT_ACTIVE, TASK_NOT_OPEN } from "./onboarding-model";
 import type { HireTaskKind } from "./onboarding-template-model";
 import * as schema from "./schema";
 import { addDays } from "./start-date";
@@ -173,146 +172,6 @@ export async function saveDetailsTx(
     await completeTx(tx, locked);
   }
   return done(locked, "details", correcting);
-}
-
-/** What the new hire sees of one of their tasks (never another person's data). */
-export type HireTaskView = {
-  id: string;
-  title: string;
-  details: string | null;
-  kind: HireTaskKind;
-  state: TaskState;
-  dueDate: string;
-  doneAt: Date | null;
-  /** The file to read, for a Read and acknowledge task. */
-  file: { fileName: string } | null;
-  /** Open, but there is nothing to read yet (no file, no instructions): it can't be ticked. */
-  notReady: boolean;
-  /** The uploaded file's name, once an Upload task is done. */
-  uploadedFileName: string | null;
-  /** Details only: the fields may still be corrected. */
-  canCorrect: boolean;
-};
-
-/** The new hire's tasks of the application's active onboarding, in due-date order. Empty when there is no active onboarding. */
-export async function hireTasksTx(tx: Tx, applicationId: string, now: Date = new Date()): Promise<HireTaskView[]> {
-  if (!applicationIdSchema.safeParse(applicationId).success) return [];
-  const rows = await tx
-    .select({
-      task: schema.onboardingTask,
-      startDate: schema.onboarding.startDate,
-      fileName: schema.companyFile.fileName,
-      uploadedName: document.fileName,
-    })
-    .from(schema.onboardingTask)
-    .innerJoin(schema.onboarding, eq(schema.onboarding.id, schema.onboardingTask.onboardingId))
-    .innerJoin(schema.application, eq(schema.application.id, schema.onboarding.applicationId))
-    .leftJoin(schema.companyFile, and(eq(schema.companyFile.id, schema.onboardingTask.companyFileId), isNull(schema.companyFile.removedAt)))
-    .leftJoin(document, and(eq(document.id, schema.onboardingTask.documentId), isNull(document.removedAt)))
-    .where(
-      and(
-        eq(schema.onboarding.applicationId, applicationId),
-        eq(schema.onboarding.status, "active"),
-        eq(schema.application.outcome, "hired"),
-        eq(schema.onboardingTask.assigneeKind, "new_hire"),
-      ),
-    )
-    .orderBy(asc(schema.onboardingTask.dueDate), asc(schema.onboardingTask.position));
-  const today = churchDate(now);
-  return rows
-    .filter((r) => r.task.hireTaskKind !== null && r.task.state !== "skipped")
-    .map((r) => ({
-      id: r.task.id,
-      title: r.task.title,
-      details: r.task.details,
-      kind: r.task.hireTaskKind as HireTaskKind,
-      state: r.task.state as TaskState,
-      dueDate: r.task.dueDate,
-      doneAt: r.task.doneAt,
-      file: r.task.hireTaskKind === "acknowledge" && r.fileName ? { fileName: r.fileName } : null,
-      notReady: r.task.state === "open" && nothingToRead({ kind: r.task.hireTaskKind, hasFile: r.fileName !== null, details: r.task.details }),
-      uploadedFileName: r.uploadedName,
-      canCorrect: r.task.hireTaskKind === "details" && today <= detailsDeadline(r.startDate),
-    }));
-}
-
-/** One of the new hire's tasks for its own screen, or null when it isn't theirs. */
-export async function hireTaskTx(tx: Tx, applicationId: string, taskId: string, now?: Date): Promise<HireTaskView | null> {
-  if (!taskIdSchema.safeParse(taskId).success) return null;
-  return (await hireTasksTx(tx, applicationId, now)).find((t) => t.id === taskId) ?? null;
-}
-
-/** The new hire's own details, for prefilling their form. Null when none saved (or they don't open). */
-export async function ownDetailsTx(tx: Tx, applicationId: string): Promise<NewHireDetails | null> {
-  return detailsOf(tx, applicationId);
-}
-
-async function detailsOf(tx: Tx, applicationId: string): Promise<NewHireDetails | null> {
-  if (!applicationIdSchema.safeParse(applicationId).success) return null;
-  const [row] = await tx
-    .select({ onboardingId: schema.onboarding.id, sealed: schema.newHireDetails.sealed })
-    .from(schema.newHireDetails)
-    .innerJoin(schema.onboarding, eq(schema.onboarding.id, schema.newHireDetails.onboardingId))
-    .where(eq(schema.onboarding.applicationId, applicationId));
-  return row ? openDetails(row.sealed, row.onboardingId) : null;
-}
-
-/** The company file of one of the new hire's Read and acknowledge tasks, for the file route. */
-export async function taskCompanyFileTx(tx: Tx, applicationId: string, taskId: string) {
-  if (!applicationIdSchema.safeParse(applicationId).success || !taskIdSchema.safeParse(taskId).success) return null;
-  const [row] = await tx
-    .select({
-      onboardingId: schema.onboarding.id,
-      storageKey: schema.companyFile.storageKey,
-      fileName: schema.companyFile.fileName,
-      mediaType: schema.companyFile.mediaType,
-    })
-    .from(schema.onboardingTask)
-    .innerJoin(schema.onboarding, eq(schema.onboarding.id, schema.onboardingTask.onboardingId))
-    .innerJoin(schema.application, eq(schema.application.id, schema.onboarding.applicationId))
-    .innerJoin(schema.companyFile, eq(schema.companyFile.id, schema.onboardingTask.companyFileId))
-    .where(
-      and(
-        eq(schema.onboardingTask.id, taskId),
-        eq(schema.onboarding.applicationId, applicationId),
-        eq(schema.onboarding.status, "active"),
-        eq(schema.application.outcome, "hired"),
-        eq(schema.onboardingTask.hireTaskKind, "acknowledge"),
-        isNull(schema.companyFile.removedAt),
-      ),
-    );
-  return row ?? null;
-}
-
-/** What staff with `onboarding.manage` see of the new hire's submissions (E08-REQ-44). */
-export type Submissions = {
-  onboardingId: string;
-  details: { submittedAt: Date; updatedAt: Date; values: NewHireDetails | null } | null;
-  acknowledged: { taskId: string; acknowledgedAt: Date }[];
-  uploads: { taskId: string; documentId: string; fileName: string }[];
-};
-
-/** E08-REQ-44: the submissions of one application's onboarding, details opened. The caller has checked `onboarding.manage` and records the read. */
-export async function submissionsTx(tx: Tx, applicationId: string): Promise<Submissions | null> {
-  if (!applicationIdSchema.safeParse(applicationId).success) return null;
-  const [ob] = await tx.select({ id: schema.onboarding.id }).from(schema.onboarding).where(eq(schema.onboarding.applicationId, applicationId));
-  if (!ob) return null;
-  const [row] = await tx
-    .select({ sealed: schema.newHireDetails.sealed, submittedAt: schema.newHireDetails.submittedAt, updatedAt: schema.newHireDetails.updatedAt })
-    .from(schema.newHireDetails)
-    .where(eq(schema.newHireDetails.onboardingId, ob.id));
-  const tasks = await tx
-    .select({ id: schema.onboardingTask.id, acknowledgedAt: schema.onboardingTask.acknowledgedAt, documentId: schema.onboardingTask.documentId, fileName: document.fileName })
-    .from(schema.onboardingTask)
-    .leftJoin(document, and(eq(document.id, schema.onboardingTask.documentId), isNull(document.removedAt)))
-    .where(eq(schema.onboardingTask.onboardingId, ob.id))
-    .orderBy(asc(schema.onboardingTask.position));
-  return {
-    onboardingId: ob.id,
-    details: row ? { submittedAt: row.submittedAt, updatedAt: row.updatedAt, values: await openDetails(row.sealed, ob.id) } : null,
-    acknowledged: tasks.filter((t) => t.acknowledgedAt).map((t) => ({ taskId: t.id, acknowledgedAt: t.acknowledgedAt as Date })),
-    uploads: tasks.filter((t) => t.documentId && t.fileName).map((t) => ({ taskId: t.id, documentId: t.documentId as string, fileName: t.fileName as string })),
-  };
 }
 
 /** True when `taskId` is an open Upload task of this application's active onboarding: checked before a file is stored (nothing locked, nothing written). */

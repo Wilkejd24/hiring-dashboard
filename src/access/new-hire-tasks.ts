@@ -5,20 +5,21 @@ import { findLinkTx, hashToken, isTokenShaped, linkState } from "@/src/hiring/ap
 import { isHiringInputError } from "@/src/hiring/errors";
 import {
   acknowledgeTx,
-  hireTaskTx,
-  hireTasksTx,
-  ownDetailsTx,
   saveDetailsTx,
-  submissionsTx,
-  taskCompanyFileTx,
   tickTx,
   uploadAllowedTx,
   uploadTx,
   TASK_GONE,
   type HireTaskDone,
-  type HireTaskView,
-  type Submissions,
 } from "@/src/hiring/new-hire-tasks";
+import {
+  hireTaskTx,
+  hireTasksTx,
+  ownDetailsTx,
+  taskCompanyFileTx,
+  type HireTaskView,
+} from "@/src/hiring/new-hire-task-views";
+import { submissionsTx, type Submissions } from "@/src/hiring/new-hire-submissions";
 import type { NewHireDetails } from "@/src/hiring/new-hire-details-seal";
 import { saveQuickWordTx, QUICK_WORD_CLOSED } from "@/src/hiring/quick-word";
 import { can } from "@/src/identity/permissions";

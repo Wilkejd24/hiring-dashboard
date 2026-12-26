@@ -34,7 +34,7 @@ import {
   type WelcomeSaved,
 } from "@/src/hiring/onboarding";
 import { previewContextTx, welcomeViewTx, type WelcomeView } from "@/src/hiring/hire-page";
-import { hireTasksTx, type HireTaskView } from "@/src/hiring/new-hire-tasks";
+import { hireTasksTx, type HireTaskView } from "@/src/hiring/new-hire-task-views";
 import { activeWelcomeTemplateTx, ensureWelcomeTemplateTx } from "@/src/comms/templates";
 import { fillInValues, fillTemplate, unfilledFillIns } from "@/src/comms/fill-ins";
 import { HiringInputError } from "@/src/hiring/errors";
