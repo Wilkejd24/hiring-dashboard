@@ -1,5 +1,5 @@
-import { readMenuCounts } from "@/app/(staff)/menu-counters";
-import { getStaffSession } from "@/src/identity/session";
+import { readMenuCounts } from "@/components/menu/menu-counters";
+import { getStaffSession } from "@/data/identity/session";
 
 export const dynamic = "force-dynamic";
 

@@ -3,10 +3,10 @@
 import { eq, sql } from "drizzle-orm";
 import { renderToReadableStream } from "react-dom/server.edge";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { saveProgress } from "@/src/access/getting-started";
-import { isAccessRefused, type UserActor } from "@/src/access";
-import { recordHire } from "@/src/access/moves";
-import { completeMyTask, listMyTasks, MY_TASK_GONE } from "@/src/access/my-tasks";
+import { saveProgress } from "@/data/access/getting-started";
+import { isAccessRefused, type UserActor } from "@/data/access";
+import { recordHire } from "@/data/access/moves";
+import { completeMyTask, listMyTasks, MY_TASK_GONE } from "@/data/access/my-tasks";
 import {
   addOnboardingTask,
   cancelOnboarding,
@@ -14,18 +14,18 @@ import {
   editOnboardingTask,
   skipOnboardingTask,
   startOnboarding,
-} from "@/src/access/onboarding";
-import { getOnboarding } from "@/src/access/onboarding-reads";
-import { getNewHire } from "@/src/access/onboarding-staff";
-import { saveRoleTeam } from "@/src/access/role-team";
-import { updateUser } from "@/src/access/users";
+} from "@/data/access/onboarding";
+import { getOnboarding } from "@/data/access/onboarding-reads";
+import { getNewHire } from "@/data/access/onboarding-staff";
+import { saveRoleTeam } from "@/data/access/role-team";
+import { updateUser } from "@/data/access/users";
 import Home from "@/app/(staff)/(home)/page";
 import MyTasksPage from "@/app/(staff)/my-tasks/page";
-import { STARTER_TEMPLATE_ID } from "@/src/hiring/onboarding-template-model";
-import { onboardingTask, role } from "@/src/hiring/schema";
-import { addDays } from "@/src/hiring/start-date";
-import { churchDate } from "@/src/core/church-date";
-import { getDb } from "@/src/platform/db";
+import { STARTER_TEMPLATE_ID } from "@/data/hiring/onboarding-template-model";
+import { onboardingTask, role } from "@/data/hiring/schema";
+import { addDays } from "@/data/hiring/start-date";
+import { churchDate } from "@/data/core/church-date";
+import { getDb } from "@/data/platform/db";
 import { HIRE_START } from "./onboarding-helpers";
 import { accessFor, actorFor, addCandidateOk, addUser, auditEvents, openRole, ownerDb, resetDatabase, signIn } from "./helpers";
 

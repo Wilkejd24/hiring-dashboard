@@ -6,8 +6,8 @@
  */
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight } from "@/app/ui/icons";
-import { button } from "@/app/ui/styles";
+import { ChevronLeft, ChevronRight } from "@/components/icons/icons";
+import { button } from "@/components/controls/styles";
 import { SavedMessage } from "../../roles/ui";
 import { Zoom } from "../pages-view";
 import { SendBack } from "./buttons";

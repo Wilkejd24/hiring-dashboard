@@ -1,5 +1,5 @@
-import { sniffPictureOrPdf } from "@/src/core/file-kind";
-import { RECEIPT_FILE_MAX_BYTES, RECEIPT_TOO_LARGE, RECEIPT_WRONG_TYPE } from "@/src/receipts/model";
+import { sniffPictureOrPdf } from "@/data/core/file-kind";
+import { RECEIPT_FILE_MAX_BYTES, RECEIPT_TOO_LARGE, RECEIPT_WRONG_TYPE } from "@/data/receipts/model";
 import { copiesOf } from "./process";
 
 /**

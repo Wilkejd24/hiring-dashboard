@@ -2,7 +2,7 @@
 
 // The top of the form: book a time or let them pick, and how invites will go out.
 
-import type { ScheduleData } from "@/src/access/interviews";
+import type { ScheduleData } from "@/data/access/interviews";
 import { primaryButton, secondaryButton } from "../../../ui";
 import type { EditInterview } from "./schedule-interview-dialog";
 

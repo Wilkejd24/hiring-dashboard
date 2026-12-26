@@ -2,7 +2,7 @@
 
 // The DISC fields: a primary style and an optional secondary one.
 
-import { DISC_STYLES, type DiscStyle } from "@/src/hiring/assessments";
+import { DISC_STYLES, type DiscStyle } from "@/data/hiring/assessments";
 import type { BodyProps } from "./assessment-body-props";
 import { FieldError } from "./field-error";
 import { labelClass } from "./field-styles";

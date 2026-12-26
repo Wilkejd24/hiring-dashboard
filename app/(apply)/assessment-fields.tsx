@@ -1,13 +1,13 @@
 "use client";
 
-import { assessmentKeys } from "@/src/hiring/assessments";
+import { assessmentKeys } from "@/data/hiring/assessments";
 import { AssessmentCard } from "./assessment-card";
 
 /**
  * E04-REQ-25, 34, 35 (PRD D2): the five optional assessments' fields, one
  * component for the application form, the assessments step on `/my` and the
  * staff Record dialog (AD-E4-6). Field names stay `a_<key>_<field>`
- * (`src/hiring/assessments.ts`), so a plain FormData carries them and the
+ * (`data/hiring/assessments.ts`), so a plain FormData carries them and the
  * server checks are unchanged.
  *
  * Look (UX assessments review, 2026-12-16): a card per assessment with a
@@ -51,4 +51,4 @@ export function assessmentValues(form: HTMLFormElement): Record<string, string> 
 }
 
 /** Kept here for the callers that import it with the fields. */
-export { dropEmptyFiles } from "@/src/hiring/form-files";
+export { dropEmptyFiles } from "@/data/hiring/form-files";

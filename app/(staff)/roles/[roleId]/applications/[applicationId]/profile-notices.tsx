@@ -1,8 +1,8 @@
 // The notices a profile can show: archived, the answer to a Confirm link, duplicates, no email, a failed upload.
 
-import Link from "@/app/ui/link";
-import type { ApplicationProfile } from "@/src/access/candidates";
-import { formatDay } from "../../../../format";
+import Link from "@/components/controls/link";
+import type { ApplicationProfile } from "@/data/access/candidates";
+import { formatDay } from "@/components/formatting/format";
 import { UnarchiveButton } from "./archive-controls";
 import { AddEmailButton } from "./details-edit-button";
 

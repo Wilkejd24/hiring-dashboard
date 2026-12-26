@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
-import { ChevronLeft } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import { SegmentedControl } from "@/app/ui/segmented-control";
-import { actorFromSession } from "@/src/access";
-import { getEveryone } from "@/src/access/time-off-everyone";
-import { getMyTimeOff } from "@/src/access/time-off-views";
-import { requireStaffSession } from "@/src/identity/session";
+import { ChevronLeft } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import { SegmentedControl } from "@/components/controls/segmented-control";
+import { actorFromSession } from "@/data/access";
+import { getEveryone } from "@/data/access/time-off-everyone";
+import { getMyTimeOff } from "@/data/access/time-off-views";
+import { requireStaffSession } from "@/data/identity/session";
 import { SavedMessage } from "../roles/ui";
 import { AddButton } from "./add-button";
 import { EveryoneView } from "./everyone";

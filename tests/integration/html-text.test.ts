@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { htmlToText } from "@/src/core/html-text";
+import { htmlToText } from "@/data/core/html-text";
 import { indeedPage } from "../fixtures/drive-folder";
 
 describe("htmlToText (AD-23, E02-REQ-67)", () => {

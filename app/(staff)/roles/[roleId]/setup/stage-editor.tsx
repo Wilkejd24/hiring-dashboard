@@ -1,13 +1,13 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import Link from "@/app/ui/link";
+import Link from "@/components/controls/link";
 import { useRouter } from "next/navigation";
-import type { RoleStatus } from "@/src/hiring/model";
-import type { SetupDefinition, Stage } from "@/src/hiring/setup-definition";
-import { MAX_STAGES, moveStage, sameStages } from "@/src/hiring/setup-text";
-import { OlderCopyNote, RestoredNote, useKeptChanges } from "../../../kept-changes";
-import { SaveProblemText, saveProblem, type SaveProblem } from "../../../save-problem";
+import type { RoleStatus } from "@/data/hiring/model";
+import type { SetupDefinition, Stage } from "@/data/hiring/setup-definition";
+import { MAX_STAGES, moveStage, sameStages } from "@/data/hiring/setup-text";
+import { OlderCopyNote, RestoredNote, useKeptChanges } from "@/components/unsaved-work/kept-changes";
+import { SaveProblemText, saveProblem, type SaveProblem } from "@/components/unsaved-work/save-problem";
 import { saveStagesAction } from "../../stage-actions";
 import { Dialog, ErrorBox, secondaryButton, useUnsavedGuard } from "../../ui";
 import { RemoveStageForm } from "../remove-stage-form";

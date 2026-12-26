@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Card } from "@/app/ui/card";
-import Link from "@/app/ui/link";
-import { button } from "@/app/ui/styles";
-import type { HandInScreen, HandInSummary } from "@/src/access/receipts-hand-in";
-import type { ActionResult } from "@/src/core/result";
-import { pickChartYear, yearOfDate } from "@/src/receipts/chart-year";
-import { countWords, handInTotals, problemWords, type HandInReceipt } from "@/src/receipts/hand-in-model";
-import { formatCents } from "@/src/receipts/money";
+import { Card } from "@/components/display/card";
+import Link from "@/components/controls/link";
+import { button } from "@/components/controls/styles";
+import type { HandInScreen, HandInSummary } from "@/data/access/receipts-hand-in";
+import type { ActionResult } from "@/data/core/result";
+import { pickChartYear, yearOfDate } from "@/data/receipts/chart-year";
+import { countWords, handInTotals, problemWords, type HandInReceipt } from "@/data/receipts/hand-in-model";
+import { formatCents } from "@/data/receipts/money";
 import { AccountPicker } from "../(mine)/check/[id]/account-picker";
 import { PdfLink } from "../open-pdf";
 import { dayWords } from "../words";

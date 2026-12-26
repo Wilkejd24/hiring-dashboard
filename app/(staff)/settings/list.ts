@@ -1,5 +1,5 @@
-import type { SettingValueKey } from "@/src/access/settings-values";
-import { can, type Permission, type Who } from "@/src/identity/permissions";
+import type { SettingValueKey } from "@/data/access/settings-values";
+import { can, type Permission, type Who } from "@/data/identity/permissions";
 
 /**
  * Story 19.7: every setting, the one table. It draws the Settings page and its search, each module's list of settings

@@ -4,13 +4,13 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import Link from "@/app/ui/link";
-import { input } from "@/app/ui/styles";
-import type { Mileage, TripView } from "@/src/access/receipts-mileage";
-import type { ActionResult } from "@/src/core/result";
-import { formatRate, parseMilesX100, rateForDate, tripCents } from "@/src/receipts/mileage";
-import { formatCents } from "@/src/receipts/money";
-import { PURPOSE_MAX, USUAL_NAME_MAX, type TripEnd, type TripInput } from "@/src/receipts/trip-model";
+import Link from "@/components/controls/link";
+import { input } from "@/components/controls/styles";
+import type { Mileage, TripView } from "@/data/access/receipts-mileage";
+import type { ActionResult } from "@/data/core/result";
+import { formatRate, parseMilesX100, rateForDate, tripCents } from "@/data/receipts/mileage";
+import { formatCents } from "@/data/receipts/money";
+import { PURPOSE_MAX, USUAL_NAME_MAX, type TripEnd, type TripInput } from "@/data/receipts/trip-model";
 import { useChanged, useUnsavedGuard } from "../../roles/ui";
 import { dayWords } from "../words";
 import { addTripAction, changeTripAction, putBackTripAction } from "./actions";

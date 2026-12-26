@@ -2,12 +2,12 @@
 
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { isLinkDead } from "@/src/access";
-import { issueReviewDocumentLink } from "@/src/access/document-links";
-import { nameViewer, reviewCredential } from "@/src/access/review";
-import { errorFields } from "@/src/core/log";
-import { pendingCookieName, reviewCookiePath, viewerCookie } from "@/src/core/review-session";
-import { clientAddress } from "@/src/http/client-address";
+import { isLinkDead } from "@/data/access";
+import { issueReviewDocumentLink } from "@/data/access/document-links";
+import { nameViewer, reviewCredential } from "@/data/access/review";
+import { errorFields } from "@/data/core/log";
+import { pendingCookieName, reviewCookiePath, viewerCookie } from "@/data/core/review-session";
+import { clientAddress } from "@/data/http/client-address";
 import { secureFromHeaders } from "./session-cookie";
 
 export type NameState = { message: string } | null;

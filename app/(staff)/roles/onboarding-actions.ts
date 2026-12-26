@@ -11,9 +11,9 @@ import {
   saveWelcomeDetails,
   skipOnboardingTask,
   startOnboarding,
-} from "@/src/access/onboarding";
-import { sendWelcome } from "@/src/access/onboarding-welcome-send";
-import type { ActionResult } from "@/src/core/result";
+} from "@/data/access/onboarding";
+import { sendWelcome } from "@/data/access/onboarding-welcome-send";
+import type { ActionResult } from "@/data/core/result";
 import { actor, bare, guarded, revalidateHiring, type FormState } from "./hiring-action-guard";
 
 /** E08-REQ-07: ⋯ More → Change start date. */

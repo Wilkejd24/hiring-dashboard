@@ -3,11 +3,11 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { GET as forgetRoute } from "@/app/(apply)/my/forget/route";
-import { getApplicantPage, LINK_EMAIL_SUBJECT, LINK_PERSONAL_NOTE } from "@/src/access/applicant";
-import { acknowledgeTx } from "@/src/access/acknowledgment";
-import { endOlderLinksTx, issueLinkTx, linkState } from "@/src/hiring/applicant-links";
-import { applicantLink } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { getApplicantPage, LINK_EMAIL_SUBJECT, LINK_PERSONAL_NOTE } from "@/data/access/applicant";
+import { acknowledgeTx } from "@/data/access/acknowledgment";
+import { endOlderLinksTx, issueLinkTx, linkState } from "@/data/hiring/applicant-links";
+import { applicantLink } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { auditEvents, clearEmails, readEmails } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
 import { SAM, RESUME_NAME, DAY, open, issuedTokens, tokensTo, setup, freshToken, decide, suiteHooks } from "./applicant-page-setup";

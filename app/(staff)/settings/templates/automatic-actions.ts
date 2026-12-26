@@ -1,11 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession } from "@/src/access";
-import { resetAutomaticEmail, saveAutomaticEmail } from "@/src/access/automatic-emails";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { resetAutomaticEmail, saveAutomaticEmail } from "@/data/access/automatic-emails";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
 
 /** Server actions for the Automatic emails section of Settings → Message templates. */
 

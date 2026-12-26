@@ -1,6 +1,6 @@
-import { avatarTint } from "@/app/ui/avatar";
-import { addDays, longDay, monthDay } from "@/src/communications/days";
-import { daysWords, listWords, meets, type Off } from "@/src/time-off/model";
+import { avatarTint } from "@/components/display/avatar";
+import { addDays, longDay, monthDay } from "@/data/communications/days";
+import { daysWords, listWords, meets, type Off } from "@/data/time-off/model";
 
 const BAR = 24;
 

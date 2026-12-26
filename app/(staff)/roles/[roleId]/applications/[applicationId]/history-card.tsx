@@ -1,7 +1,7 @@
 "use client";
 
-import type { HistoryItem } from "@/src/access/candidates";
-import { formatChurchDate, formatDay, formatTime } from "../../../../format";
+import type { HistoryItem } from "@/data/access/candidates";
+import { formatChurchDate, formatDay, formatTime } from "@/components/formatting/format";
 
 
 /** Story 3.4: "committee vote" or "consistory vote". */

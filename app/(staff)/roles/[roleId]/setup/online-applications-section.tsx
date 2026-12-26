@@ -1,11 +1,11 @@
 /** The top of the Application step: whether the role is listed, the job listing form or its read-only view, and the preview link. */
-import Link from "@/app/ui/link";
-import { JobMarkdown } from "@/app/ui/markdown";
-import type { RolePage } from "@/src/access/roles";
-import { publicHref } from "@/src/core/addresses";
-import { churchDate } from "@/src/core/church-date";
-import { CARD_PHOTOS } from "@/src/hiring/card-photos";
-import { applyByPassed, employmentTypeLabel, formatDate, formatPay, isListed, roleStatusLabel } from "@/src/hiring/model";
+import Link from "@/components/controls/link";
+import { JobMarkdown } from "@/components/display/markdown";
+import type { RolePage } from "@/data/access/roles";
+import { publicHref } from "@/data/core/addresses";
+import { churchDate } from "@/data/core/church-date";
+import { CARD_PHOTOS } from "@/data/hiring/card-photos";
+import { applyByPassed, employmentTypeLabel, formatDate, formatPay, isListed, roleStatusLabel } from "@/data/hiring/model";
 import { OnlineApplicationsForm } from "./online-applications-form";
 
 export function OnlineApplicationsSection({

@@ -3,9 +3,9 @@
 // The "Edit stages" dialog, which adds, renames, reorders and removes a role's stages in one place.
 
 import { useEffect, useRef, useState } from "react";
-import { iconButton } from "@/app/ui/styles";
-import { MAX_STAGE_NAME } from "@/src/hiring/setup-text";
-import { mayDiscard } from "../../leaving";
+import { iconButton } from "@/components/controls/styles";
+import { MAX_STAGE_NAME } from "@/data/hiring/setup-text";
+import { mayDiscard } from "@/components/unsaved-work/leaving";
 import { Dialog, ErrorBox, inputClass, textButton, useUnsavedGuard } from "../ui";
 import { AddStageForm, UNSAVED_STAGE } from "./add-stage-form";
 import { Removal } from "./remove-stage-form";

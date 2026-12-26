@@ -1,8 +1,8 @@
 // Story 22.1: from a date, a level and today to each place's days. Pure; no database.
 import { describe, expect, it } from "vitest";
-import { mergeDates, missedNotes, planDates } from "@/src/communications/dates";
-import { addDays, listDays, weekdayOf, weekLabel, weekStart } from "@/src/communications/days";
-import type { Level, PlaceRule } from "@/src/communications/model";
+import { mergeDates, missedNotes, planDates } from "@/data/communications/dates";
+import { addDays, listDays, weekdayOf, weekLabel, weekStart } from "@/data/communications/days";
+import type { Level, PlaceRule } from "@/data/communications/model";
 
 const place = (id: string, weekday: number | null, weeks: Partial<Record<Level, number>>, extra: Partial<PlaceRule> = {}): PlaceRule => ({
   id,

@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "@/app/ui/link";
+import Link from "@/components/controls/link";
 import { useState, useTransition } from "react";
-import { link } from "@/app/ui/styles";
+import { link } from "@/components/controls/styles";
 import { announceSaved, Dialog, ErrorBox, inputClass, primaryButton, textButton, useUnsavedGuard } from "../roles/ui";
 import { keepInMindAction, removeFromKeepInMindAction } from "./actions";
 

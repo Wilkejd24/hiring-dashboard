@@ -1,14 +1,14 @@
 // Stories 22.2 and 22.7: the design job of a request, its brief, sending it, the facts check and done, through the data access layer. Every person and event is made up.
 import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AccessRefusedError, type UserActor } from "@/src/access";
-import { getRequest, listAllJobs, listMyJobs, sayYes, setJobDone } from "@/src/access/communication-answers";
-import { countRequestsForMenu, listMyRequests, listUnseenAnswers, markAnswersSeen, sendRequest } from "@/src/access/communication-requests";
-import { addItem, CHANGED, deleteItem, getAddForm, getItem, getPlan, getToDo, markReady } from "@/src/access/communications";
-import { addDesignToItem, addJob, askForFacts, checkFacts, getBrief, getItemDesign, listMyDrafts, markSent, removeJob, saveBrief } from "@/src/access/communications-design";
-import { getDesignSite, setDesignUrl } from "@/src/access/communications-settings";
-import type { ItemInput } from "@/src/communications/model";
-import { blankAnswers } from "@/src/communications/request";
+import { AccessRefusedError, type UserActor } from "@/data/access";
+import { getRequest, listAllJobs, listMyJobs, sayYes, setJobDone } from "@/data/access/communication-answers";
+import { countRequestsForMenu, listMyRequests, listUnseenAnswers, markAnswersSeen, sendRequest } from "@/data/access/communication-requests";
+import { addItem, CHANGED, deleteItem, getAddForm, getItem, getPlan, getToDo, markReady } from "@/data/access/communications";
+import { addDesignToItem, addJob, askForFacts, checkFacts, getBrief, getItemDesign, listMyDrafts, markSent, removeJob, saveBrief } from "@/data/access/communications-design";
+import { getDesignSite, setDesignUrl } from "@/data/access/communications-settings";
+import type { ItemInput } from "@/data/communications/model";
+import { blankAnswers } from "@/data/communications/request";
 import { actorFor, addUser, auditEvents, giveCommunicationsTo, ownerDb, resetDatabase, setCommunicationsManager } from "./helpers";
 
 vi.mock("next/headers", () => ({

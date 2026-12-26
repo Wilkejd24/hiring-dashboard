@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
-import { Camera, Car, Upload } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import { RECEIPT_ACCEPT, RECEIPT_MAX_FILES } from "@/src/receipts/model";
+import { Camera, Car, Upload } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import { RECEIPT_ACCEPT, RECEIPT_MAX_FILES } from "@/data/receipts/model";
 import { Dialog, ErrorBox, primaryButton, secondaryButton, useUnsavedGuard } from "../roles/ui";
 import { keep, refusalOf, requestReading, send, type Waiting } from "./queue";
 

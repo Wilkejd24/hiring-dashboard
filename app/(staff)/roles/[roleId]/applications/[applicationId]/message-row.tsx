@@ -3,7 +3,7 @@
 // One sent, scheduled or failed message in the activity list, with what can still be done to it.
 
 import { useState, useTransition } from "react";
-import type { MessageItem } from "@/src/access/messages";
+import type { MessageItem } from "@/data/access/messages";
 import {
   messageFailureText,
   messageHeldText,
@@ -12,12 +12,12 @@ import {
   messageKindLabel,
   messageStatusLabel,
   type MessageStatus,
-} from "@/src/comms/model";
-import { formatDayTime } from "../../../../format";
+} from "@/data/comms/model";
+import { formatDayTime } from "@/components/formatting/format";
 import { HeldMessageActions } from "../../../held-controls";
 import { SendLaterActions } from "./message-compose";
-import { fileSizeLabel } from "@/src/comms/attachment-limits";
-import { sendLaterLabel } from "@/src/comms/send-later";
+import { fileSizeLabel } from "@/data/comms/attachment-limits";
+import { sendLaterLabel } from "@/data/comms/send-later";
 import { retryMessageAction, type SendResult } from "../../../message-actions";
 import { announceSaved, ErrorBox, secondaryButton } from "../../../ui";
 import { CONNECTION } from "./connection-error";

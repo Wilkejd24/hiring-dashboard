@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { button } from "@/app/ui/styles";
+import { button } from "@/components/controls/styles";
 import { ApplyLink } from "./apply-link";
 
 /**

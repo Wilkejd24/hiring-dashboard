@@ -124,11 +124,11 @@ need to be added to `logos/`.**
 - **Wordmark:** the symbol plus "CHRIST COMMUNITY CHURCH" on one line. Keep at least
   0.25" (50px) of clear space. This is the best fit for an app header.
 - **Symbol:** a rounded drop shape with one square corner (top right) and a cross cut out of it.
-  In the app: `ChurchMark` (`app/ui/church-mark.tsx`), Terracotta on the surface, no tile behind it. Keep at least 0.5" (100px) of
+  In the app: `ChurchMark` (`components/icons/church-mark.tsx`), Terracotta on the surface, no tile behind it. Keep at least 0.5" (100px) of
   clear space. It may bleed off the outer edges of a page. Use it for the favicon and
   app icon of the public pages.
 - **Staff portal icon** (story 19.20): the symbol, unchanged, on a clipboard over Terracotta. Files in
-  `public/staff-app/`, in the app `StaffIcon` (`app/ui/staff-icon.tsx`). Staff pages and sign-in only, never
+  `public/staff-app/`, in the app `StaffIcon` (`components/icons/staff-icon.tsx`). Staff pages and sign-in only, never
   on public pages, applicants' pages or emails. On a phone its name is **CCC Staff**. It has its own colors in light and
   dark, and a thin ring (`--mark-ring`) on a module's color.
 - **Inverse:** two-toned (Terracotta symbol, white type) or single-color white, for
@@ -227,7 +227,7 @@ staff app they follow the module.
 
 Approved 2026-12-24 (stories 19.5 and 19.6,
 [drawing](../../_bmad-output/initiative-hiring-dashboard/ux-portal-2026-12/proposed-colors-a.jpg)).
-The table lives in `app/(staff)/module-colors.ts`.
+The table lives in `components/appearance/module-colors.ts`.
 
 | Module | Palette color | Frame fill / on it | `--accent` | `--accent-hover` | `--accent-soft` | `--accent-soft-text` |
 |---|---|---|---|---|---|---|
@@ -277,7 +277,7 @@ Chart series order is unchanged: Terracotta, Seafoam, Espresso, Wheat, Sage, Cla
 Approved 2026-12-24 (story 19.23,
 [drawing](../../_bmad-output/initiative-hiring-dashboard/ux-module-logos-2026-12/module-logos-3-symbol-style.png), option 1).
 Home, Settings and each module have a solid logo; the pages inside a module keep line icons. All of them are `LOGO` in
-`app/ui/icons.tsx`, the one source for the menu, Home's rows, the phone's bars and the Settings page.
+`components/icons/icons.tsx`, the one source for the menu, Home's rows, the phone's bars and the Settings page.
 
 To draw the next one:
 
@@ -296,7 +296,7 @@ To draw the next one:
 Approved 2026-12-24 (story 19.11,
 [drawings](../../_bmad-output/initiative-hiring-dashboard/ux-dark-mode-2026-12/)). Staff pages only.
 Light mode is the values above, unchanged. The dark values live in one place,
-`app/(staff)/dark-colors.ts`, and a test checks every pair: 4.5:1 for text, 3:1 for edges, icons
+`components/appearance/dark-colors.ts`, and a test checks every pair: 4.5:1 for text, 3:1 for edges, icons
 and focus.
 
 - **The choice** is in the user menu, "Light or dark": Same as my device (the default), Light, Dark.
@@ -374,7 +374,7 @@ jobs headline.
 
 ### Icons
 
-`lucide-react`, imported one by one through `app/ui/icons.tsx` (the only file that
+`lucide-react`, imported one by one through `components/icons/icons.tsx` (the only file that
 imports the package), so the set stays small and consistent. 16px in buttons and chips,
 18px in navigation and list rows, 20px in empty states. Stroke 1.75 on public pages. In the staff portal the line is as heavy
 as the bold words beside it (`base.css`): 2.4 up to 15px, 2.25 at 16px, 2.1 at 18–20px, 2 at
@@ -436,10 +436,10 @@ Every time and easing has a name in `globals.css`. Use the names, never a number
   the press. What dissolves is a picture: the new page under it can be pressed from its first moment.
 - **Only `opacity` and `transform` move** (story 19.30). A phone does that without laying out or drawing the page again.
   Never animate a height, a padding, a clip or a size, and never many small things at once.
-- Motion starts after the first drawing of what moves (`app/(staff)/when-drawn.ts`): a slow page may start late, but does not jerk.
+- Motion starts after the first drawing of what moves (`components/motion/when-drawn.ts`): a slow page may start late, but does not jerk.
 - Only what is close to its button comes out of it. A button at the top with a sheet at the bottom does not.
 - No bouncing, no sliding, no rows one after the other.
-- `app/(staff)/motion.tsx` marks what comes and goes. A page, `Dialog`, `.ui-menu` and
+- `components/motion/motion.tsx` marks what comes and goes. A page, `Dialog`, `.ui-menu` and
   `.ui-toast` get this without any work. A picture never asks the server for a file again.
 - Public job pages keep still: only their dialogs and hover changes ease, as before.
 
@@ -452,10 +452,10 @@ No control sets `outline: none` without replacing it.
 
 ## Components
 
-Shared pieces live in `app/ui/`. Class-string helpers (for links and buttons that must
-stay `<a>` or `<button>`) live in `app/ui/styles.ts`. `app/(staff)/roles/ui.tsx` keeps
+Shared pieces live in `components/`, in folders by job (README.md, "Layout"). Class-string helpers (for links and buttons that must
+stay `<a>` or `<button>`) live in `components/controls/styles.ts`. `app/(staff)/roles/ui.tsx` keeps
 its behaviour helpers (`Dialog`, `SavedMessage`, `submitKeepingText`, guards) and takes
-its looks from `app/ui/styles.ts`.
+its looks from `components/controls/styles.ts`.
 
 ### Button
 
@@ -680,7 +680,7 @@ Added 2026-12-22 after the hiring manager's phone review. Desktop is unaffected;
   Writeup / Committee right. **At 1280px and wider** the right column becomes a sticky
   **Properties** panel (added, source, address, votes, steps), with Writeup and
   Committee under it. An empty resume or notes card is one line.
-- **Reason chips** (`app/ui/reason-chip.tsx`): one colour per reason everywhere. New and
+- **Reason chips** (`components/display/reason-chip.tsx`): one colour per reason everywhere. New and
   New reply `info`; No reply and time problems `warning`; Next step waiting, Confirm
   interview time and Onboarding `accent`; Step returned `success`; Not told and message
   problems `danger`.

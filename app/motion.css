@@ -19,7 +19,7 @@
   /* A pressed entry takes its mark quietly while its page is on its way (story 19.12). */
   [data-frame]:has([data-pressed]) a { transition: background-color var(--motion-quick) var(--motion-ease), color var(--motion-quick) var(--motion-ease); }
 
-  /* Story 19.14: staff pages only (`data-staff`); `app/(staff)/motion.tsx` sets the marks. */
+  /* Story 19.14: staff pages only (`data-staff`); `components/motion/motion.tsx` sets the marks. */
   @keyframes ui-leave { to { opacity: 0; transform: var(--leave, none); } }
   /* A part of the page that loaded later. */
   [data-enter] { animation: ui-fade var(--motion-page) var(--motion-ease); }
@@ -51,7 +51,7 @@
   .ui-panel[hidden] { opacity: 0; transform: scale(0.96); pointer-events: none; }
   @starting-style { .ui-panel:not([hidden]) { opacity: 0; transform: scale(0.96); } }
   /* Story 19.30: motion changes only opacity and transform, which a phone moves without drawing the page again, and it
-     waits for the first drawing of what it moves (`app/(staff)/when-drawn.ts`). */
+     waits for the first drawing of what it moves (`components/motion/when-drawn.ts`). */
   [data-staff] [data-hold][data-hold][data-hold], [data-staff] [data-hold][data-hold]::backdrop { animation-play-state: paused; will-change: opacity; }
   @media (max-width: 759.98px) {
     /* A sheet whose button is beside it comes up from there and goes back to it. */

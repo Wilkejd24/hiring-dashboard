@@ -2,11 +2,11 @@
 
 // Everything typed or chosen in the Schedule interview form, and the warning before it is thrown away.
 
-import { formatPhone } from "@/src/core/phone-format";
+import { formatPhone } from "@/data/core/phone-format";
 import { useState, useTransition } from "react";
-import type { ScheduleData } from "@/src/access/interviews";
-import { INTERVIEW_LENGTH_DEFAULT } from "@/src/hiring/interview-types";
-import { OFFER_WINDOW_DEFAULT } from "@/src/hiring/offer-model";
+import type { ScheduleData } from "@/data/access/interviews";
+import { INTERVIEW_LENGTH_DEFAULT } from "@/data/hiring/interview-types";
+import { OFFER_WINDOW_DEFAULT } from "@/data/hiring/offer-model";
 import { useUnsavedGuard, useChanged } from "../../../ui";
 import { churchDateTime } from "./church-date-time";
 import { churchAddress, type PlaceKind } from "./interview-place";

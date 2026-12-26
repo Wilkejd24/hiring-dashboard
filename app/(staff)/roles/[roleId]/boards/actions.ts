@@ -1,13 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession } from "@/src/access";
-import { editPost, markOtherPosted, markPosted, takeDownPost, undoPost } from "@/src/access/board-posts";
-import { errorFields } from "@/src/core/log";
-import { fail, ok, type ActionResult } from "@/src/core/result";
-import { saveRolePostText } from "@/src/access/role-posts";
-import type { PostPiece } from "@/src/hiring/role-posts-model";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { editPost, markOtherPosted, markPosted, takeDownPost, undoPost } from "@/data/access/board-posts";
+import { errorFields } from "@/data/core/log";
+import { fail, ok, type ActionResult } from "@/data/core/result";
+import { saveRolePostText } from "@/data/access/role-posts";
+import type { PostPiece } from "@/data/hiring/role-posts-model";
+import { requireStaffSession } from "@/data/identity/session";
 
 const FAILED = "Couldn't save. Check your connection and try again.";
 

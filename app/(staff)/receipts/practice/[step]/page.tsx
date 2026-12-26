@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { churchDate } from "@/src/core/church-date";
+import { churchDate } from "@/data/core/church-date";
 import { loadGettingStarted } from "../../../getting-started/load";
 import { nextStep } from "../../../getting-started/steps";
 import { Practice, type PracticeStep } from "../practice";

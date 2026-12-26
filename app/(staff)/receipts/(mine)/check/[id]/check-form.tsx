@@ -4,16 +4,16 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Card } from "@/app/ui/card";
-import { Plus } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import { link } from "@/app/ui/styles";
-import type { ReceiptView, SaveReceiptInput } from "@/src/access/receipts-add";
-import { pickChartYear, yearOfDate } from "@/src/receipts/chart-year";
-import { VENDOR_MAX, type PaidBy } from "@/src/receipts/model";
-import { centsToInput, parseCents } from "@/src/receipts/money";
-import { suggestAccounts } from "@/src/receipts/suggest";
-import { normalizeVendor } from "@/src/receipts/vendor";
+import { Card } from "@/components/display/card";
+import { Plus } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import { link } from "@/components/controls/styles";
+import type { ReceiptView, SaveReceiptInput } from "@/data/access/receipts-add";
+import { pickChartYear, yearOfDate } from "@/data/receipts/chart-year";
+import { VENDOR_MAX, type PaidBy } from "@/data/receipts/model";
+import { centsToInput, parseCents } from "@/data/receipts/money";
+import { suggestAccounts } from "@/data/receipts/suggest";
+import { normalizeVendor } from "@/data/receipts/vendor";
 import { FieldError, inputClass, primaryButton, secondaryButton, useChanged, useUnsavedGuard } from "../../../../roles/ui";
 import { useSave } from "../../../../settings/receipts/use-save";
 import { AddReceipt } from "../../../add-receipt";

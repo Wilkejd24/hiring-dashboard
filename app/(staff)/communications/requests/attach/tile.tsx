@@ -1,4 +1,4 @@
-import { FileText, Link as LinkIcon } from "@/app/ui/icons";
+import { FileText, Link as LinkIcon } from "@/components/icons/icons";
 
 /** Story 22.13: the small square beside an attachment: its picture, or what kind of thing it is. */
 export function Tile({ id, link, hasSmall }: { id?: string; link: boolean; hasSmall: boolean }) {

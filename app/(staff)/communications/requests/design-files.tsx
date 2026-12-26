@@ -1,6 +1,6 @@
-import { Download } from "@/app/ui/icons";
-import { button } from "@/app/ui/styles";
-import type { DesignView } from "@/src/access/communications-design";
+import { Download } from "@/components/icons/icons";
+import { button } from "@/components/controls/styles";
+import type { DesignView } from "@/data/access/communications-design";
 
 /** Story 22.13: the files that go with the brief. Their form takes them by hand, so they come down in one go. */
 export function DesignFiles({ design }: { design: DesignView }) {

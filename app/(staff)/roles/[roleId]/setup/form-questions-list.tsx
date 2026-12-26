@@ -1,7 +1,7 @@
 /** The application form's own short questions, with the button that adds one. */
 import type { Dispatch, SetStateAction } from "react";
-import type { FormQuestion } from "@/src/hiring/setup-definition";
-import { MAX_FORM_QUESTIONS, moveStage } from "@/src/hiring/setup-text";
+import type { FormQuestion } from "@/data/hiring/setup-definition";
+import { MAX_FORM_QUESTIONS, moveStage } from "@/data/hiring/setup-text";
 import { FieldError, secondaryButton } from "../../ui";
 import { QuestionFields } from "./question-fields";
 

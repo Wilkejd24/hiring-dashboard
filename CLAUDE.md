@@ -3,16 +3,15 @@
 The owner's rules (2026-12-26): "Organize this app so someone brand new could read it. Put screens in pages, shared pieces in components, and anything that saves or loads in data. Give every file one job, and keep each one under 300 lines. Before you write something new, check whether it's already there."
 
 ## Where things go
-| What | Where | Today, until the move (epic 25) |
-| --- | --- | --- |
-| **Pages**: the screens | `app/`. The framework makes a page's web address from its folder, so this is our "pages" folder. A folder holds its `page.tsx` and the pieces only that screen uses. | already there |
-| **Components**: pieces used by more than one screen | `components/` | `app/ui/`, and shared files directly in `app/(staff)/` |
-| **Data**: anything that saves or loads, and the rules about it | `data/` | `src/` |
+| What | Where |
+| --- | --- |
+| **Pages**: the screens | `app/`. The framework makes a page's web address from its folder, so this is our "pages" folder. A folder holds its `page.tsx` and the pieces only that screen uses. |
+| **Components**: pieces used by more than one screen | `components/`, in folders by job |
+| **Data**: anything that saves or loads, and the rules about it | `data/` |
 
 - Never make a folder called `pages`: the framework gives that name another meaning and it breaks the build.
-- Until the move, add to the places in the last column. Don't start `components/` or `data/` beside them.
-- A screen never talks to the database. It calls `src/access/`, which checks permission and writes the log. Lint enforces this.
-- README.md, "Layout", says what is in each data folder.
+- A screen never talks to the database. It calls `data/access/`, which checks permission and writes the log. Lint enforces this.
+- README.md, "Layout", says what is in each folder of `components/` and `data/`.
 
 ## Every file
 - **One job**, and a name that says it. If the first sentence about it needs "and", split it.

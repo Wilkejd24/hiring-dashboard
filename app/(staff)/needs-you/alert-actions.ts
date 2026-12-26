@@ -1,11 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession } from "@/src/access";
-import { dismissInterviewAlert } from "@/src/access/interview-alerts";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { dismissInterviewAlert } from "@/data/access/interview-alerts";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
 
 /** Epic 14, story 14.4 (E14-REQ-31): "Dismiss" on a "Changed in Google Calendar" item. */
 export async function dismissInterviewAlertAction(interviewId: string): Promise<ActionResult<{ dismissed: true }>> {

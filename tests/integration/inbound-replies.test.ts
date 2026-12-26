@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { InboundMail, ReceivedAttachment, ReceivedEmail } from "@/src/platform/inbound-email";
+import type { InboundMail, ReceivedAttachment, ReceivedEmail } from "@/data/platform/inbound-email";
 
 /**
  * Epic 16, story 3: a candidate's emailed reply lands on their profile and a copy goes to whoever wrote; mail that
@@ -10,19 +10,19 @@ import type { InboundMail, ReceivedAttachment, ReceivedEmail } from "@/src/platf
  * only, and everything in it is treated as untrusted.
  */
 
-const { recordEmailEvent } = await import("@/src/access/email-events");
-const { listReplies, sendMessage } = await import("@/src/access/messages");
-const { getToday } = await import("@/src/access/today");
-const { listDocuments } = await import("@/src/access/documents");
-const { archiveCandidate } = await import("@/src/access/candidates");
-const { applicantViewTx } = await import("@/src/hiring/applicant-links");
-const { deleteApplicationDataTx } = await import("@/src/hiring/purge-delete");
-const { setInboundMailForTests } = await import("@/src/platform/inbound-email");
-const { memoryFileStore, setFileStoreForTests } = await import("@/src/platform/files");
-const { inboundEmail, message, messageReply, replyAddress } = await import("@/src/comms/schema");
-const { FORWARDS_PER_DAY } = await import("@/src/comms/inbound");
-const { getDb } = await import("@/src/platform/db");
-const { user } = await import("@/src/core/schema");
+const { recordEmailEvent } = await import("@/data/access/email-events");
+const { listReplies, sendMessage } = await import("@/data/access/messages");
+const { getToday } = await import("@/data/access/today");
+const { listDocuments } = await import("@/data/access/documents");
+const { archiveCandidate } = await import("@/data/access/candidates");
+const { applicantViewTx } = await import("@/data/hiring/applicant-links");
+const { deleteApplicationDataTx } = await import("@/data/hiring/purge-delete");
+const { setInboundMailForTests } = await import("@/data/platform/inbound-email");
+const { memoryFileStore, setFileStoreForTests } = await import("@/data/platform/files");
+const { inboundEmail, message, messageReply, replyAddress } = await import("@/data/comms/schema");
+const { FORWARDS_PER_DAY } = await import("@/data/comms/inbound");
+const { getDb } = await import("@/data/platform/db");
+const { user } = await import("@/data/core/schema");
 const { actorFor, needsReasons, addCandidateOk, addUser, auditEvents, clearEmails, openRole, ownerDb, readEmails, resetDatabase } = await import("./helpers");
 
 const KEY = Buffer.from("inbound-test-signing-key-1234567");
@@ -358,7 +358,7 @@ describe("failures and setup", () => {
     );
     const keys = async () => (await needsReasons(hm)).map((x) => x.key);
     expect(await keys()).toContain("message_held");
-    const { cancelMessage } = await import("@/src/access/messages");
+    const { cancelMessage } = await import("@/data/access/messages");
     expect((await cancelMessage(hm, sent.data.messageId)).ok).toBe(true);
     expect(await keys()).not.toContain("message_held");
   });

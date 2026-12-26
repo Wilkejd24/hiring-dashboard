@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import type { ActionResult } from "@/src/core/result";
+import type { ActionResult } from "@/data/core/result";
 import { announceSaved } from "../../roles/ui";
 
 export type SaveError = { code: string; message: string; fields: Record<string, string> };

@@ -1,9 +1,9 @@
 // The rules for what a saved committee or consistory vote offers to do next.
 
-import type { ApplicationVotes } from "@/src/access/candidates";
-import type { ApplicationOutcome } from "@/src/hiring/model";
-import type { VoteBody, VoteOutcome } from "@/src/hiring/vote-model";
-import type { Stage } from "@/src/hiring/setup-definition";
+import type { ApplicationVotes } from "@/data/access/candidates";
+import type { ApplicationOutcome } from "@/data/hiring/model";
+import type { VoteBody, VoteOutcome } from "@/data/hiring/vote-model";
+import type { Stage } from "@/data/hiring/setup-definition";
 import type { OfferedMove } from "./offered-move-button";
 
 /** E03-REQ-47: the stage a Recommended committee vote offers to move to, when the role has it. */

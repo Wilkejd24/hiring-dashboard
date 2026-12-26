@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { announceSaved, ErrorBox, FieldError, inputClass, primaryButton, useChanged, useUnsavedGuard } from "../../roles/ui";
-import type { SchedulingSettings } from "@/src/hiring/scheduling-settings";
+import type { SchedulingSettings } from "@/data/hiring/scheduling-settings";
 import { saveSchedulingSettingsAction } from "./actions";
 
 const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";

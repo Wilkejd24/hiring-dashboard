@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { MAX_AGE_MS, storedPath, warmPublicPages, withPublicPages } from "@/src/http/public-cache";
-import { markPublicPagesChanged, PUBLIC_VERSION_KEY } from "@/src/platform/public-version";
-import type { R2BucketLike } from "@/src/platform/files";
+import { MAX_AGE_MS, storedPath, warmPublicPages, withPublicPages } from "@/data/http/public-cache";
+import { markPublicPagesChanged, PUBLIC_VERSION_KEY } from "@/data/platform/public-version";
+import type { R2BucketLike } from "@/data/platform/files";
 
 /** Perf: stored public pages are only for visitors with no session, and never outlive a save, a deploy or the day. */
 

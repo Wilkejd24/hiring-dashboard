@@ -3,11 +3,11 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { POST as applyRoute } from "@/app/(apply)/jobs/[roleId]/apply/send/route";
-import { getApplication } from "@/src/access/candidates";
-import { document } from "@/src/core/schema";
-import { assessmentKeys, assessmentSummary } from "@/src/hiring/assessments";
-import { application, assessmentResult } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { getApplication } from "@/data/access/candidates";
+import { document } from "@/data/core/schema";
+import { assessmentKeys, assessmentSummary } from "@/data/hiring/assessments";
+import { application, assessmentResult } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { auditEvents } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
 import { PDF, SECRETS, pdfOf, pngOf, DOCX, fileOf, apply, store, listedRole, setup, suiteHooks } from "./assessments-setup";

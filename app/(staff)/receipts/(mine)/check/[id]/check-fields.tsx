@@ -1,9 +1,9 @@
 /** The fields of the check page's form, what each starts with and its label. */
 
 import type { ReactNode } from "react";
-import { Chip } from "@/app/ui/chip";
-import type { ReceiptView } from "@/src/access/receipts-add";
-import { centsToInput } from "@/src/receipts/money";
+import { Chip } from "@/components/display/chip";
+import type { ReceiptView } from "@/data/access/receipts-add";
+import { centsToInput } from "@/data/receipts/money";
 
 export type Field = "vendor" | "date" | "total" | "tax" | "tip" | "paymentMethod" | "cardLast4" | "purpose" | "paidBy";
 export type Part = { number: string; amount: string };

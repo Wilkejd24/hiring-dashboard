@@ -1,8 +1,8 @@
 import { globSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CREAM, DARK_AVATARS, DARK_CHART, DARK_CHART_OTHER, DARK_COMMON, DARK_GROUND, DARK_HOME, DARK_MODULES, DARK_RECEIPTS_GROUND, DARK_STATUS, darkCss, darkModule, darkRules } from "@/app/(staff)/dark-colors";
-import { SECTION_COLORS, sectionCss, type Section } from "@/app/(staff)/module-colors";
-import { appearanceOf } from "@/src/core/appearance";
+import { CREAM, DARK_AVATARS, DARK_CHART, DARK_CHART_OTHER, DARK_COMMON, DARK_GROUND, DARK_HOME, DARK_MODULES, DARK_RECEIPTS_GROUND, DARK_STATUS, darkCss, darkModule, darkRules } from "@/components/appearance/dark-colors";
+import { SECTION_COLORS, sectionCss, type Section } from "@/components/appearance/module-colors";
+import { appearanceOf } from "@/data/core/appearance";
 
 /** Story 19.11: dark mode for the staff pages. */
 
@@ -166,10 +166,10 @@ describe("the choice", () => {
 describe("staff screens", () => {
   const NOT_SCREENS = [
     // The tables of colors themselves.
-    "app/(staff)/module-colors.ts",
-    "app/(staff)/dark-colors.ts",
+    "components/appearance/module-colors.ts",
+    "components/appearance/dark-colors.ts",
     // A picture's own paper, and the code to paste into the church's website.
-    "app/ui/picture.ts",
+    "components/files/picture.ts",
     "app/(staff)/receipts/practice/sample.ts",
     "app/(staff)/settings/website/kit.ts",
   ];
@@ -178,7 +178,7 @@ describe("staff screens", () => {
   const FINE = [/\bbg-(?:sage|danger-solid|charcoal)\b[^"`]*\btext-white\b/, /TONES\[link\.icon\]/, /backdrop:bg-black\/60/, /<iframe [^>]*bg-white/];
 
   it("have no color of their own", () => {
-    const files = [...globSync("app/(staff)/**/*.{ts,tsx}"), ...globSync("app/ui/**/*.{ts,tsx}")].filter((f) => !NOT_SCREENS.includes(f));
+    const files = [...globSync("app/(staff)/**/*.{ts,tsx}"), ...globSync("components/**/*.{ts,tsx}")].filter((f) => !NOT_SCREENS.includes(f));
     expect(files.length).toBeGreaterThan(100);
     const found = files.flatMap((file) =>
       readFileSync(file, "utf8")

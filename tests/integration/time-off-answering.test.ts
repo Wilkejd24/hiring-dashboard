@@ -1,10 +1,10 @@
 // Epic 24, story 24.2: answering.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { undoYes } from "@/src/access/time-off-answering";
-import { askForTimeOff, markTimeOffSeen, takeBackAsked } from "@/src/access/time-off-asking";
-import { countTimeOffForMenu, getAskForm, getMyTimeOff, getTimeOffHome } from "@/src/access/time-off-views";
-import { getLeftTimeOff, getTimeOffSetup, saveTimeOffSetup } from "@/src/access/time-off-setup";
-import { setAfterResponseForTests } from "@/src/http/after-response";
+import { undoYes } from "@/data/access/time-off-answering";
+import { askForTimeOff, markTimeOffSeen, takeBackAsked } from "@/data/access/time-off-asking";
+import { countTimeOffForMenu, getAskForm, getMyTimeOff, getTimeOffHome } from "@/data/access/time-off-views";
+import { getLeftTimeOff, getTimeOffSetup, saveTimeOffSetup } from "@/data/access/time-off-setup";
+import { setAfterResponseForTests } from "@/data/http/after-response";
 import { NOW, NOTE, WHY, unwrap, input, ask, yes, no, waitingFor, setActive, rowOf, setUp, makePeople, avery, marlow, robin, indra, otherAdmin } from "./time-off-people";
 
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ANSWER_MAX, GOOD_TO_KNOW_MAX, QUESTION_MAX, type GoodToKnowItem } from "@/src/hiring/hire-page-model";
+import { ANSWER_MAX, GOOD_TO_KNOW_MAX, QUESTION_MAX, type GoodToKnowItem } from "@/data/hiring/hire-page-model";
 import { announceSaved, ErrorBox, inputClass, primaryButton, secondaryButton, textButton, useChanged, useUnsavedGuard } from "../../../roles/ui";
 import { saveGoodToKnowAction } from "../actions";
 

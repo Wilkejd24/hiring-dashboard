@@ -1,9 +1,9 @@
 /** Save at the foot of the trip form, and for a trip that exists: repeat it or delete it. */
 
 import { useState } from "react";
-import type { TripView } from "@/src/access/receipts-mileage";
-import type { ActionResult } from "@/src/core/result";
-import { formatCents } from "@/src/receipts/money";
+import type { TripView } from "@/data/access/receipts-mileage";
+import type { ActionResult } from "@/data/core/result";
+import { formatCents } from "@/data/receipts/money";
 import { ErrorBox } from "../../roles/ui";
 import { deleteTripAction, repeatTripAction } from "./actions";
 import { big } from "./trip-styles";

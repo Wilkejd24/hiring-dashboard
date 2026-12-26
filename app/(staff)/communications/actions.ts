@@ -1,14 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { addPlace, addToPlan, changePlace, deleteItem, markReady, moveDay, removePlace, takeOff, updateItem, type PlaceChange } from "@/src/access/communications";
-import { skipEvent } from "@/src/access/communications-calendar";
-import { addDesignToItem } from "@/src/access/communications-design";
-import type { AddInput, ItemInput } from "@/src/communications/model";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { addPlace, addToPlan, changePlace, deleteItem, markReady, moveDay, removePlace, takeOff, updateItem, type PlaceChange } from "@/data/access/communications";
+import { skipEvent } from "@/data/access/communications-calendar";
+import { addDesignToItem } from "@/data/access/communications-design";
+import type { AddInput, ItemInput } from "@/data/communications/model";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
 
 /** Server actions for the communications pages (story 22.1). */
 

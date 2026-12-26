@@ -1,4 +1,4 @@
-import { ChurchMark } from "@/app/ui/church-mark";
+import { ChurchMark } from "@/components/icons/church-mark";
 import { DEAD_LINK_TEXT, NO_SESSION_TEXT } from "./dead-link-text";
 
 /**

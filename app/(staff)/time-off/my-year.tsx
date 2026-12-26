@@ -1,7 +1,7 @@
-import { ChevronLeft, ChevronRight } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import { iconButton } from "@/app/ui/styles";
-import type { MyTimeOff, MyYear } from "@/src/access/time-off-views";
+import { ChevronLeft, ChevronRight } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import { iconButton } from "@/components/controls/styles";
+import type { MyTimeOff, MyYear } from "@/data/access/time-off-views";
 import { AskButton } from "./ask-button";
 import { OwnRow } from "./own-row";
 import { StateChip } from "./state-chip";

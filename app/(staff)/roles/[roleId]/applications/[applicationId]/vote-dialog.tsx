@@ -3,7 +3,7 @@
 // The dialog that records or corrects a committee or consistory vote.
 
 import { useState, useTransition } from "react";
-import { churchDate } from "@/src/core/church-date";
+import { churchDate } from "@/data/core/church-date";
 import {
   VOTE_CORRECTION_REASON_MAX,
   VOTE_NOTE_MAX,
@@ -12,11 +12,11 @@ import {
   voteOutcomeLabel,
   type VoteBody,
   type VoteOutcome,
-} from "@/src/hiring/vote-model";
-import { formatChurchDate } from "../../../../format";
+} from "@/data/hiring/vote-model";
+import { formatChurchDate } from "@/components/formatting/format";
 import { recordVoteAction, type VoteResult } from "../../../committee-actions";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";
-import { startDateRange } from "@/src/hiring/start-date";
+import { startDateRange } from "@/data/hiring/start-date";
 import { COULD_NOT_SAVE } from "./connection-error";
 import { runFollowUp, type FollowPlan } from "./vote-follow-up";
 import { VoteFollowUpFields } from "./vote-follow-up-fields";

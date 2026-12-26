@@ -1,7 +1,7 @@
 "use client";
 
-import { button } from "@/app/ui/styles";
-import type { Spot } from "@/src/communications/attachment-kinds";
+import { button } from "@/components/controls/styles";
+import type { Spot } from "@/data/communications/attachment-kinds";
 import { ErrorBox, useUnsavedGuard } from "../../../roles/ui";
 import { useSave } from "../../use-save";
 import { addAttachmentsAction } from "../actions";

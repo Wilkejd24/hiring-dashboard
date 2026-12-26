@@ -1,12 +1,12 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
-import { Plus, X } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import { button, input, textarea } from "@/app/ui/styles";
-import { dayNote, nextFree, partsOf, type Part } from "@/src/communications/adding";
-import { addDays, monthDay } from "@/src/communications/days";
-import { AUDIENCE_MAX, NOTES_MAX, TITLE_MAX, type EventChoice, type PlaceRule } from "@/src/communications/model";
+import { Plus, X } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import { button, input, textarea } from "@/components/controls/styles";
+import { dayNote, nextFree, partsOf, type Part } from "@/data/communications/adding";
+import { addDays, monthDay } from "@/data/communications/days";
+import { AUDIENCE_MAX, NOTES_MAX, TITLE_MAX, type EventChoice, type PlaceRule } from "@/data/communications/model";
 import { announceSaved, Dialog, ErrorBox, useChanged, useUnsavedGuard } from "../roles/ui";
 import { addToPlanAction } from "./actions";
 import { PlaceGlyph } from "./place-icon";

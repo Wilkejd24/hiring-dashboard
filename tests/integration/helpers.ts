@@ -1,16 +1,16 @@
 import { readFile, rm } from "node:fs/promises";
 import { asc, eq, sql } from "drizzle-orm";
-import { actorFromSession, type UserActor } from "@/src/access";
+import { actorFromSession, type UserActor } from "@/data/access";
 import { v7 as uuidv7 } from "uuid";
-import { auditEvent, user, type AppRole } from "@/src/core/schema";
-import type { FullAccess } from "@/src/identity/permissions";
-import { handleAuthRequest } from "@/src/identity/auth-routes";
-import { messageTemplate } from "@/src/comms/schema";
-import { STARTER_TEMPLATES } from "@/src/comms/starter-templates";
-import { STARTER_TASKS, STARTER_TEMPLATE_ID, STARTER_TEMPLATE_NAME } from "@/src/hiring/onboarding-template-model";
-import { onboardingTemplate, onboardingTemplateTask } from "@/src/hiring/schema";
-import { createDb, getDb, type Db } from "@/src/platform/db";
-import { captureFile } from "@/src/platform/email";
+import { auditEvent, user, type AppRole } from "@/data/core/schema";
+import type { FullAccess } from "@/data/identity/permissions";
+import { handleAuthRequest } from "@/data/identity/auth-routes";
+import { messageTemplate } from "@/data/comms/schema";
+import { STARTER_TEMPLATES } from "@/data/comms/starter-templates";
+import { STARTER_TASKS, STARTER_TEMPLATE_ID, STARTER_TEMPLATE_NAME } from "@/data/hiring/onboarding-template-model";
+import { onboardingTemplate, onboardingTemplateTask } from "@/data/hiring/schema";
+import { createDb, getDb, type Db } from "@/data/platform/db";
+import { captureFile } from "@/data/platform/email";
 import { TEST_BASE_URL, TEST_DATABASE_URL } from "./test-env";
 
 export type CapturedEmail = { to: string; from: string; subject: string; text: string; html: string };
@@ -226,7 +226,7 @@ export async function auditEvents() {
 
 /** A role created and opened by `actor` (a hiring manager or admin). */
 export async function openRole(actor: UserActor, title = "Youth Pastor", flags: { worksWithMinors?: boolean } = {}) {
-  const { createRole, changeRoleStatus } = await import("@/src/access/roles");
+  const { createRole, changeRoleStatus } = await import("@/data/access/roles");
   const created = await createRole(actor, { title, worksWithMinors: false, ...flags });
   if (!created.ok) throw new Error(`createRole failed: ${created.error.message}`);
   const opened = await changeRoleStatus(actor, created.data.id, { to: "open" });
@@ -236,7 +236,7 @@ export async function openRole(actor: UserActor, title = "Youth Pastor", flags: 
 
 /** Adds a candidate and returns the new application id (confirming a same-person match). */
 export async function addCandidateOk(actor: UserActor, roleId: string, input: Record<string, unknown>) {
-  const { addCandidate } = await import("@/src/access/candidates");
+  const { addCandidate } = await import("@/data/access/candidates");
   const result = await addCandidate(actor, roleId, { ...input, confirmSamePerson: true });
   if (!result.ok || result.data.status !== "created") throw new Error(`addCandidate failed: ${JSON.stringify(result)}`);
   return result.data.applicationId;
@@ -268,7 +268,7 @@ export function nonIdDetails(details: Record<string, unknown>, enums: ReadonlySe
 
 /** Every Needs-you reason the actor sees, across their roles: the rules as the role page reads them. */
 export async function needsReasons(actor: UserActor, now: Date = new Date()) {
-  const { getRole, listRoles } = await import("@/src/access/roles");
+  const { getRole, listRoles } = await import("@/data/access/roles");
   const out: { applicationId: string; key: string; label: string; action: string }[] = [];
   for (const r of await listRoles(actor)) {
     for (const [applicationId, reasons] of Object.entries((await getRole(actor, r.id, now))!.needsYou)) {

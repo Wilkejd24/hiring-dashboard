@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { button } from "@/app/ui/styles";
+import { button } from "@/components/controls/styles";
 import { dismissInterviewAlertAction } from "./alert-actions";
 
 /** E14-REQ-31: "Dismiss" on a "Changed in Google Calendar" item. */

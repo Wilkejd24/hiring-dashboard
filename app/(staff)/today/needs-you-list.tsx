@@ -1,11 +1,11 @@
 "use client";
 
-import { button } from "@/app/ui/styles";
-import Link from "@/app/ui/link";
-import { LOGO } from "@/app/ui/icons";
-import type { TodayData } from "@/src/access/today";
-import { HOME_ROWS as ROWS, homeWaiting, needsYouTotal } from "@/src/hiring/needs-you-total";
-import { formatChurchClock } from "@/src/hiring/slots";
+import { button } from "@/components/controls/styles";
+import Link from "@/components/controls/link";
+import { LOGO } from "@/components/icons/icons";
+import type { TodayData } from "@/data/access/today";
+import { HOME_ROWS as ROWS, homeWaiting, needsYouTotal } from "@/data/hiring/needs-you-total";
+import { formatChurchClock } from "@/data/hiring/slots";
 import { TodayDialogs } from "./dialogs";
 import { InterviewButtons, InterviewWhere, useInterviewFiles } from "./interviews";
 import { WaitingRow } from "./waiting";

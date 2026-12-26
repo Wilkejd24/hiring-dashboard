@@ -1,10 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { FilePlus, ImagePlus, Link as LinkIcon } from "@/app/ui/icons";
-import { button, input } from "@/app/ui/styles";
-import { acceptFor, type Spot } from "@/src/communications/attachment-kinds";
-import { LINK_MAX } from "@/src/communications/attachment-model";
+import { FilePlus, ImagePlus, Link as LinkIcon } from "@/components/icons/icons";
+import { button, input } from "@/components/controls/styles";
+import { acceptFor, type Spot } from "@/data/communications/attachment-kinds";
+import { LINK_MAX } from "@/data/communications/attachment-model";
 import { DraftCard } from "./draft-card";
 import type { Attachments } from "./use-attachments";
 

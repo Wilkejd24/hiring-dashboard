@@ -1,9 +1,9 @@
-import Link from "@/app/ui/link";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { openImport, type ImportPage } from "@/src/access/import";
-import { ROLE_NOT_FOUND } from "@/src/access/roles";
-import { requireStaffSession } from "@/src/identity/session";
-import { Refused } from "../../../refused";
+import Link from "@/components/controls/link";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { openImport, type ImportPage } from "@/data/access/import";
+import { ROLE_NOT_FOUND } from "@/data/access/roles";
+import { requireStaffSession } from "@/data/identity/session";
+import { Refused } from "@/components/display/refused";
 import { NotAvailable } from "../role-header";
 import { ImportWizard } from "./import-wizard";
 

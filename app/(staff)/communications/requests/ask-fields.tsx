@@ -1,5 +1,5 @@
-import type { Answers } from "@/src/communications/request";
-import { input } from "@/app/ui/styles";
+import type { Answers } from "@/data/communications/request";
+import { input } from "@/components/controls/styles";
 
 /** The looks and small pieces the request form and its parts share. */
 

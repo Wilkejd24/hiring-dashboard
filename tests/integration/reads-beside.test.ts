@@ -1,9 +1,9 @@
 import { sql } from "drizzle-orm";
 import type { Pool } from "pg";
 import { beforeEach, describe, expect, it } from "vitest";
-import { withAccess } from "@/src/access";
-import { getApplication } from "@/src/access/candidates";
-import { getDb } from "@/src/platform/db";
+import { withAccess } from "@/data/access";
+import { getApplication } from "@/data/access/candidates";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase } from "./helpers";
 
 /** Perf: an access check may read independent things on other connections; the check and its event do not change. */

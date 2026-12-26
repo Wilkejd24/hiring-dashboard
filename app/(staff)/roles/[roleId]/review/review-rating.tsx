@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { button } from "@/app/ui/styles";
-import { applicationRatings, ratingLabel, type ApplicationRating } from "@/src/hiring/model";
+import { button } from "@/components/controls/styles";
+import { applicationRatings, ratingLabel, type ApplicationRating } from "@/data/hiring/model";
 import { setRatingAction } from "../../rating-actions";
 import { announceSaved, ErrorBox } from "../../ui";
 

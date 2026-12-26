@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { v7 as uuidv7 } from "uuid";
-import { getApplication } from "@/src/access/candidates";
-import { saveWriteup } from "@/src/access/writeups";
-import { user } from "@/src/core/schema";
-import { applicationHistory, candidateWriteup } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { getApplication } from "@/data/access/candidates";
+import { saveWriteup } from "@/data/access/writeups";
+import { user } from "@/data/core/schema";
+import { applicationHistory, candidateWriteup } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, resetDatabase } from "./helpers";
 
 /** Story 3.1 (E03-REQ-01..07, 51, 52, 53): the candidate writeup, every row of the plan's matrix. */

@@ -1,12 +1,12 @@
 // Epic 24, story 24.1: choosing who answers, and asking.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sql } from "drizzle-orm";
-import { saveProgress } from "@/src/access/getting-started";
-import { askForTimeOff, changeAsked, takeBackAsked, type AskInput } from "@/src/access/time-off-asking";
-import { getAskForm, getMyTimeOff, getTimeOffHome } from "@/src/access/time-off-views";
-import { getTimeOffSetup, saveTimeOffSetup } from "@/src/access/time-off-setup";
-import { setAfterResponseForTests } from "@/src/http/after-response";
-import { timeOff } from "@/src/time-off/schema";
+import { saveProgress } from "@/data/access/getting-started";
+import { askForTimeOff, changeAsked, takeBackAsked, type AskInput } from "@/data/access/time-off-asking";
+import { getAskForm, getMyTimeOff, getTimeOffHome } from "@/data/access/time-off-views";
+import { getTimeOffSetup, saveTimeOffSetup } from "@/data/access/time-off-setup";
+import { setAfterResponseForTests } from "@/data/http/after-response";
+import { timeOff } from "@/data/time-off/schema";
 import Home from "@/app/(staff)/(home)/page";
 import MyTimeOffPage from "@/app/(staff)/time-off/page";
 import { auditEvents, ownerDb, signIn } from "./helpers";

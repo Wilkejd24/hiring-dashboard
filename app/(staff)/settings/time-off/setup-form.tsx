@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Callout } from "@/app/ui/callout";
-import { Card } from "@/app/ui/card";
-import { button, select } from "@/app/ui/styles";
-import type { TimeOffSetup } from "@/src/access/time-off-setup";
+import { Callout } from "@/components/display/callout";
+import { Card } from "@/components/display/card";
+import { button, select } from "@/components/controls/styles";
+import type { TimeOffSetup } from "@/data/access/time-off-setup";
 import { useSave } from "../../communications/use-save";
 import { ErrorBox, FieldError, useUnsavedGuard } from "../../roles/ui";
 import { saveTimeOffSetupAction } from "./actions";

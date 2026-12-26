@@ -4,11 +4,11 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { v7 as uuidv7 } from "uuid";
-import type { TemplateOption } from "@/src/access/messages";
-import { messageKindLabel, type SendableMessageKind } from "@/src/comms/model";
+import type { TemplateOption } from "@/data/access/messages";
+import { messageKindLabel, type SendableMessageKind } from "@/data/comms/model";
 import { AttachmentPicker, SendTimeFields } from "./message-compose";
-import type { AttachmentRef } from "@/src/comms/attachment-limits";
-import { defaultSendLater, sendLaterLabel, type SendLaterTime } from "@/src/comms/send-later";
+import type { AttachmentRef } from "@/data/comms/attachment-limits";
+import { defaultSendLater, sendLaterLabel, type SendLaterTime } from "@/data/comms/send-later";
 import { draftMessageAction, sendMessageAction, type SendResult } from "../../../message-actions";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard } from "../../../ui";
 import { CONNECTION } from "./connection-error";

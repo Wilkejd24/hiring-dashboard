@@ -102,7 +102,7 @@
   --tabbar-h: 0px;
 
   /* Story 19.11: names for what light and dark mode set differently. These are light mode's values, the same colors as
-     before; `app/(staff)/dark-colors.ts` holds the dark ones. */
+     before; `components/appearance/dark-colors.ts` holds the dark ones. */
   --accent-ink: var(--accent);
   --on-accent: #FFFFFF;
   --danger-edge: var(--danger-solid);

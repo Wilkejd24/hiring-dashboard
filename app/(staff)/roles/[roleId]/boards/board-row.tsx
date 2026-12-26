@@ -1,11 +1,11 @@
 /** One job board's row: its status, apply link, posting buttons and dates dialog. */
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink } from "@/app/ui/icons";
-import { applyLink } from "@/src/hiring/board-links";
-import { postStatus } from "@/src/hiring/board-post-status";
-import type { BoardPostRow } from "@/src/hiring/board-posts";
-import type { JobBoard } from "@/src/hiring/job-boards";
-import { addDays } from "@/src/hiring/start-date";
+import { ExternalLink } from "@/components/icons/icons";
+import { applyLink } from "@/data/hiring/board-links";
+import { postStatus } from "@/data/hiring/board-post-status";
+import type { BoardPostRow } from "@/data/hiring/board-posts";
+import type { JobBoard } from "@/data/hiring/job-boards";
+import { addDays } from "@/data/hiring/start-date";
 import { ErrorBox, primaryButton, secondaryButton } from "../../ui";
 import { editPostAction, markPostedAction } from "./actions";
 import { CopyButton, useCopy } from "./copy";

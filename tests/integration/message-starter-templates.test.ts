@@ -4,7 +4,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
 import { describe, expect, it } from "vitest";
-import { STARTER_TEMPLATES } from "@/src/comms/starter-templates";
+import { STARTER_TEMPLATES } from "@/data/comms/starter-templates";
 import { TEST_DATABASE_URL } from "./test-env";
 import { dropDatabase } from "./scratch-database";
 
@@ -16,7 +16,7 @@ describe("E05-REQ-16: a freshly migrated database holds the five starter templat
     return u.toString();
   })();
 
-  it("matches src/comms/starter-templates.ts exactly", async () => {
+  it("matches data/comms/starter-templates.ts exactly", async () => {
     // A FORCE drop terminates any backend still attached; an idle pg client that
     // receives that 57P01 emits 'error', which must not become an unhandled error.
     const ignoreTerminated = () => {};

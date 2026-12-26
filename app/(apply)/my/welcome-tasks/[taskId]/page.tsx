@@ -1,9 +1,9 @@
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { APPLICANT_COOKIE } from "@/src/access/applicant";
-import { getWelcomeTask } from "@/src/access/new-hire-tasks";
-import { TASK_NOT_READY } from "@/src/hiring/hire-page-model";
-import { formatChurchDate } from "../../../../(staff)/format";
+import { APPLICANT_COOKIE } from "@/data/access/applicant";
+import { getWelcomeTask } from "@/data/access/new-hire-tasks";
+import { TASK_NOT_READY } from "@/data/hiring/hire-page-model";
+import { formatChurchDate } from "@/components/formatting/format";
 import { AcknowledgeForm, BackLink, DetailsForm, TickForm, UploadForm } from "./task-forms";
 
 export const dynamic = "force-dynamic";

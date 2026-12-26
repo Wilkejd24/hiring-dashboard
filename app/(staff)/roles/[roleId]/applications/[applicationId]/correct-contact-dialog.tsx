@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import type { ContactItem } from "@/src/access/messages";
-import { churchDate, CONTACT_MAX_AGE_DAYS, contactWayLabel, CORRECTION_REASON_MAX_LENGTH, shiftChurchDate } from "@/src/comms/model";
-import { formatChurchDate } from "../../../../format";
+import type { ContactItem } from "@/data/access/messages";
+import { churchDate, CONTACT_MAX_AGE_DAYS, contactWayLabel, CORRECTION_REASON_MAX_LENGTH, shiftChurchDate } from "@/data/comms/model";
+import { formatChurchDate } from "@/components/formatting/format";
 import { correctContactAction, type CorrectContactResult } from "../../../message-actions";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";
 

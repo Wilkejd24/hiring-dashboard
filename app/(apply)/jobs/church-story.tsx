@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ChevronDown } from "@/app/ui/icons";
+import { ChevronDown } from "@/components/icons/icons";
 
 /**
  * The church's own words and photos, below the open positions, in the look of

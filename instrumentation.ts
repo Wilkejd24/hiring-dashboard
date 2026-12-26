@@ -4,7 +4,7 @@
 // item 9). On Cloudflare, `worker.ts` installs the same guard.
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs" && process.env.NODE_ENV === "production") {
-    const { installLogGuard } = await import("./src/core/log");
+    const { installLogGuard } = await import("./data/core/log");
     installLogGuard();
   }
 }

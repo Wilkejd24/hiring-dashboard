@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
-import { addDays } from "@/src/hiring/start-date";
+import { addDays } from "@/data/hiring/start-date";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, useUnsavedGuard, useChanged } from "../../ui";
 
 export type Problem = { message: string; fields?: Record<string, string> } | null;

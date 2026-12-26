@@ -1,6 +1,6 @@
 /** Step 4 of the import: what was imported, attached and skipped. */
-import Link from "@/app/ui/link";
-import type { ImportOutcome } from "@/src/access/import-confirm";
+import Link from "@/components/controls/link";
+import type { ImportOutcome } from "@/data/access/import-confirm";
 import { plural } from "./plural";
 
 export function StepDone({ result }: { result: ImportOutcome }) {

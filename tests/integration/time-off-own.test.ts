@@ -1,13 +1,13 @@
 // Epic 24, story 24.5: the approver's own days are a yes the moment they are put in.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { addTimeOff, correctAdded, getAddForm, removeAdded } from "@/src/access/time-off-adding";
-import { cancelTimeOff, changeYes } from "@/src/access/time-off-after-yes";
-import { askForTimeOff } from "@/src/access/time-off-asking";
-import { getEveryone } from "@/src/access/time-off-everyone";
-import { saveTimeOffSetup } from "@/src/access/time-off-setup";
-import { countTimeOffForMenu, getAskForm, getMyTimeOff, getTimeOffHome } from "@/src/access/time-off-views";
-import { setAfterResponseForTests } from "@/src/http/after-response";
-import { timeOff } from "@/src/time-off/schema";
+import { addTimeOff, correctAdded, getAddForm, removeAdded } from "@/data/access/time-off-adding";
+import { cancelTimeOff, changeYes } from "@/data/access/time-off-after-yes";
+import { askForTimeOff } from "@/data/access/time-off-asking";
+import { getEveryone } from "@/data/access/time-off-everyone";
+import { saveTimeOffSetup } from "@/data/access/time-off-setup";
+import { countTimeOffForMenu, getAskForm, getMyTimeOff, getTimeOffHome } from "@/data/access/time-off-views";
+import { setAfterResponseForTests } from "@/data/http/after-response";
+import { timeOff } from "@/data/time-off/schema";
 import { auditEvents, ownerDb, readEmails } from "./helpers";
 import { NOW, NOTE, input, unwrap, ask, yes, rowOf, setUp, saveOldBackup, runLater, makePeople, avery, marlow, robin, indra, otherAdmin } from "./time-off-people";
 

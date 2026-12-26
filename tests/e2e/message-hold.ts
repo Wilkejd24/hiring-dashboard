@@ -1,7 +1,7 @@
 import { expect, type Locator } from "@playwright/test";
 import { Pool } from "pg";
 import { E2E_BASE_URL } from "../../playwright.config";
-import { signJobToken } from "../../src/core/job-token";
+import { signJobToken } from "../../data/core/job-token";
 
 /** Story 9.4: a message a person sends waits 5 minutes as Scheduled (E09-REQ-11). Helpers for the specs that need it sent. */
 

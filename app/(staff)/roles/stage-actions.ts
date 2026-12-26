@@ -2,9 +2,9 @@
 
 // Server actions that change a role's stages.
 
-import { changeStage, saveStages } from "@/src/access/roles";
-import type { ActionResult } from "@/src/core/result";
-import type { StageChange } from "@/src/hiring/stage-changes";
+import { changeStage, saveStages } from "@/data/access/roles";
+import type { ActionResult } from "@/data/core/result";
+import type { StageChange } from "@/data/hiring/stage-changes";
 import { actor, guarded, revalidateHiring } from "./hiring-action-guard";
 
 export type StagesResult = ActionResult<{ version: number; changed: boolean; droppedSuggestions: string[] }>;

@@ -2,11 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Copy, ExternalLink } from "@/app/ui/icons";
-import { button, input, textarea } from "@/app/ui/styles";
-import type { Brief } from "@/src/access/communications-design";
-import { BRIEF_NAMES, BRIEF_TEXT_MAX, DESIGN_STATE_NAMES, FILE_TYPES, SIZES, type BriefValues } from "@/src/communications/design";
-import { monthDay } from "@/src/communications/days";
+import { Copy, ExternalLink } from "@/components/icons/icons";
+import { button, input, textarea } from "@/components/controls/styles";
+import type { Brief } from "@/data/access/communications-design";
+import { BRIEF_NAMES, BRIEF_TEXT_MAX, DESIGN_STATE_NAMES, FILE_TYPES, SIZES, type BriefValues } from "@/data/communications/design";
+import { monthDay } from "@/data/communications/days";
 import { announceSaved, ErrorBox, useChanged, useUnsavedGuard } from "../../../../roles/ui";
 import { saveBriefAction } from "../../actions";
 import { useSave } from "../../../use-save";

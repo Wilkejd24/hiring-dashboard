@@ -1,4 +1,4 @@
-import { listJobs } from "@/src/access/public";
+import { listJobs } from "@/data/access/public";
 import { shareImage } from "../og/draw";
 
 export const dynamic = "force-dynamic";

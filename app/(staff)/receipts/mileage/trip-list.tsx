@@ -2,17 +2,17 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Card } from "@/app/ui/card";
-import Link from "@/app/ui/link";
-import { button, input, select } from "@/app/ui/styles";
-import type { TripView } from "@/src/access/receipts-mileage";
-import type { ActionResult } from "@/src/core/result";
-import { needsWords } from "@/src/receipts/hand-in-model";
-import { summarizeTrips } from "@/src/receipts/mileage";
-import { shownState } from "@/src/receipts/model";
-import { formatCents } from "@/src/receipts/money";
-import { inRange, periodHolding, rangeWords, tripPeriodWords, tripPeriods, tripRange, type DayRange, type TripPeriod } from "@/src/receipts/periods";
-import { routeLine, tripStateWords } from "@/src/receipts/trip-model";
+import { Card } from "@/components/display/card";
+import Link from "@/components/controls/link";
+import { button, input, select } from "@/components/controls/styles";
+import type { TripView } from "@/data/access/receipts-mileage";
+import type { ActionResult } from "@/data/core/result";
+import { needsWords } from "@/data/receipts/hand-in-model";
+import { summarizeTrips } from "@/data/receipts/mileage";
+import { shownState } from "@/data/receipts/model";
+import { formatCents } from "@/data/receipts/money";
+import { inRange, periodHolding, rangeWords, tripPeriodWords, tripPeriods, tripRange, type DayRange, type TripPeriod } from "@/data/receipts/periods";
+import { routeLine, tripStateWords } from "@/data/receipts/trip-model";
 import { Dialog, ErrorBox, announceSaved } from "../../roles/ui";
 import { SwipeRow } from "../swipe-row";
 import { dayWords } from "../words";

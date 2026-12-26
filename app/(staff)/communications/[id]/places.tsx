@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Plus } from "@/app/ui/icons";
-import { button, input } from "@/app/ui/styles";
-import type { ItemView } from "@/src/access/communications";
-import { listDays, longDay, monthDay, WEEKDAY_NAMES, weekdayOf } from "@/src/communications/days";
-import { dueOf, nextAhead, placeChip } from "@/src/communications/due";
-import { DETAIL_MAX, type ItemPlaceState, type PlaceRule } from "@/src/communications/model";
-import { mayDiscard } from "../../leaving";
+import { Plus } from "@/components/icons/icons";
+import { button, input } from "@/components/controls/styles";
+import type { ItemView } from "@/data/access/communications";
+import { listDays, longDay, monthDay, WEEKDAY_NAMES, weekdayOf } from "@/data/communications/days";
+import { dueOf, nextAhead, placeChip } from "@/data/communications/due";
+import { DETAIL_MAX, type ItemPlaceState, type PlaceRule } from "@/data/communications/model";
+import { mayDiscard } from "@/components/unsaved-work/leaving";
 import { ErrorBox, useChanged, useUnsavedGuard } from "../../roles/ui";
 import { addPlaceAction, changePlaceAction, removePlaceAction } from "../actions";
 import { PlaceGlyph } from "../place-icon";

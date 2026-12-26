@@ -1,8 +1,8 @@
 /** Reordering stages by dragging a row's handle, with the page's look while the drag runs. */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { flushSync } from "react-dom";
-import type { Stage } from "@/src/hiring/setup-definition";
-import { moveStage } from "@/src/hiring/setup-text";
+import type { Stage } from "@/data/hiring/setup-definition";
+import { moveStage } from "@/data/hiring/setup-text";
 
 /** A drag in progress: the dragged stage, the order at drag start, the order now, and how to stop listening. */
 type Drag = { id: string; start: Stage[]; order: Stage[]; stop: () => void };

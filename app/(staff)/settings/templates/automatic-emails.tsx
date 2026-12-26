@@ -1,16 +1,16 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { Chip } from "@/app/ui/chip";
+import { Chip } from "@/components/display/chip";
 import {
   AUTO_EMAILS,
   defaultTemplate,
   sampleValues,
   type AutoEmailKey,
-} from "@/src/comms/automatic-emails/wording";
-import { AUTO_FIELD_INFO } from "@/src/comms/automatic-emails/fields";
-import { checkAutoEmail } from "@/src/comms/automatic-emails/checks";
-import { renderAutoEmail } from "@/src/comms/automatic-emails/render";
+} from "@/data/comms/automatic-emails/wording";
+import { AUTO_FIELD_INFO } from "@/data/comms/automatic-emails/fields";
+import { checkAutoEmail } from "@/data/comms/automatic-emails/checks";
+import { renderAutoEmail } from "@/data/comms/automatic-emails/render";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useChanged, useUnsavedGuard } from "../../roles/ui";
 import { resetAutomaticEmailAction, saveAutomaticEmailAction } from "./automatic-actions";
 

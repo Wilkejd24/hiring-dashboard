@@ -1,8 +1,8 @@
 /** A saved receipt's row in My receipts, swiped or tapped for more. */
 
-import { Chip } from "@/app/ui/chip";
-import Link from "@/app/ui/link";
-import type { ReceiptListRow } from "@/src/access/receipts-add";
+import { Chip } from "@/components/display/chip";
+import Link from "@/components/controls/link";
+import type { ReceiptListRow } from "@/data/access/receipts-add";
 import { SwipeRow } from "../swipe-row";
 import { amount, stateWords, subOf, titleOf } from "./row-words";
 

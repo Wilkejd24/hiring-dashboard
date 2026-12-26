@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { v7 as uuidv7 } from "uuid";
-import { getApplication } from "@/src/access/candidates";
+import { getApplication } from "@/data/access/candidates";
 import {
   declineApplication,
   moveStage,
@@ -9,13 +9,13 @@ import {
   recordWithdrawal,
   reopenApplication,
   setRating,
-} from "@/src/access/moves";
-import { editNote, writeNote } from "@/src/access/notes";
-import { changeRoleStatus, getRole, saveStages } from "@/src/access/roles";
-import { applicationOrigins, applicationOutcomes, applicationRatings, historyKinds, roleStatuses } from "@/src/hiring/model";
-import { application, roleSetupVersion } from "@/src/hiring/schema";
-import { permissions } from "@/src/identity/permissions";
-import { getDb } from "@/src/platform/db";
+} from "@/data/access/moves";
+import { editNote, writeNote } from "@/data/access/notes";
+import { changeRoleStatus, getRole, saveStages } from "@/data/access/roles";
+import { applicationOrigins, applicationOutcomes, applicationRatings, historyKinds, roleStatuses } from "@/data/hiring/model";
+import { application, roleSetupVersion } from "@/data/hiring/schema";
+import { permissions } from "@/data/identity/permissions";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, resetDatabase } from "./helpers";
 import { HIRE_START } from "./onboarding-helpers";
 

@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { SPOTS, type Spot } from "@/src/communications/attachment-kinds";
-import { BAD_LINK, cleanLink, PER_SPOT, SPOT_FULL, type AttachmentsInput, type ShownAttachment } from "@/src/communications/attachment-model";
+import { SPOTS, type Spot } from "@/data/communications/attachment-kinds";
+import { BAD_LINK, cleanLink, PER_SPOT, SPOT_FULL, type AttachmentsInput, type ShownAttachment } from "@/data/communications/attachment-model";
 import { discardUploadAction } from "../actions";
 import { fileDraft, fromShown, inputOf, linkDraft, type Draft } from "./drafts";
 import { sendFile } from "./send-file";

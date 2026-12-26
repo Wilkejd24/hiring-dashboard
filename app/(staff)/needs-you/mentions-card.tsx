@@ -1,7 +1,7 @@
-import Link from "@/app/ui/link";
-import { Card } from "@/app/ui/card";
-import type { MentionItem } from "@/src/access/mentions";
-import { formatDayTime } from "../format";
+import Link from "@/components/controls/link";
+import { Card } from "@/components/display/card";
+import type { MentionItem } from "@/data/access/mentions";
+import { formatDayTime } from "@/components/formatting/format";
 
 /** Epic 16 story 7: unopened mentions. One row each; opening the candidate clears theirs. Server markup only. */
 export function MentionsCard({ rows }: { rows: MentionItem[] }) {

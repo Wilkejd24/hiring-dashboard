@@ -4,11 +4,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Stepper } from "@/app/ui/stepper";
-import type { PersonCheck, PersonCompare, PersonMoved, PortalChoice, SharedCheck, TakeBackCounts } from "@/src/access/receipts-move";
-import { openBackup, type Backup } from "@/src/receipts/move/backup";
-import { hasRecords, matchPeople } from "@/src/receipts/move/match";
-import { VERIFY_AT_ONCE } from "@/src/receipts/move/wire";
+import { Stepper } from "@/components/display/stepper";
+import type { PersonCheck, PersonCompare, PersonMoved, PortalChoice, SharedCheck, TakeBackCounts } from "@/data/access/receipts-move";
+import { openBackup, type Backup } from "@/data/receipts/move/backup";
+import { hasRecords, matchPeople } from "@/data/receipts/move/match";
+import { VERIFY_AT_ONCE } from "@/data/receipts/move/wire";
 import { ErrorBox, useChanged, useUnsavedGuard } from "../../../roles/ui";
 import { sendFile, sqlJs, step } from "./api";
 import { CheckStep } from "./check-step";

@@ -1,6 +1,6 @@
-import { runOnboardingReminders } from "@/src/access/onboarding-reminders";
-import { bearerToken, verifyJobToken } from "@/src/core/job-token";
-import { errorFields } from "@/src/core/log";
+import { runOnboardingReminders } from "@/data/access/onboarding-reminders";
+import { bearerToken, verifyJobToken } from "@/data/core/job-token";
+import { errorFields } from "@/data/core/log";
 
 export const dynamic = "force-dynamic";
 

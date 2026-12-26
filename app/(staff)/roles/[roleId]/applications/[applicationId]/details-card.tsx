@@ -1,8 +1,8 @@
 // The "Details" card of the Application tab: how to reach the person and where they came from.
 
-import { Card } from "@/app/ui/card";
-import type { ApplicationProfile } from "@/src/access/candidates";
-import { formatPhone } from "@/src/core/phone";
+import { Card } from "@/components/display/card";
+import type { ApplicationProfile } from "@/data/access/candidates";
+import { formatPhone } from "@/data/core/phone";
 import { AddressLines } from "./address-lines";
 import { DetailsEditButton } from "./details-edit-button";
 

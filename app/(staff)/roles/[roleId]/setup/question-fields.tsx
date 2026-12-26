@@ -1,7 +1,7 @@
 /** The fields of one question, on the application form or in a questionnaire step. */
-import type { FormQuestion } from "@/src/hiring/setup-definition";
-import { QUESTION_HELP_MAX, QUESTION_LABEL_MAX } from "@/src/hiring/setup-text";
-import { input } from "@/app/ui/styles";
+import type { FormQuestion } from "@/data/hiring/setup-definition";
+import { QUESTION_HELP_MAX, QUESTION_LABEL_MAX } from "@/data/hiring/setup-text";
+import { input } from "@/components/controls/styles";
 import { FieldError } from "../../ui";
 import { RowButtons } from "./row-buttons";
 

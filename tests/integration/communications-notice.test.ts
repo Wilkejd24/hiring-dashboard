@@ -1,8 +1,8 @@
 // Story 22.5: how early to ask, and by when something is made. Pure.
 import { describe, expect, it } from "vitest";
-import { cleanDeadlines, DEFAULT_DEADLINES, readDeadlines, tooShort, type Deadlines } from "@/src/communications/deadlines";
-import * as asked from "@/src/communications/request";
-import { blankAnswers, easter, readAnswers, type Answers, type JobKind, type Need } from "@/src/communications/request";
+import { cleanDeadlines, DEFAULT_DEADLINES, readDeadlines, tooShort, type Deadlines } from "@/data/communications/deadlines";
+import * as asked from "@/data/communications/request";
+import { blankAnswers, easter, readAnswers, type Answers, type JobKind, type Need } from "@/data/communications/request";
 
 // By the first deadlines unless a test says otherwise.
 const weeksFor = (need: Need, a: Answers, d: Deadlines = DEFAULT_DEADLINES) => asked.weeksFor(need, a, d);

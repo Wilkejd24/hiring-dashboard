@@ -1,8 +1,8 @@
 "use client";
 
 import { useId } from "react";
-import { select } from "@/app/ui/styles";
-import type { SearchRole } from "@/src/access/search";
+import { select } from "@/components/controls/styles";
+import type { SearchRole } from "@/data/access/search";
 import { secondaryButton } from "../roles/ui";
 
 /**

@@ -3,8 +3,8 @@
 // One assessment as a card that opens and closes, with its badge, name and summary.
 
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown } from "@/app/ui/icons";
-import { assessmentLabel, CLIFTON_TOP, type AssessmentKey } from "@/src/hiring/assessments";
+import { Check, ChevronDown } from "@/components/icons/icons";
+import { assessmentLabel, CLIFTON_TOP, type AssessmentKey } from "@/data/hiring/assessments";
 import type { AssessmentProps } from "./assessment-fields";
 import { OneAssessment } from "./one-assessment";
 

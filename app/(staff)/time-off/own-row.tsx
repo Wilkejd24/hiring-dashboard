@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight } from "@/app/ui/icons";
-import { button } from "@/app/ui/styles";
-import type { MyTimeOff } from "@/src/access/time-off-views";
-import { daysWords, rowWords } from "@/src/time-off/model";
+import { ChevronRight } from "@/components/icons/icons";
+import { button } from "@/components/controls/styles";
+import type { MyTimeOff } from "@/data/access/time-off-views";
+import { daysWords, rowWords } from "@/data/time-off/model";
 import { useSave } from "../communications/use-save";
 import { announceSaved, Dialog } from "../roles/ui";
 import { takeBackAskedAction } from "./actions";

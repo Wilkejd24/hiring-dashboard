@@ -1,6 +1,6 @@
-import { longDay, monthDay } from "@/src/communications/days";
-import type { Deadlines } from "@/src/communications/deadlines";
-import { noticeFor, readyBy, tellFrom, type Answers, type Need } from "@/src/communications/request";
+import { longDay, monthDay } from "@/data/communications/days";
+import type { Deadlines } from "@/data/communications/deadlines";
+import { noticeFor, readyBy, tellFrom, type Answers, type Need } from "@/data/communications/request";
 
 /** Whether there is time enough, said kindly. It never stops anyone. */
 export function HowEarly({ need, answers, date, today, deadlines }: { need: Need; answers: Answers; date: string | null; today: string; deadlines: Deadlines }) {

@@ -16,7 +16,7 @@ export async function prepareDatabase() {
   const seedDir = path.join(tree, "scripts", "perf");
   if (seedDir !== here) {
     mkdirSync(seedDir, { recursive: true });
-    const modules = existsSync(path.join(tree, "src", "access", "receipts-setup.ts")) ? ["modules.ts"] : [];
+    const modules = ["data", "src"].some((dir) => existsSync(path.join(tree, dir, "access", "receipts-setup.ts"))) ? ["modules.ts"] : [];
     for (const file of ["vitest.config.ts", "hiring.seed.ts", "entry.mjs", ...modules]) cpSync(path.join(here, file), path.join(seedDir, file));
   }
   const seedFile = path.join(outDir, `seed-${args.label}.json`);

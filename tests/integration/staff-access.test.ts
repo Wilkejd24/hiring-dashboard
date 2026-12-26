@@ -1,15 +1,15 @@
 // Story 19.1: the Staff role signs in and sees nothing of hiring. This file
-// reads app/ and src/ from disk, so a new page, route or server action fails
+// reads app/, components/ and data/ from disk, so a new page, route or server action fails
 // here until someone decides whether Staff may reach it.
-import { DEFAULT_DEADLINES } from "@/src/communications/deadlines";
+import { DEFAULT_DEADLINES } from "@/data/communications/deadlines";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { isValidElement, type ReactNode } from "react";
 import { sql } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { AccessRefusedError } from "@/src/access";
-import { Refused } from "@/app/(staff)/refused";
-import { ROLE_PERMISSIONS } from "@/src/identity/permissions";
+import { AccessRefusedError } from "@/data/access";
+import { Refused } from "@/components/display/refused";
+import { ROLE_PERMISSIONS } from "@/data/identity/permissions";
 import { accessFor, actorFor, addCandidateOk, addUser, auditEvents, openRole, ownerDb, resetDatabase, signIn } from "./helpers";
 import { requestActions } from "./fixtures/staff-access-requests";
 import { TEST_BASE_URL } from "./test-env";
@@ -52,7 +52,7 @@ beforeAll(async () => {
   staffId = staff.id;
   const role = await openRole(admin, SECRETS[2]);
   const applicationId = await addCandidateOk(admin, role.id, { name: SECRETS[0], email: SECRETS[1] });
-  const { uploadDocument } = await import("@/src/access/documents");
+  const { uploadDocument } = await import("@/data/access/documents");
   const uploaded = await uploadDocument(admin, applicationId, { name: "resume.txt", bytes: new TextEncoder().encode("Sexton since 1999.") });
   if (!uploaded.ok) throw new Error(uploaded.error.message);
   documentId = uploaded.data.documentId;
@@ -385,7 +385,7 @@ const TASK = { title: "t", details: "", assigneeKind: "hire", assigneeUserId: ""
 const PROFILE = `${APP}/roles/[roleId]/applications/[applicationId]`;
 const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
   "app/(review)/review/[linkId]/actions.ts": "public",
-  "src/identity/actions.ts": "open",
+  "data/identity/actions.ts": "open",
   // Story 19.11: light or dark, for anyone signed in, in a cookie on their own browser. Checked below.
   [`${APP}/appearance-action.ts`]: "open",
   [`${APP}/alerts/actions.ts`]: { saveAlertsAction: () => [null, form({ enabled: "on", mentions: "on" })] },
@@ -615,7 +615,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
 };
 
 describe("server actions, as Staff", () => {
-  const found = [...files("app"), ...files("src")].filter((f) => /\.tsx?$/.test(f) && /^\s*["']use server["']/m.test(readFileSync(path.join(root, f), "utf8")));
+  const found = [...files("app"), ...files("components"), ...files("data")].filter((f) => /\.tsx?$/.test(f) && /^\s*["']use server["']/m.test(readFileSync(path.join(root, f), "utf8")));
 
   it("every server action file has a decision", () => {
     expect(found.sort()).toEqual(Object.keys(ACTIONS).sort());

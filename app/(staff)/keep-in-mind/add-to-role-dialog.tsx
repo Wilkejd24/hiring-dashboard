@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "@/app/ui/link";
+import Link from "@/components/controls/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import type { OtherRoleOptions } from "@/src/access/other-role";
-import { link } from "@/app/ui/styles";
+import type { OtherRoleOptions } from "@/data/access/other-role";
+import { link } from "@/components/controls/styles";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard, useChanged } from "../roles/ui";
 import { addToOtherRoleAction, otherRoleOptionsAction } from "./actions";
 

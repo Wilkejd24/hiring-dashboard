@@ -1,12 +1,12 @@
 "use client";
 
-import { Card } from "@/app/ui/card";
-import { EmptyState } from "@/app/ui/empty-state";
-import { Inbox } from "@/app/ui/icons";
+import { Card } from "@/components/display/card";
+import { EmptyState } from "@/components/display/empty-state";
+import { Inbox } from "@/components/icons/icons";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { DOCUMENT_ACCEPT, DOCUMENT_HINT, formatFileSize, isSearchableType } from "@/src/core/document-types";
-import { formatDay } from "../../../../format";
+import { DOCUMENT_ACCEPT, DOCUMENT_HINT, formatFileSize, isSearchableType } from "@/data/core/document-types";
+import { formatDay } from "@/components/formatting/format";
 import { Dialog, secondaryButton, textButton } from "../../../ui";
 import { DocumentProblems } from "./document-problems";
 import { DocumentViewer, type ViewerDocument } from "./document-viewer";

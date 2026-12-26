@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "@/app/ui/link";
+import Link from "@/components/controls/link";
 import { useState } from "react";
-import type { ImportOutcome } from "@/src/access/import-confirm";
-import type { ImportPreview } from "@/src/access/import";
-import { distinctValues, namesOutcomes, namesStages, type DistinctValue } from "@/src/core/import-values";
-import { roleStatusLabel } from "@/src/hiring/model";
+import type { ImportOutcome } from "@/data/access/import-confirm";
+import type { ImportPreview } from "@/data/access/import";
+import { distinctValues, namesOutcomes, namesStages, type DistinctValue } from "@/data/core/import-values";
+import { roleStatusLabel } from "@/data/hiring/model";
 import { ErrorBox, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../ui";
 import { ImportProgress } from "./import-progress";
 import type { Chip, Role, Step } from "./import-types";

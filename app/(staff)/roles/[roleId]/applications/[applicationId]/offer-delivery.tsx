@@ -3,7 +3,7 @@
 // How the candidate gets the scheduling link: our email, or a link the scheduler copies (remembered per staff user).
 
 import { useMemo, useState } from "react";
-import type { ScheduleData } from "@/src/access/interviews";
+import type { ScheduleData } from "@/data/access/interviews";
 import { field } from "./schedule-field-label";
 
 export function useOfferDelivery(data: ScheduleData | null) {

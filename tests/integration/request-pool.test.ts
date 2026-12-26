@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REQUEST_POOL } from "@/src/platform/db";
+import { REQUEST_POOL } from "@/data/platform/db";
 
 /**
  * On Workers each request gets its own pool over Hyperdrive. Its clients must never be ended by the pool: ending one

@@ -1,8 +1,8 @@
 /** What can be done to a board post from its row: the menu items, and running a take-down or undo. */
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { postStatus } from "@/src/hiring/board-post-status";
-import type { BoardPostRow } from "@/src/hiring/board-posts";
+import { postStatus } from "@/data/hiring/board-post-status";
+import type { BoardPostRow } from "@/data/hiring/board-posts";
 import { announceSaved } from "../../ui";
 import { takeDownPostAction, undoPostAction } from "./actions";
 import type { RowMenuItem } from "./row-menu";

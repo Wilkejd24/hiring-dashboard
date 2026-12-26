@@ -1,8 +1,8 @@
-import Link from "@/app/ui/link";
-import { Card } from "@/app/ui/card";
-import type { OnboardingView } from "@/src/hiring/onboarding-view";
-import { button } from "@/app/ui/styles";
-import { formatChurchDate } from "../../../../format";
+import Link from "@/components/controls/link";
+import { Card } from "@/components/display/card";
+import type { OnboardingView } from "@/data/hiring/onboarding-view";
+import { button } from "@/components/controls/styles";
+import { formatChurchDate } from "@/components/formatting/format";
 
 /**
  * Story 20.2: the Hired profile's short onboarding summary (start date, done and late counts). The work itself is on

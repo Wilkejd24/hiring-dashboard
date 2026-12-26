@@ -1,5 +1,5 @@
 /** The optional "Apply by" date and "Pay" range of the job listing. */
-import { PAY_UNITS } from "@/src/hiring/model";
+import { PAY_UNITS } from "@/data/hiring/model";
 import { FieldError, inputClass } from "../../ui";
 import type { Listing } from "./listing-values";
 

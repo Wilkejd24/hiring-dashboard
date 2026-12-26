@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { button } from "@/app/ui/styles";
+import { button } from "@/components/controls/styles";
 import type { SaveError } from "../communications/use-save";
 import { ErrorBox } from "../roles/ui";
 

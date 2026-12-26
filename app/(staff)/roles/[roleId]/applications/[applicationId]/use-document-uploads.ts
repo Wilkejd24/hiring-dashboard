@@ -4,8 +4,8 @@
 
 import { startTransition, useState } from "react";
 import type { useRouter } from "next/navigation";
-import { acceptsByName } from "@/src/core/document-types";
-import type { ActionResult } from "@/src/core/result";
+import { acceptsByName } from "@/data/core/document-types";
+import type { ActionResult } from "@/data/core/result";
 import { FORBIDDEN, sendFile } from "./send-file";
 
 type Uploading = { key: string; name: string; percent: number };

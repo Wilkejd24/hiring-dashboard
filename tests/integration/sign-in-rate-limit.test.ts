@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createAuth } from "@/src/identity/auth";
-import { session } from "@/src/core/schema";
-import { getDb } from "@/src/platform/db";
+import { createAuth } from "@/data/identity/auth";
+import { session } from "@/data/core/schema";
+import { getDb } from "@/data/platform/db";
 import { TEST_BASE_URL } from "./test-env";
 import { addUser, clearEmails, linkFrom, readEmails, resetDatabase } from "./helpers";
 

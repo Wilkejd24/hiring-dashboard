@@ -4,14 +4,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 /** Story 7.5 (E07-REQ-59..68, INV-5, INV-9): the Needs-you rules, read on the role page. */
 
-const { recordVote } = await import("@/src/access/committee");
-const { archiveCandidate } = await import("@/src/access/candidates");
-const { declineApplication, moveStage, setRating } = await import("@/src/access/moves");
-const { writeNote } = await import("@/src/access/notes");
-const { getRole } = await import("@/src/access/roles");
-const { needsYouReasons } = await import("@/src/hiring/needs-you");
-const { listInterviewsThisWeek, listNotesToWrite } = await import("@/src/access/needs-you");
-const { candidateStep, application, applicationHistory, interview, interviewInterviewer } = await import("@/src/hiring/schema");
+const { recordVote } = await import("@/data/access/committee");
+const { archiveCandidate } = await import("@/data/access/candidates");
+const { declineApplication, moveStage, setRating } = await import("@/data/access/moves");
+const { writeNote } = await import("@/data/access/notes");
+const { getRole } = await import("@/data/access/roles");
+const { needsYouReasons } = await import("@/data/hiring/needs-you");
+const { listInterviewsThisWeek, listNotesToWrite } = await import("@/data/access/needs-you");
+const { candidateStep, application, applicationHistory, interview, interviewInterviewer } = await import("@/data/hiring/schema");
 const { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, ownerDb, resetDatabase } = await import("./helpers");
 
 const NOW = new Date();

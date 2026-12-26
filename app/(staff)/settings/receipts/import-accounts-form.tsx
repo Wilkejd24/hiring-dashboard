@@ -3,8 +3,8 @@
 // The form that imports a list into a year's chart: what would change is shown before anything is saved.
 
 import { useState } from "react";
-import type { ImportMode, ImportPreview } from "@/src/access/receipts-setup";
-import { IMPORT_MAX_CHARS } from "@/src/receipts/model";
+import type { ImportMode, ImportPreview } from "@/data/access/receipts-setup";
+import { IMPORT_MAX_CHARS } from "@/data/receipts/model";
 import { announceSaved, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, useUnsavedGuard } from "../../roles/ui";
 import { applyImportAction, previewImportAction } from "./actions";
 import { label } from "./field-label";

@@ -4,8 +4,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Card } from "@/app/ui/card";
-import type { Account, ChartYear } from "@/src/access/receipts-setup";
+import { Card } from "@/components/display/card";
+import type { Account, ChartYear } from "@/data/access/receipts-setup";
 import { Dialog, ErrorBox, inputClass, secondaryButton, textButton } from "../../roles/ui";
 import { AccountForm } from "./account-form";
 import { setAccountRetiredAction } from "./actions";

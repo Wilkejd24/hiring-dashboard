@@ -1,13 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession, assertAccess } from "@/src/access";
-import { draftMessage, sendMessage } from "@/src/access/messages";
-import { declineApplication, moveStage } from "@/src/access/moves";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import type { MessageStatus } from "@/src/comms/model";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession, assertAccess } from "@/data/access";
+import { draftMessage, sendMessage } from "@/data/access/messages";
+import { declineApplication, moveStage } from "@/data/access/moves";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import type { MessageStatus } from "@/data/comms/model";
+import { requireStaffSession } from "@/data/identity/session";
 
 /**
  * Story 16.4: actions on several candidates. The page calls these once per

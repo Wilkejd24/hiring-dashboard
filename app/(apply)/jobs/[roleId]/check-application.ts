@@ -1,9 +1,9 @@
 // The checks the browser makes on an application before sending it (the server checks again).
 
-import { acceptsApplicationFileByName, acceptsResultFileByName } from "@/src/core/document-types";
-import { assessmentFileField, assessmentKeys } from "@/src/hiring/assessments";
-import { dropEmptyFiles } from "@/src/hiring/form-files";
-import { INTAKE_FIELDS, intakeFormSchema } from "@/src/hiring/intake-form";
+import { acceptsApplicationFileByName, acceptsResultFileByName } from "@/data/core/document-types";
+import { assessmentFileField, assessmentKeys } from "@/data/hiring/assessments";
+import { dropEmptyFiles } from "@/data/hiring/form-files";
+import { INTAKE_FIELDS, intakeFormSchema } from "@/data/hiring/intake-form";
 
 export type Fields = Record<string, string>;
 

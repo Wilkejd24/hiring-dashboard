@@ -1,20 +1,20 @@
-import { actorFromSession } from "@/src/access";
+import { actorFromSession } from "@/data/access";
 import {
   checkImportAccess,
   IMPORT_FAILED_MESSAGE,
   IMPORT_MAY_HAVE_SAVED,
   importStepSchema,
   previewImport,
-} from "@/src/access/import";
-import { confirmImport } from "@/src/access/import-confirm";
-import { MAX_CSV_BYTES } from "@/src/core/import-format";
-import { MAX_ZIP_BYTES, ZIP_LIMIT_LABEL } from "@/src/core/import-zip-rules";
-import { extractDocumentText } from "@/src/access/text-extraction";
-import { fail, type ActionResult } from "@/src/core/result";
-import { runAfterResponse } from "@/src/http/after-response";
-import { isSameOrigin } from "@/src/http/same-origin";
-import { staffSessionFrom } from "@/src/identity/session";
-import { errorFields } from "@/src/core/log";
+} from "@/data/access/import";
+import { confirmImport } from "@/data/access/import-confirm";
+import { MAX_CSV_BYTES } from "@/data/core/import-format";
+import { MAX_ZIP_BYTES, ZIP_LIMIT_LABEL } from "@/data/core/import-zip-rules";
+import { extractDocumentText } from "@/data/access/text-extraction";
+import { fail, type ActionResult } from "@/data/core/result";
+import { runAfterResponse } from "@/data/http/after-response";
+import { isSameOrigin } from "@/data/http/same-origin";
+import { staffSessionFrom } from "@/data/identity/session";
+import { errorFields } from "@/data/core/log";
 
 export const dynamic = "force-dynamic";
 

@@ -1,11 +1,11 @@
-import Link from "@/app/ui/link";
-import { actorFromSession } from "@/src/access";
-import { countWaiting, getHandInSummary, type GlanceReceipt } from "@/src/access/receipts-hand-in";
-import { getHomeSpending } from "@/src/access/receipts-spending";
-import { can } from "@/src/identity/permissions";
-import type { StaffSession } from "@/src/identity/session";
-import { countWords, many, needsWords } from "@/src/receipts/hand-in-model";
-import { formatCents } from "@/src/receipts/money";
+import Link from "@/components/controls/link";
+import { actorFromSession } from "@/data/access";
+import { countWaiting, getHandInSummary, type GlanceReceipt } from "@/data/access/receipts-hand-in";
+import { getHomeSpending } from "@/data/access/receipts-spending";
+import { can } from "@/data/identity/permissions";
+import type { StaffSession } from "@/data/identity/session";
+import { countWords, many, needsWords } from "@/data/receipts/hand-in-model";
+import { formatCents } from "@/data/receipts/money";
 import { SpendingCard } from "./home-spending";
 import { dayWords } from "./words";
 

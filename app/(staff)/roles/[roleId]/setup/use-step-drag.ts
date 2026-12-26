@@ -1,8 +1,8 @@
 /** Reordering the candidate step cards by dragging a card's handle. */
 import { useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { flushSync } from "react-dom";
-import type { CandidateStep } from "@/src/hiring/setup-definition";
-import { moveStage } from "@/src/hiring/setup-text";
+import type { CandidateStep } from "@/data/hiring/setup-definition";
+import { moveStage } from "@/data/hiring/setup-text";
 
 export function useStepDrag({
   list,

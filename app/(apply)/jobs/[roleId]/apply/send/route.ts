@@ -1,10 +1,10 @@
-import { submitApplication, type IntakeBody } from "@/src/access/public";
-import { extractDocumentText } from "@/src/access/text-extraction";
-import { errorFields } from "@/src/core/log";
-import { ASSESSMENT_FIELD, assessmentFileField, assessmentKeys, MAX_ASSESSMENT_FIELDS, TOO_MANY_ASSESSMENT_FIELDS, type AssessmentKey } from "@/src/hiring/assessments";
-import { BODY_TOO_LARGE, INTAKE_FIELDS, MAX_INTAKE_BYTES, MAX_INTAKE_FILES } from "@/src/hiring/intake-form";
-import { runAfterResponse } from "@/src/http/after-response";
-import { isSameOrigin } from "@/src/http/same-origin";
+import { submitApplication, type IntakeBody } from "@/data/access/public";
+import { extractDocumentText } from "@/data/access/text-extraction";
+import { errorFields } from "@/data/core/log";
+import { ASSESSMENT_FIELD, assessmentFileField, assessmentKeys, MAX_ASSESSMENT_FIELDS, TOO_MANY_ASSESSMENT_FIELDS, type AssessmentKey } from "@/data/hiring/assessments";
+import { BODY_TOO_LARGE, INTAKE_FIELDS, MAX_INTAKE_BYTES, MAX_INTAKE_FILES } from "@/data/hiring/intake-form";
+import { runAfterResponse } from "@/data/http/after-response";
+import { isSameOrigin } from "@/data/http/same-origin";
 
 export const dynamic = "force-dynamic";
 

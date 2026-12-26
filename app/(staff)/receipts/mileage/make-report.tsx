@@ -2,13 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { button } from "@/app/ui/styles";
-import type { HandInSummary } from "@/src/access/receipts-hand-in";
-import type { TripView } from "@/src/access/receipts-mileage";
-import type { ActionResult } from "@/src/core/result";
-import { summarizeTrips } from "@/src/receipts/mileage";
-import { formatCents } from "@/src/receipts/money";
-import type { DayRange } from "@/src/receipts/periods";
+import { button } from "@/components/controls/styles";
+import type { HandInSummary } from "@/data/access/receipts-hand-in";
+import type { TripView } from "@/data/access/receipts-mileage";
+import type { ActionResult } from "@/data/core/result";
+import { summarizeTrips } from "@/data/receipts/mileage";
+import { formatCents } from "@/data/receipts/money";
+import type { DayRange } from "@/data/receipts/periods";
 import { Dialog, ErrorBox } from "../../roles/ui";
 import { emailMileageAction, handInMileageAction, takeBackAction } from "../hand-in/actions";
 import { EMAIL_GONE, EmailButton, emailedWords, NO_ANSWER, SendsTo, usePressKey } from "../hand-in/email-press";

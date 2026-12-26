@@ -1,10 +1,10 @@
-import { formatPhone } from "@/src/core/phone";
-import type { Actor } from "@/src/access";
-import Link from "@/app/ui/link";
-import { Card } from "@/app/ui/card";
-import { getSubmissions } from "@/src/access/new-hire-tasks";
-import { errorFields } from "@/src/core/log";
-import { formatDayTime } from "../../../../format";
+import { formatPhone } from "@/data/core/phone";
+import type { Actor } from "@/data/access";
+import Link from "@/components/controls/link";
+import { Card } from "@/components/display/card";
+import { getSubmissions } from "@/data/access/new-hire-tasks";
+import { errorFields } from "@/data/core/log";
+import { formatDayTime } from "@/components/formatting/format";
 
 /**
  * E08-REQ-44 (story 8.6): what the new hire submitted, for users with `onboarding.manage` only. A server component:

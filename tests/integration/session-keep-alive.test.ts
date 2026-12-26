@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keepSessionDue, msUntilSessionSlides, SESSION_DUE_KEY, SESSION_TTL_SECONDS, storedSessionDue } from "@/src/identity/session-times";
+import { keepSessionDue, msUntilSessionSlides, SESSION_DUE_KEY, SESSION_TTL_SECONDS, storedSessionDue } from "@/data/identity/session-times";
 
 /** Perf: the keep-alive waits exactly as long as the auth route would have done nothing (E01-REQ-06). */
 const NOW = new Date("2026-12-22T18:00:00Z");

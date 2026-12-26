@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getChurchSetup, type SavedPlace } from "@/src/access/receipts-setup";
-import { requireStaffSession } from "@/src/identity/session";
-import { Refused } from "../../../refused";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { getChurchSetup, type SavedPlace } from "@/data/access/receipts-setup";
+import { requireStaffSession } from "@/data/identity/session";
+import { Refused } from "@/components/display/refused";
 import { SavedMessage } from "../../../roles/ui";
 import { SettingHeading } from "../../setting-heading";
 import { ChurchPlace } from "../church-place";

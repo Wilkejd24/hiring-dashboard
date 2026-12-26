@@ -1,13 +1,13 @@
 // Epic 24, story 24.3: what each of the four sees, and the words of Who's off.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { saveProgress } from "@/src/access/getting-started";
-import { getAddForm } from "@/src/access/time-off-adding";
-import { getEveryone } from "@/src/access/time-off-everyone";
-import { countTimeOffForMenu, getAskForm, getMyTimeOff, getTimeOffHome } from "@/src/access/time-off-views";
-import { setAfterResponseForTests } from "@/src/http/after-response";
-import { barNames } from "@/src/time-off/model";
-import { monthWeeks, shortWords } from "@/src/time-off/month";
-import { whosOff } from "@/src/time-off/whos-off";
+import { saveProgress } from "@/data/access/getting-started";
+import { getAddForm } from "@/data/access/time-off-adding";
+import { getEveryone } from "@/data/access/time-off-everyone";
+import { countTimeOffForMenu, getAskForm, getMyTimeOff, getTimeOffHome } from "@/data/access/time-off-views";
+import { setAfterResponseForTests } from "@/data/http/after-response";
+import { barNames } from "@/data/time-off/model";
+import { monthWeeks, shortWords } from "@/data/time-off/month";
+import { whosOff } from "@/data/time-off/whos-off";
 import Home from "@/app/(staff)/(home)/page";
 import TimeOffPage from "@/app/(staff)/time-off/page";
 import { auditEvents, signIn } from "./helpers";

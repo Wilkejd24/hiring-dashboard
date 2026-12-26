@@ -1,10 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "@/app/ui/icons";
-import { iconButton } from "@/app/ui/styles";
-import { addDays, longDayYear, weekdayOf } from "@/src/communications/days";
-import { AHEAD_MAX, listWords, type Days, type Off } from "@/src/time-off/model";
+import { ChevronLeft, ChevronRight } from "@/components/icons/icons";
+import { iconButton } from "@/components/controls/styles";
+import { addDays, longDayYear, weekdayOf } from "@/data/communications/days";
+import { AHEAD_MAX, listWords, type Days, type Off } from "@/data/time-off/model";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const monthName = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", year: "numeric" });

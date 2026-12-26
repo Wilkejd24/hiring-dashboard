@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { v7 as uuidv7 } from "uuid";
-import { getApplication } from "@/src/access/candidates";
-import * as notesModule from "@/src/access/notes";
-import { editNote, writeNote } from "@/src/access/notes";
-import { applicationHistory, note } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { getApplication } from "@/data/access/candidates";
+import * as notesModule from "@/data/access/notes";
+import { editNote, writeNote } from "@/data/access/notes";
+import { applicationHistory, note } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase } from "./helpers";
 
 async function setup() {

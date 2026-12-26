@@ -1,10 +1,10 @@
 // Works out what this user may do from the profile header, and the panels its menu opens.
 
-import Link from "@/app/ui/link";
-import type { ApplicationProfile } from "@/src/access/candidates";
-import { stageLabelText } from "@/src/hiring/setup-definition";
-import { can } from "@/src/identity/permissions";
-import { formatDay, formatMonthYear } from "../../../../format";
+import Link from "@/components/controls/link";
+import type { ApplicationProfile } from "@/data/access/candidates";
+import { stageLabelText } from "@/data/hiring/setup-definition";
+import { can } from "@/data/identity/permissions";
+import { formatDay, formatMonthYear } from "@/components/formatting/format";
 import { OutcomeBadge } from "../../../badges";
 import type { Candidate } from "./move-wording";
 import { ProfileActions } from "./profile-actions";

@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { getApplication } from "@/src/access/candidates";
-import { getRecordsPage, getRoleHold, placeLegalHold, releaseLegalHold } from "@/src/access/records";
-import { application, legalHold, role } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { getApplication } from "@/data/access/candidates";
+import { getRecordsPage, getRoleHold, placeLegalHold, releaseLegalHold } from "@/data/access/records";
+import { application, legalHold, role } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase } from "./helpers";
 
 /** Story 6.6 (E06-REQ-06..10, 15, INV-1, INV-9): legal holds and the Records page through the data access layer. */

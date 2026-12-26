@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { button } from "@/app/ui/styles";
+import { button } from "@/components/controls/styles";
 import { documentLinkAction } from "../applications/[applicationId]/document-actions";
 import { DocumentViewer, type ViewerDocument } from "../applications/[applicationId]/document-viewer";
 import { downloadDocument } from "../applications/[applicationId]/overview-document";

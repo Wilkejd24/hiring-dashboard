@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { SCORECARD_ITEMS_MAX } from "@/src/hiring/scorecard-text";
+import { SCORECARD_ITEMS_MAX } from "@/data/hiring/scorecard-text";
 import { announceSaved, ErrorBox, inputClass, secondaryButton, useUnsavedGuard } from "../../ui";
 import { saveScorecardItemsAction } from "./scorecard-actions";
 

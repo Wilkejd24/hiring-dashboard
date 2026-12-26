@@ -1,6 +1,6 @@
 /** The read-only list of candidate steps or form questions, for interviewers and Filled roles. */
-import type { CandidateStep, FormQuestion } from "@/src/hiring/setup-definition";
-import { stepKindLabel } from "@/src/hiring/setup-text";
+import type { CandidateStep, FormQuestion } from "@/data/hiring/setup-definition";
+import { stepKindLabel } from "@/data/hiring/setup-text";
 
 export function StepsReadonly({ part, savedSteps, savedQuestions }: { part: "steps" | "questions"; savedSteps: CandidateStep[]; savedQuestions: FormQuestion[] }) {
   return (

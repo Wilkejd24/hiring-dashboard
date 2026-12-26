@@ -2,7 +2,7 @@
 
 // The move's third step: what the move will do, before anything is moved.
 
-import { Card } from "@/app/ui/card";
+import { Card } from "@/components/display/card";
 import type { Checked, Progress } from "./move-types";
 import { count } from "./move-wording";
 import { Problems } from "./problems";

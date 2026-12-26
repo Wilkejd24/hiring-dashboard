@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { actorFromSession, assertAccess, isAccessRefused } from "@/src/access";
-import { readSettingValues } from "@/src/access/settings-values";
-import { requireStaffSession } from "@/src/identity/session";
-import { Refused } from "../../refused";
+import { actorFromSession, assertAccess, isAccessRefused } from "@/data/access";
+import { readSettingValues } from "@/data/access/settings-values";
+import { requireStaffSession } from "@/data/identity/session";
+import { Refused } from "@/components/display/refused";
 import { settingsFor } from "../list";
 import { SettingsIndex } from "../settings-index";
 

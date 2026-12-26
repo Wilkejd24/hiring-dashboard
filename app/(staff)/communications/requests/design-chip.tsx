@@ -1,6 +1,6 @@
-import { Chip } from "@/app/ui/chip";
-import type { DesignStep } from "@/src/communications/design";
-import { monthDay } from "@/src/communications/days";
+import { Chip } from "@/components/display/chip";
+import type { DesignStep } from "@/data/communications/design";
+import { monthDay } from "@/data/communications/days";
 
 /** Where a design is, in a few words. */
 export function DesignChip({ step }: { step: DesignStep }) {

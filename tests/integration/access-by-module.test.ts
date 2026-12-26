@@ -1,19 +1,19 @@
 // Story 19.22: what each person can use, module by module.
 import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getInHands } from "@/src/access/leaving";
-import { createUsers, updateUser } from "@/src/access/users";
+import { getInHands } from "@/data/access/leaving";
+import { createUsers, updateUser } from "@/data/access/users";
 import { readPasted } from "@/app/(staff)/settings/users/add/paste";
 import { goingOff, turnOffTitle } from "@/app/(staff)/settings/users/[id]/turning-off";
-import { modulesFor } from "@/app/(staff)/modules";
+import { modulesFor } from "@/components/menu/modules";
 import { settingsFor } from "@/app/(staff)/settings/list";
-import { appRoles, communicationsLevels, onboardingLevels, receiptsLevels } from "@/src/core/app-roles";
-import { user } from "@/src/core/schema";
-import { can, NEW_PERSON_ACCESS, permissions, raises, settledAccess, type Access, type FullAccess } from "@/src/identity/permissions";
-import { staffSessionFrom } from "@/src/identity/session";
-import { whoCan } from "@/src/identity/who-can";
-import { withAccess } from "@/src/access";
-import { getDb } from "@/src/platform/db";
+import { appRoles, communicationsLevels, onboardingLevels, receiptsLevels } from "@/data/core/app-roles";
+import { user } from "@/data/core/schema";
+import { can, NEW_PERSON_ACCESS, permissions, raises, settledAccess, type Access, type FullAccess } from "@/data/identity/permissions";
+import { staffSessionFrom } from "@/data/identity/session";
+import { whoCan } from "@/data/identity/who-can";
+import { withAccess } from "@/data/access";
+import { getDb } from "@/data/platform/db";
 import { accessFor, actorFor, addUser, auditEvents, ownerDb, resetDatabase, signIn } from "./helpers";
 
 vi.mock("server-only", () => ({}));

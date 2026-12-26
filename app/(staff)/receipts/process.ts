@@ -1,5 +1,5 @@
-import { decode, drawn } from "@/app/ui/picture";
-import { RECEIPT_PRINT_QUALITY, RECEIPT_READABLE_LONG_EDGE, RECEIPT_READABLE_PIXELS, RECEIPT_THUMBNAIL_LONG_EDGE } from "@/src/receipts/model";
+import { decode, drawn } from "@/components/files/picture";
+import { RECEIPT_PRINT_QUALITY, RECEIPT_READABLE_LONG_EDGE, RECEIPT_READABLE_PIXELS, RECEIPT_THUMBNAIL_LONG_EDGE } from "@/data/receipts/model";
 
 /**
  * In the browser: a readable JPEG, a smaller one of it to print and a thumbnail from a photo, upright, without changing

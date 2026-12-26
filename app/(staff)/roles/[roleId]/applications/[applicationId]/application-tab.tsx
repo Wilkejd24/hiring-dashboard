@@ -1,7 +1,7 @@
 // The Application tab: details, documents, answers and the hiring steps.
 
-import type { ApplicationProfile } from "@/src/access/candidates";
-import { can } from "@/src/identity/permissions";
+import type { ApplicationProfile } from "@/data/access/candidates";
+import { can } from "@/data/identity/permissions";
 import { AnswersCard } from "./answers-card";
 import { AssessmentsCard } from "./assessments-card";
 import { DetailsCard } from "./details-card";

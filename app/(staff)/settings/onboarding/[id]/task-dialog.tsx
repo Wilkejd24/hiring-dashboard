@@ -3,9 +3,9 @@
 // The Add task and Edit task dialog of the template editor (story 8.3).
 
 import { useRef, useState, useTransition } from "react";
-import { acceptsByName } from "@/src/core/document-types";
-import { ASSIGNEE_LABELS, assigneeKinds, HIRE_TASK_KIND_LABELS, hireTaskKinds, type AssigneeKind, type HireTaskKind } from "@/src/hiring/onboarding-labels";
-import { DUE_DAY_MAX, DUE_DAY_MIN, HIRE_TASK_KIND_HINTS, TASK_DETAILS_MAX, TASK_TITLE_MAX, templateTaskFieldErrors } from "@/src/hiring/onboarding-template-model";
+import { acceptsByName } from "@/data/core/document-types";
+import { ASSIGNEE_LABELS, assigneeKinds, HIRE_TASK_KIND_LABELS, hireTaskKinds, type AssigneeKind, type HireTaskKind } from "@/data/hiring/onboarding-labels";
+import { DUE_DAY_MAX, DUE_DAY_MIN, HIRE_TASK_KIND_HINTS, TASK_DETAILS_MAX, TASK_TITLE_MAX, templateTaskFieldErrors } from "@/data/hiring/onboarding-template-model";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useChanged, useUnsavedGuard } from "../../../roles/ui";
 import { StaffNote } from "../../../onboarding/staff-note";
 import { CONNECTION } from "../../../roles/[roleId]/applications/[applicationId]/connection-error";

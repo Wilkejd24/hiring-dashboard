@@ -1,11 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession } from "@/src/access";
-import { setAllAlerts, setMentionEmails, setRoleAlerts } from "@/src/access/applicant-alerts";
-import { errorFields } from "@/src/core/log";
-import { fail, ok, type ActionResult } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { setAllAlerts, setMentionEmails, setRoleAlerts } from "@/data/access/applicant-alerts";
+import { errorFields } from "@/data/core/log";
+import { fail, ok, type ActionResult } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
 
 export async function saveAlertsAction(_previous: ActionResult<{ saved: true }> | null, formData: FormData): Promise<ActionResult<{ saved: true }>> {
   const actor = actorFromSession(await requireStaffSession());

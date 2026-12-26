@@ -2,10 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
-import Link from "@/app/ui/link";
-import { button, input, textarea } from "@/app/ui/styles";
-import { missedNotes, planDates } from "@/src/communications/dates";
-import { isDay, listDays, monthDay } from "@/src/communications/days";
+import Link from "@/components/controls/link";
+import { button, input, textarea } from "@/components/controls/styles";
+import { missedNotes, planDates } from "@/data/communications/dates";
+import { isDay, listDays, monthDay } from "@/data/communications/days";
 import {
   AUDIENCE_MAX,
   LEVEL_NAMES,
@@ -19,7 +19,7 @@ import {
   type Level,
   type PlaceRule,
   type Timing,
-} from "@/src/communications/model";
+} from "@/data/communications/model";
 import { ErrorBox, useChanged, useUnsavedGuard } from "../roles/ui";
 import { deleteItemAction, updateItemAction } from "./actions";
 import { useSave } from "./use-save";

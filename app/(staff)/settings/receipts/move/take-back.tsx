@@ -3,8 +3,8 @@
 // Takes a finished or stopped move back.
 
 import { useState } from "react";
-import { Card } from "@/app/ui/card";
-import type { TakeBackCounts } from "@/src/access/receipts-move";
+import { Card } from "@/components/display/card";
+import type { TakeBackCounts } from "@/data/access/receipts-move";
 import { Dialog, ErrorBox, primaryButton, secondaryButton } from "../../../roles/ui";
 import { step } from "./api";
 import { count, message } from "./move-wording";

@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Avatar } from "@/app/ui/avatar";
-import { button, textarea } from "@/app/ui/styles";
-import type { ToAnswer } from "@/src/access/time-off-views";
-import { daysWords, firstName, REASON_MAX } from "@/src/time-off/model";
+import { Avatar } from "@/components/display/avatar";
+import { button, textarea } from "@/components/controls/styles";
+import type { ToAnswer } from "@/data/access/time-off-views";
+import { daysWords, firstName, REASON_MAX } from "@/data/time-off/model";
 import { useSave } from "../communications/use-save";
 import { announceSaved, FieldError, useUnsavedGuard } from "../roles/ui";
 import { answerTimeOffAction, undoYesAction } from "./actions";

@@ -3,12 +3,12 @@ import { strFromU8, unzipSync } from "fflate";
 import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GET } from "@/app/(staff)/records/export/system/route";
-import { exportCandidate, exportSystem } from "@/src/access/exports";
-import { document, user } from "@/src/core/schema";
-import { portalLink, portalNotice } from "@/src/core/portal-schema";
-import { application, applicationDocument, legalHold, shareLink, shareLinkViewer } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
-import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
+import { exportCandidate, exportSystem } from "@/data/access/exports";
+import { document, user } from "@/data/core/schema";
+import { portalLink, portalNotice } from "@/data/core/portal-schema";
+import { application, applicationDocument, legalHold, shareLink, shareLinkViewer } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
+import { memoryFileStore, setFileStoreForTests } from "@/data/platform/files";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, ownerDb, resetDatabase, signIn } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
 

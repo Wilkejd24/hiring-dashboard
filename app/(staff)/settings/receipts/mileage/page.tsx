@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getMileageSetup, type MileageSetup } from "@/src/access/receipts-setup";
-import { churchDate } from "@/src/core/church-date";
-import { requireStaffSession } from "@/src/identity/session";
-import { rateForDate, rateReminder } from "@/src/receipts/mileage";
-import { financeInUse } from "../../../receipts-open";
-import { Refused } from "../../../refused";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { getMileageSetup, type MileageSetup } from "@/data/access/receipts-setup";
+import { churchDate } from "@/data/core/church-date";
+import { requireStaffSession } from "@/data/identity/session";
+import { rateForDate, rateReminder } from "@/data/receipts/mileage";
+import { financeInUse } from "@/components/menu/receipts-open";
+import { Refused } from "@/components/display/refused";
 import { SavedMessage } from "../../../roles/ui";
 import { SettingHeading } from "../../setting-heading";
 import { Rates } from "../rates";

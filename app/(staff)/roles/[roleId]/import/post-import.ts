@@ -1,5 +1,5 @@
 /** Sends the import's preview or confirm request, and turns a lost answer into a "network" result. */
-import type { ActionResult } from "@/src/core/result";
+import type { ActionResult } from "@/data/core/result";
 
 const NETWORK_FAILED = "Couldn't reach the server. Check your connection and try again.";
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inRange, rangeWords, tripRange } from "@/src/receipts/periods";
+import { inRange, rangeWords, tripRange } from "@/data/receipts/periods";
 
 const none = { from: "", to: "" };
 

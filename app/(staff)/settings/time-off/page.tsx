@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getTimeOffSetup, type TimeOffSetup } from "@/src/access/time-off-setup";
-import { requireStaffSession } from "@/src/identity/session";
-import { Refused } from "../../refused";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { getTimeOffSetup, type TimeOffSetup } from "@/data/access/time-off-setup";
+import { requireStaffSession } from "@/data/identity/session";
+import { Refused } from "@/components/display/refused";
 import { SavedMessage } from "../../roles/ui";
 import { SetupForm } from "./setup-form";
 

@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "@/app/ui/link";
+import Link from "@/components/controls/link";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { employmentTypeLabel, EMPLOYMENT_TYPES, formatApplyBy } from "@/src/hiring/model";
-import { Clock, MapPin } from "@/app/ui/icons";
-import { cardPhotoFor } from "@/src/hiring/card-photos";
-import { button, input } from "@/app/ui/styles";
+import { employmentTypeLabel, EMPLOYMENT_TYPES, formatApplyBy } from "@/data/hiring/model";
+import { Clock, MapPin } from "@/components/icons/icons";
+import { cardPhotoFor } from "@/data/hiring/card-photos";
+import { button, input } from "@/components/controls/styles";
 
 /** What the list needs of a role: no description, so the page ships none of it. */
 export type ListedRole = {

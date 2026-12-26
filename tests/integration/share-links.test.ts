@@ -1,15 +1,15 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { v7 as uuidv7 } from "uuid";
-import { getApplication } from "@/src/access/candidates";
-import { declineApplication, recordHire } from "@/src/access/moves";
+import { getApplication } from "@/data/access/candidates";
+import { declineApplication, recordHire } from "@/data/access/moves";
 import { emailedAttachmentsText, openedThroughLinkText } from "@/app/(staff)/roles/[roleId]/share-link-text";
-import { getReviewCandidate, nameViewer, openShareLink } from "@/src/access/review";
-import { changeRoleStatus } from "@/src/access/roles";
-import { createShareLink, listShareLinks, revokeShareLink, setShareLinkCandidates, shareAddress } from "@/src/access/share-links";
-import { hashLinkToken } from "@/src/core/review-session";
-import { applicationHistory, shareLink, shareLinkApplication, shareLinkViewer } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { getReviewCandidate, nameViewer, openShareLink } from "@/data/access/review";
+import { changeRoleStatus } from "@/data/access/roles";
+import { createShareLink, listShareLinks, revokeShareLink, setShareLinkCandidates, shareAddress } from "@/data/access/share-links";
+import { hashLinkToken } from "@/data/core/review-session";
+import { applicationHistory, shareLink, shareLinkApplication, shareLinkViewer } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, ownerDb, resetDatabase } from "./helpers";
 import { HIRE_START } from "./onboarding-helpers";
 
@@ -73,7 +73,7 @@ describe("share links (staff)", () => {
 
   it("E03-REQ-17: Draft, Filled and Closed roles are refused and nothing is written; On hold is allowed", async () => {
     const { hm, role, sam } = await setup();
-    const { createRole } = await import("@/src/access/roles");
+    const { createRole } = await import("@/data/access/roles");
     const draft = await createRole(hm, { title: "Organist" });
     if (!draft.ok) throw new Error("draft");
     expect(await createShareLink(hm, draft.data.id, { label: "X", applicationIds: [sam] })).toMatchObject({ ok: false, error: { code: "role_not_shareable" } });

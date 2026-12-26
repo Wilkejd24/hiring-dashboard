@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "@/app/ui/link";
+import Link from "@/components/controls/link";
 import { useEffect, useRef, useState } from "react";
-import { Check, ExternalLink, Link as LinkIcon, Megaphone, Share2 } from "@/app/ui/icons";
-import { menu as menuLook, menuItem } from "@/app/ui/styles";
+import { Check, ExternalLink, Link as LinkIcon, Megaphone, Share2 } from "@/components/icons/icons";
+import { menu as menuLook, menuItem } from "@/components/controls/styles";
 import { announceSaved, Dialog, secondaryButton } from "../ui";
 
 /**

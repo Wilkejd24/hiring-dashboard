@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Plus } from "@/app/ui/icons";
-import { button } from "@/app/ui/styles";
-import { JOB_NAMES, type JobKind } from "@/src/communications/request";
+import { Plus } from "@/components/icons/icons";
+import { button } from "@/components/controls/styles";
+import { JOB_NAMES, type JobKind } from "@/data/communications/request";
 import { ErrorBox } from "../../roles/ui";
 import { useSave } from "../use-save";
 import { addJobAction } from "./actions";

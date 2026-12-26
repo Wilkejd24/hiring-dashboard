@@ -1,8 +1,8 @@
-import type { Plan } from "@/src/access/communications";
-import { addDays, dayInWeek, shortDay, weekdayOf, weekLabel, weekStart } from "@/src/communications/days";
-import type { PlaceRule } from "@/src/communications/model";
-import { dayWords } from "@/src/communications/next";
-import { partOf, together } from "@/src/communications/parts";
+import type { Plan } from "@/data/access/communications";
+import { addDays, dayInWeek, shortDay, weekdayOf, weekLabel, weekStart } from "@/data/communications/days";
+import type { PlaceRule } from "@/data/communications/model";
+import { dayWords } from "@/data/communications/next";
+import { partOf, together } from "@/data/communications/parts";
 import type { MoveOption } from "./over-controls";
 
 export type PlanRow = Plan["rows"][number];

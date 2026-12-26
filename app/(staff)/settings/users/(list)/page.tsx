@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Plus } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import { button } from "@/app/ui/styles";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { listUsers, type UserSummary } from "@/src/access/users";
-import { requireStaffSession } from "@/src/identity/session";
-import { Refused } from "../../../refused";
+import { Plus } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import { button } from "@/components/controls/styles";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { listUsers, type UserSummary } from "@/data/access/users";
+import { requireStaffSession } from "@/data/identity/session";
+import { Refused } from "@/components/display/refused";
 import { PeopleList } from "./people-list";
 
 export const dynamic = "force-dynamic";

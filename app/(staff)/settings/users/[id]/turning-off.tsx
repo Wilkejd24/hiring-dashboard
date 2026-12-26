@@ -1,5 +1,5 @@
-import { link } from "@/app/ui/styles";
-import type { FullAccess } from "@/src/identity/permissions";
+import { link } from "@/components/controls/styles";
+import type { FullAccess } from "@/data/identity/permissions";
 import type { InHandsView } from "../actions";
 import { levelIndex, MODULE_LEVELS, type LeveledModule } from "../module-levels";
 

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { button, link } from "@/app/ui/styles";
-import Link from "@/app/ui/link";
-import type { TodayData, TodayRole } from "@/src/access/today";
+import { button, link } from "@/components/controls/styles";
+import Link from "@/components/controls/link";
+import type { TodayData, TodayRole } from "@/data/access/today";
 import { TodayDialogs } from "./dialogs";
 import { Interviews } from "./interviews";
 import { QuietLine } from "./quiet";

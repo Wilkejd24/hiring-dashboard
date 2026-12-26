@@ -1,4 +1,4 @@
-import { Paperclip } from "@/app/ui/icons";
+import { Paperclip } from "@/components/icons/icons";
 import { SpotEditor } from "./spot-editor";
 import type { Attachments } from "./use-attachments";
 

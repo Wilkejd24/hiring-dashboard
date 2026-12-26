@@ -3,8 +3,8 @@
 // Server actions that create, delete and change a role: its details, online applications and status.
 
 import { redirect } from "next/navigation";
-import { changeRoleStatus, createRole, deleteDraftRole, updateRole, updateRolePublic } from "@/src/access/roles";
-import type { ActionResult } from "@/src/core/result";
+import { changeRoleStatus, createRole, deleteDraftRole, updateRole, updateRolePublic } from "@/data/access/roles";
+import type { ActionResult } from "@/data/core/result";
 import { checked, text } from "./form-values";
 import { actor, bare, guarded, revalidateHiring, type FormState } from "./hiring-action-guard";
 

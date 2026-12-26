@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { formatFileSize, isPreviewable } from "@/src/core/document-types";
+import { formatFileSize, isPreviewable } from "@/data/core/document-types";
 import { secondaryButton } from "../../../ui";
 import { documentLinkAction } from "./document-actions";
 

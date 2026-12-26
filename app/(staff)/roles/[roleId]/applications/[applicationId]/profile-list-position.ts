@@ -1,6 +1,6 @@
 // Where this candidate sits in the list the user came from, and the profile's own links that keep that list.
 
-import type { ApplicationProfile } from "@/src/access/candidates";
+import type { ApplicationProfile } from "@/data/access/candidates";
 import { listFor } from "../../list-order";
 import type { ProfileTab } from "./profile-tabs";
 import type { ProfileData } from "./profile-reads";

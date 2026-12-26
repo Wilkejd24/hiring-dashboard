@@ -1,7 +1,7 @@
-import Link from "@/app/ui/link";
-import type { ApplicationProfile } from "@/src/access/candidates";
-import { KEPT_HIRED_LABEL } from "@/src/hiring/retention";
-import { formatDay, formatUtcDay } from "../../../../format";
+import Link from "@/components/controls/link";
+import type { ApplicationProfile } from "@/data/access/candidates";
+import { KEPT_HIRED_LABEL } from "@/data/hiring/retention";
+import { formatDay, formatUtcDay } from "@/components/formatting/format";
 import { PlaceHoldButton, ReleaseHoldButton } from "../../../../records/hold-controls";
 
 /**

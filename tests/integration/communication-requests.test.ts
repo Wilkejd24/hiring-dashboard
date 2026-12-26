@@ -1,7 +1,7 @@
 // Stories 22.3, 22.5 and 22.6: requests, their answers and what is made for them, through the data access layer. Every person and event is made up.
 import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { AccessRefusedError, type UserActor } from "@/src/access";
+import { AccessRefusedError, type UserActor } from "@/data/access";
 import {
   ALREADY_ANSWERED,
   changeRequest,
@@ -15,14 +15,14 @@ import {
   REQUEST_GONE,
   sendRequest,
   takeBackRequest,
-} from "@/src/access/communication-requests";
-import { listWaitingRequests } from "@/src/access/communication-waiting";
-import { deleteItem, getAddForm, getItem } from "@/src/access/communications";
-import { askTheAsker, getRequest, listAllJobs, listDoneThisMonth, listMyJobs, sayYes, setJobDone, settleChange, writeBack, type YesInput } from "@/src/access/communication-answers";
-import { getDeadlines, saveDeadlines } from "@/src/access/communications-settings";
-import { DEFAULT_DEADLINES, type Deadlines } from "@/src/communications/deadlines";
-import type { RequestInput } from "@/src/communications/model";
-import { blankAnswers, type Answers } from "@/src/communications/request";
+} from "@/data/access/communication-requests";
+import { listWaitingRequests } from "@/data/access/communication-waiting";
+import { deleteItem, getAddForm, getItem } from "@/data/access/communications";
+import { askTheAsker, getRequest, listAllJobs, listDoneThisMonth, listMyJobs, sayYes, setJobDone, settleChange, writeBack, type YesInput } from "@/data/access/communication-answers";
+import { getDeadlines, saveDeadlines } from "@/data/access/communications-settings";
+import { DEFAULT_DEADLINES, type Deadlines } from "@/data/communications/deadlines";
+import type { RequestInput } from "@/data/communications/model";
+import { blankAnswers, type Answers } from "@/data/communications/request";
 import { actorFor, addUser, auditEvents, giveCommunicationsTo, type OpenTo, ownerDb, resetDatabase, setCommunicationsManager } from "./helpers";
 
 /** A Thursday in church time. */

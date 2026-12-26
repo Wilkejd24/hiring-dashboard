@@ -1,12 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession } from "@/src/access";
-import { keepInMind, removeFromKeepInMind } from "@/src/access/keep-in-mind";
-import { addToOtherRole, otherRoleOptions, type OtherRoleOptions } from "@/src/access/other-role";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { keepInMind, removeFromKeepInMind } from "@/data/access/keep-in-mind";
+import { addToOtherRole, otherRoleOptions, type OtherRoleOptions } from "@/data/access/other-role";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
 
 /** Story 16.8: the "Add to another role" and "Keep in mind" dialogs call these. */
 

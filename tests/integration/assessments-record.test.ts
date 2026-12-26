@@ -2,13 +2,13 @@
 
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { recordAssessment } from "@/src/access/assessments";
-import { getApplication } from "@/src/access/candidates";
-import { issueDocumentLink } from "@/src/access/document-links";
-import { reopenStep } from "@/src/access/steps";
-import { listHistoryTx } from "@/src/hiring/history-list";
-import { applicationHistory, assessmentResult } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { recordAssessment } from "@/data/access/assessments";
+import { getApplication } from "@/data/access/candidates";
+import { issueDocumentLink } from "@/data/access/document-links";
+import { reopenStep } from "@/data/access/steps";
+import { listHistoryTx } from "@/data/hiring/history-list";
+import { applicationHistory, assessmentResult } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { auditEvents } from "./helpers";
 import { PDF, SECRETS, fileOf, postAssessments, runTasks, lastToken, setup, sendAndOpen, suiteHooks } from "./assessments-setup";
 

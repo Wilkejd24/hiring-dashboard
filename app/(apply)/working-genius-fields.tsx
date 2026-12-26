@@ -2,8 +2,8 @@
 
 // The Working Genius fields: two picks each for geniuses, competencies and frustrations.
 
-import { Check } from "@/app/ui/icons";
-import { assessmentSlot, WORKING_GENIUS_GROUP_LABELS, WORKING_GENIUS_GROUPS, WORKING_GENIUS_PER_GROUP, WORKING_GENIUS_TYPES } from "@/src/hiring/assessments";
+import { Check } from "@/components/icons/icons";
+import { assessmentSlot, WORKING_GENIUS_GROUP_LABELS, WORKING_GENIUS_GROUPS, WORKING_GENIUS_PER_GROUP, WORKING_GENIUS_TYPES } from "@/data/hiring/assessments";
 import type { BodyProps } from "./assessment-body-props";
 import { FieldError } from "./field-error";
 import { labelClass } from "./field-styles";

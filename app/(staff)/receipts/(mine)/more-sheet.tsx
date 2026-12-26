@@ -1,10 +1,10 @@
 /** Everything that can be done to one receipt of the list, in a sheet. */
 
 import { useState, useTransition } from "react";
-import Link from "@/app/ui/link";
-import { button } from "@/app/ui/styles";
-import type { ReceiptListRow } from "@/src/access/receipts-add";
-import type { ActionResult } from "@/src/core/result";
+import Link from "@/components/controls/link";
+import { button } from "@/components/controls/styles";
+import type { ReceiptListRow } from "@/data/access/receipts-add";
+import type { ActionResult } from "@/data/core/result";
 import { Dialog, ErrorBox, announceSaved } from "../../roles/ui";
 import { handInAction } from "../hand-in/actions";
 import { deleteReceiptAction, putBackReceiptAction, setReceiptPaidByAction } from "./check/[id]/actions";

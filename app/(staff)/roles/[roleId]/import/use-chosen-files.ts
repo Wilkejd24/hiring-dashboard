@@ -1,9 +1,9 @@
 /** Reads and checks the CSV and ZIP the person chooses, and holds what was read with its stage and outcome choices. */
 import { useState } from "react";
-import { distinctValues, namesOutcomes, namesStages, preselectOutcome, preselectStage, type OutcomeChoice } from "@/src/core/import-values";
-import { MAX_CSV_BYTES, notCsvMessage, readImportCsv, type ImportFile } from "@/src/core/import-format";
-import { zipLimitProblem, type ZipEntry } from "@/src/core/import-zip-rules";
-import { listZip } from "@/src/core/import-zip";
+import { distinctValues, namesOutcomes, namesStages, preselectOutcome, preselectStage, type OutcomeChoice } from "@/data/core/import-values";
+import { MAX_CSV_BYTES, notCsvMessage, readImportCsv, type ImportFile } from "@/data/core/import-format";
+import { zipLimitProblem, type ZipEntry } from "@/data/core/import-zip-rules";
+import { listZip } from "@/data/core/import-zip";
 import type { Role } from "./import-types";
 
 export function useChosenFiles({

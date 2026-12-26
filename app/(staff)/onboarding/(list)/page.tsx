@@ -1,16 +1,16 @@
-import Link from "@/app/ui/link";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { listNewHires, type NewHires } from "@/src/access/onboarding-staff";
-import { Avatar } from "@/app/ui/avatar";
-import { chipClass } from "@/app/ui/chip";
-import { EmptyState } from "@/app/ui/empty-state";
-import { ChevronRight, Users } from "@/app/ui/icons";
-import { button } from "@/app/ui/styles";
-import { dayWords, longDayWords } from "@/src/hiring/onboarding-model";
-import type { NewHireRow } from "@/src/hiring/onboarding-staff";
-import { can } from "@/src/identity/permissions";
-import { requireStaffSession } from "@/src/identity/session";
-import { Refused } from "../../refused";
+import Link from "@/components/controls/link";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { listNewHires, type NewHires } from "@/data/access/onboarding-staff";
+import { Avatar } from "@/components/display/avatar";
+import { chipClass } from "@/components/display/chip";
+import { EmptyState } from "@/components/display/empty-state";
+import { ChevronRight, Users } from "@/components/icons/icons";
+import { button } from "@/components/controls/styles";
+import { dayWords, longDayWords } from "@/data/hiring/onboarding-model";
+import type { NewHireRow } from "@/data/hiring/onboarding-staff";
+import { can } from "@/data/identity/permissions";
+import { requireStaffSession } from "@/data/identity/session";
+import { Refused } from "@/components/display/refused";
 
 export const dynamic = "force-dynamic";
 

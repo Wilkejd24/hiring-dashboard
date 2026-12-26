@@ -3,13 +3,13 @@ import { GET as jobImage } from "@/app/(apply)/jobs/[roleId]/opengraph-image/rou
 import { generateMetadata as jobMetadata } from "@/app/(apply)/jobs/[roleId]/page";
 import { generateMetadata as listMetadata } from "@/app/(apply)/jobs/page";
 import { GET as ListImage } from "@/app/(apply)/jobs/opengraph-image/route";
-import { getRolePreview, updateRolePublic } from "@/src/access/roles";
-import { getJob } from "@/src/access/public";
-import { setHumanCheckForTests } from "@/src/platform/captcha";
-import { application } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { getRolePreview, updateRolePublic } from "@/data/access/roles";
+import { getJob } from "@/data/access/public";
+import { setHumanCheckForTests } from "@/data/platform/captcha";
+import { application } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addUser, auditEvents, openRole, resetDatabase } from "./helpers";
-import { createRole } from "@/src/access/roles";
+import { createRole } from "@/data/access/roles";
 
 const SECRET_TITLE = "Quillfeather Secret Director";
 const DESCRIPTION = "## Duties\n\nLead **Sunday** worship at [our campus](https://example.org). " + "More words here. ".repeat(30);

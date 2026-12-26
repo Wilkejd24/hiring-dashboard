@@ -1,14 +1,14 @@
 import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { beforeEach, describe, expect, it } from "vitest";
-import { getApplication } from "@/src/access/candidates";
-import { moveStage } from "@/src/access/moves";
-import { retireTemplate } from "@/src/access/messages";
-import { getRole, saveStages } from "@/src/access/roles";
-import { message } from "@/src/comms/schema";
-import { STARTER_TEMPLATES } from "@/src/comms/starter-templates";
-import { normalizeDefinition, sameDefinition, sameStages, setupDefinitionSchema } from "@/src/hiring/setup-definition";
-import { getDb } from "@/src/platform/db";
+import { getApplication } from "@/data/access/candidates";
+import { moveStage } from "@/data/access/moves";
+import { retireTemplate } from "@/data/access/messages";
+import { getRole, saveStages } from "@/data/access/roles";
+import { message } from "@/data/comms/schema";
+import { STARTER_TEMPLATES } from "@/data/comms/starter-templates";
+import { normalizeDefinition, sameDefinition, sameStages, setupDefinitionSchema } from "@/data/hiring/setup-definition";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, resetDatabase } from "./helpers";
 
 /** Story 9.6 (E09-REQ-23..26): a stage may name one suggested message template; a move only offers it. */

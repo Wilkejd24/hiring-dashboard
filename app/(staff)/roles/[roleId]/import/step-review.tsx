@@ -1,5 +1,5 @@
 /** Step 3 of the import: the rows that will be created, linked or skipped, and the ZIP's files, before anything is saved. */
-import type { ImportPreview } from "@/src/access/import";
+import type { ImportPreview } from "@/data/access/import";
 import type { Chip } from "./import-types";
 import { ReviewFiles } from "./review-files";
 import { ReviewRow } from "./review-row";

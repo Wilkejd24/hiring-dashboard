@@ -1,5 +1,5 @@
 /**
- * How much memory emailing a report takes (story 21.11), to choose EMAIL_PDF_BYTES in src/access/receipts-report-send.ts.
+ * How much memory emailing a report takes (story 21.11), to choose EMAIL_PDF_BYTES in data/access/receipts-report-send.ts.
  *
  *   node tests/measure/report-email-memory.mjs [MB of PDF ...]
  *
@@ -53,8 +53,8 @@ await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
 const worker = `
-import { buildPacket, base64Within } from "./src/receipts/packet";
-import { sendToSeveral } from "./src/platform/email";
+import { buildPacket, base64Within } from "./data/receipts/packet";
+import { sendToSeveral } from "./data/platform/email";
 export default { async fetch(request) {
   const query = new URL(request.url).searchParams;
   const [count, kind] = [Number(query.get("count")), query.get("kind")];

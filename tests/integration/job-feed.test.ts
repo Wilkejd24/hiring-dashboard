@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { GET } from "@/app/(apply)/jobs/feed.xml/route";
-import { listFeedJobs } from "@/src/access/public";
-import { updateRolePublic } from "@/src/access/roles";
-import { CHURCH } from "@/src/core/church";
-import { cdata, jobFeedXml, type FeedJob } from "@/src/hiring/job-feed";
+import { listFeedJobs } from "@/data/access/public";
+import { updateRolePublic } from "@/data/access/roles";
+import { CHURCH } from "@/data/core/church";
+import { cdata, jobFeedXml, type FeedJob } from "@/data/hiring/job-feed";
 import { actorFor, addUser, openRole, ownerDb, resetDatabase } from "./helpers";
 import { sql } from "drizzle-orm";
 

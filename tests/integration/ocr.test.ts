@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getOcrService, OcrError, setOcrServiceForTests, visionOcrService, VISION_ANNOTATE_URL } from "@/src/platform/ocr";
+import { getOcrService, OcrError, setOcrServiceForTests, visionOcrService, VISION_ANNOTATE_URL } from "@/data/platform/ocr";
 import { buildPdf } from "@/tests/fixtures/pdf";
 import { recordedVisionResponse, replayFetch } from "@/tests/fixtures/vision";
 

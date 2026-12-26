@@ -1,17 +1,17 @@
 // Loads everything the profile shows beyond the application itself.
 
-import type { ApplicationProfile } from "@/src/access/candidates";
-import { getApplicationNeedsYou } from "@/src/access/application-needs";
-import { listDocuments, listRemovedDocuments } from "@/src/access/documents";
-import { listInterviews, type InterviewsView } from "@/src/access/interviews";
-import { listContacts, listMessages, listMessageTemplates, listReplies } from "@/src/access/messages";
-import { getOnboarding } from "@/src/access/onboarding-reads";
-import type { getRoleListBeside } from "@/src/access/roles";
-import { listScorecards, type ScorecardView } from "@/src/access/scorecards";
-import { actorFromSession } from "@/src/access";
-import { errorFields } from "@/src/core/log";
-import { can } from "@/src/identity/permissions";
-import type { requireStaffSession } from "@/src/identity/session";
+import type { ApplicationProfile } from "@/data/access/candidates";
+import { getApplicationNeedsYou } from "@/data/access/application-needs";
+import { listDocuments, listRemovedDocuments } from "@/data/access/documents";
+import { listInterviews, type InterviewsView } from "@/data/access/interviews";
+import { listContacts, listMessages, listMessageTemplates, listReplies } from "@/data/access/messages";
+import { getOnboarding } from "@/data/access/onboarding-reads";
+import type { getRoleListBeside } from "@/data/access/roles";
+import { listScorecards, type ScorecardView } from "@/data/access/scorecards";
+import { actorFromSession } from "@/data/access";
+import { errorFields } from "@/data/core/log";
+import { can } from "@/data/identity/permissions";
+import type { requireStaffSession } from "@/data/identity/session";
 
 type Who = Parameters<typeof can>[0];
 

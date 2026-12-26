@@ -1,10 +1,10 @@
-import type { WelcomeView } from "@/src/access/applicant";
-import type { HireTaskView } from "@/src/hiring/new-hire-task-views";
-import { Avatar } from "@/app/ui/avatar";
-import Link from "@/app/ui/link";
-import { churchDate } from "@/src/core/church-date";
-import { countdownLabel, formatClock, formatStartDay, nextTask } from "@/src/hiring/hire-page-model";
-import { formatChurchDate } from "../../(staff)/format";
+import type { WelcomeView } from "@/data/access/applicant";
+import type { HireTaskView } from "@/data/hiring/new-hire-task-views";
+import { Avatar } from "@/components/display/avatar";
+import Link from "@/components/controls/link";
+import { churchDate } from "@/data/core/church-date";
+import { countdownLabel, formatClock, formatStartDay, nextTask } from "@/data/hiring/hire-page-model";
+import { formatChurchDate } from "@/components/formatting/format";
 import { QuickWord } from "./quick-word-card";
 import { WelcomeTaskList } from "./welcome-tasks/task-list";
 

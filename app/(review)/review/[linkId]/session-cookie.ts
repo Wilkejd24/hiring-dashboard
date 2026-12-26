@@ -1,4 +1,4 @@
-import { cookieSecure } from "@/src/core/review-session";
+import { cookieSecure } from "@/data/core/review-session";
 
 /** `Secure` for cookies set from a server action: off only for plain http on localhost (design note). */
 export function secureFromHeaders(h: Headers): boolean {

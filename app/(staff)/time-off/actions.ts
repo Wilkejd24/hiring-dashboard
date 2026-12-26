@@ -1,10 +1,10 @@
 "use server";
 
-import { markCancelSeen } from "@/src/access/time-off-after-yes";
-import { answerTimeOff, undoYes } from "@/src/access/time-off-answering";
-import { askForTimeOff, changeAsked, markTimeOffSeen, takeBackAsked, type AskInput } from "@/src/access/time-off-asking";
-import { getAskForm } from "@/src/access/time-off-views";
-import { ok } from "@/src/core/result";
+import { markCancelSeen } from "@/data/access/time-off-after-yes";
+import { answerTimeOff, undoYes } from "@/data/access/time-off-answering";
+import { askForTimeOff, changeAsked, markTimeOffSeen, takeBackAsked, type AskInput } from "@/data/access/time-off-asking";
+import { getAskForm } from "@/data/access/time-off-views";
+import { ok } from "@/data/core/result";
 import { run } from "./run";
 
 /** Server actions for time off that Home needs (epic 24). The rest are in change-actions.ts, so Home does not carry them. */

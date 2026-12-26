@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { ChevronRight, LOGO, Smartphone } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
+import { ChevronRight, LOGO, Smartphone } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
 import { startOverAction } from "./actions";
 import { loadGettingStarted } from "./load";
 import { Mark, plainButton } from "./looks";

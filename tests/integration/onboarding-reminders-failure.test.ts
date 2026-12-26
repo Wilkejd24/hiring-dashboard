@@ -2,22 +2,22 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // The email service is down: every send fails (E08-REQ-53).
-vi.mock("@/src/platform/email", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/src/platform/email")>()),
+vi.mock("@/data/platform/email", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/data/platform/email")>()),
   sendEmail: vi.fn(async () => {
     throw new Error("Resend is down");
   }),
 }));
 
-const { recordHire } = await import("@/src/access/moves");
-const { startOnboarding } = await import("@/src/access/onboarding");
-const { runOnboardingReminders } = await import("@/src/access/onboarding-reminders");
-const { message } = await import("@/src/comms/schema");
-const { churchDate } = await import("@/src/core/church-date");
-const { STARTER_TEMPLATE_ID } = await import("@/src/hiring/onboarding-template-model");
-const { onboarding } = await import("@/src/hiring/schema");
-const { addDays } = await import("@/src/hiring/start-date");
-const { getDb } = await import("@/src/platform/db");
+const { recordHire } = await import("@/data/access/moves");
+const { startOnboarding } = await import("@/data/access/onboarding");
+const { runOnboardingReminders } = await import("@/data/access/onboarding-reminders");
+const { message } = await import("@/data/comms/schema");
+const { churchDate } = await import("@/data/core/church-date");
+const { STARTER_TEMPLATE_ID } = await import("@/data/hiring/onboarding-template-model");
+const { onboarding } = await import("@/data/hiring/schema");
+const { addDays } = await import("@/data/hiring/start-date");
+const { getDb } = await import("@/data/platform/db");
 const { actorFor, addCandidateOk, addUser, openRole, resetDatabase } = await import("./helpers");
 
 describe("E08-REQ-53: a reminder the email service refuses", () => {

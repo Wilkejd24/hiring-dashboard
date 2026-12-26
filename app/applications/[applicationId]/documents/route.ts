@@ -1,12 +1,12 @@
-import { actorFromSession } from "@/src/access";
-import { checkUploadAccess, uploadDocument } from "@/src/access/documents";
-import { extractDocumentText } from "@/src/access/text-extraction";
-import { MAX_DOCUMENT_BYTES } from "@/src/core/document-types";
-import { fail, type ActionResult } from "@/src/core/result";
-import { runAfterResponse } from "@/src/http/after-response";
-import { isSameOrigin } from "@/src/http/same-origin";
-import { staffSessionFrom } from "@/src/identity/session";
-import { errorFields } from "@/src/core/log";
+import { actorFromSession } from "@/data/access";
+import { checkUploadAccess, uploadDocument } from "@/data/access/documents";
+import { extractDocumentText } from "@/data/access/text-extraction";
+import { MAX_DOCUMENT_BYTES } from "@/data/core/document-types";
+import { fail, type ActionResult } from "@/data/core/result";
+import { runAfterResponse } from "@/data/http/after-response";
+import { isSameOrigin } from "@/data/http/same-origin";
+import { staffSessionFrom } from "@/data/identity/session";
+import { errorFields } from "@/data/core/log";
 
 export const dynamic = "force-dynamic";
 

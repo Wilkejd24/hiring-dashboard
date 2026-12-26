@@ -1,10 +1,10 @@
 // The rules for assessment results, intro videos and result files.
 
 import { describe, expect, it } from "vitest";
-import { checkResultFile } from "@/src/core/document-types";
-import { checkIntroVideo } from "@/src/hiring/answers";
-import { assessmentKeys, assessmentSummary, CLIFTON_THEMES, WORKING_GENIUS_TYPES } from "@/src/hiring/assessments";
-import { checkAssessments, isAdjacentWing } from "@/src/hiring/assessment-form";
+import { checkResultFile } from "@/data/core/document-types";
+import { checkIntroVideo } from "@/data/hiring/answers";
+import { assessmentKeys, assessmentSummary, CLIFTON_THEMES, WORKING_GENIUS_TYPES } from "@/data/hiring/assessments";
+import { checkAssessments, isAdjacentWing } from "@/data/hiring/assessment-form";
 import { PDF, LOOM, pngOf, DOCX } from "./assessments-setup";
 
 describe("story 4.4: the assessments module (pure)", () => {

@@ -1,6 +1,6 @@
 // How the move and hire dialogs tell the profile what just happened, so it can offer a message.
 
-import type { DecidedOutcome } from "@/src/comms/model";
+import type { DecidedOutcome } from "@/data/comms/model";
 
 export const DECISION_EVENT = "hiring:decision-recorded";
 export type DecisionAnnounced = { applicationId: string; outcome: DecidedOutcome };

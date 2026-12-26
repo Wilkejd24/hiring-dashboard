@@ -1,16 +1,16 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { LinkActor } from "@/src/access";
-import { getApplicantPage } from "@/src/access/applicant";
-import { getApplication } from "@/src/access/candidates";
-import { getReviewCandidate, nameViewer, openShareLink } from "@/src/access/review";
-import { archiveCandidate } from "@/src/access/candidates";
-import { declineApplication } from "@/src/access/moves";
-import { getRole, listRoles } from "@/src/access/roles";
-import { createShareLink } from "@/src/access/share-links";
-import { issueLinkTx } from "@/src/hiring/applicant-links";
-import { application } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import type { LinkActor } from "@/data/access";
+import { getApplicantPage } from "@/data/access/applicant";
+import { getApplication } from "@/data/access/candidates";
+import { getReviewCandidate, nameViewer, openShareLink } from "@/data/access/review";
+import { archiveCandidate } from "@/data/access/candidates";
+import { declineApplication } from "@/data/access/moves";
+import { getRole, listRoles } from "@/data/access/roles";
+import { createShareLink } from "@/data/access/share-links";
+import { issueLinkTx } from "@/data/hiring/applicant-links";
+import { application } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, resetDatabase } from "./helpers";
 
 /** Story 9.1 (E09-REQ-01..04, 26): "Not opened" until a staff user first opens the profile. */

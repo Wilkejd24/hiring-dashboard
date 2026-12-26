@@ -2,12 +2,12 @@
 
 // One emailed reply from the candidate in the activity list.
 
-import { Chip } from "@/app/ui/chip";
+import { Chip } from "@/components/display/chip";
 import { useState } from "react";
-import type { ReplyItem } from "@/src/access/messages";
-import { fileSizeLabel } from "@/src/comms/attachment-limits";
-import { splitReply } from "@/src/comms/reply-split";
-import { formatDayTime } from "../../../../format";
+import type { ReplyItem } from "@/data/access/messages";
+import { fileSizeLabel } from "@/data/comms/attachment-limits";
+import { splitReply } from "@/data/comms/reply-split";
+import { formatDayTime } from "@/components/formatting/format";
 import { BASE } from "./message-chip-class";
 
 /**

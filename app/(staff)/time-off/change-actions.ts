@@ -1,9 +1,9 @@
 "use server";
 
-import { addTimeOff, correctAdded, getAddForm, removeAdded, type DaysInput } from "@/src/access/time-off-adding";
-import { cancelTimeOff, changeYes } from "@/src/access/time-off-after-yes";
-import type { AskInput } from "@/src/access/time-off-asking";
-import { ok } from "@/src/core/result";
+import { addTimeOff, correctAdded, getAddForm, removeAdded, type DaysInput } from "@/data/access/time-off-adding";
+import { cancelTimeOff, changeYes } from "@/data/access/time-off-after-yes";
+import type { AskInput } from "@/data/access/time-off-asking";
+import { ok } from "@/data/core/result";
 import { run } from "./run";
 
 /** Server actions for changing days after a yes, cancelling and adding (story 24.4). */

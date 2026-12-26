@@ -3,7 +3,7 @@
 // Saves quick stage changes one at a time and words the confirmation, with its undo.
 
 import { useState, useTransition } from "react";
-import type { StageChange } from "@/src/hiring/stage-changes";
+import type { StageChange } from "@/data/hiring/stage-changes";
 import { changeStageAction } from "../stage-actions";
 
 /**

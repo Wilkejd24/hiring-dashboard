@@ -3,9 +3,9 @@
 // The Move ▾ menu of an active application.
 
 import { useEffect, useRef, useState } from "react";
-import type { Stage } from "@/src/hiring/setup-definition";
+import type { Stage } from "@/data/hiring/setup-definition";
 import { openProfileDialog } from "./profile-dialogs";
-import { menu as menuLook, menuItem } from "@/app/ui/styles";
+import { menu as menuLook, menuItem } from "@/components/controls/styles";
 import { primaryButton } from "../../../ui";
 import { moves, type Candidate, type Move } from "./move-wording";
 import { ReasonDialog, type TellInfo } from "./reason-dialog";

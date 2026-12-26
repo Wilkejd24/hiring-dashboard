@@ -1,10 +1,10 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Card } from "@/app/ui/card";
-import { button, textarea } from "@/app/ui/styles";
-import type { ActionResult } from "@/src/core/result";
-import { parseReportEmails } from "@/src/receipts/report-emails";
+import { Card } from "@/components/display/card";
+import { button, textarea } from "@/components/controls/styles";
+import type { ActionResult } from "@/data/core/result";
+import { parseReportEmails } from "@/data/receipts/report-emails";
 import { ErrorBox, useChanged, useUnsavedGuard } from "../../roles/ui";
 import { useSave } from "../../settings/receipts/use-save";
 

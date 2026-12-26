@@ -2,8 +2,8 @@
 
 // One body's vote on the Committee card: the current vote, its note and the earlier entries.
 
-import { voteBodyLabel, voteOutcomeLabel, type VoteBody } from "@/src/hiring/vote-model";
-import { formatChurchDate, formatDay } from "../../../../format";
+import { voteBodyLabel, voteOutcomeLabel, type VoteBody } from "@/data/hiring/vote-model";
+import { formatChurchDate, formatDay } from "@/components/formatting/format";
 import { secondaryButton } from "../../../ui";
 import type { VoteItem } from "./vote-next-steps";
 

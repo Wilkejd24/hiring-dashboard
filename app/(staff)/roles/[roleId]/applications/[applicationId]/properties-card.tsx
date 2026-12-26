@@ -1,10 +1,10 @@
 // The "Properties" panel of the Overview tab: the facts at a glance.
 
-import { Card } from "@/app/ui/card";
-import type { ApplicationProfile } from "@/src/access/candidates";
-import { formatPhone } from "@/src/core/phone";
-import { voteBodies, voteBodyLabel, voteOutcomeLabel } from "@/src/hiring/vote-model";
-import { dayCount, formatDay } from "../../../../format";
+import { Card } from "@/components/display/card";
+import type { ApplicationProfile } from "@/data/access/candidates";
+import { formatPhone } from "@/data/core/phone";
+import { voteBodies, voteBodyLabel, voteOutcomeLabel } from "@/data/hiring/vote-model";
+import { dayCount, formatDay } from "@/components/formatting/format";
 import { AddressLines } from "./address-lines";
 
 export function PropertiesCard({ app, now }: { app: ApplicationProfile; now: Date }) {

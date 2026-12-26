@@ -4,22 +4,22 @@ import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { POST as applyRoute } from "@/app/(apply)/jobs/[roleId]/apply/send/route";
 import { POST as stepRoute } from "@/app/(apply)/my/steps/[stepId]/route";
-import { getApplicantPage } from "@/src/access/applicant";
-import { saveAutomaticEmail } from "@/src/access/automatic-emails";
-import { getApplication } from "@/src/access/candidates";
-import { getJob, INTAKE_CONFIRMATION } from "@/src/access/public";
-import { getRole, saveStages, updateRolePublic } from "@/src/access/roles";
-import { NO_EMAIL_FOR_STEP, reopenStep, saveSteps, sendStep, STEP_EMAIL_SUBJECT } from "@/src/access/steps"; import { submitQuestionnaire } from "@/src/access/step-submissions";
-import { message } from "@/src/comms/schema";
-import { ANSWER_REQUIRED } from "@/src/hiring/answers";
-import { listHistoryTx } from "@/src/hiring/history-list";
-import { applicationFormAnswer, application, applicationHistory, candidateStep, roleSetupVersion, stepSubmission } from "@/src/hiring/schema";
-import { stepKinds, type CandidateStep, type FormQuestion } from "@/src/hiring/setup-definition";
-import { stepRefusals } from "@/src/hiring/step-submit";
-import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
-import { setHumanCheckForTests } from "@/src/platform/captcha";
-import { getDb } from "@/src/platform/db";
-import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
+import { getApplicantPage } from "@/data/access/applicant";
+import { saveAutomaticEmail } from "@/data/access/automatic-emails";
+import { getApplication } from "@/data/access/candidates";
+import { getJob, INTAKE_CONFIRMATION } from "@/data/access/public";
+import { getRole, saveStages, updateRolePublic } from "@/data/access/roles";
+import { NO_EMAIL_FOR_STEP, reopenStep, saveSteps, sendStep, STEP_EMAIL_SUBJECT } from "@/data/access/steps"; import { submitQuestionnaire } from "@/data/access/step-submissions";
+import { message } from "@/data/comms/schema";
+import { ANSWER_REQUIRED } from "@/data/hiring/answers";
+import { listHistoryTx } from "@/data/hiring/history-list";
+import { applicationFormAnswer, application, applicationHistory, candidateStep, roleSetupVersion, stepSubmission } from "@/data/hiring/schema";
+import { stepKinds, type CandidateStep, type FormQuestion } from "@/data/hiring/setup-definition";
+import { stepRefusals } from "@/data/hiring/step-submit";
+import { setAfterResponseForTests, type AfterResponseTask } from "@/data/http/after-response";
+import { setHumanCheckForTests } from "@/data/platform/captcha";
+import { getDb } from "@/data/platform/db";
+import { memoryFileStore, setFileStoreForTests } from "@/data/platform/files";
 import { actorFor, addCandidateOk, addUser, auditEvents, clearEmails, nonIdDetails, openRole, readEmails, resetDatabase } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
 
@@ -206,7 +206,7 @@ describe("story 4.3: role steps and the questionnaire", () => {
 
   it("E04-REQ-22, 23: the Steps editor saves steps and questions; the stage editor's next save keeps them; field messages for bad input", async () => {
     const { hm } = await people();
-    const { createRole } = await import("@/src/access/roles");
+    const { createRole } = await import("@/data/access/roles");
     const created = await createRole(hm, { title: "Worship Leader", worksWithMinors: false });
     if (!created.ok) throw new Error("create");
     const roleId = created.data.id;

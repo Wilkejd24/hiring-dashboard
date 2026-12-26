@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SegmentedControl } from "@/app/ui/segmented-control";
-import { button, select } from "@/app/ui/styles";
-import type { AddForm } from "@/src/access/time-off-adding";
-import { daysWords, firstName, type Days, type Part } from "@/src/time-off/model";
+import { SegmentedControl } from "@/components/controls/segmented-control";
+import { button, select } from "@/components/controls/styles";
+import type { AddForm } from "@/data/access/time-off-adding";
+import { daysWords, firstName, type Days, type Part } from "@/data/time-off/model";
 import { useSave } from "../communications/use-save";
 import { announceSaved, Dialog, FieldError, useUnsavedGuard } from "../roles/ui";
 import { addTimeOffAction, correctAddedAction, openAddAction } from "./change-actions";

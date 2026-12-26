@@ -1,7 +1,7 @@
 // The application form's file card: the resume, and a cover letter or CV.
 
-import { APPLICATION_FILE_ACCEPT, APPLICATION_FILE_HINT } from "@/src/core/document-types";
-import { INTAKE_FIELDS } from "@/src/hiring/intake-form";
+import { APPLICATION_FILE_ACCEPT, APPLICATION_FILE_HINT } from "@/data/core/document-types";
+import { INTAKE_FIELDS } from "@/data/hiring/intake-form";
 import { FieldError } from "../../field-error";
 import { fileControl as fileInput, labelClass as label } from "../../field-styles";
 import { section, sectionTitle } from "./application-section-styles";

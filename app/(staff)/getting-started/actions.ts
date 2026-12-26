@@ -2,11 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { actorFromSession } from "@/src/access";
-import { clearProgress, saveProgress } from "@/src/access/getting-started";
-import { errorFields } from "@/src/core/log";
-import type { ProgressItem, ProgressState, StepKey } from "@/src/core/getting-started-model";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { clearProgress, saveProgress } from "@/data/access/getting-started";
+import { errorFields } from "@/data/core/log";
+import type { ProgressItem, ProgressState, StepKey } from "@/data/core/getting-started-model";
+import { requireStaffSession } from "@/data/identity/session";
 
 /** Story 19.10: the only thing "Getting started" ever writes or clears is how far the signed-in person is. */
 async function save(item: ProgressItem, state: ProgressState = "done"): Promise<boolean> {

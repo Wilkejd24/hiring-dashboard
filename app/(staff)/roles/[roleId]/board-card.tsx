@@ -2,9 +2,9 @@
 
 // A candidate's card on the stage board.
 
-import Link from "@/app/ui/link";
-import { Avatar } from "@/app/ui/avatar";
-import { chipClass } from "@/app/ui/chip";
+import Link from "@/components/controls/link";
+import { Avatar } from "@/components/display/avatar";
+import { chipClass } from "@/components/display/chip";
 import { NeedsYouChip, OutcomeBadge, RatingBadge } from "../badges";
 import { CandidateActions } from "./row-actions";
 import type { BoardCard } from "./board-types";

@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Check, Compass, EllipsisVertical, Globe, Share, SquarePlus, ToggleRight } from "@/app/ui/icons";
-import { SegmentedControl } from "@/app/ui/segmented-control";
+import { Check, Compass, EllipsisVertical, Globe, Share, SquarePlus, ToggleRight } from "@/components/icons/icons";
+import { SegmentedControl } from "@/components/controls/segmented-control";
 import { Mark } from "../looks";
 
 type Line = { title: string; more?: ReactNode; Icon: typeof Share };

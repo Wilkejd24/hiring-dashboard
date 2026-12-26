@@ -61,7 +61,7 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       { source: `/:path((?!${INDEXABLE_PATHS}).*)`, headers: [noindexHeader] },
       // E13-REQ-11: every path but the embed and the file route refuses other sites' frames.
-      // A receipt's file and a request's attachment send their own, with these framing rules in it (src/http/file-policy.ts).
+      // A receipt's file and a request's attachment send their own, with these framing rules in it (data/http/file-policy.ts).
       { source: "/:path((?!embed/jobs/?$|files/|communications/requests/files/|receipts/files/|receipts/finance/files/).*)", headers: noFramingHeaders },
       { source: "/files/:path*", headers: [sameOriginFrameHeader] },
       { source: "/embed/jobs", headers: embedFramingHeaders },

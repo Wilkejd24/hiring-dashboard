@@ -1,9 +1,9 @@
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { readReceipt } from "@/src/access/receipts-add";
-import { errorFields } from "@/src/core/log";
-import { fail, ok, type ActionResult } from "@/src/core/result";
-import { isSameOrigin } from "@/src/http/same-origin";
-import { staffSessionFrom } from "@/src/identity/session";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { readReceipt } from "@/data/access/receipts-add";
+import { errorFields } from "@/data/core/log";
+import { fail, ok, type ActionResult } from "@/data/core/result";
+import { isSameOrigin } from "@/data/http/same-origin";
+import { staffSessionFrom } from "@/data/identity/session";
 
 /**
  * Reads one receipt (story 21.2). A route and not a server action: a reading takes a while, server actions run one at

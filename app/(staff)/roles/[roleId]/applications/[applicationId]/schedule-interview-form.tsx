@@ -2,7 +2,7 @@
 
 // The form inside the Schedule interview dialog: its sections in order, and the submit button.
 
-import { OFFER_SLOTS_MAX, OFFER_SLOTS_MIN } from "@/src/hiring/offer-model";
+import { OFFER_SLOTS_MAX, OFFER_SLOTS_MIN } from "@/data/hiring/offer-model";
 import { primaryButton, textButton } from "../../../ui";
 import { InterviewBasicsFields } from "./interview-basics-fields";
 import { InterviewNoteFields } from "./interview-note-fields";

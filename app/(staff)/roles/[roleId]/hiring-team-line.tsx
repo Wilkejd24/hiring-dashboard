@@ -1,4 +1,4 @@
-import type { RolePage } from "@/src/access/roles";
+import type { RolePage } from "@/data/access/roles";
 
 /** Epic 16 story 2: the role's hiring lead and team, and whether the role is limited to them. Nothing when none is set. */
 export function HiringTeamLine({ team }: { team: RolePage["team"] }) {

@@ -1,9 +1,9 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { MODULES } from "@/app/(staff)/modules";
-import { ICON } from "@/app/(staff)/sidebar";
-import { LOGO } from "@/app/ui/icons";
+import { MODULES } from "@/components/menu/modules";
+import { ICON } from "@/components/frame/sidebar";
+import { LOGO } from "@/components/icons/icons";
 
 /** Story 19.23: one set of logos, for Home, Settings and each module, and only for them. */
 const drawn = Object.entries(LOGO).map(([key, Logo]) => ({ key, html: renderToStaticMarkup(createElement(Logo)) }));

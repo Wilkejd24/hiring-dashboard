@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { setUserActive } from "@/src/access/users";
-import { session, user } from "@/src/core/schema";
-import { staffSessionFrom } from "@/src/identity/session";
-import { getAuth, SESSION_TTL_SECONDS } from "@/src/identity/auth";
-import { handleAuthRequest } from "@/src/identity/auth-routes";
-import { getDb } from "@/src/platform/db";
+import { setUserActive } from "@/data/access/users";
+import { session, user } from "@/data/core/schema";
+import { staffSessionFrom } from "@/data/identity/session";
+import { getAuth, SESSION_TTL_SECONDS } from "@/data/identity/auth";
+import { handleAuthRequest } from "@/data/identity/auth-routes";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addUser, clearEmails, getSessionWith, resetDatabase, sessionCookie, signIn } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
 

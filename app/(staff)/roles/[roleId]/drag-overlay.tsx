@@ -2,7 +2,7 @@
 
 // What the stage board shows only while a card is being dragged.
 
-import { Avatar } from "@/app/ui/avatar";
+import { Avatar } from "@/components/display/avatar";
 import type { BoardCard } from "./board-types";
 
 export const DECLINE = "decline";

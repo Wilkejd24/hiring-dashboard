@@ -1,15 +1,15 @@
 // The card at the top of the profile: name, rating, outcome, contact facts and the stage strip.
 
 import type { ReactNode } from "react";
-import Link from "@/app/ui/link";
-import { Avatar } from "@/app/ui/avatar";
-import { Mail, Phone } from "@/app/ui/icons";
-import type { ApplicationProfile } from "@/src/access/candidates";
-import { formatPhone } from "@/src/core/phone";
-import { latestStageEntry } from "@/src/hiring/history";
-import { stageLabelText } from "@/src/hiring/setup-definition";
-import { can } from "@/src/identity/permissions";
-import { dayCount, formatChurchDate, formatDay, timeAgo } from "../../../../format";
+import Link from "@/components/controls/link";
+import { Avatar } from "@/components/display/avatar";
+import { Mail, Phone } from "@/components/icons/icons";
+import type { ApplicationProfile } from "@/data/access/candidates";
+import { formatPhone } from "@/data/core/phone";
+import { latestStageEntry } from "@/data/hiring/history";
+import { stageLabelText } from "@/data/hiring/setup-definition";
+import { can } from "@/data/identity/permissions";
+import { dayCount, formatChurchDate, formatDay, timeAgo } from "@/components/formatting/format";
 import { NO_CONTACT_CHIP, OutcomeBadge, StageName } from "../../../badges";
 import type { ProfileData } from "./profile-reads";
 import { RatingControl } from "./rating-control";

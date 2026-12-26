@@ -1,14 +1,14 @@
 import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { v7 as uuidv7 } from "uuid";
-import { getApplication } from "@/src/access/candidates";
-import { editFeedback, recordFeedback, recordVote } from "@/src/access/committee";
-import { declineApplication, recordHire, recordWithdrawal } from "@/src/access/moves";
-import { getRole } from "@/src/access/roles";
-import { draftWriteup, saveWriteup } from "@/src/access/writeups";
-import { user } from "@/src/core/schema";
-import { application, applicationHistory, applicationVote, committeeFeedback } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { getApplication } from "@/data/access/candidates";
+import { editFeedback, recordFeedback, recordVote } from "@/data/access/committee";
+import { declineApplication, recordHire, recordWithdrawal } from "@/data/access/moves";
+import { getRole } from "@/data/access/roles";
+import { draftWriteup, saveWriteup } from "@/data/access/writeups";
+import { user } from "@/data/core/schema";
+import { application, applicationHistory, applicationVote, committeeFeedback } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, resetDatabase } from "./helpers";
 import { HIRE_START } from "./onboarding-helpers";
 

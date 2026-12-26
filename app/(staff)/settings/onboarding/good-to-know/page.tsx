@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getGoodToKnow } from "@/src/access/good-to-know";
-import { GOOD_TO_KNOW_MAX } from "@/src/hiring/hire-page-model";
-import { requireStaffSession } from "@/src/identity/session";
-import { Refused } from "../../../refused";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { getGoodToKnow } from "@/data/access/good-to-know";
+import { GOOD_TO_KNOW_MAX } from "@/data/hiring/hire-page-model";
+import { requireStaffSession } from "@/data/identity/session";
+import { Refused } from "@/components/display/refused";
 import { SavedMessage } from "../../../roles/ui";
 import { SettingHeading } from "../../setting-heading";
 import { GoodToKnowForm } from "./form";

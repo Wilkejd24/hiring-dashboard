@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import Link from "@/app/ui/link";
-import { Card } from "@/app/ui/card";
-import { ChevronDown, ExternalLink } from "@/app/ui/icons";
-import { link as linkClass } from "@/app/ui/styles";
-import { richResultsUrl } from "@/src/hiring/board-links";
-import type { BoardPostRow } from "@/src/hiring/board-posts";
-import { JOB_BOARDS, MANUAL_BOARDS } from "@/src/hiring/job-boards";
+import Link from "@/components/controls/link";
+import { Card } from "@/components/display/card";
+import { ChevronDown, ExternalLink } from "@/components/icons/icons";
+import { link as linkClass } from "@/components/controls/styles";
+import { richResultsUrl } from "@/data/hiring/board-links";
+import type { BoardPostRow } from "@/data/hiring/board-posts";
+import { JOB_BOARDS, MANUAL_BOARDS } from "@/data/hiring/job-boards";
 import { BoardRow } from "./board-row";
 import { OtherRows } from "./other-board-rows";
 

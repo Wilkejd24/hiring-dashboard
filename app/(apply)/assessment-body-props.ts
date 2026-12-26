@@ -1,6 +1,6 @@
 // What the fields of each kind of assessment are given by the form around them.
 
-import type { AssessmentKey } from "@/src/hiring/assessments";
+import type { AssessmentKey } from "@/data/hiring/assessments";
 import type { Picks } from "./assessment-picks";
 
 export type BodyProps = {

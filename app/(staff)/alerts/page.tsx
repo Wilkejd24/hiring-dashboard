@@ -1,7 +1,7 @@
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getAlertSettings, type AlertSettings } from "@/src/access/applicant-alerts";
-import { requireStaffSession } from "@/src/identity/session";
-import { Refused } from "../refused";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { getAlertSettings, type AlertSettings } from "@/data/access/applicant-alerts";
+import { requireStaffSession } from "@/data/identity/session";
+import { Refused } from "@/components/display/refused";
 import { AlertsForm } from "./alerts-form";
 
 export const dynamic = "force-dynamic";

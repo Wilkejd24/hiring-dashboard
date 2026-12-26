@@ -1,17 +1,17 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { v7 as uuidv7 } from "uuid";
-import { archiveCandidate, getApplication } from "@/src/access/candidates";
-import { declineApplication, moveStage, reopenApplication } from "@/src/access/moves";
-import { writeNote } from "@/src/access/notes";
-import { getReport } from "@/src/access/reports";
-import { changeRoleStatus, changeStage, getRole, saveStages } from "@/src/access/roles";
-import { application, roleSetupVersion } from "@/src/hiring/schema";
-import { needsYouFactsTx } from "@/src/hiring/needs-you-facts";
-import { notesToWriteTx } from "@/src/hiring/notes-to-write";
-import { saveStepsTx } from "@/src/hiring/step-setup";
-import { message } from "@/src/comms/schema";
-import { getDb } from "@/src/platform/db";
+import { archiveCandidate, getApplication } from "@/data/access/candidates";
+import { declineApplication, moveStage, reopenApplication } from "@/data/access/moves";
+import { writeNote } from "@/data/access/notes";
+import { getReport } from "@/data/access/reports";
+import { changeRoleStatus, changeStage, getRole, saveStages } from "@/data/access/roles";
+import { application, roleSetupVersion } from "@/data/hiring/schema";
+import { needsYouFactsTx } from "@/data/hiring/needs-you-facts";
+import { notesToWriteTx } from "@/data/hiring/notes-to-write";
+import { saveStepsTx } from "@/data/hiring/step-setup";
+import { message } from "@/data/comms/schema";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase } from "./helpers";
 
 /** Story 17.4: stages belong to the role, and quick changes to them. */

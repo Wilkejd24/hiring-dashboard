@@ -3,11 +3,11 @@
 import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { GET as purgeRouteGet, POST as purgeRoute } from "@/app/internal/purge/route";
-import { signJobToken } from "@/src/core/job-token";
-import { PURGE_HANDLED_TABLES } from "@/src/hiring/purge-delete";
-import { PURGE_STARTS_ON } from "@/src/hiring/retention";
-import { storageDeletion } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { signJobToken } from "@/data/core/job-token";
+import { PURGE_HANDLED_TABLES } from "@/data/hiring/purge-delete";
+import { PURGE_STARTS_ON } from "@/data/hiring/retention";
+import { storageDeletion } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { auditEvents, ownerDb, resetDatabase } from "./helpers";
 
 describe("the purge job route", () => {
@@ -53,7 +53,7 @@ describe("guard: every table that references applicant data is handled by the pu
     const referencing = result.rows.map((r) => r.tbl);
     expect(referencing.length).toBeGreaterThan(10);
     const missing = [...referencing, "application", "person", "document", "share_link"].filter((t) => !PURGE_HANDLED_TABLES.includes(t));
-    expect(missing, "tables the purge does not delete from; add them to src/hiring/purge-delete.ts").toEqual([]);
+    expect(missing, "tables the purge does not delete from; add them to data/hiring/purge-delete.ts").toEqual([]);
   });
 
   it("every handled table exists (no stale names)", async () => {

@@ -1,5 +1,5 @@
-import type { CommunicationsLevel, HiringLevel, OnboardingLevel, ReceiptsLevel } from "@/src/identity/permissions";
-import type { FullAccess } from "@/src/identity/permissions";
+import type { CommunicationsLevel, HiringLevel, OnboardingLevel, ReceiptsLevel } from "@/data/identity/permissions";
+import type { FullAccess } from "@/data/identity/permissions";
 
 /** Story 19.22: each module's levels in the words people see. The last level is the one that runs the module. */
 type Level<V extends string> = { value: V; label: string; line: string };

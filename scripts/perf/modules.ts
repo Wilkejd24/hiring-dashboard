@@ -1,14 +1,14 @@
 // Made-up Receipts, Communications and portal data. hiring.seed.ts calls it where the modules exist.
 import { sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
-import { sendRequest } from "@/src/access/communication-requests";
-import { addItem, getAddForm } from "@/src/access/communications";
-import { savePortalLink, savePortalNotice } from "@/src/access/portal";
-import { addAccount, addChartYear } from "@/src/access/receipts-setup";
-import { blankAnswers } from "@/src/communications/request";
-import { churchDate } from "@/src/core/church-date";
-import { portalIcons, portalPlaces } from "@/src/core/portal-model";
-import { addDays } from "@/src/hiring/start-date";
+import { sendRequest } from "@/data/access/communication-requests";
+import { addItem, getAddForm } from "@/data/access/communications";
+import { savePortalLink, savePortalNotice } from "@/data/access/portal";
+import { addAccount, addChartYear } from "@/data/access/receipts-setup";
+import { blankAnswers } from "@/data/communications/request";
+import { churchDate } from "@/data/core/church-date";
+import { portalIcons, portalPlaces } from "@/data/core/portal-model";
+import { addDays } from "@/data/hiring/start-date";
 import { actorFor, ownerDb } from "../../tests/integration/helpers";
 
 const ok = <T extends { ok: boolean }>(r: T): Extract<T, { ok: true }> => {

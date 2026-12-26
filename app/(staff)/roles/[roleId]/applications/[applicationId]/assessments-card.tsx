@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef, useState, useTransition, type FormEvent } from "react";
-import type { ResultView } from "@/src/access/candidates";
-import { assessmentFormValues } from "@/src/hiring/assessment-form";
+import type { ResultView } from "@/data/access/candidates";
+import { assessmentFormValues } from "@/data/hiring/assessment-form";
 import {
   assessmentKeys,
   assessmentLabel,
@@ -10,10 +10,10 @@ import {
   assessmentTitle,
   isAssessmentKey,
   type AssessmentKey,
-} from "@/src/hiring/assessments";
+} from "@/data/hiring/assessments";
 import { assessmentValues } from "../../../../../(apply)/assessment-fields";
 import { OneAssessment } from "../../../../../(apply)/one-assessment";
-import { formatDay } from "../../../../format";
+import { formatDay } from "@/components/formatting/format";
 import { recordAssessmentAction } from "../../../assessment-actions";
 import { announceSaved, Dialog, ErrorBox, primaryButton, secondaryButton, textButton, useUnsavedGuard, useFormChanged } from "../../../ui";
 import { documentLinkAction } from "./document-actions";

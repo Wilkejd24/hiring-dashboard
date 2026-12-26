@@ -1,10 +1,10 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Card } from "@/app/ui/card";
-import { SHORT_POSTS } from "@/src/hiring/short-posts";
-import type { PostPiece } from "@/src/hiring/role-posts-model";
-import type { PieceView, PostsView } from "@/src/hiring/role-posts-view";
+import { Card } from "@/components/display/card";
+import { SHORT_POSTS } from "@/data/hiring/short-posts";
+import type { PostPiece } from "@/data/hiring/role-posts-model";
+import type { PieceView, PostsView } from "@/data/hiring/role-posts-view";
 import { textButton } from "../../ui";
 import { CopyButton, CopyFailed, useCopy } from "./copy";
 import { EditBox, PieceMenu, StaleNote, useEditor, useWriting, WriteOther } from "./writing";

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AccessRefusedError, withAccess } from "@/src/access";
-import { NotPermittedError } from "@/src/core/errors";
-import { auditEvent } from "@/src/core/schema";
-import { appRoles, can, permissions, ROLE_PERMISSIONS, type FullAccess, type Permission } from "@/src/identity/permissions";
+import { AccessRefusedError, withAccess } from "@/data/access";
+import { NotPermittedError } from "@/data/core/errors";
+import { auditEvent } from "@/data/core/schema";
+import { appRoles, can, permissions, ROLE_PERMISSIONS, type FullAccess, type Permission } from "@/data/identity/permissions";
 import { actorFor, addUser, auditEvents, resetDatabase } from "./helpers";
 
 /**

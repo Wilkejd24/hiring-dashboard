@@ -3,8 +3,8 @@
 // The fields of one assessment with its result file, notes and Clear button.
 
 import { useEffect, useRef, useState } from "react";
-import { RESULT_FILE_ACCEPT, RESULT_FILE_HINT } from "@/src/core/document-types";
-import { ASSESSMENT_NOTES_MAX, assessmentField, assessmentFileField, assessmentLabel, type AssessmentKey } from "@/src/hiring/assessments";
+import { RESULT_FILE_ACCEPT, RESULT_FILE_HINT } from "@/data/core/document-types";
+import { ASSESSMENT_NOTES_MAX, assessmentField, assessmentFileField, assessmentLabel, type AssessmentKey } from "@/data/hiring/assessments";
 import { initialPicks, summaryOf, type Picks } from "./assessment-picks";
 import type { AssessmentProps } from "./assessment-fields";
 import { CliftonStrengthsFields } from "./clifton-strengths-fields";

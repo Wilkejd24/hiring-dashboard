@@ -1,7 +1,7 @@
 "use client";
 
-import { Chip } from "@/app/ui/chip";
-import { button } from "@/app/ui/styles";
+import { Chip } from "@/components/display/chip";
+import { button } from "@/components/controls/styles";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { cancelBatchAction, cancelMessageAction, sendNowAction } from "./message-actions";

@@ -1,6 +1,6 @@
-import { ChevronLeft, ChevronRight } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import { button } from "@/app/ui/styles";
+import { ChevronLeft, ChevronRight } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import { button } from "@/components/controls/styles";
 
 const step = `${button({ variant: "secondary" })} min-h-11`;
 

@@ -2,15 +2,15 @@
 
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { getApplicantPage } from "@/src/access/applicant";
-import { getApplication } from "@/src/access/candidates";
-import { listDocuments } from "@/src/access/documents";
-import { getRole, updateRolePublic } from "@/src/access/roles";
-import { reopenStep, saveSteps, sendStep } from "@/src/access/steps";
+import { getApplicantPage } from "@/data/access/applicant";
+import { getApplication } from "@/data/access/candidates";
+import { listDocuments } from "@/data/access/documents";
+import { getRole, updateRolePublic } from "@/data/access/roles";
+import { reopenStep, saveSteps, sendStep } from "@/data/access/steps";
 
-import { listHistoryTx } from "@/src/hiring/history-list";
-import { application, assessmentResult, candidateStep, stepSubmission } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { listHistoryTx } from "@/data/hiring/history-list";
+import { application, assessmentResult, candidateStep, stepSubmission } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { auditEvents, openRole } from "./helpers";
 import {
   PDF,

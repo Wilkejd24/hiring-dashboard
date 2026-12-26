@@ -3,13 +3,13 @@
 import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { describe, expect, it } from "vitest";
-import { updateRolePublic } from "@/src/access/roles";
-import { saveSteps } from "@/src/access/steps";
-import { documentText } from "@/src/core/schema";
-import { application, assessmentResult, candidateStep, stepSubmission } from "@/src/hiring/schema";
-import { type CandidateStep } from "@/src/hiring/setup-definition";
-import { getDb } from "@/src/platform/db";
-import { memoryFileStore, setFileStoreForTests, type FileStore } from "@/src/platform/files";
+import { updateRolePublic } from "@/data/access/roles";
+import { saveSteps } from "@/data/access/steps";
+import { documentText } from "@/data/core/schema";
+import { application, assessmentResult, candidateStep, stepSubmission } from "@/data/hiring/schema";
+import { type CandidateStep } from "@/data/hiring/setup-definition";
+import { getDb } from "@/data/platform/db";
+import { memoryFileStore, setFileStoreForTests, type FileStore } from "@/data/platform/files";
 import { openRole } from "./helpers";
 import {
   PDF,

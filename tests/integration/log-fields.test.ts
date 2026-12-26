@@ -4,10 +4,10 @@ import { join } from "node:path";
 import { inspect } from "node:util";
 import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { confirmImport } from "@/src/access/import-confirm";
-import { IMPORT_FAILED_MESSAGE } from "@/src/access/import";
-import { errorFields, guardLogArg, installLogGuard, isLogGuarded } from "@/src/core/log";
-import { getDb } from "@/src/platform/db";
+import { confirmImport } from "@/data/access/import-confirm";
+import { IMPORT_FAILED_MESSAGE } from "@/data/access/import";
+import { errorFields, guardLogArg, installLogGuard, isLogGuarded } from "@/data/core/log";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addUser, openRole, ownerDb, resetDatabase } from "./helpers";
 
 /**
@@ -131,8 +131,8 @@ describe("source scan: no log line passes an error's message or the error itself
     expect(leaks(`"x", { status: response.status }`)).toBeNull();
   });
 
-  it("src/, app/ and worker.ts log errors only through errorFields", () => {
-    const files = [...sourceFiles("src"), ...sourceFiles("app"), "worker.ts"];
+  it("data/, app/, components/ and worker.ts log errors only through errorFields", () => {
+    const files = [...sourceFiles("data"), ...sourceFiles("app"), ...sourceFiles("components"), "worker.ts"];
     const found = files.flatMap((file) => consoleCalls(file).map((c) => ({ where: `${file}:${c.line}`, why: leaks(c.args) })));
     expect(found.length).toBeGreaterThan(15);
     expect(found.filter((f) => f.why)).toEqual([]);

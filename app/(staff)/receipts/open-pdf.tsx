@@ -1,6 +1,6 @@
 "use client";
 
-import { button } from "@/app/ui/styles";
+import { button } from "@/components/controls/styles";
 import { usePdfViewer } from "./finance/pdf-viewer";
 
 /**

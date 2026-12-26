@@ -2,9 +2,9 @@
 
 // The application form's first card: name, email, phone and mailing address.
 
-import { EmailInput, PhoneInput } from "@/app/ui/contact-inputs";
-import { US_STATES } from "@/src/core/us-states";
-import { INTAKE_FIELDS } from "@/src/hiring/intake-form";
+import { EmailInput, PhoneInput } from "@/components/controls/contact-inputs";
+import { US_STATES } from "@/data/core/us-states";
+import { INTAKE_FIELDS } from "@/data/hiring/intake-form";
 import { FieldError } from "../../field-error";
 import { control as input, labelClass as label } from "../../field-styles";
 import { section, sectionTitle } from "./application-section-styles";

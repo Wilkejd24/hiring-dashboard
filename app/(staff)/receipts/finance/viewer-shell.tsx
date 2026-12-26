@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { button } from "@/app/ui/styles";
+import { button } from "@/components/controls/styles";
 
 /**
  * Opening adds a step to the browser's history, so the phone's back gesture closes the viewer and stays on the page.

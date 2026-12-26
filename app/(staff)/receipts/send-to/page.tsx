@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "@/app/ui/link";
-import { actorFromSession } from "@/src/access";
-import { getReportEmails } from "@/src/access/receipts-report";
-import { can } from "@/src/identity/permissions";
-import { requireStaffSession } from "@/src/identity/session";
-import { emailsWords } from "@/src/receipts/report-emails";
+import Link from "@/components/controls/link";
+import { actorFromSession } from "@/data/access";
+import { getReportEmails } from "@/data/access/receipts-report";
+import { can } from "@/data/identity/permissions";
+import { requireStaffSession } from "@/data/identity/session";
+import { emailsWords } from "@/data/receipts/report-emails";
 import { SavedMessage } from "../../roles/ui";
-import { financeInUse } from "../../receipts-open";
+import { financeInUse } from "@/components/menu/receipts-open";
 import { setMyReportEmailsAction } from "../hand-in/actions";
 import { ReportEmailsForm } from "./form";
 

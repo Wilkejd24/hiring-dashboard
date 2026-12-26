@@ -2,11 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
-import { actorFromSession } from "@/src/access";
-import { createShareLink, revokeShareLink, setShareLinkCandidates, shareAddress } from "@/src/access/share-links";
-import { errorFields } from "@/src/core/log";
-import { fail, ok, type ActionResult } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { createShareLink, revokeShareLink, setShareLinkCandidates, shareAddress } from "@/data/access/share-links";
+import { errorFields } from "@/data/core/log";
+import { fail, ok, type ActionResult } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
 
 const FAILED = "Couldn't save. Check your connection and try again.";
 

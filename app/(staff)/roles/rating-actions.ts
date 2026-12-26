@@ -2,7 +2,7 @@
 
 // The server action that sets or clears a candidate's rating.
 
-import { setRating } from "@/src/access/moves";
+import { setRating } from "@/data/access/moves";
 import { actor, bare, guarded, revalidateHiring, type FormState } from "./hiring-action-guard";
 
 /** E02-REQ-25, E02-UX-57, 58: one click sets the rating; null clears it. */

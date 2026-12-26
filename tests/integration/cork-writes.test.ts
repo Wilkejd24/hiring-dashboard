@@ -1,7 +1,7 @@
 import net from "node:net";
 import { Client } from "pg";
 import { describe, expect, it } from "vitest";
-import { corkWrites } from "@/src/platform/cork";
+import { corkWrites } from "@/data/platform/cork";
 import { TEST_DATABASE_URL } from "./test-env";
 
 /** Story 19.12: a socket with no `cork`, as the Worker's is, sends a statement as one write once given one. */

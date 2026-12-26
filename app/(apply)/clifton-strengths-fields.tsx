@@ -2,7 +2,7 @@
 
 // The CliftonStrengths fields: the top themes, ranked, each chosen once.
 
-import { assessmentSlot, CLIFTON_THEMES, CLIFTON_TOP } from "@/src/hiring/assessments";
+import { assessmentSlot, CLIFTON_THEMES, CLIFTON_TOP } from "@/data/hiring/assessments";
 import type { BodyProps } from "./assessment-body-props";
 import { FieldError } from "./field-error";
 import { control, labelClass } from "./field-styles";

@@ -1,9 +1,9 @@
 "use client";
 
-import { LOGO } from "@/app/ui/icons";
-import { button } from "@/app/ui/styles";
-import type { Cancelled } from "@/src/access/time-off-views";
-import { daysWords } from "@/src/time-off/model";
+import { LOGO } from "@/components/icons/icons";
+import { button } from "@/components/controls/styles";
+import type { Cancelled } from "@/data/access/time-off-views";
+import { daysWords } from "@/data/time-off/model";
 import { useSave } from "../communications/use-save";
 import { markCancelSeenAction } from "./actions";
 import { Problem } from "./problem";

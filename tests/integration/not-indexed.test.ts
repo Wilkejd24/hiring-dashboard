@@ -2,8 +2,8 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it, onTestFinished } from "vitest";
 import robots from "@/app/robots";
 import nextConfig from "@/next.config";
-import { isLaunchChecked } from "@/src/identity/session";
-import { connectionStringFor } from "@/src/platform/connection";
+import { isLaunchChecked } from "@/data/identity/session";
+import { connectionStringFor } from "@/data/platform/connection";
 
 describe("E01-REQ-16 / INV-3 not indexed", () => {
   it("sends X-Robots-Tag noindex on every app route except the job pages (E12-REQ-10)", async () => {

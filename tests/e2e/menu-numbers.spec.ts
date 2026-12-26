@@ -2,8 +2,8 @@ import { readFile } from "node:fs/promises";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
-import { addDays } from "../../src/communications/days";
-import { churchDate } from "../../src/core/church-date";
+import { addDays } from "../../data/communications/days";
+import { churchDate } from "../../data/core/church-date";
 import { E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 import { expectNoSeriousA11yIssues } from "./axe";
 

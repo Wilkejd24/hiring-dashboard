@@ -1,19 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { eq } from "drizzle-orm";
-import { type UserActor } from "@/src/access";
-import { setMentionEmails, getAlertSettings } from "@/src/access/applicant-alerts";
-import { getApplication } from "@/src/access/candidates";
-import { listMyMentions, markMentionsSeen, sendMentionEmails } from "@/src/access/mentions";
-import { editNote, replyToNote, writeNote } from "@/src/access/notes";
-import { listNotesToWrite } from "@/src/access/needs-you";
-import { addToOtherRole } from "@/src/access/other-role";
-import { saveRoleTeam } from "@/src/access/role-team";
-import { user } from "@/src/core/schema";
-import { note, noteMention } from "@/src/hiring/schema";
-import { matchPeople, mentionedIds, mentionQuery, mentionsName } from "@/src/hiring/mention-text";
-import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
-import { getDb } from "@/src/platform/db";
-import * as email from "@/src/platform/email";
+import { type UserActor } from "@/data/access";
+import { setMentionEmails, getAlertSettings } from "@/data/access/applicant-alerts";
+import { getApplication } from "@/data/access/candidates";
+import { listMyMentions, markMentionsSeen, sendMentionEmails } from "@/data/access/mentions";
+import { editNote, replyToNote, writeNote } from "@/data/access/notes";
+import { listNotesToWrite } from "@/data/access/needs-you";
+import { addToOtherRole } from "@/data/access/other-role";
+import { saveRoleTeam } from "@/data/access/role-team";
+import { user } from "@/data/core/schema";
+import { note, noteMention } from "@/data/hiring/schema";
+import { matchPeople, mentionedIds, mentionQuery, mentionsName } from "@/data/hiring/mention-text";
+import { setAfterResponseForTests, type AfterResponseTask } from "@/data/http/after-response";
+import { getDb } from "@/data/platform/db";
+import * as email from "@/data/platform/email";
 import { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase } from "./helpers";
 
 /** Epic 16 story 7: replies to notes, and @mentions. */

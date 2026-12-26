@@ -2,10 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ChevronRight, LOGO, Search } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import { input } from "@/app/ui/styles";
-import type { SettingValue } from "@/src/access/settings-values";
+import { ChevronRight, LOGO, Search } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import { input } from "@/components/controls/styles";
+import type { SettingValue } from "@/data/access/settings-values";
 import { matchesSetting, SETTINGS_GROUPS, type Setting } from "./list";
 
 type Row = Pick<Setting, "group" | "href" | "name" | "line" | "words"> & { value?: SettingValue };

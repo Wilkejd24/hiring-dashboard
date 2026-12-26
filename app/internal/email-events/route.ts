@@ -1,5 +1,5 @@
-import { MAX_EVENT_BYTES, recordEmailEvent } from "@/src/access/email-events";
-import { errorFields } from "@/src/core/log";
+import { MAX_EVENT_BYTES, recordEmailEvent } from "@/data/access/email-events";
+import { errorFields } from "@/data/core/log";
 
 export const dynamic = "force-dynamic";
 

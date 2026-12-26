@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { button, textarea } from "@/app/ui/styles";
-import type { ActionResult } from "@/src/core/result";
-import { REQUEST_NOTE_MAX } from "@/src/communications/model";
+import { button, textarea } from "@/components/controls/styles";
+import type { ActionResult } from "@/data/core/result";
+import { REQUEST_NOTE_MAX } from "@/data/communications/model";
 import { ErrorBox, useUnsavedGuard } from "../../roles/ui";
 import { useSave } from "../use-save";
 import { markAnswersSeenAction, settleChangeAction, writeBackAction } from "./actions";

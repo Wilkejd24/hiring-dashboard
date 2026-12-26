@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { matchPeople, mentionQuery, type Mentionable } from "@/src/hiring/mention-text";
+import { matchPeople, mentionQuery, type Mentionable } from "@/data/hiring/mention-text";
 import { inputClass } from "../../../ui";
 
 const MAX_SHOWN = 6;

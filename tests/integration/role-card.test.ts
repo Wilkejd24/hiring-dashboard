@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { getJob, listJobs } from "@/src/access/public";
-import { updateRolePublic } from "@/src/access/roles";
-import { CARD_PHOTOS, cardPhotoFor } from "@/src/hiring/card-photos";
-import { setHumanCheckForTests } from "@/src/platform/captcha";
+import { getJob, listJobs } from "@/data/access/public";
+import { updateRolePublic } from "@/data/access/roles";
+import { CARD_PHOTOS, cardPhotoFor } from "@/data/hiring/card-photos";
+import { setHumanCheckForTests } from "@/data/platform/captcha";
 import { actorFor, addUser, auditEvents, openRole, resetDatabase } from "./helpers";
 
 const PUBLIC = { publicDescription: "Lead Sunday worship.", takesApplications: true };

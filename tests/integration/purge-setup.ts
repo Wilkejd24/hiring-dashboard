@@ -3,10 +3,10 @@
 import { eq, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, vi } from "vitest";
-import type { UserActor } from "@/src/access";
-import { loggedContact, message } from "@/src/comms/schema";
-import { document, documentText } from "@/src/core/schema";
-import { PURGE_STARTS_ON } from "@/src/hiring/retention";
+import type { UserActor } from "@/data/access";
+import { loggedContact, message } from "@/data/comms/schema";
+import { document, documentText } from "@/data/core/schema";
+import { PURGE_STARTS_ON } from "@/data/hiring/retention";
 import {
   applicantLink,
   application,
@@ -26,9 +26,9 @@ import {
   shareLinkApplication,
   shareLinkViewer,
   stepSubmission,
-} from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
-import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
+} from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
+import { memoryFileStore, setFileStoreForTests } from "@/data/platform/files";
 import { actorFor, addUser, auditEvents, ownerDb, resetDatabase } from "./helpers";
 
 /**

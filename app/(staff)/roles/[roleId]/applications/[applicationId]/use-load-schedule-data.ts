@@ -2,7 +2,7 @@
 
 // Reads the calendar and staff when the scheduler opens, and sets the form's starting choices.
 
-import { formatPhone } from "@/src/core/phone-format";
+import { formatPhone } from "@/data/core/phone-format";
 import { useEffect } from "react";
 import { loadScheduleDataAction } from "./interview-actions";
 import { kindFor } from "./interview-place";

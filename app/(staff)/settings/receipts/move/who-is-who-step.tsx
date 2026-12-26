@@ -2,9 +2,9 @@
 
 // The move's second step: who each person from the old app is in the portal.
 
-import { Card } from "@/app/ui/card";
-import type { PortalChoice } from "@/src/access/receipts-move";
-import type { OldPerson } from "@/src/receipts/move/wire";
+import { Card } from "@/components/display/card";
+import type { PortalChoice } from "@/data/access/receipts-move";
+import type { OldPerson } from "@/data/receipts/move/wire";
 import { inputClass } from "../../../roles/ui";
 import type { Progress } from "./move-types";
 import { count } from "./move-wording";

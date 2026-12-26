@@ -1,7 +1,7 @@
-import Link from "@/app/ui/link";
-import { Card } from "@/app/ui/card";
-import type { ScorecardAsk } from "@/src/access/scorecards";
-import { formatDayTime } from "../format";
+import Link from "@/components/controls/link";
+import { Card } from "@/components/display/card";
+import type { ScorecardAsk } from "@/data/access/scorecards";
+import { formatDayTime } from "@/components/formatting/format";
 
 /** Epic 16 story 5: the viewer's own unfilled scorecards. Server markup only. */
 export function ScorecardsCard({ rows }: { rows: ScorecardAsk[] }) {

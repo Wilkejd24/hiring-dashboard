@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { listJobs } from "@/src/access/public";
-import { employmentTypeLabel } from "@/src/hiring/model";
-import { normalizeSource } from "@/src/hiring/sources";
+import { listJobs } from "@/data/access/public";
+import { employmentTypeLabel } from "@/data/hiring/model";
+import { normalizeSource } from "@/data/hiring/sources";
 
 export const dynamic = "force-dynamic";
 

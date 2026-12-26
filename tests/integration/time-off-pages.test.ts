@@ -1,8 +1,8 @@
 // Epic 24: what Home, the menu and "My time off" show.
 import { GET as menuCounts } from "@/app/api/menu-counts/route";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { saveProgress } from "@/src/access/getting-started";
-import { setAfterResponseForTests } from "@/src/http/after-response";
+import { saveProgress } from "@/data/access/getting-started";
+import { setAfterResponseForTests } from "@/data/http/after-response";
 import Home from "@/app/(staff)/(home)/page";
 import MyTimeOffPage from "@/app/(staff)/time-off/page";
 import { signIn } from "./helpers";

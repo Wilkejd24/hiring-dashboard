@@ -1,6 +1,6 @@
 /** A blank candidate step or step question, as the Add buttons make them. */
-import type { CandidateStep, StepQuestion } from "@/src/hiring/setup-definition";
-import type { StepKind } from "@/src/hiring/setup-text";
+import type { CandidateStep, StepQuestion } from "@/data/hiring/setup-definition";
+import type { StepKind } from "@/data/hiring/setup-text";
 
 const DEFAULT_TITLES: Record<StepKind, string> = { questionnaire: "Questionnaire", intro_video: "Intro video", assessments: "Assessments" };
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { drop, dropCount, heldCount, keep, KEEP_MS, pictureFor, type Picture } from "@/app/(staff)/held-store";
+import { drop, dropCount, heldCount, keep, KEEP_MS, pictureFor, type Picture } from "@/components/page-changes/held-store";
 
 /** Story 19.12: a picture of a page is let go of five minutes after the page was read, also in a tab that just sits. */
 

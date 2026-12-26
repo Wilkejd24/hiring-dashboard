@@ -1,4 +1,4 @@
-import Link from "@/app/ui/link";
+import Link from "@/components/controls/link";
 
 /** A titled card of rows: every part of the Requests list looks the same. */
 export function List({ title, testId, empty, children }: { title: string; testId: string; empty?: string; children: React.ReactNode }) {

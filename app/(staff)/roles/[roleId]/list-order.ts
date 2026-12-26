@@ -1,6 +1,6 @@
-import type { ApplicationListItem, CurrentVotes, LastContact, NeedsYouReason, RoleListPage } from "@/src/access/roles";
-import { applicationRatings } from "@/src/hiring/model";
-import { stageLabelText } from "@/src/hiring/setup-definition";
+import type { ApplicationListItem, CurrentVotes, LastContact, NeedsYouReason, RoleListPage } from "@/data/access/roles";
+import { applicationRatings } from "@/data/hiring/model";
+import { stageLabelText } from "@/data/hiring/setup-definition";
 import type { ListSort } from "./candidate-list";
 
 /**

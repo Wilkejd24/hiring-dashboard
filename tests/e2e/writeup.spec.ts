@@ -189,7 +189,7 @@ test("hiring manager writes the writeup; a stale tab is refused with the newer t
   }
 });
 
-/** The fake adapter's fixed texts (`FAKE_DRAFT` in src/platform/ai-writeup-draft.ts). */
+/** The fake adapter's fixed texts (`FAKE_DRAFT` in data/platform/ai-writeup-draft.ts). */
 const AI_TEXTS = {
   "Summary of the candidate": "AI draft: an experienced ministry leader with several years in the role's area.",
   "What we like about them": "AI draft: warm with volunteers; organised.",

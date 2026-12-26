@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { getApplication } from "@/src/access/candidates";
-import { recordHire } from "@/src/access/moves";
-import { application, applicationHistory, safeguardCheck } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { getApplication } from "@/data/access/candidates";
+import { recordHire } from "@/data/access/moves";
+import { application, applicationHistory, safeguardCheck } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { actorFor, addCandidateOk, addUser, openRole, resetDatabase } from "./helpers";

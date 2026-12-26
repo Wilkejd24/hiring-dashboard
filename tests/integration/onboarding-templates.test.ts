@@ -9,14 +9,14 @@ import path from "node:path";
  * templates under Settings → Onboarding.
  */
 
-const { isAccessRefused } = await import("@/src/access");
-const access = { ...(await import("@/src/access/onboarding-templates")), ...(await import("@/src/access/onboarding-company-files")), ...(await import("@/src/access/good-to-know")) };
-const { can } = await import("@/src/identity/permissions");
+const { isAccessRefused } = await import("@/data/access");
+const access = { ...(await import("@/data/access/onboarding-templates")), ...(await import("@/data/access/onboarding-company-files")), ...(await import("@/data/access/good-to-know")) };
+const { can } = await import("@/data/identity/permissions");
 const { settingsFor } = await import("@/app/(staff)/settings/list");
-const model = await import("@/src/hiring/onboarding-template-model");
-const { companyFile, onboardingTemplate, onboardingTemplateTask } = await import("@/src/hiring/schema");
-const { getDb } = await import("@/src/platform/db");
-const { memoryFileStore, setFileStoreForTests } = await import("@/src/platform/files");
+const model = await import("@/data/hiring/onboarding-template-model");
+const { companyFile, onboardingTemplate, onboardingTemplateTask } = await import("@/data/hiring/schema");
+const { getDb } = await import("@/data/platform/db");
+const { memoryFileStore, setFileStoreForTests } = await import("@/data/platform/files");
 const { accessFor, actorFor, addUser, auditEvents, nonIdDetails, ownerDb, resetDatabase } = await import("./helpers");
 
 const ENUMS = new Set(["onboarding.manage", "renamed", "retired", "restored", "task_added", "task_updated", "task_removed", "task_moved", "application/pdf"]);
@@ -270,7 +270,7 @@ describe("onboarding templates", () => {
     if (!stored.ok) return;
     const [row] = await getDb().select().from(companyFile);
     expect(row).toMatchObject({ id: stored.data.id, storageKey: `company/${stored.data.id}`, createdBy: hm.userId, removedAt: null });
-    const object = await (await import("@/src/platform/files")).getFileStore().get(row.storageKey);
+    const object = await (await import("@/data/platform/files")).getFileStore().get(row.storageKey);
     expect(object?.size).toBe(PDF.byteLength);
 
     const event = (await templateEvents()).find((e) => e.action === "onboarding.company_file.added" && e.outcome === "allowed")!;

@@ -1,17 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Card } from "@/app/ui/card";
-import { chipClass, type ChipVariant } from "@/app/ui/chip";
-import type { ResultView } from "@/src/access/candidates";
+import { Card } from "@/components/display/card";
+import { chipClass, type ChipVariant } from "@/components/display/chip";
+import type { ResultView } from "@/data/access/candidates";
 import {
   ASSESSMENT_EXPLAINERS,
   describeResult,
   type CliftonDomain,
   type TileModel,
-} from "@/src/hiring/assessment-display";
-import { assessmentKeys, assessmentTitle, type AssessmentKey } from "@/src/hiring/assessments";
-import { formatDay } from "../../../../format";
+} from "@/data/hiring/assessment-display";
+import { assessmentKeys, assessmentTitle, type AssessmentKey } from "@/data/hiring/assessments";
+import { formatDay } from "@/components/formatting/format";
 import { documentLinkAction } from "./document-actions";
 import { DocumentViewer, type ViewerDocument } from "./document-viewer";
 

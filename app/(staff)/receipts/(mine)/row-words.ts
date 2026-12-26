@@ -1,8 +1,8 @@
 /** The words and figures a row of My receipts is shown with. */
 
-import type { ReceiptListRow } from "@/src/access/receipts-add";
-import { formatCents } from "@/src/receipts/money";
-import { shownState } from "@/src/receipts/model";
+import type { ReceiptListRow } from "@/data/access/receipts-add";
+import { formatCents } from "@/data/receipts/money";
+import { shownState } from "@/data/receipts/model";
 import { dayWords } from "../words";
 
 export type Tab = "to_hand_in" | "handed_in" | "paid_back";

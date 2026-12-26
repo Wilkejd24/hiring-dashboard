@@ -1,7 +1,7 @@
 // Where an interview happens: the kinds of place, their labels and the starting choice.
 
-import { CHURCH } from "@/src/core/church";
-import type { InterviewTypeId } from "@/src/hiring/interview-types";
+import { CHURCH } from "@/data/core/church";
+import type { InterviewTypeId } from "@/data/hiring/interview-types";
 
 export type PlaceKind = "meet" | "in_person" | "phone" | "video";
 export const WHERE_LABEL: Record<PlaceKind, string> = { meet: "Google Meet", in_person: "In person", phone: "Phone", video: "Video link" };

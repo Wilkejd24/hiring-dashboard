@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "@/app/ui/link";
+import Link from "@/components/controls/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { isLinkDead } from "@/src/access";
-import { getReviewCandidate, REVIEW_CANDIDATE_NOT_FOUND, reviewCredential, reviewId, type ReviewCandidate } from "@/src/access/review";
-import { WRITEUP_PART_LABELS, writeupParts } from "@/src/hiring/model";
+import { isLinkDead } from "@/data/access";
+import { getReviewCandidate, REVIEW_CANDIDATE_NOT_FOUND, reviewCredential, reviewId, type ReviewCandidate } from "@/data/access/review";
+import { WRITEUP_PART_LABELS, writeupParts } from "@/data/hiring/model";
 import { DeadLink, reviewTitle } from "../../../review-ui";
 import { ForgetLink, KeepViewer, ReviewDocuments } from "../review-client";
 

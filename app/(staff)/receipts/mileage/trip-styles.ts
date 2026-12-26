@@ -1,6 +1,6 @@
 /** The classes the trip form's parts share. */
 
-import { button } from "@/app/ui/styles";
+import { button } from "@/components/controls/styles";
 
 export const big = (variant: "primary" | "secondary" | "danger") => `${button({ variant })} min-h-12 w-full text-base`;
 export const pill = (on: boolean) =>

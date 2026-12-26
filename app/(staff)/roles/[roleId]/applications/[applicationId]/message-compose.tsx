@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import type { AttachableFile } from "@/src/access/messages";
-import { fileSizeLabel, MAX_ATTACHMENTS, MAX_ATTACHMENTS_BYTES, type AttachmentRef } from "@/src/comms/attachment-limits";
-import { SEND_LATER_MAX_DAYS, SEND_LATER_TIMES, sendLaterValue, type SendLaterTime } from "@/src/comms/send-later";
-import { churchDate, shiftChurchDate } from "@/src/comms/model";
-import { acceptsByName, DOCUMENT_ACCEPT } from "@/src/core/document-types";
+import type { AttachableFile } from "@/data/access/messages";
+import { fileSizeLabel, MAX_ATTACHMENTS, MAX_ATTACHMENTS_BYTES, type AttachmentRef } from "@/data/comms/attachment-limits";
+import { SEND_LATER_MAX_DAYS, SEND_LATER_TIMES, sendLaterValue, type SendLaterTime } from "@/data/comms/send-later";
+import { churchDate, shiftChurchDate } from "@/data/comms/model";
+import { acceptsByName, DOCUMENT_ACCEPT } from "@/data/core/document-types";
 import { attachableFilesAction, cancelMessageAction, rescheduleMessageAction, sendNowAction } from "../../../message-actions";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";
 

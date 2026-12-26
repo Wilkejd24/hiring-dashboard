@@ -2,16 +2,16 @@
 
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { UserActor } from "@/src/access";
-import { cancelOffer } from "@/src/access/interview-offer-withdraw";
-import { copySchedulingLink } from "@/src/access/interview-scheduling-link";
-import { offerInterview } from "@/src/access/interview-offers";
-import { getPickTimes } from "@/src/access/interview-pick-times";
-import { noneWork } from "@/src/access/interview-none-work";
-import { listInterviews } from "@/src/access/interviews";
-import { application, interview, interviewSlot } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
-import { readFakeState } from "@/src/platform/google-calendar/fake-state";
+import type { UserActor } from "@/data/access";
+import { cancelOffer } from "@/data/access/interview-offer-withdraw";
+import { copySchedulingLink } from "@/data/access/interview-scheduling-link";
+import { offerInterview } from "@/data/access/interview-offers";
+import { getPickTimes } from "@/data/access/interview-pick-times";
+import { noneWork } from "@/data/access/interview-none-work";
+import { listInterviews } from "@/data/access/interviews";
+import { application, interview, interviewSlot } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
+import { readFakeState } from "@/data/platform/google-calendar/fake-state";
 import { needsReasons, auditEvents, clearEmails } from "./helpers";
 import { flush, world, startIn, slotsForm, emails, events, tokenFor, offer, ctx, tokenFor2, setUpFile } from "./interview-pick-setup";
 

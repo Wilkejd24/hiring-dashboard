@@ -1,7 +1,7 @@
 // Story 22.8: what is still to make. Every name and event is made up.
 import { describe, expect, it } from "vitest";
-import type { DesignStep } from "@/src/communications/design";
-import { dayWords, isAway, toMake } from "@/src/communications/next";
+import type { DesignStep } from "@/data/communications/design";
+import { dayWords, isAway, toMake } from "@/data/communications/next";
 
 const TODAY = "2026-12-24";
 const step = (over: Partial<DesignStep> = {}): DesignStep => ({ state: "to_send", late: false, day: "2027-02-05", sentOn: null, facts: null, ...over });

@@ -2,8 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { Bold, Heading, Link as LinkIcon, List, ListOrdered } from "@/app/ui/icons";
-import { PUBLIC_DESCRIPTION_MAX_LENGTH } from "@/src/hiring/model";
+import { Bold, Heading, Link as LinkIcon, List, ListOrdered } from "@/components/icons/icons";
+import { PUBLIC_DESCRIPTION_MAX_LENGTH } from "@/data/hiring/model";
 
 type ToolId = "heading" | "bold" | "bullets" | "numbers" | "link";
 const TOOLS: { id: ToolId; label: string; title: string; Icon: typeof Bold }[] = [
@@ -17,7 +17,7 @@ const TOOLS: { id: ToolId; label: string; title: string; Icon: typeof Bold }[] =
 const LINE_LIMIT_NEAR = 200;
 
 // The Markdown renderer is needed only for the Preview tab: fetched when the tabs are pointed at or focused.
-const loadMarkdown = () => import("@/app/ui/markdown");
+const loadMarkdown = () => import("@/components/display/markdown");
 const JobMarkdown = dynamic(() => loadMarkdown().then((m) => m.JobMarkdown), { ssr: false });
 
 /** Replaces `start..end` with `text` as one undoable edit that also fires `input`, then selects `selStart..selEnd`. */

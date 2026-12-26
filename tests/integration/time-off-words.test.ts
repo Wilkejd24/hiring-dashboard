@@ -1,6 +1,6 @@
 // Epic 24: who answers and how days are said. Nothing is read or saved.
 import { describe, expect, it } from "vitest";
-import { daysWords, meets, overlapWords, readersWords, waitingWords, waitsFor, weeksToShow, type Days, type Off } from "@/src/time-off/model";
+import { daysWords, meets, overlapWords, readersWords, waitingWords, waitsFor, weeksToShow, type Days, type Off } from "@/data/time-off/model";
 
 
 describe("words and days", () => {

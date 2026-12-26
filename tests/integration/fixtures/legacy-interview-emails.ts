@@ -1,6 +1,6 @@
-// A frozen copy of src/comms/interview-emails.ts as it was before the automatic emails became editable (origin/main d473624).
+// A frozen copy of data/comms/interview-emails.ts as it was before the automatic emails became editable (origin/main d473624).
 // automatic-emails.test.ts compares the template engine's default output with these hand-written builders.
-import { formatChurchWhen } from "@/src/hiring/slots";
+import { formatChurchWhen } from "@/data/hiring/slots";
 
 /**
  * Epic 14, story 14.2 (E14-REQ-14, 16): the words of an interview's emails and of

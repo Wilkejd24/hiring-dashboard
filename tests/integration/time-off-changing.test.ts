@@ -1,12 +1,12 @@
 // Epic 24, story 24.4: other days after a yes, cancelling, and adding for someone.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { addTimeOff, correctAdded, removeAdded } from "@/src/access/time-off-adding";
-import { cancelTimeOff, changeYes, markCancelSeen } from "@/src/access/time-off-after-yes";
-import { undoYes } from "@/src/access/time-off-answering";
-import { changeAsked, takeBackAsked } from "@/src/access/time-off-asking";
-import { getTimeOffHome } from "@/src/access/time-off-views";
-import { setAfterResponseForTests } from "@/src/http/after-response";
-import { timeOff } from "@/src/time-off/schema";
+import { addTimeOff, correctAdded, removeAdded } from "@/data/access/time-off-adding";
+import { cancelTimeOff, changeYes, markCancelSeen } from "@/data/access/time-off-after-yes";
+import { undoYes } from "@/data/access/time-off-answering";
+import { changeAsked, takeBackAsked } from "@/data/access/time-off-asking";
+import { getTimeOffHome } from "@/data/access/time-off-views";
+import { setAfterResponseForTests } from "@/data/http/after-response";
+import { timeOff } from "@/data/time-off/schema";
 import { auditEvents, ownerDb, readEmails } from "./helpers";
 import { NOW, NOTE, input, unwrap, ask, yes, no, waitingFor, rowOf, setUp, runLater, dropLater, makePeople, avery, marlow, robin, indra, otherAdmin } from "./time-off-people";
 

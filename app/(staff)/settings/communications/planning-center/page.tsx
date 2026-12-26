@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getPlanningCenterSetup, type PlanningCenterSetup } from "@/src/access/communications-calendar";
-import { requireStaffSession } from "@/src/identity/session";
-import { Refused } from "../../../refused";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { getPlanningCenterSetup, type PlanningCenterSetup } from "@/data/access/communications-calendar";
+import { requireStaffSession } from "@/data/identity/session";
+import { Refused } from "@/components/display/refused";
 import { SavedMessage } from "../../../roles/ui";
 import { SettingHeading } from "../../setting-heading";
 import { PlanningCenter } from "../planning-center";

@@ -1,10 +1,10 @@
-import { phoneLine } from "@/src/comms/interview-emails/event-words";
-import Link from "@/app/ui/link";
-import { Card } from "@/app/ui/card";
-import { churchDate } from "@/src/core/church-date";
-import type { InterviewThisWeek } from "@/src/hiring/interviews-this-week";
-import { addDays } from "@/src/hiring/start-date";
-import { CHURCH_TIME_ZONE } from "../format";
+import { phoneLine } from "@/data/comms/interview-emails/event-words";
+import Link from "@/components/controls/link";
+import { Card } from "@/components/display/card";
+import { churchDate } from "@/data/core/church-date";
+import type { InterviewThisWeek } from "@/data/hiring/interviews-this-week";
+import { addDays } from "@/data/hiring/start-date";
+import { CHURCH_TIME_ZONE } from "@/components/formatting/format";
 
 const weekday = new Intl.DateTimeFormat("en-US", { timeZone: CHURCH_TIME_ZONE, weekday: "short", month: "short", day: "numeric" });
 const clock = new Intl.DateTimeFormat("en-US", { timeZone: CHURCH_TIME_ZONE, hour: "numeric", minute: "2-digit" });

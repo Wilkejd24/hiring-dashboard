@@ -3,7 +3,7 @@
 // The confirmation for removing a stage, which asks where its people go.
 
 import { useId, useState } from "react";
-import { select as selectClass } from "@/app/ui/styles";
+import { select as selectClass } from "@/components/controls/styles";
 import { primaryButton, secondaryButton } from "../ui";
 import type { StageChanges, StageList } from "./use-stage-changes";
 

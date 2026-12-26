@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getJob } from "@/src/access/public";
-import { CHURCH } from "@/src/core/church";
-import { jobPostingJsonLd, jsonLdScript } from "@/src/hiring/job-posting-schema";
-import { linkDescription } from "@/src/hiring/description";
+import { getJob } from "@/data/access/public";
+import { CHURCH } from "@/data/core/church";
+import { jobPostingJsonLd, jsonLdScript } from "@/data/hiring/job-posting-schema";
+import { linkDescription } from "@/data/hiring/description";
 import { appOrigin } from "../og/origin";
 import { JobPosting } from "./job-posting";
 

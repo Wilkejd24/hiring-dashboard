@@ -3,28 +3,28 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { UserActor } from "@/src/access";
-import { bookInterview, deleteGoogleEventsAfterCommit, listInterviews, loadScheduleData } from "@/src/access/interviews";
-import { deleteCandidate } from "@/src/access/candidates";
-import { listContacts, listMessages } from "@/src/access/messages";
-import { runDailyPurge } from "@/src/access/purge";
-import { message } from "@/src/comms/schema";
-import { eventIdOf } from "@/src/hiring/interviews";
-import { INTERVIEW_LENGTHS, INTERVIEW_TYPES } from "@/src/hiring/scheduling-settings";
-import { application, calendarConnection, interview, interviewInterviewer, role, schedulingSettings } from "@/src/hiring/schema";
-import { PURGE_STARTS_ON } from "@/src/hiring/retention";
-import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
-import { getDb } from "@/src/platform/db";
-import { GOOGLE_SCOPES } from "@/src/platform/google-calendar/scopes";
-import { connectionAad } from "@/src/platform/google-calendar/church-connection";
+import type { UserActor } from "@/data/access";
+import { bookInterview, deleteGoogleEventsAfterCommit, listInterviews, loadScheduleData } from "@/data/access/interviews";
+import { deleteCandidate } from "@/data/access/candidates";
+import { listContacts, listMessages } from "@/data/access/messages";
+import { runDailyPurge } from "@/data/access/purge";
+import { message } from "@/data/comms/schema";
+import { eventIdOf } from "@/data/hiring/interviews";
+import { INTERVIEW_LENGTHS, INTERVIEW_TYPES } from "@/data/hiring/scheduling-settings";
+import { application, calendarConnection, interview, interviewInterviewer, role, schedulingSettings } from "@/data/hiring/schema";
+import { PURGE_STARTS_ON } from "@/data/hiring/retention";
+import { setAfterResponseForTests, type AfterResponseTask } from "@/data/http/after-response";
+import { getDb } from "@/data/platform/db";
+import { GOOGLE_SCOPES } from "@/data/platform/google-calendar/scopes";
+import { connectionAad } from "@/data/platform/google-calendar/church-connection";
 import {
   freshFakeState,
   readFakeState,
   writeFakeState,
-} from "@/src/platform/google-calendar/fake-state";
-import { setMeetPollMsForTests } from "@/src/platform/google-calendar/events";
-import { setRetryDelaysForTests } from "@/src/platform/google-calendar/retrying-transport";
-import { seal } from "@/src/platform/secret-box";
+} from "@/data/platform/google-calendar/fake-state";
+import { setMeetPollMsForTests } from "@/data/platform/google-calendar/events";
+import { setRetryDelaysForTests } from "@/data/platform/google-calendar/retrying-transport";
+import { seal } from "@/data/platform/secret-box";
 import { actorFor, addCandidateOk, addUser, auditEvents, clearEmails, openRole, ownerDb, readEmails, resetDatabase } from "./helpers";
 
 /**

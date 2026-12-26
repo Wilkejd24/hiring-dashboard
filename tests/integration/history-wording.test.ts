@@ -2,7 +2,7 @@ import { createElement, Fragment } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { describe as historyText } from "@/app/(staff)/roles/[roleId]/applications/[applicationId]/history-card";
-import type { HistoryItem } from "@/src/access/candidates";
+import type { HistoryItem } from "@/data/access/candidates";
 
 const said = (item: Partial<HistoryItem>) =>
   renderToStaticMarkup(createElement(Fragment, null, historyText(item as HistoryItem, "Sam")))

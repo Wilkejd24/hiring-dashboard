@@ -1,7 +1,7 @@
 /** The one message written for everyone in the batch: template, subject, body and a preview for one candidate. */
 import type { Dispatch, SetStateAction } from "react";
-import { FILL_INS } from "@/src/comms/fill-ins";
-import { BODY_MAX_LENGTH, SUBJECT_MAX_LENGTH } from "@/src/comms/model";
+import { FILL_INS } from "@/data/comms/fill-ins";
+import { BODY_MAX_LENGTH, SUBJECT_MAX_LENGTH } from "@/data/comms/model";
 import { FieldError, inputClass } from "../../ui";
 import type { Fields, Recipient, Template } from "./decision-batch-model";
 

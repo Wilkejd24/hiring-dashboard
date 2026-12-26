@@ -9,7 +9,7 @@ const LIST = "scripts/long-files.json";
 /** Files that were longer when the rule was made, with the length each may not pass. The list only gets shorter. */
 const allowed: Record<string, number> = JSON.parse(readFileSync(LIST, "utf8"));
 
-const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "app", "components", "data", "src", "scripts", "tests", "worker.ts", "middleware.ts"], {
+const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "app", "components", "data", "scripts", "tests", "worker.ts", "middleware.ts"], {
   encoding: "utf8",
   maxBuffer: 16 * 1024 * 1024,
 })

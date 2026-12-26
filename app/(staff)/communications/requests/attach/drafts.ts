@@ -1,5 +1,5 @@
-import { SNIFF_BYTES, isPicture, mediaTypeOf, sniffAttachment, takes, type Spot } from "@/src/communications/attachment-kinds";
-import { shownLink, type AttachmentInput, type ShownAttachment } from "@/src/communications/attachment-model";
+import { SNIFF_BYTES, isPicture, mediaTypeOf, sniffAttachment, takes, type Spot } from "@/data/communications/attachment-kinds";
+import { shownLink, type AttachmentInput, type ShownAttachment } from "@/data/communications/attachment-model";
 
 /** Story 22.13: one thing in a spot while a person is still putting it together. */
 export type Draft = {

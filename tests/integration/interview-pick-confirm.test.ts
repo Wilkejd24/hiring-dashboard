@@ -2,19 +2,19 @@
 
 import { eq, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import type { UserActor } from "@/src/access";
-import { offerInterview } from "@/src/access/interview-offers";
-import { confirmRequestedInterview } from "@/src/access/interview-confirm";
-import { confirmWithToken } from "@/src/access/interview-confirm-link";
-import { answerRequest } from "@/src/access/interview-answers";
+import type { UserActor } from "@/data/access";
+import { offerInterview } from "@/data/access/interview-offers";
+import { confirmRequestedInterview } from "@/data/access/interview-confirm";
+import { confirmWithToken } from "@/data/access/interview-confirm-link";
+import { answerRequest } from "@/data/access/interview-answers";
 import { GET as confirmGet } from "@/app/(staff)/interviews/confirm/[token]/route";
-import { readConfirmToken } from "@/src/hiring/confirm-token";
-import { getPickTimes } from "@/src/access/interview-pick-times";
-import { listInterviews } from "@/src/access/interviews";
-import { dismissInterviewAlert, listInterviewAlerts } from "@/src/access/interview-alerts";
-import { interview, interviewInterviewer } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
-import { readFakeState, writeFakeState } from "@/src/platform/google-calendar/fake-state";
+import { readConfirmToken } from "@/data/hiring/confirm-token";
+import { getPickTimes } from "@/data/access/interview-pick-times";
+import { listInterviews } from "@/data/access/interviews";
+import { dismissInterviewAlert, listInterviewAlerts } from "@/data/access/interview-alerts";
+import { interview, interviewInterviewer } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
+import { readFakeState, writeFakeState } from "@/data/platform/google-calendar/fake-state";
 import { actorFor, auditEvents, clearEmails, ownerDb, signIn } from "./helpers";
 import {
   flush,

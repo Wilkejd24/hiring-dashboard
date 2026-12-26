@@ -1,12 +1,12 @@
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { listRequestFiles } from "@/src/access/communication-attachments";
-import { attachmentEntries } from "@/src/communications/attachment-zip";
-import { safeZipName, zipStream } from "@/src/core/zip-stream";
-import { attachmentNotFound, attachmentResponse } from "@/src/http/attachment-response";
-import { contentDisposition } from "@/src/http/content-disposition";
-import { exportZip } from "@/src/http/export-response";
-import { staffSessionFrom } from "@/src/identity/session";
-import { getFileStore } from "@/src/platform/files";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { listRequestFiles } from "@/data/access/communication-attachments";
+import { attachmentEntries } from "@/data/communications/attachment-zip";
+import { safeZipName, zipStream } from "@/data/core/zip-stream";
+import { attachmentNotFound, attachmentResponse } from "@/data/http/attachment-response";
+import { contentDisposition } from "@/data/http/content-disposition";
+import { exportZip } from "@/data/http/export-response";
+import { staffSessionFrom } from "@/data/identity/session";
+import { getFileStore } from "@/data/platform/files";
 
 /** Story 22.13: "Download all": the files of both spots in one ZIP, or the one file there is. */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {

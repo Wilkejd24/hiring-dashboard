@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "@/app/ui/link";
-import { BriefcaseBusiness } from "@/app/ui/icons";
-import { button } from "@/app/ui/styles";
-import { NOT_TAKING_APPLICATIONS } from "@/src/access/public";
+import Link from "@/components/controls/link";
+import { BriefcaseBusiness } from "@/components/icons/icons";
+import { button } from "@/components/controls/styles";
+import { NOT_TAKING_APPLICATIONS } from "@/data/access/public";
 
 // E12-REQ-13: a 404 that search engines drop, with the friendly page applicants already saw.
 export const metadata: Metadata = { title: "Job · Christ Community Church", robots: { index: false, follow: false } };

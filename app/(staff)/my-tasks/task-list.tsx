@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { chipClass } from "@/app/ui/chip";
-import { Check, ClipboardCheck } from "@/app/ui/icons";
-import { button } from "@/app/ui/styles";
-import { dayWords, dueChip, longDayWords } from "@/src/hiring/onboarding-model";
-import { churchDate } from "@/src/core/church-date";
+import { chipClass } from "@/components/display/chip";
+import { Check, ClipboardCheck } from "@/components/icons/icons";
+import { button } from "@/components/controls/styles";
+import { dayWords, dueChip, longDayWords } from "@/data/hiring/onboarding-model";
+import { churchDate } from "@/data/core/church-date";
 import { announceSaved, ErrorBox } from "../roles/ui";
 import { completeMyTaskAction } from "./actions";
 

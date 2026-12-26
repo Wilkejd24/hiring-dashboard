@@ -1,10 +1,10 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
-import { Card } from "@/app/ui/card";
-import { Palette, Users } from "@/app/ui/icons";
-import { button, select } from "@/app/ui/styles";
-import { ANSWER_DAYS_MAX, DEADLINE_WEEKS_MAX, TEAM_TIME, tooShort, type DeadlineKind, type Deadlines, type Season } from "@/src/communications/deadlines";
+import { Card } from "@/components/display/card";
+import { Palette, Users } from "@/components/icons/icons";
+import { button, select } from "@/components/controls/styles";
+import { ANSWER_DAYS_MAX, DEADLINE_WEEKS_MAX, TEAM_TIME, tooShort, type DeadlineKind, type Deadlines, type Season } from "@/data/communications/deadlines";
 import { useSave } from "../../communications/use-save";
 import { ErrorBox, useChanged, useUnsavedGuard } from "../../roles/ui";
 import { saveDeadlinesAction } from "./actions";

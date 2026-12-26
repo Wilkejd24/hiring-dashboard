@@ -1,9 +1,9 @@
 // What the profile page hands the actions and dialogs in its header.
 
 import type { ReactNode } from "react";
-import type { TemplateOption } from "@/src/access/messages";
-import type { Mentionable } from "@/src/hiring/mention-text";
-import type { Stage } from "@/src/hiring/setup-definition";
+import type { TemplateOption } from "@/data/access/messages";
+import type { Mentionable } from "@/data/hiring/mention-text";
+import type { Stage } from "@/data/hiring/setup-definition";
 import type { Candidate } from "./move-wording";
 
 export type ProfileActionsProps = {

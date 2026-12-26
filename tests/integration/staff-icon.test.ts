@@ -1,9 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { STAFF_APP_NAME, staffAppMetadata } from "@/app/ui/staff-icon";
-import { CHURCH_MARK_PATH } from "@/app/ui/church-mark";
-import { linkKind } from "@/app/(staff)/file-opener";
-import { sideOf } from "@/src/http/staff-host";
+import { STAFF_APP_NAME, staffAppMetadata } from "@/components/icons/staff-icon";
+import { CHURCH_MARK_PATH } from "@/components/icons/church-mark";
+import { linkKind } from "@/components/files/file-opener";
+import { sideOf } from "@/data/http/staff-host";
 
 /** Width, height and color type from a PNG's header; color type 2 is RGB, with no transparency. */
 function png(path: string) {

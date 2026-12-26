@@ -1,12 +1,12 @@
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { listMessageTemplates } from "@/src/access/messages";
-import { getRolePosts } from "@/src/access/role-posts";
-import { getRole, ROLE_NOT_FOUND, type RolePage } from "@/src/access/roles";
-import { formQuestionsOf, stepsOf } from "@/src/hiring/setup-definition";
-import { can } from "@/src/identity/permissions";
-import { requireStaffSession } from "@/src/identity/session";
-import { formatDay } from "../../../format";
-import { Refused } from "../../../refused";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { listMessageTemplates } from "@/data/access/messages";
+import { getRolePosts } from "@/data/access/role-posts";
+import { getRole, ROLE_NOT_FOUND, type RolePage } from "@/data/access/roles";
+import { formQuestionsOf, stepsOf } from "@/data/hiring/setup-definition";
+import { can } from "@/data/identity/permissions";
+import { requireStaffSession } from "@/data/identity/session";
+import { formatDay } from "@/components/formatting/format";
+import { Refused } from "@/components/display/refused";
 import { SavedMessage } from "../../ui";
 import { NotAvailable, RoleHeader } from "../role-header";
 import { RoleDetailsForm } from "./role-details-form";
@@ -20,9 +20,9 @@ import { RoleHoldCard } from "./role-hold-card";
 import { PreviewListing, StepFrame, StepList } from "./setup-steps";
 import { StageEditor } from "./stage-editor";
 import { StepsEditor } from "./steps-editor";
-import { getScorecardItems } from "@/src/access/scorecards";
+import { getScorecardItems } from "@/data/access/scorecards";
 import { ScorecardItemsForm } from "./scorecard-items-form";
-import { getRoleHold } from "@/src/access/records";
+import { getRoleHold } from "@/data/access/records";
 
 export const dynamic = "force-dynamic";
 

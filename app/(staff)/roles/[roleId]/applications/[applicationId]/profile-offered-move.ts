@@ -1,8 +1,8 @@
 // The move a recorded vote offers in the "Needs you" line, and the reason it fills in.
 
-import type { ApplicationProfile } from "@/src/access/candidates";
-import { OFFERED_STAGE_NAME } from "@/src/hiring/needs-you";
-import { formatChurchDate } from "../../../../format";
+import type { ApplicationProfile } from "@/data/access/candidates";
+import { OFFERED_STAGE_NAME } from "@/data/hiring/needs-you";
+import { formatChurchDate } from "@/components/formatting/format";
 import type { OfferedMove } from "./offered-move-button";
 
 export function offeredMove(app: ApplicationProfile, moves: boolean, stageIndex: number) {
