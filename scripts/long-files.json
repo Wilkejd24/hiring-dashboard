@@ -1,5 +1,4 @@
 {
-  "app/(apply)/assessment-fields.tsx": 635,
   "app/(apply)/jobs/[roleId]/apply-form.tsx": 498,
   "app/(staff)/communications/requests/ask-form.tsx": 303,
   "app/(staff)/communications/requests/design-card.tsx": 315,
