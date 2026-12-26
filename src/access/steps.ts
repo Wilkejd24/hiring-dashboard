@@ -21,7 +21,7 @@ import {
 } from "@/src/hiring/steps";
 import { checkDocumentFile, checkResultFile, type DocumentMediaType } from "@/src/core/document-types";
 import { findLinkTx, hashToken, isTokenShaped, linkState } from "@/src/hiring/applicant-links";
-import { assessmentFileField, assessmentKeys, checkAssessments, type AssessmentKey } from "@/src/hiring/assessments";
+import { assessmentFileField, assessmentKeys, type AssessmentKey } from "@/src/hiring/assessments"; import { checkAssessments } from "@/src/hiring/assessment-form";
 import { getDb } from "@/src/platform/db";
 import { CHURCH_NAME } from "@/src/comms/automatic-emails/fields"; import { renderAutoEmail } from "@/src/comms/automatic-emails/render";
 import { automaticTemplateTx } from "@/src/comms/automatic-templates";

@@ -10,7 +10,7 @@ import { employmentTypeLabel, isListed, PAY_UNITS, shownHook, type EmploymentTyp
 import { currentVersionTx, roleIdSchema } from "./roles";
 import { formQuestionsOf, type FormQuestion } from "./setup-definition";
 import { recordResultsTx } from "./assessment-results";
-import type { CheckedAssessment } from "./assessments";
+import type { CheckedAssessment } from "./assessment-form";
 import { attachResultFilesTx, openOnApplyTx, publicStepsOf, saveFormAnswersTx, type PublicStep, type StoredResultFile } from "./steps";
 import * as schema from "./schema";
 import { sourceLabel } from "./sources";

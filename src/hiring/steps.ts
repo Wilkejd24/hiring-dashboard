@@ -6,7 +6,7 @@ import { document, user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
 import { ANSWER_REQUIRED, answerField, checkAnswers, checkIntroVideo } from "./answers";
 import { recordResultsTx, resultsOfApplicationTx, supersedeStepResultsTx, type ResultView } from "./assessment-results";
-import { assessmentSummary, assessmentTitle, type AssessmentKey, type CheckedAssessment } from "./assessments";
+import { assessmentSummary, assessmentTitle, type AssessmentKey } from "./assessments"; import { type CheckedAssessment } from "./assessment-form";
 import { attachDocumentTx, removeDocumentTx, type StoredFile } from "./documents";
 import { HiringInputError } from "./errors";
 import { appendHistoryTx } from "./history";
