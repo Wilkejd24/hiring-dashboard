@@ -2,7 +2,7 @@ import { phoneLine } from "@/src/comms/interview-emails/event-words";
 import { Chip } from "@/app/ui/chip";
 import { Card } from "@/app/ui/card";
 import type { InterviewsView } from "@/src/access/interviews";
-import type { InterviewItem } from "@/src/hiring/interviews";
+import type { InterviewItem } from "@/src/hiring/interview-list";
 import { formatChurchWhen } from "@/src/hiring/slots";
 import { InterviewerAnswers } from "./interviewer-answers";
 import { OfferedActions, type OfferedActionsContext } from "./offered-actions";

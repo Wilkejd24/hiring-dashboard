@@ -14,7 +14,7 @@ import { queueSystemMessageTx, SystemMessageInputError } from "@/src/comms/messa
 import { assertNotArchivedTx } from "@/src/hiring/archive";
 import { HiringInputError } from "@/src/hiring/errors";
 import { issueLinkTx } from "@/src/hiring/applicant-links";
-import { INTERVIEW_NOTE_MAX, interviewContextTx, staffByIdsTx } from "@/src/hiring/interviews";
+import { INTERVIEW_NOTE_MAX } from "@/src/hiring/interview-input"; import { interviewContextTx } from "@/src/hiring/interviews"; import { staffByIdsTx } from "@/src/hiring/interview-staff";
 import { lockInterviewTx, parseOfferInput, replaceSlotsTx, type OfferInput, type OfferMode } from "@/src/hiring/interview-offers";
 import { interviewTypeLabel, readSchedulingSettingsTx } from "@/src/hiring/scheduling-settings";
 import { applicationIdSchema } from "@/src/hiring/candidates";

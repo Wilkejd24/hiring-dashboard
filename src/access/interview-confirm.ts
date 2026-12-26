@@ -15,7 +15,7 @@ import { queueSystemMessageTx, SystemMessageInputError, type QueuedSystemMessage
 import { answersTx, requiredInterviewersTx } from "@/src/hiring/interview-answers";
 import { readConfirmToken, type ConfirmClaims } from "@/src/hiring/confirm-token";
 import { HiringInputError } from "@/src/hiring/errors";
-import { eventIdOf, interviewContextTx, lockInterviewersTx, staffByIdsTx } from "@/src/hiring/interviews";
+import { eventIdOf, interviewContextTx } from "@/src/hiring/interviews"; import { lockInterviewersTx, staffByIdsTx } from "@/src/hiring/interview-staff";
 import { lockInterviewTx, offeredInterviewsTx, scheduledBusyTx } from "@/src/hiring/interview-offers";
 import { readSchedulingSettingsTx } from "@/src/hiring/scheduling-settings";
 import { interview, interviewInterviewer } from "@/src/hiring/schema";

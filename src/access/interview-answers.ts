@@ -17,7 +17,7 @@ import { readConfirmToken, type ConfirmClaims } from "@/src/hiring/confirm-token
 import { HiringInputError } from "@/src/hiring/errors";
 import { answersTx, requiredInterviewersTx, type InterviewAnswer } from "@/src/hiring/interview-answers";
 import { lockInterviewTx, offeredInterviewsTx, OFFER_WINDOW_DEFAULT } from "@/src/hiring/interview-offers";
-import { interviewContextTx, lockInterviewersTx, staffByIdsTx, type StaffChoice } from "@/src/hiring/interviews";
+import { interviewContextTx } from "@/src/hiring/interviews"; import { lockInterviewersTx, staffByIdsTx, type StaffChoice } from "@/src/hiring/interview-staff";
 import { application, interview, interviewInterviewer, interviewSlot, role } from "@/src/hiring/schema";
 import { formatChurchWhen } from "@/src/hiring/slots";
 import { can } from "@/src/identity/permissions";

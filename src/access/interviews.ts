@@ -27,27 +27,24 @@ import { messageEmail } from "@/src/comms/email-body";
 import { queueSystemMessageTx, SystemMessageInputError, type QueuedSystemMessage } from "@/src/comms/messages/system-send";
 import { assertNotArchivedTx } from "@/src/hiring/archive";
 import { HiringInputError } from "@/src/hiring/errors";
+import { activeStaffTx, lockInterviewersTx, staffByIdsTx } from "@/src/hiring/interview-staff";
 import {
-  activeStaffTx,
   diffInterview,
-  eventIdOf,
-  insertInterviewTx,
-  interviewContextTx,
   interviewerIdsTx,
-  listInterviewsTx,
-  lockInterviewersTx,
   lockInterviewTx,
   markCancelledTx,
+  updateInterviewTx,
+  type ChangedField,
+} from "@/src/hiring/interview-changes";
+import { eventIdOf, insertInterviewTx, interviewContextTx } from "@/src/hiring/interviews";
+import { listInterviewsTx, type InterviewItem } from "@/src/hiring/interview-list";
+import {
   parseCancelNote,
   parseInterviewChange,
   parseInterviewInput,
-  staffByIdsTx,
-  updateInterviewTx,
-  type ChangedField,
-  type InterviewItem,
   type InterviewVia,
   type PlaceKind,
-} from "@/src/hiring/interviews";
+} from "@/src/hiring/interview-input";
 import { applicationIdSchema } from "@/src/hiring/candidates";
 import type { InterviewTemplate } from "@/src/hiring/interview-template-model";
 import { listInterviewTemplatesTx } from "@/src/hiring/interview-templates";

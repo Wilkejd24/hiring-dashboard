@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { errorFields } from "@/src/core/log";
 import { placeLine } from "@/src/comms/interview-emails/event-words";
 import { runAfterResponse } from "@/src/http/after-response";
-import { interviewContextTx, lockInterviewersTx, staffByIdsTx, type StaffChoice } from "@/src/hiring/interviews";
+import { interviewContextTx } from "@/src/hiring/interviews"; import { lockInterviewersTx, staffByIdsTx, type StaffChoice } from "@/src/hiring/interview-staff";
 import {
   isPickable,
   lockInterviewTx,
