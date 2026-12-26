@@ -238,3 +238,5 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-25: page code ahead is live. #366 (guard tests: database statements for Home, Today and the menu in CI; script sizes as a browser spec, `page-scripts`, to run with HQ's specs) is merged, tests only. Speed round 5 waits for live numbers after a few normal days.
 
 2026-12-26, hiring manager, with speed round 5 live: "There's a delay between when you select a module and it changes and when the menu changes." Cause: the menu's open module, its fill, the phone's tabs and the top bar follow the address, which changes when the page arrives; only the mark (and, with a held picture, the colors) followed the press. With the speed thread: the whole frame changes once, at the press.
+
+2026-12-26: the menu at the press (#367, 44b9d37b) is on main as 9106d846 (#368) after 2,641 tests and 23 browser specs. Next from the speed thread: more in the temporary `page_timing` line (first answer per connection, slowest statement, idle seconds), because a wait of several seconds happened twice on the live site (Receipts 8 s, Today 5.7 s).
