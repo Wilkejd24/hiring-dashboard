@@ -7,7 +7,7 @@ git worktree add -q --detach $W origin/main && cd $W || { echo "STOPPED: no test
 for x in ${sha//,/ }; do git merge -q --no-edit $x || { echo "STOPPED: $x does not merge"; exit 1; }; git merge-base --is-ancestor $x HEAD || exit 1; done
 echo "testing $(pwd) at $(git log -1 --format=%h), with ${sha}"
 npm ci --silent 2>&1 | tail -2; node scripts/copy-pdfjs.mjs >/dev/null; pg_ctlcluster 16 main start 2>/dev/null
-(npx tsc --noEmit >$S/$n.tsc 2>&1; echo "tsc $?" >>$S/$n.tsc) & (npx eslint app src tests >$S/$n.lint 2>&1; echo "lint $?" >>$S/$n.lint) &
+(npx tsc --noEmit >$S/$n.tsc 2>&1; echo "tsc $?" >>$S/$n.tsc) & (npx eslint app components data tests scripts worker.ts >$S/$n.lint 2>&1; echo "lint $?" >>$S/$n.lint) &
 bash $T/vitest-shards.sh 3 2>&1 | tail -25; wait; tail -n 2 $S/$n.tsc $S/$n.lint
 [ $# -gt 0 ] && PLAYWRIGHT_BROWSERS_PATH=$S/pw bash $T/specs-lanes.sh "$@" 2>&1 | tail -150
 echo finished

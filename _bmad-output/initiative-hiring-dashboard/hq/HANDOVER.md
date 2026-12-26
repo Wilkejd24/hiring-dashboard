@@ -307,3 +307,5 @@ Checks: `hq/tools/specs-lanes.sh` runs named browser specs in two lanes, each wi
 2026-12-26: #383 live. #384 (scratch-database helper with a retry, six longest test files split) passed 2,767 tests, same names and 10,320 checks as before, merged. The move (epic 25, step 3) is given to the same thread. Until it is merged, open no other build: it touches nearly every import.
 
 2026-12-26: #384 live. #385, the move (src/ to data/, shared files to components/, 667 renames), checked line by line, in full testing with all 104 specs. PR 6 is being prepared behind it: shared pieces still beside one screen (hq/tools/shared.py counts them; roles/ui.tsx is used by 136 files) and the repeats in epic 25.
+
+2026-12-26: #385, the move, passed 2,767 tests and all 104 specs (177 browser tests), merged as 2ada9c98, releasing. `src/` is now `data/`, shared pieces are in `components/`. Older notes and stories still name the old folders. PR 6 is next (shared pieces beside one screen, repeats); after it, builds may open again.
