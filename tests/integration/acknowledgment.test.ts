@@ -35,11 +35,11 @@ const { POST: applyRoute } = await import("@/app/(apply)/jobs/[roleId]/apply/sen
 const { acknowledgmentSubject, acknowledgmentText } = await import("@/src/access/acknowledgment");
 const { getApplicantPage } = await import("@/src/access/applicant");
 const { getApplication } = await import("@/src/access/candidates");
-const { confirmImport, previewImport } = await import("@/src/access/import");
+const { confirmImport } = await import("@/src/access/import-confirm"); const { previewImport } = await import("@/src/access/import");
 const { listMessages } = await import("@/src/access/messages");
 const { INTAKE_CONFIRMATION } = await import("@/src/access/public");
 const { updateRolePublic } = await import("@/src/access/roles");
-const { saveSteps, submitQuestionnaire } = await import("@/src/access/steps");
+const { saveSteps } = await import("@/src/access/steps"); const { submitQuestionnaire } = await import("@/src/access/step-submissions");
 const { message } = await import("@/src/comms/schema");
 const { HIRING_PROCESS } = await import("@/src/hiring/model");
 const { applicantLink, application, applicationHistory } = await import("@/src/hiring/schema");

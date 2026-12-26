@@ -1,15 +1,13 @@
+// Records and lists the committee and consistory votes on an application.
+
 import { asc, desc, eq, inArray } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
-import { churchDate } from "@/src/core/church-date";
-import { user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
 import { applicationIdSchema } from "./candidates";
 import { HiringInputError } from "./errors";
 import { appendHistoryTx } from "./history";
 import {
-  FEEDBACK_BODY_MAX,
-  FEEDBACK_SOURCE_MAX,
   VOTE_CORRECTION_REASON_MAX,
   VOTE_NOTE_MAX,
   VOTE_OUTCOMES_BY_BODY,
@@ -18,50 +16,17 @@ import {
   type CurrentVotes,
   type VoteBody,
   type VoteOutcome,
-} from "./model";
+} from "./vote-model";
 import * as schema from "./schema";
+import { userNamesTx } from "./user-names";
+import { refuseFutureDate, lockApplicationTx } from "./committee-record-rules";
 
-/**
- * Committee feedback and the committee and consistory votes (E03-REQ-37..50,
- * AD-29, story 3.4). Each `…Tx` operation takes an open transaction and checks
- * no app-role permission: callers reach them through `src/access/committee.ts`.
- * Each write appends its history entry in the same transaction (AD-15); the
- * entries hold ids and enum values only, never feedback text, sources, notes or
- * reasons (AD-30). Votes are append-only: a correction is a new row, and the
- * newest row per body is the current vote. No vote changes the application's
- * stage or outcome: the profile only offers the matching move (E03-REQ-47).
- * Dates are church calendar dates (`YYYY-MM-DD`, America/Chicago).
- */
-
-export const feedbackIdSchema = z.uuid();
-
-export const FUTURE_DATE = "Choose today or an earlier date.";
-export const FEEDBACK_BODY_REQUIRED = "Write what the committee said.";
-export const FEEDBACK_BODY_TOO_LONG = "Keep the feedback to 5,000 characters or fewer.";
-export const FEEDBACK_SOURCE_REQUIRED = "Say who the feedback came from.";
-export const FEEDBACK_SOURCE_TOO_LONG = "Keep “From” to 120 characters or fewer.";
 export const VOTE_NOTE_TOO_LONG = "Keep the note to 2,000 characters or fewer.";
 export const CORRECTION_REASON_REQUIRED = "Give a reason for the correction.";
 export const CORRECTION_REASON_TOO_LONG = "Keep the reason to 500 characters or fewer.";
 export const CONSISTORY_NEEDS_COMMITTEE = "Record a Recommended committee vote before the consistory vote.";
 export const CORRECT_CONSISTORY_FIRST = "Correct the consistory vote first.";
 export const VOTE_ON_ENDED = "This application has ended, so no vote can be recorded on it.";
-
-/** E03-REQ-37, 39, 40: what the feedback form sends. Trimmed at the ends; line breaks inside are kept. */
-export const feedbackSchema = z.object({
-  receivedOn: z.iso.date({ error: "Choose the date the feedback was received." }),
-  source: z
-    .string({ error: FEEDBACK_SOURCE_REQUIRED })
-    .trim()
-    .min(1, { error: FEEDBACK_SOURCE_REQUIRED })
-    .max(FEEDBACK_SOURCE_MAX, { error: FEEDBACK_SOURCE_TOO_LONG }),
-  body: z
-    .string({ error: FEEDBACK_BODY_REQUIRED })
-    .trim()
-    .min(1, { error: FEEDBACK_BODY_REQUIRED })
-    .max(FEEDBACK_BODY_MAX, { error: FEEDBACK_BODY_TOO_LONG }),
-});
-export type FeedbackInput = z.infer<typeof feedbackSchema>;
 
 /** A blank optional text is null. */
 const optionalText = (max: number, message: string) =>
@@ -81,155 +46,6 @@ export const voteSchema = z
   })
   .refine((v) => VOTE_OUTCOMES_BY_BODY[v.body].includes(v.outcome), { error: "Choose the outcome.", path: ["outcome"] });
 export type VoteInput = z.infer<typeof voteSchema>;
-
-function refuseFutureDate(field: string, isoDate: string, now: Date) {
-  if (isoDate > churchDate(now)) throw new HiringInputError("invalid_input", FUTURE_DATE, { [field]: FUTURE_DATE });
-}
-
-/** The application row, locked for the change. Null when unknown. */
-async function lockApplicationTx(tx: Tx, applicationId: string) {
-  if (!applicationIdSchema.safeParse(applicationId).success) return null;
-  const [app] = await tx
-    .select({ id: schema.application.id, roleId: schema.application.roleId, outcome: schema.application.outcome })
-    .from(schema.application)
-    .where(eq(schema.application.id, applicationId))
-    .for("update");
-  return app ?? null;
-}
-
-// ---------------------------------------------------------------------------
-// Committee feedback
-
-export type FeedbackRecorded = { feedbackId: string; applicationId: string; roleId: string; receivedOn: string };
-
-/**
- * E03-REQ-37, 39, 40: saves feedback on the application (an ended one too)
- * and appends `committee_feedback_added`. A date after today in the church's
- * time zone is refused. Null when the application is unknown.
- */
-export async function recordFeedbackTx(
-  tx: Tx,
-  applicationId: string,
-  userId: string,
-  input: FeedbackInput,
-  now: Date = new Date(),
-): Promise<FeedbackRecorded | null> {
-  refuseFutureDate("receivedOn", input.receivedOn, now);
-  const app = await lockApplicationTx(tx, applicationId);
-  if (!app) return null;
-  const feedbackId = uuidv7();
-  await tx.insert(schema.committeeFeedback).values({
-    id: feedbackId,
-    applicationId,
-    receivedOn: input.receivedOn,
-    source: input.source,
-    body: input.body,
-    recordedBy: userId,
-    recordedAt: now,
-    updatedBy: userId,
-    updatedAt: now,
-  });
-  await appendHistoryTx(tx, { applicationId, actorUserId: userId, kind: "committee_feedback_added", subjectId: feedbackId });
-  return { feedbackId, applicationId, roleId: app.roleId, receivedOn: input.receivedOn };
-}
-
-export type FeedbackEdit = FeedbackRecorded & { changed: boolean };
-
-/**
- * E03-REQ-41: replaces an entry's date, source and text and appends
- * `committee_feedback_added` with `from_value 'edited'`. The same values change
- * nothing. Null when the entry is unknown.
- */
-export async function editFeedbackTx(
-  tx: Tx,
-  feedbackId: string,
-  userId: string,
-  input: FeedbackInput,
-  now: Date = new Date(),
-): Promise<FeedbackEdit | null> {
-  if (!feedbackIdSchema.safeParse(feedbackId).success) return null;
-  refuseFutureDate("receivedOn", input.receivedOn, now);
-  const [found] = await tx
-    .select({
-      applicationId: schema.committeeFeedback.applicationId,
-      receivedOn: schema.committeeFeedback.receivedOn,
-      source: schema.committeeFeedback.source,
-      body: schema.committeeFeedback.body,
-      roleId: schema.application.roleId,
-    })
-    .from(schema.committeeFeedback)
-    .innerJoin(schema.application, eq(schema.application.id, schema.committeeFeedback.applicationId))
-    .where(eq(schema.committeeFeedback.id, feedbackId))
-    .for("update", { of: schema.committeeFeedback });
-  if (!found) return null;
-  const result = { feedbackId, applicationId: found.applicationId, roleId: found.roleId, receivedOn: input.receivedOn };
-  if (found.receivedOn === input.receivedOn && found.source === input.source && found.body === input.body) {
-    return { ...result, changed: false };
-  }
-  await tx
-    .update(schema.committeeFeedback)
-    .set({ receivedOn: input.receivedOn, source: input.source, body: input.body, updatedBy: userId, updatedAt: now })
-    .where(eq(schema.committeeFeedback.id, feedbackId));
-  await appendHistoryTx(tx, {
-    applicationId: found.applicationId,
-    actorUserId: userId,
-    kind: "committee_feedback_added",
-    fromValue: "edited",
-    subjectId: feedbackId,
-  });
-  return { ...result, changed: true };
-}
-
-/** One feedback entry as the profile shows it (E03-REQ-38). */
-export type FeedbackItem = {
-  id: string;
-  receivedOn: string;
-  source: string;
-  body: string;
-  recordedByName: string;
-  recordedAt: Date;
-  updatedByName: string;
-  updatedAt: Date;
-  edited: boolean;
-};
-
-/** E03-REQ-38: every feedback entry on the application, newest date first. */
-export async function listFeedbackTx(tx: Tx, applicationId: string): Promise<FeedbackItem[]> {
-  if (!applicationIdSchema.safeParse(applicationId).success) return [];
-  const rows = await tx
-    .select({
-      id: schema.committeeFeedback.id,
-      receivedOn: schema.committeeFeedback.receivedOn,
-      source: schema.committeeFeedback.source,
-      body: schema.committeeFeedback.body,
-      recordedBy: schema.committeeFeedback.recordedBy,
-      recordedAt: schema.committeeFeedback.recordedAt,
-      updatedBy: schema.committeeFeedback.updatedBy,
-      updatedAt: schema.committeeFeedback.updatedAt,
-    })
-    .from(schema.committeeFeedback)
-    .where(eq(schema.committeeFeedback.applicationId, applicationId))
-    .orderBy(desc(schema.committeeFeedback.receivedOn), desc(schema.committeeFeedback.recordedAt), desc(schema.committeeFeedback.id));
-  const names = await userNamesTx(tx, rows.flatMap((r) => [r.recordedBy, r.updatedBy]));
-  return rows.map((r) => ({
-    id: r.id,
-    receivedOn: r.receivedOn,
-    source: r.source,
-    body: r.body,
-    recordedByName: names.get(r.recordedBy) ?? "Someone",
-    recordedAt: r.recordedAt,
-    updatedByName: names.get(r.updatedBy) ?? "Someone",
-    updatedAt: r.updatedAt,
-    edited: r.updatedAt.getTime() > r.recordedAt.getTime(),
-  }));
-}
-
-async function userNamesTx(tx: Tx, ids: string[]): Promise<Map<string, string>> {
-  const unique = [...new Set(ids)];
-  if (unique.length === 0) return new Map();
-  const rows = await tx.select({ id: user.id, name: user.name }).from(user).where(inArray(user.id, unique));
-  return new Map(rows.map((r) => [r.id, r.name]));
-}
 
 // ---------------------------------------------------------------------------
 // Votes

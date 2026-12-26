@@ -7,27 +7,28 @@ import {
   verifyViewerCookie,
   viewerCookieName,
 } from "@/src/core/review-session";
-import { intakeKeyHash } from "@/src/hiring/intake";
+import { intakeKeyHash } from "@/src/hiring/intake-rate-limits";
 import {
   addressThrottledTx,
-  addViewerTx,
-  linkStateTx,
   countAttemptWithinHourTx,
   NAME_LIMIT_MESSAGE,
   NAMES_PER_ADDRESS_PER_HOUR,
   OPENS_RECORDED_PER_ADDRESS_PER_HOUR,
-  touchViewerTx,
   recordMissTx,
+  SHARE_LINK_MISS_LIMIT,
+  SHARE_LINK_MISS_WINDOW_MS,
+} from "@/src/hiring/share-link-limits";
+import {
+  addViewerTx,
+  linkStateTx,
+  touchViewerTx,
   resolveTokenTx,
   reviewCandidateTx,
   reviewPageTx,
-  shareLinkIdSchema,
-  SHARE_LINK_MISS_LIMIT,
-  SHARE_LINK_MISS_WINDOW_MS,
-  viewerNameSchema,
   type ReviewCandidate,
   type ReviewList,
-} from "@/src/hiring/share-links";
+} from "@/src/hiring/share-link-review";
+import { shareLinkIdSchema, viewerNameSchema } from "@/src/hiring/share-link-input";
 import { getDb, type Db } from "@/src/platform/db";
 import { LinkDeadError, withLinkAccess, type LinkActor } from "./index";
 

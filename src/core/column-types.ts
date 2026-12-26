@@ -9,3 +9,10 @@ export const utc = (name: string) => timestamp(name, { withTimezone: true, mode:
 export const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
 
 export const listOf = (values: readonly string[]) => sql.raw(values.map((v) => `'${v}'`).join(", "));
+
+/** Raw bytes (share link token hashes, AD-24). */
+export const bytea = customType<{ data: Uint8Array; driverData: Buffer }>({
+  dataType: () => "bytea",
+  toDriver: (value) => Buffer.from(value),
+  fromDriver: (value) => new Uint8Array(value),
+});

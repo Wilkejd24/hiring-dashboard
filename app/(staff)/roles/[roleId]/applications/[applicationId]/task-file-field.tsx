@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { acceptsByName, DOCUMENT_ACCEPT, DOCUMENT_HINT, formatFileSize } from "@/src/core/document-types";
-import type { TaskView } from "@/src/hiring/onboarding";
+import type { TaskView } from "@/src/hiring/onboarding-view";
 import { discardCompanyFileAction } from "../../../../settings/onboarding/actions";
 import { uploadCompanyFile } from "../../../../settings/onboarding/[id]/task-controls";
 import { FieldError, secondaryButton, textButton } from "../../../ui";

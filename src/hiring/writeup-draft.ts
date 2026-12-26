@@ -2,7 +2,7 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { document, documentText } from "@/src/core/schema";
 import type { DraftInput } from "@/src/platform/ai-writeup-draft";
 import type { Tx } from "@/src/platform/db";
-import { getApplicationTx } from "./candidates";
+import { getApplicationTx } from "./application-detail";
 import { listNotesTx } from "./notes";
 import * as schema from "./schema";
 import { stageLabelText } from "./setup-definition";

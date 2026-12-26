@@ -1,5 +1,5 @@
 import type { WelcomeView } from "@/src/access/applicant";
-import type { HireTaskView } from "@/src/hiring/new-hire-tasks";
+import type { HireTaskView } from "@/src/hiring/new-hire-task-views";
 import { Avatar } from "@/app/ui/avatar";
 import Link from "@/app/ui/link";
 import { churchDate } from "@/src/core/church-date";

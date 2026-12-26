@@ -2,7 +2,8 @@
 
 import Link from "@/app/ui/link";
 import { useState } from "react";
-import type { ImportOutcome, ImportPreview } from "@/src/access/import";
+import type { ImportOutcome } from "@/src/access/import-confirm";
+import type { ImportPreview } from "@/src/access/import";
 import { distinctValues, namesOutcomes, namesStages, type DistinctValue } from "@/src/core/import-values";
 import { roleStatusLabel } from "@/src/hiring/model";
 import { ErrorBox, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../ui";

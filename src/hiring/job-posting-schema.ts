@@ -1,7 +1,7 @@
 import type { Church } from "@/src/core/church";
 import { descriptionHtml, descriptionText } from "./description";
 import { CHURCH_TIME_ZONE } from "@/src/core/church-date";
-import type { PublicRoleDetail } from "./intake";
+import type { PublicRoleDetail } from "./public-roles";
 import { PAY_UNITS } from "./model";
 
 const EMPLOYMENT_TYPE: Record<string, string> = {

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { recordAuditEvent } from "@/src/core/audit";
 import { resultsOfApplicationsTx, type ResultView } from "@/src/hiring/assessment-results";
-import { versionsOf } from "@/src/hiring/candidates";
+import { versionsOf } from "@/src/hiring/role-versions";
 import { comparedApplicationsTx, comparedDocumentsTx, comparedNotesTx, comparedQuestionnairesTx, markComparedOpenedTx } from "@/src/hiring/compare";
 import { COMPARE_MAX, COMPARE_MIN } from "@/src/hiring/compare-model";
 import type { ApplicationOutcome, ApplicationRating } from "@/src/hiring/model";

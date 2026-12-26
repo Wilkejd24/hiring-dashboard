@@ -1,6 +1,6 @@
 import { cookies, headers } from "next/headers";
 import { APPLICANT_COOKIE } from "@/src/access/applicant";
-import { getPickTimes } from "@/src/access/interview-pick";
+import { getPickTimes } from "@/src/access/interview-pick-times";
 import { PickTimeForm } from "./pick-time-form";
 
 /**

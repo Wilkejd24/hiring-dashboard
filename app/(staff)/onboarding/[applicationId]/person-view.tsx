@@ -5,7 +5,7 @@ import Link from "@/app/ui/link";
 import { Card } from "@/app/ui/card";
 import type { TemplateOption } from "@/src/access/messages";
 import type { NewHire } from "@/src/access/onboarding-staff";
-import type { TaskView } from "@/src/hiring/onboarding";
+import type { TaskView } from "@/src/hiring/onboarding-view";
 import { PHASES, phaseOf, type PhaseKey } from "@/src/hiring/onboarding-model";
 import { formatDay } from "../../format";
 import { completeOnboardingTaskAction } from "../../roles/onboarding-actions";

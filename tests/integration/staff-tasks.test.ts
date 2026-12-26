@@ -12,10 +12,10 @@ import {
   cancelOnboarding,
   completeOnboardingTask,
   editOnboardingTask,
-  getOnboarding,
   skipOnboardingTask,
   startOnboarding,
 } from "@/src/access/onboarding";
+import { getOnboarding } from "@/src/access/onboarding-reads";
 import { getNewHire } from "@/src/access/onboarding-staff";
 import { saveRoleTeam } from "@/src/access/role-team";
 import { updateUser } from "@/src/access/users";

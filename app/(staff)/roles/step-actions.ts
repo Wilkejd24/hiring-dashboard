@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { actorFromSession } from "@/src/access";
-import { recordStepForCandidate, reopenStep, saveSteps, sendStep, type StaffStepPost } from "@/src/access/steps";
+import { recordStepForCandidate, type StaffStepPost } from "@/src/access/step-staff-record";
+import { reopenStep, saveSteps, sendStep } from "@/src/access/steps";
 import { extractDocumentText } from "@/src/access/text-extraction";
 import { MAX_DOCUMENT_BYTES } from "@/src/core/document-types";
 import { runAfterResponse } from "@/src/http/after-response";

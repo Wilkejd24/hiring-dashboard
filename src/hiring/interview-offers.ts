@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import type { Tx } from "@/src/platform/db";
 import { OFFER_SLOTS_MAX, OFFER_SLOTS_MIN, OFFER_WINDOW_CHOICES, OFFER_WINDOW_DEFAULT } from "./offer-model";
-import { parseInterviewInput, type InterviewFieldErrors, type InterviewInput, type PlaceKind } from "./interviews";
+import { parseInterviewInput, type InterviewFieldErrors, type InterviewInput, type PlaceKind } from "./interview-input";
 import type { SchedulingSettings } from "./scheduling-settings";
 import * as schema from "./schema";
 import { churchDayLabel, churchWallClock, suggestSlots, touchesBusy, type BusyInterval, type SlotDay } from "./slots";

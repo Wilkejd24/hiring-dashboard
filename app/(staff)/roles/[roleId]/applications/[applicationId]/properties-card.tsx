@@ -3,7 +3,7 @@
 import { Card } from "@/app/ui/card";
 import type { ApplicationProfile } from "@/src/access/candidates";
 import { formatPhone } from "@/src/core/phone";
-import { voteBodies, voteBodyLabel, voteOutcomeLabel } from "@/src/hiring/model";
+import { voteBodies, voteBodyLabel, voteOutcomeLabel } from "@/src/hiring/vote-model";
 import { dayCount, formatDay } from "../../../../format";
 import { AddressLines } from "./address-lines";
 

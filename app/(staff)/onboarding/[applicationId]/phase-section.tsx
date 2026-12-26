@@ -1,6 +1,6 @@
 // One phase of the checklist (before day one, first day and so on): its heading, its dates and its tasks.
 
-import type { TaskView } from "@/src/hiring/onboarding";
+import type { TaskView } from "@/src/hiring/onboarding-view";
 import { PHASES, dayWords, longDayWords, monthDayWords } from "@/src/hiring/onboarding-model";
 import { addDays } from "@/src/hiring/start-date";
 

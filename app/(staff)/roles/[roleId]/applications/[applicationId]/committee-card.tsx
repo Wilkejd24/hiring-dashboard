@@ -5,7 +5,8 @@
 import { Card } from "@/app/ui/card";
 import { useState } from "react";
 import type { ApplicationVotes, FeedbackItem } from "@/src/access/candidates";
-import { voteBodies, voteBodyLabel, voteOutcomeLabel, type ApplicationOutcome, type VoteBody } from "@/src/hiring/model";
+import { voteBodies, voteBodyLabel, voteOutcomeLabel, type VoteBody } from "@/src/hiring/vote-model";
+import { type ApplicationOutcome } from "@/src/hiring/model";
 import type { Stage } from "@/src/hiring/setup-definition";
 import { formatChurchDate, formatDay } from "../../../../format";
 import { secondaryButton } from "../../../ui";

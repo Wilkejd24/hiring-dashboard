@@ -1,5 +1,6 @@
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { startCalendarConnect, type CalendarNoticeCode } from "@/src/access/calendar";
+import { startCalendarConnect } from "@/src/access/calendar-connect";
+import { type CalendarNoticeCode } from "@/src/access/calendar-notices";
 import { errorFields } from "@/src/core/log";
 import { isSameOrigin } from "@/src/http/same-origin";
 import { staffSessionFrom } from "@/src/identity/session";

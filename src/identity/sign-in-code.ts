@@ -14,7 +14,7 @@ import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import { isValidEmail, normalizeEmail } from "@/src/core/email-format";
 import { verification } from "@/src/core/schema";
-import { intakeKeyHash } from "@/src/hiring/intake";
+import { intakeKeyHash } from "@/src/hiring/intake-rate-limits";
 import { intakeAttempt } from "@/src/hiring/schema";
 import type { Db, Tx } from "@/src/platform/db";
 

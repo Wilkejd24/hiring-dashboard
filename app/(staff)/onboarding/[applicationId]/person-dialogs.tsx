@@ -4,7 +4,7 @@
 
 import type { TemplateOption } from "@/src/access/messages";
 import type { NewHire } from "@/src/access/onboarding-staff";
-import type { TaskView } from "@/src/hiring/onboarding";
+import type { TaskView } from "@/src/hiring/onboarding-view";
 import { cancelOnboardingAction, completeOnboardingTaskAction, skipOnboardingTaskAction } from "../../roles/onboarding-actions";
 import { ChangeStartDateDialog } from "../../roles/[roleId]/applications/[applicationId]/change-start-date-dialog";
 import { SendMessageDialog } from "../../roles/[roleId]/applications/[applicationId]/send-message-dialog";

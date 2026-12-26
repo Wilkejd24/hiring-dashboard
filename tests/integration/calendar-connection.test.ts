@@ -5,7 +5,7 @@ import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { GET as callback } from "@/app/(staff)/settings/calendar/callback/route";
 import { POST as connect } from "@/app/(staff)/settings/calendar/connect/route";
-import { completeCalendarConnection, disconnectCalendar, getCalendarPage } from "@/src/access/calendar";
+import { completeCalendarConnection } from "@/src/access/calendar-connect"; import { disconnectCalendar, getCalendarPage } from "@/src/access/calendar";
 import { calendarConnection } from "@/src/hiring/schema";
 import { getDb } from "@/src/platform/db";
 import {

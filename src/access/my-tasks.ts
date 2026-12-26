@@ -3,7 +3,7 @@ import { recordAuditEvent } from "@/src/core/audit";
 import { churchDate } from "@/src/core/church-date";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { lockMyTaskTx, myTaskRowsTx } from "@/src/hiring/my-tasks";
-import { markTaskDoneTx } from "@/src/hiring/onboarding";
+import { markTaskDoneTx } from "@/src/hiring/onboarding-tasks";
 import { can } from "@/src/identity/permissions";
 import { getActorStateTx } from "@/src/identity/users";
 import { getDb, type Tx } from "@/src/platform/db";

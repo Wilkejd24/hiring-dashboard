@@ -5,7 +5,7 @@ import { getApplicationNeedsYou } from "@/src/access/application-needs";
 import { listDocuments, listRemovedDocuments } from "@/src/access/documents";
 import { listInterviews, type InterviewsView } from "@/src/access/interviews";
 import { listContacts, listMessages, listMessageTemplates, listReplies } from "@/src/access/messages";
-import { getOnboarding } from "@/src/access/onboarding";
+import { getOnboarding } from "@/src/access/onboarding-reads";
 import type { getRoleListBeside } from "@/src/access/roles";
 import { listScorecards, type ScorecardView } from "@/src/access/scorecards";
 import { actorFromSession } from "@/src/access";

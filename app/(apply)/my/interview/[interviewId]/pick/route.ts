@@ -1,5 +1,6 @@
 import { APPLICANT_COOKIE } from "@/src/access/applicant";
-import { noneWork, pickTime } from "@/src/access/interview-pick";
+import { noneWork } from "@/src/access/interview-none-work";
+import { pickTime } from "@/src/access/interview-pick";
 import { errorFields } from "@/src/core/log";
 import { isSameOrigin } from "@/src/http/same-origin";
 

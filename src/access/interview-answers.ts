@@ -1,4 +1,4 @@
-import { and, eq, exists, inArray, lte } from "drizzle-orm";
+import { and, eq, inArray, lte } from "drizzle-orm";
 import { withAccess, type Actor, type UserActor } from "./index";
 import { canEmailLinks, emailLinkTx, sendAfterResponse } from "./applicant";
 import { sendAsks, whoMaySeeTx, type Ask } from "./interview-asks";
@@ -13,15 +13,14 @@ import { staffBaseUrl } from "@/src/core/addresses";
 import { NotPermittedError } from "@/src/core/errors";
 import { errorFields } from "@/src/core/log";
 import { fail, ok, type ActionResult } from "@/src/core/result";
-import { readConfirmToken, type ConfirmClaims } from "@/src/hiring/confirm-token";
+import { type ConfirmClaims } from "@/src/hiring/confirm-token";
 import { HiringInputError } from "@/src/hiring/errors";
 import { answersTx, requiredInterviewersTx, type InterviewAnswer } from "@/src/hiring/interview-answers";
 import { lockInterviewTx, offeredInterviewsTx, OFFER_WINDOW_DEFAULT } from "@/src/hiring/interview-offers";
-import { interviewContextTx, lockInterviewersTx, staffByIdsTx, type StaffChoice } from "@/src/hiring/interviews";
-import { application, interview, interviewInterviewer, interviewSlot, role } from "@/src/hiring/schema";
-import { formatChurchWhen } from "@/src/hiring/slots";
+import { interviewContextTx } from "@/src/hiring/interviews";
+import { lockInterviewersTx, staffByIdsTx, type StaffChoice } from "@/src/hiring/interview-staff";
+import { interview, interviewInterviewer, interviewSlot } from "@/src/hiring/schema";
 import { can } from "@/src/identity/permissions";
-import { person } from "@/src/core/schema";
 import { runAfterResponse } from "@/src/http/after-response";
 import { getDb, type Tx } from "@/src/platform/db";
 import { sendEmail } from "@/src/platform/email";
@@ -35,9 +34,9 @@ import { sendEmail } from "@/src/platform/email";
  */
 
 const ANSWER_ACTION = "interview.time_answered";
-const REPLACE_ACTION = "interview.interviewer_replaced";
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const UNAVAILABLE = "This interview isn't available.";
+
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UNAVAILABLE = "This interview isn't available.";
 export const ALREADY_ANSWERED = "An answer for this time is already recorded.";
 
 export type AnswerOutcome = {
@@ -233,153 +232,4 @@ async function sendNoTimesLeft(interviewId: string, t: NonNullable<Recorded["tel
   } catch (error) {
     console.error("interview.request_email_failed", { interviewId, ...errorFields(error) });
   }
-}
-
-/** E15-REQ-23: swaps one interviewer of a pending request for another, who is then asked. The calendar's owner stays. */
-export async function replaceInterviewer(actor: Actor | null, interviewId: string, outUserId: string, inUserId: string): Promise<ActionResult<{ applicationId: string }>> {
-  if (!UUID.test(interviewId) || !UUID.test(outUserId) || !UUID.test(inUserId)) return fail("not_found", UNAVAILABLE);
-  const refused = await permissionFirst<{ applicationId: string }>(actor, "message.send", REPLACE_ACTION, { type: "interview", id: interviewId });
-  if (refused) return refused;
-  try {
-    const done = await withAccess<{ applicationId: string; ask: Ask | null } | null>(
-      actor,
-      {
-        permission: "message.send",
-        action: REPLACE_ACTION,
-        record: { type: "interview", id: interviewId },
-        details: (r) => ({ applicationId: r.applicationId, fromUserId: outUserId, toUserId: inUserId }),
-      },
-      async (tx) => {
-        const [found] = await tx.select({ applicationId: interview.applicationId }).from(interview).where(eq(interview.id, interviewId));
-        if (!found) return null;
-        const row = await lockInterviewTx(tx, found.applicationId, interviewId);
-        if (!row || row.status !== "requested" || !row.requestedStartsAt || !row.requestedAt) throw new HiringInputError("not_requested", REQUEST_GONE);
-        const [offer] = await offeredInterviewsTx(tx, found.applicationId, interviewId);
-        const context = await interviewContextTx(tx, found.applicationId);
-        if (!offer || !context) throw new HiringInputError("not_requested", REQUEST_GONE);
-        const calendar = await calendarStateTx(tx);
-        const ownerId = calendar.connected && calendar.ownerId ? calendar.ownerId : offer.scheduledBy;
-        if (outUserId === ownerId) throw new HiringInputError("invalid_input", "The interview is booked on their calendar, so they can't be replaced.");
-        if (!offer.interviewerIds.includes(outUserId)) throw new HiringInputError("not_requested", REQUEST_GONE);
-        const [next] = await staffByIdsTx(tx, [inUserId], { activeOnly: true });
-        if (!next || offer.interviewerIds.includes(inUserId) || inUserId === ownerId) throw new HiringInputError("invalid_input", "Choose someone who isn't already on the interview.");
-        await lockInterviewersTx(tx, [...offer.interviewerIds, inUserId]);
-        await tx.delete(interviewInterviewer).where(and(eq(interviewInterviewer.interviewId, interviewId), eq(interviewInterviewer.userId, outUserId)));
-        await tx.insert(interviewInterviewer).values({ interviewId, userId: inUserId, createdAt: new Date() });
-        const required = await requiredInterviewersTx(tx, { ...offer, interviewerIds: [...offer.interviewerIds.filter((id) => id !== outUserId), inUserId] }, ownerId);
-        const ask: Ask = {
-          interviewId,
-          applicationId: found.applicationId,
-          roleId: context.roleId,
-          candidateName: context.personName,
-          roleTitle: context.roleTitle,
-          typeName: row.typeName,
-          title: offer.title,
-          lengthMinutes: offer.lengthMinutes,
-          startsAt: row.requestedStartsAt,
-          backupStartsAt: row.backupStartsAt,
-          requestedAt: row.requestedAt,
-          recipients: [next],
-          group: required.length >= 2,
-          backupRound: row.firstDeclinedAt !== null,
-          inform: null,
-        };
-        return { applicationId: found.applicationId, ask };
-      },
-    );
-    if (!done) return fail("not_found", UNAVAILABLE);
-    const ask = done.ask;
-    if (ask) runAfterResponse(() => sendAsks(ask));
-    return ok({ applicationId: done.applicationId });
-  } catch (error) {
-    return hiringResult(error);
-  }
-}
-
-export type MyAsk = { interviewId: string; applicationId: string; roleId: string; candidateName: string; roleTitle: string; when: string; lengthMinutes: number; backupRound: boolean };
-
-/** E15-REQ-21: the times waiting for the signed-in person's own answer, soonest first (Needs you). */
-export async function listMyInterviewAsks(actor: Actor | null, now: Date = new Date()): Promise<MyAsk[]> {
-  return withAccess(
-    actor,
-    { permission: "candidate.view", action: "interview.asks_listed", record: { type: "interview" }, details: (r) => ({ count: r.length }) },
-    (tx, a) => myInterviewAsksTx(tx, a.userId, now),
-  );
-}
-
-/** The same asks inside a caller's transaction (Today reads them with everything else). */
-export async function myInterviewAsksTx(tx: Tx, userId: string, now: Date): Promise<MyAsk[]> {
-  const calendar = await calendarStateTx(tx);
-  // The calendar's owner must confirm even when not listed as an interviewer (the booking is made on their calendar).
-  const owns = calendar.connected && calendar.ownerId === userId;
-  const listed = exists(tx.select({ id: interviewInterviewer.userId }).from(interviewInterviewer).where(and(eq(interviewInterviewer.interviewId, interview.id), eq(interviewInterviewer.userId, userId))));
-  const rows = await tx
-    .select({ id: interview.id, applicationId: interview.applicationId, roleId: application.roleId, candidateName: person.name, roleTitle: role.title })
-    .from(interview)
-    .innerJoin(application, eq(application.id, interview.applicationId))
-    .innerJoin(person, eq(person.id, application.personId))
-    .innerJoin(role, eq(role.id, application.roleId))
-    .where(and(eq(interview.status, "requested"), owns ? undefined : listed))
-    .orderBy(interview.requestedStartsAt, interview.id);
-  if (rows.length === 0) return [];
-  const asks: MyAsk[] = [];
-  for (const r of rows) {
-    const [offer] = await offeredInterviewsTx(tx, r.applicationId, r.id);
-    const context = await interviewContextTx(tx, r.applicationId);
-    if (!offer?.requestedStartsAt || !offer.requestedAt || !context || context.outcome || offer.requestedStartsAt.getTime() <= now.getTime()) continue;
-    const ownerId = calendar.connected && calendar.ownerId ? calendar.ownerId : offer.scheduledBy;
-    const required = await requiredInterviewersTx(tx, offer, ownerId);
-    if (!required.some((s) => s.id === userId) || required.length < 2 || (await answersTx(tx, r.id, offer.requestedAt)).has(userId)) continue;
-    // Epic 16: an owner who isn't listed on a limited role and isn't on its team doesn't see the candidate.
-    if ((await whoMaySeeTx(tx, r.applicationId, required.filter((s) => s.id === userId))).length === 0) continue;
-    const [full] = await tx.select({ firstDeclinedAt: interview.firstDeclinedAt }).from(interview).where(eq(interview.id, r.id));
-    asks.push({
-      interviewId: r.id,
-      applicationId: r.applicationId,
-      roleId: r.roleId,
-      candidateName: r.candidateName,
-      roleTitle: r.roleTitle,
-      when: formatChurchWhen(offer.requestedStartsAt),
-      lengthMinutes: offer.lengthMinutes,
-      backupRound: Boolean(full?.firstDeclinedAt),
-    });
-  }
-  return asks;
-}
-
-export type TokenAnswer =
-  | { kind: "answered"; outcome: AnswerOutcome }
-  | { kind: "refused"; reason: "invalid" | "gone" | "passed" | "expired" | "wrong_user" | "forbidden" | "answered" | "failed"; roleId: string | null; applicationId: string | null };
-
-/** True when the token's interview needs everyone's answer (two or more on it), so the link records an answer. */
-export async function needsEveryone(interviewId: string): Promise<boolean> {
-  if (!UUID.test(interviewId)) return false;
-  return getDb().transaction(async (tx) => {
-    const [found] = await tx.select({ applicationId: interview.applicationId }).from(interview).where(eq(interview.id, interviewId));
-    if (!found) return false;
-    const [offer] = await offeredInterviewsTx(tx, found.applicationId, interviewId);
-    if (!offer) return false;
-    const calendar = await calendarStateTx(tx);
-    const ownerId = calendar.connected && calendar.ownerId ? calendar.ownerId : offer.scheduledBy;
-    return (await requiredInterviewersTx(tx, offer, ownerId)).length >= 2;
-  });
-}
-
-/** The email's one-click Confirm or "Doesn't work" for a signed-in staff user. Never called without a session. */
-export async function answerWithToken(actor: Actor, token: string, answer: InterviewAnswer, now: Date = new Date()): Promise<TokenAnswer> {
-  const claims = await readConfirmToken(token);
-  if (!claims) return { kind: "refused", reason: "invalid", roleId: null, applicationId: null };
-  const [where] = UUID.test(claims.i)
-    ? await getDb().select({ applicationId: interview.applicationId, roleId: application.roleId }).from(interview).innerJoin(application, eq(application.id, interview.applicationId)).where(eq(interview.id, claims.i))
-    : [];
-  const refuse = (reason: Extract<TokenAnswer, { kind: "refused" }>["reason"]): TokenAnswer => ({ kind: "refused", reason, roleId: where?.roleId ?? null, applicationId: where?.applicationId ?? null });
-  if (actor.kind !== "user") return refuse("forbidden");
-  if (claims.u !== actor.userId) return refuse("wrong_user");
-  if (claims.e <= now.getTime()) return refuse("expired");
-  const result = await answerRequest(actor, claims.i, answer, { claims, source: "email" }, now);
-  if (result.ok) return { kind: "answered", outcome: result.data };
-  const code = result.error.code;
-  if (code === "forbidden" || code === "passed" || code === "answered") return refuse(code);
-  if (code === "not_requested" || code === "not_found") return refuse("gone");
-  return refuse("failed");
 }
