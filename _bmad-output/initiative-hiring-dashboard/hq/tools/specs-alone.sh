@@ -11,11 +11,11 @@ if (!server.command.includes("npm run build && ")) throw new Error("The web serv
 export default { ...config, webServer: { ...server, command: server.command.replace("npm run build && ", "") } };
 C
 trap 'rm -f playwright.built.config.ts' EXIT
-code=0; conf=playwright.config.ts
+code=0; conf=playwright.config.ts; [ -d .next/server ] && conf=playwright.built.config.ts
 for n in "$@"; do
   out=$(npx playwright test "/e2e/${n//./\\.}\\.spec\\.ts$" -c "$conf" --trace off 2>&1); c=$?
   echo "$n: exit $c, $(echo "$out" | grep -E '^ +[0-9]+ (passed|failed|skipped|did not run)' | tr -s ' ' | tr '\n' ',')"
-  [ $c -eq 0 ] || { code=1; echo "$out" | grep -vE '^\s*$' | tail -45; }
+  [ $c -eq 0 ] || { code=1; [ -n "${KEEP:-}" ] && [ -d test-results ] && cp -r test-results "$KEEP/$n"; echo "$out" | grep -vE '^\s*$' | tail -45; }
   [ -d .next/server ] && conf=playwright.built.config.ts
 done
 exit $code
