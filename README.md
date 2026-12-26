@@ -74,7 +74,7 @@ tests/integration/      Vitest against a local Postgres
 tests/e2e/              Playwright against a local production build
 ```
 
-Lint fails if code outside `data/platform/` imports `pg`, `resend` or the Drizzle Postgres driver; if anything under `app/` or `components/` imports `data/platform/db`, `data/core/schema`, `data/core/portal-schema`, `data/hiring/schema`, `data/comms/schema` or `data/core/audit` (by alias or relative path; pages go through `data/access/` or `data/identity/`); and if `data/core/`, `data/identity/`, `data/hiring/`, `data/comms/` or `data/platform/` imports `data/access/` (dependencies point down: pages -> Access -> Comms -> Hiring/Identity -> Core -> Platform).
+Lint fails if code outside `data/platform/` imports `pg`, `resend` or the Drizzle Postgres driver; if anything under `app/` or `components/` imports `data/platform/db`, `data/core/schema`, `data/core/portal-schema`, `data/hiring/schema`, `data/comms/schema`, a `data/communications/` schema or `data/core/audit` (by alias or relative path; pages go through `data/access/` or `data/identity/`); and if `data/core/`, `data/identity/`, `data/hiring/`, `data/comms/` or `data/platform/` imports `data/access/` (dependencies point down: pages -> Access -> Comms -> Hiring/Identity -> Core -> Platform).
 
 ## People, what each can use, and the access log
 
