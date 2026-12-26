@@ -7,13 +7,13 @@ import type { RoleStatus } from "@/src/hiring/model";
 import { changeRoleStatusAction } from "../role-actions";
 import type { FormState } from "../hiring-action-guard";
 import { DeleteDraftDialog } from "../delete-draft";
-import type { StageList } from "./stage-tools";
+import type { StageList } from "./use-stage-changes";
 import { Ellipsis } from "@/app/ui/icons";
 import { iconButton, menu, menuItem } from "@/app/ui/styles";
 import { announceSaved, ErrorBox } from "../ui";
 import { StatusDialog, type Item } from "./status-dialog";
 
-const EditStagesDialog = dynamic(() => import("./stage-tools").then((m) => m.EditStagesDialog));
+const EditStagesDialog = dynamic(() => import("./edit-stages-dialog").then((m) => m.EditStagesDialog));
 
 /** E02-UX-07: only the changes the role status diagram allows from here. Filled has no menu. */
 const MENU: Record<RoleStatus, Item[]> = {
