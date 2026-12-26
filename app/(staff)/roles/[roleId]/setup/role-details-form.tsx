@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { OlderCopyNote, RestoredNote, SaveProblemText, saveProblem, useKeptChanges, type SaveProblem } from "../../../kept-changes";
+import { OlderCopyNote, RestoredNote, useKeptChanges } from "../../../kept-changes";
+import { SaveProblemText, saveProblem, type SaveProblem } from "../../../save-problem";
 import { updateRoleAction } from "../../role-actions";
 import { ErrorBox, FieldError, inputClass, useUnsavedGuard } from "../../ui";
 import { useStepSaver } from "./setup-steps";

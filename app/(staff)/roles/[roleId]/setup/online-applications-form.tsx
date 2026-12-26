@@ -1,7 +1,8 @@
 "use client";
 
 import { Fragment, useRef, useState } from "react";
-import { OlderCopyNote, RestoredNote, SaveProblemText, saveProblem, useKeptChanges, type SaveProblem } from "../../../kept-changes";
+import { OlderCopyNote, RestoredNote, useKeptChanges } from "../../../kept-changes";
+import { SaveProblemText, saveProblem, type SaveProblem } from "../../../save-problem";
 import { updateRolePublicAction } from "../../role-actions";
 import { ErrorBox, FieldError, useUnsavedGuard } from "../../ui";
 import { DescriptionEditor, FormattingHelp } from "./description-editor";
