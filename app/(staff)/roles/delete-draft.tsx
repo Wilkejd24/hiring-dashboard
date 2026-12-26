@@ -2,10 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { Trash2 } from "@/app/ui/icons";
-import { button, iconButton } from "@/app/ui/styles";
-import { forgetKept } from "../kept-changes";
-import { deleteDraftRoleAction } from "./actions";
+import { Trash2 } from "@/components/icons/icons";
+import { button, iconButton } from "@/components/controls/styles";
+import { forgetKept } from "@/components/unsaved-work/kept-copies";
+import { deleteDraftRoleAction } from "./role-actions";
 import { announceSaved, Dialog, ErrorBox } from "./ui";
 
 const DELETED_MESSAGE = "Draft deleted";

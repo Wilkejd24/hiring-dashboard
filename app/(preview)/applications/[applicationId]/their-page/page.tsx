@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import Link from "@/app/ui/link";
+import Link from "@/components/controls/link";
 import ApplyLayout from "@/app/(apply)/layout";
 import MyLayout from "@/app/(apply)/my/layout";
 import { Welcome } from "@/app/(apply)/my/welcome";
-import { Refused } from "@/app/(staff)/refused";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getHirePagePreview } from "@/src/access/onboarding";
-import { requireStaffSession } from "@/src/identity/session";
+import { Refused } from "@/components/display/refused";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { getHirePagePreview } from "@/data/access/onboarding-reads";
+import { requireStaffSession } from "@/data/identity/session";
 
 export const dynamic = "force-dynamic";
 

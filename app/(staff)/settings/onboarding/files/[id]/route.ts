@@ -1,8 +1,8 @@
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { openCompanyFile } from "@/src/access/onboarding-templates";
-import { errorFields } from "@/src/core/log";
-import { contentDisposition } from "@/src/http/content-disposition";
-import { staffSessionFrom } from "@/src/identity/session";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { openCompanyFile } from "@/data/access/onboarding-company-files";
+import { errorFields } from "@/data/core/log";
+import { contentDisposition } from "@/data/http/content-disposition";
+import { staffSessionFrom } from "@/data/identity/session";
 
 export const dynamic = "force-dynamic";
 

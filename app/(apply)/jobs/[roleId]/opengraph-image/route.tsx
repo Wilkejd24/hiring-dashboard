@@ -1,5 +1,5 @@
-import { getJob, listJobs } from "@/src/access/public";
-import { employmentTypeLabel } from "@/src/hiring/model";
+import { getJob, listJobs } from "@/data/access/public";
+import { employmentTypeLabel } from "@/data/hiring/model";
 import { jobMeta, shareImage } from "../../og/draw";
 
 export const dynamic = "force-dynamic";

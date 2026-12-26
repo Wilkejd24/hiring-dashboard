@@ -2,31 +2,31 @@ import { readdirSync, readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { beforeEach, describe, expect, it } from "vitest";
-import { AccessRefusedError, type UserActor } from "@/src/access";
-import { addCandidate, archiveCandidate, getApplication, updateApplicant } from "@/src/access/candidates";
-import { recordFeedback, recordVote } from "@/src/access/committee";
-import { issueDocumentLink, listDocuments, uploadDocument } from "@/src/access/documents";
-import { exportCandidate } from "@/src/access/exports";
-import { confirmImport, openImport, previewImport } from "@/src/access/import";
-import { listInterviewAlerts } from "@/src/access/interview-alerts";
-import { listInterviews, loadScheduleData } from "@/src/access/interviews";
-import { keepInMind, listKeepInMind, removeFromKeepInMind } from "@/src/access/keep-in-mind";
-import { draftMessage, listContacts, listDecisionRecipients, listMessages } from "@/src/access/messages";
-import { moveStage, setRating } from "@/src/access/moves";
-import { getToday, setLater } from "@/src/access/today";
-import { listInterviewsThisWeek, listNotesToWrite } from "@/src/access/needs-you";
-import { editNote, writeNote } from "@/src/access/notes";
-import { getRecordsPage, placeLegalHold } from "@/src/access/records";
-import { isRecordAllowed, LIMITED_RECORD_TYPES } from "@/src/access/role-limit";
-import { getRole, getRolePreview, listRoles, updateRole } from "@/src/access/roles";
-import { saveRoleTeam } from "@/src/access/role-team";
-import { listScorecards, saveScorecard, saveScorecardItems } from "@/src/access/scorecards";
-import { searchCandidates } from "@/src/access/search";
-import { createShareLink, listShareLinks, revokeShareLink } from "@/src/access/share-links";
-import { saveWriteup } from "@/src/access/writeups";
-import { person } from "@/src/core/schema";
-import { application, interview, interviewInterviewer } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { AccessRefusedError, type UserActor } from "@/data/access";
+import { addCandidate, archiveCandidate, getApplication, updateApplicant } from "@/data/access/candidates";
+import { recordFeedback, recordVote } from "@/data/access/committee";
+import { issueDocumentLink } from "@/data/access/document-links"; import { listDocuments, uploadDocument } from "@/data/access/documents";
+import { exportCandidate } from "@/data/access/exports";
+import { confirmImport } from "@/data/access/import-confirm"; import { openImport, previewImport } from "@/data/access/import";
+import { listInterviewAlerts } from "@/data/access/interview-alerts";
+import { listInterviews, loadScheduleData } from "@/data/access/interviews";
+import { keepInMind, listKeepInMind, removeFromKeepInMind } from "@/data/access/keep-in-mind";
+import { draftMessage, listContacts, listDecisionRecipients, listMessages } from "@/data/access/messages";
+import { moveStage, setRating } from "@/data/access/moves";
+import { getToday, setLater } from "@/data/access/today";
+import { listInterviewsThisWeek, listNotesToWrite } from "@/data/access/needs-you";
+import { editNote, writeNote } from "@/data/access/notes";
+import { getRecordsPage, placeLegalHold } from "@/data/access/records";
+import { isRecordAllowed, LIMITED_RECORD_TYPES } from "@/data/access/role-limit";
+import { getRole, getRolePreview, listRoles, updateRole } from "@/data/access/roles";
+import { saveRoleTeam } from "@/data/access/role-team";
+import { listScorecards, saveScorecard, saveScorecardItems } from "@/data/access/scorecards";
+import { searchCandidates } from "@/data/access/search";
+import { createShareLink, listShareLinks, revokeShareLink } from "@/data/access/share-links";
+import { saveWriteup } from "@/data/access/writeups";
+import { person } from "@/data/core/schema";
+import { application, interview, interviewInterviewer } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase } from "./helpers";
 
 /** Epic 16 story 2: a limited role is closed, on the server, to everyone but its lead, team, admins and (for one candidate) invited interviewers. */
@@ -275,13 +275,13 @@ describe("an applicant who is also in a limited role", () => {
 const OPEN_TYPES = [
   // "comparison" is refusal-only; getComparison applies the limit to each candidate itself.
   // "onboarding" is the New hires list, with no one record; listNewHires applies the limit to each hire itself.
-  "access_log", "applicant_link", "automatic_email", "calendar_connection", "communication_item", "communication_plan", "communication_request", "communication_setup", "company_file", "comparison", "inbound_email", "intake_attempt", "interview_template", "message_release", "planning_center_event",
+  "access_log", "applicant_link", "automatic_email", "calendar_connection", "communication_attachment", "communication_item", "communication_plan", "communication_request", "communication_setup", "company_file", "comparison", "inbound_email", "intake_attempt", "interview_template", "message_release", "planning_center_event",
   "message_template", "onboarding", "onboarding_good_to_know", "onboarding_reminders", "onboarding_template", "portal_link", "portal_notice", "purge_run", "receipt", "receipt_file", "receipt_hand_in", "receipt_move", "receipt_move_file", "receipt_person", "receipt_place", "receipt_setup", "receipt_spending", "receipt_trip", "records", "report", "scheduling_settings", "settings",
   "staff_calendar_connection", "system", "time_off", "time_off_setup", "user", "website_kit",
 ];
 
 it("classifies every record type the data access layer uses", () => {
-  const dir = "src/access";
+  const dir = "data/access";
   const used = new Set(
     readdirSync(dir).flatMap((f) => [...readFileSync(`${dir}/${f}`, "utf8").matchAll(/type: "([a-z_]+)"/g)].map((m) => m[1])),
   );

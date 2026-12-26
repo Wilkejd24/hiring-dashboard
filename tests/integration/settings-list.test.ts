@@ -4,11 +4,11 @@ import path from "node:path";
 import { existsSync } from "node:fs";
 import { isValidElement, type ReactNode } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { Refused } from "@/app/(staff)/refused";
+import { Refused } from "@/components/display/refused";
 import { SettingsIndex } from "@/app/(staff)/settings/settings-index";
 import { currentSetting, matchesSetting, SETTINGS, settingsFor, settingsGroupOf } from "@/app/(staff)/settings/list";
-import { isActive, sectionOf } from "@/app/(staff)/nav-items";
-import { readSettingValues } from "@/src/access/settings-values";
+import { isActive, sectionOf } from "@/components/menu/nav-items";
+import { readSettingValues } from "@/data/access/settings-values";
 import { accessFor, actorFor, addUser, auditEvents, resetDatabase, setCommunicationsManager, setFinance, signIn } from "./helpers";
 
 const request = vi.hoisted(() => ({ cookie: "" }));

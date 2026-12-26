@@ -1,10 +1,10 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { defaultDecisionTemplate } from "@/src/comms/model";
-import type { TodayPerson } from "@/src/hiring/today";
+import { defaultDecisionTemplate } from "@/data/comms/model";
+import type { TodayPerson } from "@/data/hiring/today";
 import { HiredDialog } from "../roles/[roleId]/applications/[applicationId]/hired-dialog";
-import { SendMessageDialog } from "../roles/[roleId]/applications/[applicationId]/messages-card";
+import { SendMessageDialog } from "../roles/[roleId]/applications/[applicationId]/send-message-dialog";
 import { NoteDialog } from "../roles/[roleId]/applications/[applicationId]/note-dialog";
 import { ScheduleInterviewDialog } from "../roles/[roleId]/applications/[applicationId]/schedule-interview-dialog";
 import { ErrorBox, SavedMessage } from "../roles/ui";

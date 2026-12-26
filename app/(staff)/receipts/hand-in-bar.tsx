@@ -1,11 +1,11 @@
-import Link from "@/app/ui/link";
-import { button } from "@/app/ui/styles";
-import { actorFromSession } from "@/src/access";
-import { getHandInSummary } from "@/src/access/receipts-hand-in";
-import { requireStaffSession } from "@/src/identity/session";
-import { needsWords } from "@/src/receipts/hand-in-model";
-import { formatCents } from "@/src/receipts/money";
-import { financeInUse } from "../receipts-open";
+import Link from "@/components/controls/link";
+import { button } from "@/components/controls/styles";
+import { actorFromSession } from "@/data/access";
+import { getHandInSummary } from "@/data/access/receipts-hand-in";
+import { requireStaffSession } from "@/data/identity/session";
+import { needsWords } from "@/data/receipts/hand-in-model";
+import { formatCents } from "@/data/receipts/money";
+import { financeInUse } from "@/components/menu/receipts-open";
 import { Bar } from "./bar";
 
 /**

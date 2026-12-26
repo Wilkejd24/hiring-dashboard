@@ -2,13 +2,13 @@ import { unzipSync, strFromU8 } from "fflate";
 import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { v7 as uuidv7 } from "uuid";
-import { getApplication } from "@/src/access/candidates";
-import { eraseDocument, listRemovedDocuments, removeDocument, uploadDocument } from "@/src/access/documents";
-import { exportCandidate, exportSystem } from "@/src/access/exports";
-import { placeLegalHold } from "@/src/access/records";
-import { ERASE_HANDLED_TABLES } from "@/src/hiring/erase";
-import { getDb } from "@/src/platform/db";
-import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
+import { getApplication } from "@/data/access/candidates";
+import { eraseDocument, listRemovedDocuments, removeDocument, uploadDocument } from "@/data/access/documents";
+import { exportCandidate, exportSystem } from "@/data/access/exports";
+import { placeLegalHold } from "@/data/access/records";
+import { ERASE_HANDLED_TABLES } from "@/data/hiring/erase";
+import { getDb } from "@/data/platform/db";
+import { memoryFileStore, setFileStoreForTests } from "@/data/platform/files";
 import { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase } from "./helpers";
 
 /** Made-up data only. */

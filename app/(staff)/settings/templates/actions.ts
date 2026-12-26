@@ -1,11 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession } from "@/src/access";
-import { createTemplate, restoreTemplate, retireTemplate, updateTemplate } from "@/src/access/messages";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { createTemplate, restoreTemplate, retireTemplate, updateTemplate } from "@/data/access/messages";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
 
 /** Server actions for the Templates page (story 5.2, E05-UJ-2). */
 

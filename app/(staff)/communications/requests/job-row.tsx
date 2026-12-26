@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Chip } from "@/app/ui/chip";
-import { ExternalLink } from "@/app/ui/icons";
-import { button, input, link as linkStyle } from "@/app/ui/styles";
-import { monthDay } from "@/src/communications/days";
-import type { ShownJob } from "@/src/access/communication-answers";
+import { Chip } from "@/components/display/chip";
+import { ExternalLink } from "@/components/icons/icons";
+import { button, input, link as linkStyle } from "@/components/controls/styles";
+import { monthDay } from "@/data/communications/days";
+import type { ShownJob } from "@/data/access/communication-answers";
 import { ErrorBox, useUnsavedGuard } from "../../roles/ui";
 import { useSave } from "../use-save";
 import { removeJobAction, setJobDoneAction } from "./actions";

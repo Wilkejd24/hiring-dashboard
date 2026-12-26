@@ -1,11 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession } from "@/src/access";
-import { eraseDocument, issueDocumentLink, removeDocument } from "@/src/access/documents";
-import { fail, ok, type ActionResult } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
-import { errorFields } from "@/src/core/log";
+import { actorFromSession } from "@/data/access";
+import { eraseDocument, removeDocument } from "@/data/access/documents";
+import { issueDocumentLink } from "@/data/access/document-links";
+import { fail, ok, type ActionResult } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
+import { errorFields } from "@/data/core/log";
 
 const FAILED = "Couldn't save. Check your connection and try again.";
 

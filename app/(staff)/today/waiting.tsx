@@ -1,16 +1,16 @@
 "use client";
 
 import { useState, useTransition, type ReactNode } from "react";
-import { Avatar } from "@/app/ui/avatar";
-import { button } from "@/app/ui/styles";
-import Link from "@/app/ui/link";
-import type { TodayAction, TodayRow } from "@/src/hiring/today";
-import { OfferedMoveButton } from "../roles/[roleId]/applications/[applicationId]/move-menu";
+import { Avatar } from "@/components/display/avatar";
+import { button } from "@/components/controls/styles";
+import Link from "@/components/controls/link";
+import type { TodayAction, TodayRow } from "@/data/hiring/today";
+import { OfferedMoveButton } from "../roles/[roleId]/applications/[applicationId]/offered-move-button";
 import { answerRequestAction, confirmRequestAction } from "../roles/[roleId]/applications/[applicationId]/offer-actions";
 import { confirmedMessage } from "../roles/[roleId]/applications/[applicationId]/offered-actions";
 import { DismissAlertButton } from "../needs-you/dismiss-alert-button";
 import { announceSaved, ErrorBox } from "../roles/ui";
-import { menuCountsChanged } from "../menu-counts";
+import { menuCountsChanged } from "@/components/menu/menu-counts";
 import { laterAction } from "./actions";
 import { useTodayDialogs } from "./dialogs";
 import { actionClass, primaryClass } from "./looks";

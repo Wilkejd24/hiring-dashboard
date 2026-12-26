@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE, E2E_GOOGLE_FAKE_FILE } from "../../playwright.config";
-import { wallToUtc } from "../../src/hiring/slots";
+import { wallToUtc } from "../../data/hiring/slots";
 import { expectNoSeriousA11yIssues } from "./axe";
 import { openTab } from "./profile-tabs";
 

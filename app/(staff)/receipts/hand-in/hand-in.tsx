@@ -2,14 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Card } from "@/app/ui/card";
-import Link from "@/app/ui/link";
-import { button, select } from "@/app/ui/styles";
-import type { HandInScreen } from "@/src/access/receipts-hand-in";
-import { ok, type ActionResult } from "@/src/core/result";
-import { handInTotals, many, problemWords, type HandInReceipt, type HandInTrip } from "@/src/receipts/hand-in-model";
-import { formatMiles } from "@/src/receipts/mileage";
-import { formatCents } from "@/src/receipts/money";
+import { Card } from "@/components/display/card";
+import Link from "@/components/controls/link";
+import { button, select } from "@/components/controls/styles";
+import type { HandInScreen } from "@/data/access/receipts-hand-in";
+import { ok, type ActionResult } from "@/data/core/result";
+import { handInTotals, many, problemWords, type HandInReceipt, type HandInTrip } from "@/data/receipts/hand-in-model";
+import { formatMiles } from "@/data/receipts/mileage";
+import { formatCents } from "@/data/receipts/money";
 import { ErrorBox } from "../../roles/ui";
 import { PdfLink } from "../open-pdf";
 import { dayWords } from "../words";

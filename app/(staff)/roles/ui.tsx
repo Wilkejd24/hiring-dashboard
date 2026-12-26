@@ -1,15 +1,15 @@
 "use client";
 
 import { startTransition, useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { TriangleAlert } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import { button, input } from "@/app/ui/styles";
-import { openedDialog } from "../leaving";
-import { DialogLeaves } from "../motion";
-import { holdUntilDrawn } from "../when-drawn";
+import { TriangleAlert } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import { button, input } from "@/components/controls/styles";
+import { openedDialog } from "@/components/unsaved-work/leaving";
+import { DialogLeaves } from "@/components/motion/dialog-leaves";
+import { holdUntilDrawn } from "@/components/motion/when-drawn";
 
 /** Asks before typed work is lost (story 19.29); here because the forms take their other pieces from this file. */
-export { useChanged, useFormChanged, useUnsavedGuard } from "../leaving";
+export { useChanged, useFormChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 
 /** Shared form and dialog pieces for the hiring pages (EXPERIENCE.md: Component patterns). */
 
@@ -26,7 +26,7 @@ export function submitKeepingText(formAction: (formData: FormData) => void, befo
   };
 }
 
-/** Looks come from `app/ui/styles.ts` (DESIGN.md "Components"); these names stay for the ~45 files that use them. */
+/** Looks come from `components/controls/styles.ts` (DESIGN.md "Components"); these names stay for the ~45 files that use them. */
 export const inputClass = input;
 export const primaryButton = button({ variant: "primary" });
 export const secondaryButton = button({ variant: "secondary" });

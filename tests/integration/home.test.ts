@@ -3,18 +3,18 @@ import { renderToReadableStream } from "react-dom/server.edge";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
-import type { UserActor } from "@/src/access";
-import { clearProgress, saveProgress } from "@/src/access/getting-started";
-import { recordHire } from "@/src/access/moves";
-import { writeNote } from "@/src/access/notes";
-import { addOnboardingTask, startOnboarding } from "@/src/access/onboarding";
-import { countLateTasksForMenu } from "@/src/access/onboarding-staff";
-import { setLater } from "@/src/access/today";
-import { STARTER_TEMPLATE_ID } from "@/src/hiring/onboarding-template-model";
-import { onboarding, onboardingTask } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
-import { saveRoleTeam } from "@/src/access/role-team";
-import { savePortalLink, savePortalNotice } from "@/src/access/portal";
+import type { UserActor } from "@/data/access";
+import { clearProgress, saveProgress } from "@/data/access/getting-started";
+import { recordHire } from "@/data/access/moves";
+import { writeNote } from "@/data/access/notes";
+import { addOnboardingTask, startOnboarding } from "@/data/access/onboarding";
+import { countLateTasksForMenu } from "@/data/access/onboarding-staff";
+import { setLater } from "@/data/access/today";
+import { STARTER_TEMPLATE_ID } from "@/data/hiring/onboarding-template-model";
+import { onboarding, onboardingTask } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
+import { saveRoleTeam } from "@/data/access/role-team";
+import { savePortalLink, savePortalNotice } from "@/data/access/portal";
 import Home from "@/app/(staff)/(home)/page";
 import TodayPage from "@/app/(staff)/today/page";
 import { actorFor, addCandidateOk, addUser, auditEvents, giveReceiptsTo, openRole, resetDatabase, signIn } from "./helpers";
@@ -23,12 +23,12 @@ import { HIRE_START } from "./onboarding-helpers";
 const request = vi.hoisted(() => ({ cookie: "" }));
 /** A read a test holds back, to see what of Home arrives without it. */
 const held = vi.hoisted(() => ({ portal: null as Promise<void> | null, today: null as Promise<void> | null }));
-vi.mock("@/src/access/portal", async (original) => {
-  const real = await original<typeof import("@/src/access/portal")>();
+vi.mock("@/data/access/portal", async (original) => {
+  const real = await original<typeof import("@/data/access/portal")>();
   return { ...real, readPortal: async (...args: Parameters<typeof real.readPortal>) => (await held.portal, real.readPortal(...args)) };
 });
-vi.mock("@/src/access/today", async (original) => {
-  const real = await original<typeof import("@/src/access/today")>();
+vi.mock("@/data/access/today", async (original) => {
+  const real = await original<typeof import("@/data/access/today")>();
   return { ...real, getToday: async (...args: Parameters<typeof real.getToday>) => (await held.today, real.getToday(...args)) };
 });
 vi.mock("next/headers", () => ({

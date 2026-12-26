@@ -1,33 +1,28 @@
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { listMessageTemplates } from "@/src/access/messages";
-import { getRolePosts } from "@/src/access/role-posts";
-import { getRole, ROLE_NOT_FOUND, type RolePage } from "@/src/access/roles";
-import Link from "@/app/ui/link";
-import { JobMarkdown } from "@/app/ui/markdown";
-import { churchDate } from "@/src/core/church-date";
-import { publicHref } from "@/src/core/addresses";
-import { applyByPassed, employmentTypeLabel, formatDate, formatPay, isListed, roleStatusLabel } from "@/src/hiring/model";
-import { CARD_PHOTOS } from "@/src/hiring/card-photos";
-import { formQuestionsOf, stepsOf } from "@/src/hiring/setup-definition";
-import { can } from "@/src/identity/permissions";
-import { requireStaffSession } from "@/src/identity/session";
-import { formatDay } from "../../../format";
-import { Refused } from "../../../refused";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { listMessageTemplates } from "@/data/access/messages";
+import { getRolePosts } from "@/data/access/role-posts";
+import { getRole, ROLE_NOT_FOUND, type RolePage } from "@/data/access/roles";
+import { formQuestionsOf, stepsOf } from "@/data/hiring/setup-definition";
+import { can } from "@/data/identity/permissions";
+import { requireStaffSession } from "@/data/identity/session";
+import { formatDay } from "@/components/formatting/format";
+import { Refused } from "@/components/display/refused";
 import { SavedMessage } from "../../ui";
 import { NotAvailable, RoleHeader } from "../role-header";
-import { OnlineApplicationsForm } from "./online-applications-form";
 import { RoleDetailsForm } from "./role-details-form";
 import { HiringTeamForm } from "./hiring-team-form";
 import { HiringTeamLine } from "../hiring-team-line";
-import { ReviewStep, type StepSummary } from "./review-step";
+import { ReviewStep } from "./review-step";
 import { SETUP_STEPS, stepFromParam } from "./setup-model";
+import { setupProgress } from "./setup-progress";
+import { OnlineApplicationsSection } from "./online-applications-section";
+import { RoleHoldCard } from "./role-hold-card";
 import { PreviewListing, StepFrame, StepList } from "./setup-steps";
 import { StageEditor } from "./stage-editor";
 import { StepsEditor } from "./steps-editor";
-import { getScorecardItems } from "@/src/access/scorecards";
+import { getScorecardItems } from "@/data/access/scorecards";
 import { ScorecardItemsForm } from "./scorecard-items-form";
-import { getRoleHold } from "@/src/access/records";
-import { PlaceHoldButton, ReleaseHoldButton } from "../../../records/hold-controls";
+import { getRoleHold } from "@/data/access/records";
 
 export const dynamic = "force-dynamic";
 
@@ -69,81 +64,9 @@ export default async function RoleSetupPage({
   const stages = role.currentVersion.definition.stages;
   const candidateSteps = stepsOf(role.currentVersion.definition);
   const questions = formQuestionsOf(role.currentVersion.definition);
-  const applicationDone = !role.takesApplications || Boolean(role.publicDescription?.trim());
-  const done = [role.title.trim().length > 0, applicationDone, stages.length >= 1, true, role.status !== "draft"];
-  const yesNo = (v: boolean) => (v ? "Yes" : "No");
-  const summaries: StepSummary[] = [
-    {
-      n: 1,
-      name: SETUP_STEPS[0].name,
-      summary: `${role.title} · Works with minors: ${yesNo(role.worksWithMinors)}`,
-      done: done[0],
-      required: true,
-      missing: "Add a title.",
-    },
-    {
-      n: 2,
-      name: SETUP_STEPS[1].name,
-      summary: `${role.takesApplications ? "Taking applications online" : "Not taking applications online"}${
-        role.takesApplications ? (applicationDone ? " · public description added" : " · no public description yet") : ""
-      } · ${questions.length} form ${questions.length === 1 ? "question" : "questions"}`,
-      done: done[1],
-      required: true,
-      missing: "Add a public description, or turn off Take applications online.",
-    },
-    {
-      n: 3,
-      name: SETUP_STEPS[2].name,
-      summary: stages.length > 0 ? stages.map((s) => s.name).join(" → ") : "No stages",
-      done: done[2],
-      required: true,
-      missing: "Add at least one stage.",
-    },
-    {
-      n: 4,
-      name: SETUP_STEPS[3].name,
-      summary: candidateSteps.length > 0 ? candidateSteps.map((s) => s.title).join(", ") : "None",
-      done: done[3],
-      required: false,
-      missing: "",
-    },
-  ];
+  const { done, summaries } = setupProgress(role, stages, candidateSteps, questions);
 
-  const holdCard = roleHold ? (
-          <div className="rounded-(--radius-lg) border border-border bg-surface-subtle p-4" data-testid="role-records">
-            <h4 className="mb-1">Records</h4>
-            {roleHold.hold ? (
-              <>
-                <p className="text-base" data-testid="role-hold-status">
-                  <b>On legal hold</b>
-                  <span className="text-sm text-text-muted">
-                    {" "}
-                    · placed {formatDay(roleHold.hold.placedAt)} by {roleHold.hold.placedByName}
-                  </span>
-                </p>
-                <p className="mt-1 whitespace-pre-wrap break-words text-sm" data-testid="role-hold-reason">
-                  {roleHold.hold.reason}
-                </p>
-                <p className="mt-1 text-sm text-text-muted">No application in this role is purged while the hold is on.</p>
-                <div className="mt-3">
-                  <ReleaseHoldButton holdId={roleHold.hold.id} label="Release role hold…" />
-                </div>
-              </>
-            ) : (
-              <>
-                <p className="text-sm text-text-muted">
-                  A legal hold on the role keeps every application in it from being purged, until it is released.
-                </p>
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <PlaceHoldButton scope="role" targetId={role.id} targetName={role.title} />
-                  <Link href="/settings/records" className="text-sm font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
-                    All records
-                  </Link>
-                </div>
-              </>
-            )}
-          </div>
-        ) : null;
+  const holdCard = roleHold ? <RoleHoldCard hold={roleHold.hold} role={role} /> : null;
 
   const current = SETUP_STEPS[step - 1];
   const draft = role.status === "draft";
@@ -185,73 +108,7 @@ export default async function RoleSetupPage({
             ) : null}
             {step === 2 ? (
               <div className="flex flex-col gap-5">
-                <div data-testid="online-applications">
-                  <p className="mb-3 text-sm" data-testid="listing-status">
-                    {isListed(role, churchDate(new Date())) ? (
-                      <>
-                        Listed on the{" "}
-                        <Link href={publicHref(`/jobs/${role.id}`)} className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
-                          public jobs page
-                        </Link>
-                        . New applications come in as Applied.
-                      </>
-                    ) : applyByPassed(role, churchDate(new Date())) ? (
-                      "Not listed: the apply-by date has passed."
-                    ) : role.takesApplications ? (
-                      `Not listed: the role is ${roleStatusLabel(role.status)}. It is listed only while Open.`
-                    ) : (
-                      "Not listed. Turn on online applications to list the role on the public jobs page while it is Open."
-                    )}
-                  </p>
-                  {editable ? (
-                    <OnlineApplicationsForm
-                      roleSavedAt={roleSavedAt}
-                      role={{
-                        id: role.id,
-                        publicDescription: role.publicDescription,
-                        takesApplications: role.takesApplications,
-                        department: role.department,
-                        location: role.location,
-                        employmentType: role.employmentType,
-                        listingHook: role.listingHook,
-                        cardPhoto: role.cardPhoto,
-                        applyBy: role.applyBy,
-                        payMin: role.payMin,
-                        payMax: role.payMax,
-                        payUnit: role.payUnit,
-                      }}
-                      suggestions={page.listingSuggestions}
-                      writtenHook={writtenHook}
-                    />
-                  ) : (
-                    <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-base" data-testid="online-applications-readonly">
-                      <dt className="eyebrow">Take applications online</dt>
-                      <dd>{role.takesApplications ? "Yes" : "No"}</dd>
-                      <dt className="eyebrow">Department</dt>
-                      <dd>{role.department ?? <span className="text-text-muted">Not set</span>}</dd>
-                      <dt className="eyebrow">Location</dt>
-                      <dd>{role.location ?? <span className="text-text-muted">Not set</span>}</dd>
-                      <dt className="eyebrow">Employment type</dt>
-                      <dd>{employmentTypeLabel(role.employmentType) ?? <span className="text-text-muted">Not set</span>}</dd>
-                      <dt className="eyebrow">One-line hook</dt>
-                      <dd className="min-w-0 break-words">{role.listingHook ?? <span className="text-text-muted">Not set</span>}</dd>
-                      <dt className="eyebrow">Card photo</dt>
-                      <dd>{CARD_PHOTOS.find((c) => c.key === role.cardPhoto)?.label ?? <span className="text-text-muted">Chosen for you</span>}</dd>
-                      <dt className="eyebrow">Apply by</dt>
-                      <dd>{formatDate(role.applyBy) ?? <span className="text-text-muted">Not set</span>}</dd>
-                      <dt className="eyebrow">Pay</dt>
-                      <dd>{formatPay({ min: role.payMin, max: role.payMax, unit: role.payUnit }) ?? <span className="text-text-muted">Not set</span>}</dd>
-                      <dt className="eyebrow">Public description</dt>
-                      <dd className="min-w-0">{role.publicDescription ? <JobMarkdown source={role.publicDescription} /> : <span className="text-text-muted">None</span>}</dd>
-                    </dl>
-                  )}
-                  <p className="mt-3 text-sm">
-                    <Link href={publicHref(`/jobs/${role.id}`)} target="_blank" rel="noreferrer" className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4" data-testid="preview-job-page">
-                      Preview the public job page
-                    </Link>
-                    <span className="text-text-muted"> (it shows applicants the page once the role is Open and takes applications)</span>
-                  </p>
-                </div>
+                <OnlineApplicationsSection role={role} editable={editable} roleSavedAt={roleSavedAt} suggestions={page.listingSuggestions} writtenHook={writtenHook} />
                 <hr className="border-border" />
                 <StepsEditor
                   part="questions"

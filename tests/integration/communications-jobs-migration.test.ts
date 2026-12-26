@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
-import { Pool } from "pg";
 import { afterAll, describe, expect, it } from "vitest";
+import { dropDatabase, withPool } from "./scratch-database";
 import { TEST_DATABASE_URL } from "./test-env";
 
 const SCRATCH = `${new URL(TEST_DATABASE_URL).pathname.slice(1)}_jobs_migration`;
@@ -16,17 +16,8 @@ const url = (() => {
 })();
 const before = mkdtempSync(path.join(tmpdir(), "jobs-migrations-"));
 
-async function withPool<T>(connectionString: string, run: (pool: Pool) => Promise<T>) {
-  const pool = new Pool({ connectionString, max: 1 });
-  try {
-    return await run(pool);
-  } finally {
-    await pool.end();
-  }
-}
-
 afterAll(async () => {
-  await withPool(TEST_DATABASE_URL, (p) => p.query(`DROP DATABASE IF EXISTS ${SCRATCH} WITH (FORCE)`));
+  await withPool(TEST_DATABASE_URL, (p) => dropDatabase(p, SCRATCH));
   rmSync(before, { recursive: true, force: true });
 });
 
@@ -44,7 +35,7 @@ describe("migration 0081", () => {
     expect(parsed.entries.find((e) => e.idx === 81)?.when).toBe(1800700000000);
     writeFileSync(journal, JSON.stringify({ ...parsed, entries: parsed.entries.filter((e) => e.idx < 81) }));
     await withPool(TEST_DATABASE_URL, async (p) => {
-      await p.query(`DROP DATABASE IF EXISTS ${SCRATCH} WITH (FORCE)`);
+      await dropDatabase(p, SCRATCH);
       await p.query(`CREATE DATABASE ${SCRATCH}`);
     });
     await withPool(url, async (pool) => {

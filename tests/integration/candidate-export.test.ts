@@ -3,10 +3,10 @@ import { unzipSync, strFromU8 } from "fflate";
 import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GET } from "@/app/(staff)/records/export/candidates/[personId]/route";
-import type { UserActor } from "@/src/access";
-import { exportCandidate } from "@/src/access/exports";
-import { loggedContact, message, messageAttachment, messageReply, replyAddress } from "@/src/comms/schema";
-import { document, documentText } from "@/src/core/schema";
+import type { UserActor } from "@/data/access";
+import { exportCandidate } from "@/data/access/exports";
+import { loggedContact, message, messageAttachment, messageReply, replyAddress } from "@/data/comms/schema";
+import { document, documentText } from "@/data/core/schema";
 import {
   applicantLink,
   application,
@@ -35,11 +35,11 @@ import {
   shareLink,
   shareLinkApplication,
   stepSubmission,
-} from "@/src/hiring/schema";
-import { sealDetails } from "@/src/hiring/new-hire-details-seal";
-import { CANDIDATE_EXPORT_TABLE_NAMES, documentPath } from "@/src/records/candidate-export";
-import { memoryFileStore, setFileStoreForTests, type FileStore } from "@/src/platform/files";
-import { getDb } from "@/src/platform/db";
+} from "@/data/hiring/schema";
+import { sealDetails } from "@/data/hiring/new-hire-details-seal";
+import { CANDIDATE_EXPORT_TABLE_NAMES, documentPath } from "@/data/records/candidate-export";
+import { memoryFileStore, setFileStoreForTests, type FileStore } from "@/data/platform/files";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, ownerDb, resetDatabase, signIn } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
 

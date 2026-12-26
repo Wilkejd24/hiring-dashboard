@@ -1,9 +1,9 @@
 import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { session, user } from "@/src/core/schema";
-import { requestSignInLink, SIGN_IN_CONFIRMATION } from "@/src/identity/sign-in";
-import { maskEmail } from "@/src/core/mask";
-import { getDb } from "@/src/platform/db";
+import { session, user } from "@/data/core/schema";
+import { requestSignInLink, SIGN_IN_CONFIRMATION } from "@/data/identity/sign-in";
+import { maskEmail } from "@/data/core/mask";
+import { getDb } from "@/data/platform/db";
 import { addUser, auditEvents, clearEmails, getSessionWith, linkFrom, openLink, readEmails, resetDatabase, sessionCookie, ownerDb } from "./helpers";
 
 const ACTIVE = "manager@example.org";

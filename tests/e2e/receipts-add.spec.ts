@@ -3,7 +3,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_DATABASE_URL, E2E_EMAIL_FILE, E2E_FILE_STORE_DIR } from "../../playwright.config";
-import { printKeyOf } from "../../src/receipts/model";
+import { printKeyOf } from "../../data/receipts/model";
 import { expectNoSeriousA11yIssues } from "./axe";
 
 /**

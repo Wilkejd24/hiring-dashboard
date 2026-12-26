@@ -1,17 +1,17 @@
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { startCalendarConnect, type CalendarNoticeCode } from "@/src/access/calendar";
-import { errorFields } from "@/src/core/log";
-import { isSameOrigin } from "@/src/http/same-origin";
-import { staffSessionFrom } from "@/src/identity/session";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { startCalendarConnect } from "@/data/access/calendar-connect";
+import { type CalendarNoticeCode } from "@/data/access/calendar-notices";
+import { errorFields } from "@/data/core/log";
+import { isSameOrigin } from "@/data/http/same-origin";
+import { staffSessionFrom } from "@/data/identity/session";
+import { authorizeUrl } from "@/data/platform/google-calendar/authorization";
 import {
-  authorizeUrl,
   codeChallengeFor,
-  isGoogleConfigured,
   oauthCookieHeader,
   randomUrlToken,
-  redirectUri,
   signOAuthCookie,
-} from "@/src/platform/google-calendar";
+} from "@/data/platform/google-calendar/oauth-handshake";
+import { isGoogleConfigured, redirectUri } from "@/data/platform/google-calendar/settings";
 
 export const dynamic = "force-dynamic";
 

@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { acceptsByName, DOCUMENT_ACCEPT, DOCUMENT_HINT, formatFileSize } from "@/src/core/document-types";
-import type { TaskView } from "@/src/hiring/onboarding";
+import { acceptsByName, DOCUMENT_ACCEPT, DOCUMENT_HINT, formatFileSize } from "@/data/core/document-types";
+import type { TaskView } from "@/data/hiring/onboarding-view";
 import { discardCompanyFileAction } from "../../../../settings/onboarding/actions";
-import { uploadCompanyFile } from "../../../../settings/onboarding/[id]/task-controls";
+import { uploadCompanyFile } from "../../../../settings/onboarding/[id]/company-file-upload";
 import { FieldError, secondaryButton, textButton } from "../../../ui";
 
 /**

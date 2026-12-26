@@ -2,12 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { chipClass } from "@/app/ui/chip";
-import { button, input, select } from "@/app/ui/styles";
-import type { LeftFile, LeftReceipt } from "@/src/access/leaving";
-import type { ActionResult } from "@/src/core/result";
-import { pickChartYear, yearOfDate } from "@/src/receipts/chart-year";
-import { centsToInput, formatCents } from "@/src/receipts/money";
+import { chipClass } from "@/components/display/chip";
+import { button, input, select } from "@/components/controls/styles";
+import type { LeftFile, LeftReceipt } from "@/data/access/leaving";
+import type { ActionResult } from "@/data/core/result";
+import { pickChartYear, yearOfDate } from "@/data/receipts/chart-year";
+import { centsToInput, formatCents } from "@/data/receipts/money";
 import { PdfPages, Zoom, Zoomable } from "../../../receipts/pages-view";
 import { dayWords } from "../../../receipts/words";
 import { revokeShareLinkAction } from "../../../roles/share-link-actions";

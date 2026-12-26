@@ -2,8 +2,8 @@
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { ChevronLeft } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
+import { ChevronLeft } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
 import { currentSetting, SETTINGS_GROUPS, settingsGroupOf, type Setting } from "./list";
 
 /**

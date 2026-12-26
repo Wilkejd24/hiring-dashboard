@@ -1,14 +1,14 @@
 // Story 22.9: the calendar and the events copied from Planning Center, which is never called here. Every person and event is made up.
 import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AccessRefusedError, type UserActor } from "@/src/access";
-import { getAskForm, listMyRequests, sendRequest, takeBackRequest } from "@/src/access/communication-requests";
-import { connectPlanningCenter, disconnectPlanningCenter, getCalendar, getPlanningCenterSetup, refreshEvents, skipEvent } from "@/src/access/communications-calendar";
-import { addItem, addToPlan, getItem } from "@/src/access/communications";
-import { weekWords } from "@/src/communications/days";
-import { eventsOf } from "@/src/communications/planning-center";
-import { blankAnswers } from "@/src/communications/request";
-import { PlanningCenterError, readCalendar, setPlanningCenterForTests } from "@/src/platform/planning-center";
+import { AccessRefusedError, type UserActor } from "@/data/access";
+import { getAskForm, listMyRequests, sendRequest, takeBackRequest } from "@/data/access/communication-requests";
+import { connectPlanningCenter, disconnectPlanningCenter, getCalendar, getPlanningCenterSetup, refreshEvents, skipEvent } from "@/data/access/communications-calendar";
+import { addItem, addToPlan, getItem } from "@/data/access/communications";
+import { weekWords } from "@/data/communications/days";
+import { eventsOf } from "@/data/communications/planning-center";
+import { blankAnswers } from "@/data/communications/request";
+import { PlanningCenterError, readCalendar, setPlanningCenterForTests } from "@/data/platform/planning-center";
 import { actorFor, addUser, auditEvents, giveCommunicationsTo, ownerDb, resetDatabase, setCommunicationsManager } from "./helpers";
 
 /** A Thursday in church time. */

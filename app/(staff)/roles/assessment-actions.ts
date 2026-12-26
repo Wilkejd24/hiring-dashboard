@@ -1,11 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession } from "@/src/access";
-import { recordAssessment } from "@/src/access/assessments";
-import { errorFields } from "@/src/core/log";
-import { fail, ok, type ActionResult } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { recordAssessment } from "@/data/access/assessments";
+import { errorFields } from "@/data/core/log";
+import { fail, ok, type ActionResult } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
 
 /** Story 4.4: the profile's Assessments card records or corrects one result (E04-REQ-35). */
 export async function recordAssessmentAction(

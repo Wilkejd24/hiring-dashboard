@@ -1,30 +1,27 @@
 "use client";
 
-import { Card } from "@/app/ui/card";
-import { EmptyState } from "@/app/ui/empty-state";
-import { Inbox } from "@/app/ui/icons";
+import { Card } from "@/components/display/card";
+import { EmptyState } from "@/components/display/empty-state";
+import { Inbox } from "@/components/icons/icons";
 import { useRouter } from "next/navigation";
-import { startTransition, useEffect, useId, useRef, useState, type DragEvent } from "react";
-import { acceptsByName, DOCUMENT_ACCEPT, DOCUMENT_HINT, formatFileSize, isSearchableType } from "@/src/core/document-types";
-import type { ActionResult } from "@/src/core/result";
-import { formatDay } from "../../../../format";
-import { Dialog, ErrorBox, primaryButton, secondaryButton, textButton } from "../../../ui";
-import { documentLinkAction, removeDocumentAction } from "./document-actions";
+import { useEffect, useRef, useState, type DragEvent } from "react";
+import { DOCUMENT_ACCEPT, DOCUMENT_HINT, formatFileSize, isSearchableType } from "@/data/core/document-types";
+import { formatDay } from "@/components/formatting/format";
+import { Dialog, secondaryButton, textButton } from "../../../ui";
+import { DocumentProblems } from "./document-problems";
 import { DocumentViewer, type ViewerDocument } from "./document-viewer";
+import { NotSearchableBadge } from "./not-searchable-badge";
+import { downloadDocument } from "./overview-document";
+import { RemoveDocumentForm } from "./remove-document-form";
 import { RemovedFiles, type RemovedFile } from "./removed-files";
 import { ReplaceDocumentButton } from "./replace-document";
-import { FORBIDDEN, sendFile } from "./send-file";
+import { useDocumentUploads } from "./use-document-uploads";
 
 export type CardDocument = ViewerDocument & {
   uploadedAt: Date;
   /** Story 2.5: `not_searchable` shows the badge (E02-UX-39). */
   textStatus?: "pending" | "searchable" | "not_searchable" | null;
 };
-
-type Uploading = { key: string; name: string; percent: number };
-type Refused = { key: string; name: string; cause: string };
-
-let nextKey = 0;
 
 /**
  * The profile's Documents card (E02-UX-38..43, 49..51): a drop target and an
@@ -51,15 +48,12 @@ export function DocumentsCard({
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const nameButtons = useRef(new Map<string, HTMLButtonElement>());
-  const [uploading, setUploading] = useState<Uploading[]>([]);
-  const [refused, setRefused] = useState<Refused[]>([]);
-  const [storageFailed, setStorageFailed] = useState(false);
-  const [resumeFailed, setResumeFailed] = useState(resumeUploadFailed);
   const [dragging, setDragging] = useState(false);
   const [message, setMessage] = useState("");
   const [viewing, setViewing] = useState<number | null>(null);
   const [removing, setRemoving] = useState<CardDocument | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const { uploading, refused, setRefused, storageFailed, resumeFailed, uploadAll } = useDocumentUploads({ applicationId, resumeUploadFailed, setMessage, router });
 
   useEffect(() => {
     if (!message) return;
@@ -67,67 +61,10 @@ export function DocumentsCard({
     return () => clearTimeout(timer);
   }, [message]);
 
-  async function uploadAll(files: File[]) {
-    if (files.length === 0) return;
-    setStorageFailed(false);
-    setResumeFailed(false);
-    const accepted: { file: File; key: string }[] = [];
-    const early: Refused[] = [];
-    for (const file of files) {
-      const check = acceptsByName(file.name, file.size);
-      const key = `f${nextKey++}`;
-      if (check.ok) accepted.push({ file, key });
-      else early.push({ key, name: file.name, cause: check.message });
-    }
-    if (early.length) setRefused((r) => [...r, ...early]);
-    if (accepted.length === 0) return;
-    setUploading((u) => [...u, ...accepted.map(({ file, key }) => ({ key, name: file.name, percent: 0 }))]);
-
-    // One request per file, one after another, so documents keep the order they were chosen in.
-    const results: { file: File; key: string; result: ActionResult<unknown> }[] = [];
-    for (const { file, key } of accepted) {
-      const result = await sendFile(applicationId, file, (percent) =>
-        setUploading((u) => u.map((row) => (row.key === key ? { ...row, percent } : row))),
-      );
-      results.push({ file, key, result });
-    }
-
-    let stored = 0;
-    let storageDown = false;
-    const late: Refused[] = [];
-    for (const { file, key, result } of results) {
-      if (result.ok) stored += 1;
-      else if (result.error.code === "storage_failed") storageDown = true;
-      else late.push({ key, name: file.name, cause: result.error.code === "forbidden" ? FORBIDDEN : result.error.message });
-    }
-    const done = new Set(accepted.map((a) => a.key));
-    // The progress rows give way to the stored rows when the refreshed list arrives.
-    startTransition(() => {
-      setUploading((u) => u.filter((row) => !done.has(row.key)));
-      if (late.length) setRefused((r) => [...r, ...late]);
-      if (storageDown) setStorageFailed(true);
-      if (stored > 0) {
-        setMessage(stored === 1 ? "1 document uploaded" : `${stored} documents uploaded`);
-        router.refresh();
-      }
-    });
-  }
-
   async function download(doc: ViewerDocument) {
     setActionError(null);
-    const result = await documentLinkAction(doc.id, "attachment").catch(() => null);
-    if (!result?.ok) {
-      setActionError(result?.error.message ?? "Couldn't open this document. Try again.");
-      return;
-    }
-    // Starts the download at once; the page never shows the link (E02-UX-47).
-    const a = document.createElement("a");
-    a.href = result.data.url;
-    a.download = doc.fileName;
-    a.rel = "noopener";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    const failed = await downloadDocument(doc);
+    if (failed !== null) setActionError(failed);
   }
 
   function closeViewer() {
@@ -248,41 +185,14 @@ export function DocumentsCard({
       ) : null}
 
       <RemovedFiles applicantName={applicantName} files={removed} onErased={() => setMessage("File erased")} />
+      <DocumentProblems
+        refused={refused}
+        onDismissRefused={() => setRefused([])}
+        resumeFailed={resumeFailed}
+        storageFailed={storageFailed}
+        actionError={actionError}
+      />
 
-      <div aria-live="polite" className="mt-2 flex flex-col gap-2 empty:hidden">
-        {refused.length > 0 ? (
-          <div data-testid="refused-files">
-            <ErrorBox>
-              <p className="font-semibold">
-                {refused.length === 1 ? "1 file wasn't attached:" : `${refused.length} files weren't attached:`}
-              </p>
-              <ul className="mt-1 list-disc pl-5">
-                {refused.map((r) => (
-                  <li key={r.key}>
-                    <b className="break-all">{r.name}</b>: {r.cause}
-                  </li>
-                ))}
-              </ul>
-              <button type="button" className={`${textButton} mt-1 px-0`} onClick={() => setRefused([])}>
-                Dismiss
-              </button>
-            </ErrorBox>
-          </div>
-        ) : null}
-        {resumeFailed ? (
-          <div data-testid="resume-upload-failed">
-            <ErrorBox>The candidate was added, but the resume wasn&apos;t saved. Upload it again below.</ErrorBox>
-          </div>
-        ) : null}
-        {storageFailed ? (
-          <div data-testid="storage-failed">
-            <ErrorBox>
-              <b>Upload failed.</b> File storage didn&apos;t accept the files, so nothing was saved. Try again in a few minutes.
-            </ErrorBox>
-          </div>
-        ) : null}
-        {actionError ? <ErrorBox>{actionError}</ErrorBox> : null}
-      </div>
 
       <p role="status" aria-live="polite" className={message ? "fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-md bg-charcoal px-4 py-2 text-sm text-white" : "sr-only"}>
         {message}
@@ -314,89 +224,5 @@ export function DocumentsCard({
         ) : null}
       </Dialog>
     </Card>
-  );
-}
-
-const NOT_SEARCHABLE_TIP = "We couldn't read text in this file, so search won't find words in it.";
-
-/** E02-UX-39, 39a: the badge, with its explanation on hover, keyboard focus and tap. */
-function NotSearchableBadge() {
-  const [open, setOpen] = useState(false);
-  const tipId = useId();
-  return (
-    <span className="relative" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
-      <button
-        type="button"
-        className="inline-block rounded-full border border-charcoal px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-charcoal enabled:hover:bg-alabaster"
-        aria-describedby={open ? tipId : undefined}
-        aria-expanded={open}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
-        onClick={() => setOpen(true)}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") setOpen(false);
-        }}
-        data-testid="not-searchable"
-      >
-        Not searchable
-      </button>
-      {open ? (
-        <span
-          id={tipId}
-          role="tooltip"
-          className="absolute top-full left-0 z-10 mt-1 w-64 rounded-md bg-charcoal px-3 py-2 text-[13px] font-semibold text-white shadow-lg"
-        >
-          {NOT_SEARCHABLE_TIP}
-        </span>
-      ) : null}
-    </span>
-  );
-}
-
-function RemoveDocumentForm({
-  doc,
-  applicantFirstName,
-  onCancel,
-  onRemoved,
-}: {
-  doc: CardDocument;
-  applicantFirstName: string;
-  onCancel: () => void;
-  onRemoved: () => void;
-}) {
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <div>
-      <p className="text-base">
-        It disappears from {applicantFirstName}&apos;s profile and the document count. The church keeps a copy for its records (an admin can erase
-        it), and the history shows the removal.
-      </p>
-      {error ? (
-        <div className="mt-3">
-          <ErrorBox>{error}</ErrorBox>
-        </div>
-      ) : null}
-      <div className="mt-4 flex justify-end gap-2">
-        <button type="button" className={textButton} onClick={onCancel}>
-          Cancel
-        </button>
-        <button
-          type="button"
-          className={primaryButton}
-          disabled={pending}
-          onClick={async () => {
-            setPending(true);
-            setError(null);
-            const result = await removeDocumentAction(doc.id).catch(() => null);
-            setPending(false);
-            if (result?.ok) onRemoved();
-            else setError(result?.error.code === "forbidden" ? FORBIDDEN : (result?.error.message ?? "Couldn't save. Check your connection and try again."));
-          }}
-        >
-          {pending ? "Remove…" : "Remove"}
-        </button>
-      </div>
-    </div>
   );
 }

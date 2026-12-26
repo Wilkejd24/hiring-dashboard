@@ -2,7 +2,7 @@
 // Reads DATABASE_URL. Flags: --check-only (print and check, never write),
 // --init (allow a fresh local database with no migration history).
 // Never prints the URL, user or password. Run by plain `node` (type stripping).
-import { describeTarget, MigrationError, migrationUrl, redact, runMigrations } from "../src/platform/migrations.ts";
+import { describeTarget, MigrationError, migrationUrl, redact, runMigrations } from "../data/platform/migrations.ts";
 
 const USAGE = "Usage: DATABASE_URL=<url> npm run db:migrate [-- --check-only] [-- --init]";
 

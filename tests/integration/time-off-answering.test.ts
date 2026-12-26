@@ -1,10 +1,10 @@
 // Epic 24, story 24.2: answering.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { undoYes } from "@/src/access/time-off-answering";
-import { askForTimeOff, markTimeOffSeen, takeBackAsked } from "@/src/access/time-off-asking";
-import { countTimeOffForMenu, getAskForm, getMyTimeOff, getTimeOffHome } from "@/src/access/time-off-views";
-import { getLeftTimeOff, getTimeOffSetup, saveTimeOffSetup } from "@/src/access/time-off-setup";
-import { setAfterResponseForTests } from "@/src/http/after-response";
+import { undoYes } from "@/data/access/time-off-answering";
+import { askForTimeOff, markTimeOffSeen, takeBackAsked } from "@/data/access/time-off-asking";
+import { countTimeOffForMenu, getAskForm, getMyTimeOff, getTimeOffHome } from "@/data/access/time-off-views";
+import { getLeftTimeOff, getTimeOffSetup, saveTimeOffSetup } from "@/data/access/time-off-setup";
+import { setAfterResponseForTests } from "@/data/http/after-response";
 import { NOW, NOTE, WHY, unwrap, input, ask, yes, no, waitingFor, setActive, rowOf, setUp, makePeople, avery, marlow, robin, indra, otherAdmin } from "./time-off-people";
 
 
@@ -23,18 +23,17 @@ describe("answering", () => {
       expect(await yes(who, { id: "0193e0a0-0000-7000-8000-0000000000a4", stamp: r.stamp })).toEqual(there);
       expect(await takeBackAsked(who, r.id, r.stamp)).toMatchObject({ ok: false, error: { code: "not_found" } });
       expect(await markTimeOffSeen(who, r.id, r.stamp)).toMatchObject({ ok: false, error: { code: "not_found" } });
-      expect(await countTimeOffForMenu(who, NOW)).toBe(0);
+      expect(await countTimeOffForMenu(who)).toBe(0);
     }
     expect((await waitingFor(avery))[0]).toMatchObject({ name: "Robin Hale", note: NOTE });
   });
 
-  it("nobody answers their own: the approver's goes to the backup, the backup's to the approver", async () => {
+  it("nobody answers their own: the approver's are a yes already, everyone else's wait for the approver", async () => {
     const a = await ask(avery, "2027-07-20");
     const m = await ask(marlow, "2027-07-21");
-    expect([a.to, m.to]).toEqual(["Marlow", "Avery"]);
+    expect([a.to, a.agreed, m.to, m.agreed]).toEqual([null, true, "Avery", false]);
     expect(await yes(avery, a)).toMatchObject({ ok: false, error: { code: "not_found" } });
     expect(await yes(marlow, m)).toMatchObject({ ok: false, error: { code: "not_found" } });
-    expect((await yes(marlow, a)).ok).toBe(true);
     expect((await yes(avery, m)).ok).toBe(true);
   });
 
@@ -52,10 +51,8 @@ describe("answering", () => {
   });
 
   it("two answers at once: the first counts, the second is told", async () => {
-    // Avery is off today, so both may answer.
-    unwrap(await yes(marlow, await ask(avery, "2027-07-06")));
     const r = await ask(robin, "2027-07-12");
-    const both = await Promise.all([yes(avery, r), no(marlow, r)]);
+    const both = await Promise.all([yes(avery, r), no(avery, r)]);
     expect(both.filter((x) => x.ok)).toHaveLength(1);
     expect(both.find((x) => !x.ok)).toMatchObject({ error: { code: "conflict", message: "Someone has already answered this. Reload the page." } });
   });
@@ -69,32 +66,24 @@ describe("answering", () => {
     }
   });
 
-  it("the backup steps in for a whole day off, one already sent too, and steps out again; half a day changes nothing", async () => {
+  it("a request made while the approver is off waits for the approver", async () => {
+    await ask(avery, "2027-07-06");
     const r = await ask(robin, "2027-07-12", "2027-07-12", { note: NOTE });
-    unwrap(await yes(marlow, await ask(avery, "2027-07-06", "2027-07-06", { part: "morning" })));
+    expect(r.to).toBe("Avery");
+    expect((await waitingFor(avery)).map((x) => x.id)).toEqual([r.id]);
     expect(await waitingFor(marlow)).toEqual([]);
-    unwrap(await yes(marlow, await ask(avery, "2027-07-07")));
-    const wednesday = new Date("2027-07-07T17:00:00Z");
-    const thursday = new Date("2027-07-08T17:00:00Z");
-    expect((await waitingFor(marlow, wednesday)).map((x) => x.note)).toEqual([NOTE]);
-    expect(await countTimeOffForMenu(marlow, wednesday)).toBe(1);
-    expect((await getMyTimeOff(robin, null, wednesday))!.coming[0]!.line).toBe("Waiting for Marlow while Avery is off");
-    // The approver may still answer from home.
-    expect((await waitingFor(avery, wednesday)).map((x) => x.id)).toEqual([r.id]);
-    expect(await waitingFor(marlow, thursday)).toEqual([]);
-    expect(await yes(marlow, r, thursday)).toMatchObject({ ok: false, error: { code: "not_found" } });
+    expect((await getMyTimeOff(robin, null, NOW))!.coming[0]!.line).toBe("Waiting for Avery");
   });
 
-  it("with the approver or both deactivated nothing is lost, and an admin is told", async () => {
+  it("with the approver deactivated requests wait, and an admin is told", async () => {
     const r = await ask(robin, "2027-07-12");
     await setActive(avery, false);
-    expect((await waitingFor(marlow)).map((x) => x.id)).toEqual([r.id]);
-    expect(await getTimeOffSetup(otherAdmin, NOW)).toMatchObject({ approver: { active: false } });
-    expect(await getLeftTimeOff(otherAdmin, avery.userId)).toEqual({ job: "approver", waiting: 0 });
-    await setActive(marlow, false);
     expect((await getMyTimeOff(robin, null, NOW))!.coming[0]!.line).toBe("Waiting until someone is chosen to answer");
-    expect((await askForTimeOff(robin, input("2027-07-20"), NOW))).toMatchObject({ ok: true, data: { to: null } });
-    unwrap(await saveTimeOffSetup(otherAdmin, { approverId: indra.userId, backupId: otherAdmin.userId }));
+    expect(await askForTimeOff(robin, input("2027-07-20"), NOW)).toMatchObject({ ok: true, data: { to: null } });
+    expect(await getTimeOffSetup(otherAdmin)).toMatchObject({ approver: { active: false } });
+    expect(await getLeftTimeOff(otherAdmin, avery.userId)).toEqual({ approver: true, waiting: 0 });
+    unwrap(await saveTimeOffSetup(otherAdmin, { approverId: indra.userId }));
+    expect((await waitingFor(indra)).map((x) => x.id)).toContain(r.id);
     expect(await waitingFor(indra)).toHaveLength(2);
   });
 
@@ -102,9 +91,9 @@ describe("answering", () => {
     await ask(robin, "2027-07-12");
     await setActive(robin, false);
     expect(await getTimeOffHome(avery, NOW)).toBeNull();
-    expect(await countTimeOffForMenu(avery, NOW)).toBe(0);
+    expect(await countTimeOffForMenu(avery)).toBe(0);
     expect((await getAskForm(indra, NOW)).others).toEqual([]);
-    expect(await getLeftTimeOff(otherAdmin, robin.userId)).toEqual({ job: null, waiting: 1 });
+    expect(await getLeftTimeOff(otherAdmin, robin.userId)).toEqual({ approver: false, waiting: 1 });
     await setActive(robin, true);
     expect(await waitingFor(avery)).toHaveLength(1);
   });

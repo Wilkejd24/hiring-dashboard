@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getPortalSettings } from "@/src/access/portal";
-import { churchDate } from "@/src/core/church-date";
-import { requireStaffSession } from "@/src/identity/session";
-import { Refused } from "../../refused";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { getPortalSettings } from "@/data/access/portal";
+import { churchDate } from "@/data/core/church-date";
+import { requireStaffSession } from "@/data/identity/session";
+import { Refused } from "@/components/display/refused";
 import { SavedMessage } from "../../roles/ui";
 import { Links } from "./links";
 import { NoticeForm } from "./notice-form";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FORM_MOVED_MESSAGE, movedApplyPost } from "@/src/http/moved-apply";
+import { FORM_MOVED_MESSAGE, movedApplyPost } from "@/data/http/moved-apply";
 
 describe("story 15.1: a post from the old form's address", () => {
   it("answers 409 with the old form's JSON shape and a reload message", async () => {

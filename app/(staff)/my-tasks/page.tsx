@@ -1,7 +1,7 @@
-import { actorFromSession } from "@/src/access";
-import { listMyTasks } from "@/src/access/my-tasks";
-import Link from "@/app/ui/link";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { listMyTasks } from "@/data/access/my-tasks";
+import Link from "@/components/controls/link";
+import { requireStaffSession } from "@/data/identity/session";
 import { SavedMessage } from "../roles/ui";
 import { TaskList } from "./task-list";
 

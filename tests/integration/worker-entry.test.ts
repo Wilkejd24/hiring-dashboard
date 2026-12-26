@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import openNext from "./stubs/open-next-worker";
-import { bearerToken, verifyJobToken } from "@/src/core/job-token";
+import { bearerToken, verifyJobToken } from "@/data/core/job-token";
 import worker, { jobForCron, jobsForCron, MESSAGE_RELEASE_URL, PURGE_CRON, PURGE_URL, TICK_CRON, TEXT_SWEEP_URL, INTERVIEW_SYNC_URL, POSTS_WRITE_URL } from "@/worker";
 import { readFileSync } from "node:fs";
-import { isLogGuarded } from "@/src/core/log";
+import { isLogGuarded } from "@/data/core/log";
 
 const env = {} as CloudflareEnv;
 

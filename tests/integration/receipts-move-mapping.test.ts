@@ -1,8 +1,8 @@
 // Story 21.6: what each thing in the old receipt app becomes. Pure functions, no database. Every person, shop, place,
 // amount and file is made up.
 import { describe, expect, it } from "vitest";
-import { handInDays, mapFile, mapReceipt, mapSettings, mapTrip, moveId, oldTotals, planAccounts, planRates } from "@/src/receipts/move/mapping";
-import { isEmptyDraft, type OldFile, type OldReceipt, type OldSettings, type OldTrip } from "@/src/receipts/move/wire";
+import { handInDays, mapFile, mapReceipt, mapSettings, mapTrip, moveId, oldTotals, planAccounts, planRates } from "@/data/receipts/move/mapping";
+import { isEmptyDraft, type OldFile, type OldReceipt, type OldSettings, type OldTrip } from "@/data/receipts/move/wire";
 
 const receipt = (over: Partial<OldReceipt> = {}): OldReceipt => ({
   id: "r1",

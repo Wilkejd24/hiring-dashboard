@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { POST as routePOST, GET as routeGET } from "@/app/api/auth/[...all]/route";
-import { session, user } from "@/src/core/schema";
-import { ALLOWED_AUTH_ROUTES, isAllowedAuthRoute } from "@/src/identity/auth-routes";
-import { getDb } from "@/src/platform/db";
+import { session, user } from "@/data/core/schema";
+import { ALLOWED_AUTH_ROUTES, isAllowedAuthRoute } from "@/data/identity/auth-routes";
+import { getDb } from "@/data/platform/db";
 import { addUser, auditEvents, clearEmails, getSessionWith, readEmails, resetDatabase, signIn } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
 

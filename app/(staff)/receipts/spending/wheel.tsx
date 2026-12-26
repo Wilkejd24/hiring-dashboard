@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { formatCents } from "@/src/receipts/money";
+import { formatCents } from "@/data/receipts/money";
 import { swatch } from "./colors";
 import { percent, type Slice } from "./slices";
 

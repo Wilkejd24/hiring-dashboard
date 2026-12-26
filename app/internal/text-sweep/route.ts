@@ -1,7 +1,7 @@
-import { pruneIntakeAttempts } from "@/src/access/public";
-import { sweepPendingText } from "@/src/access/text-extraction";
-import { bearerToken, verifyJobToken } from "@/src/core/job-token";
-import { errorFields } from "@/src/core/log";
+import { pruneIntakeAttempts } from "@/data/access/intake-attempt-pruning";
+import { sweepPendingText } from "@/data/access/text-extraction";
+import { bearerToken, verifyJobToken } from "@/data/core/job-token";
+import { errorFields } from "@/data/core/log";
 
 export const dynamic = "force-dynamic";
 

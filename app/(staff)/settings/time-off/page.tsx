@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getTimeOffSetup, type TimeOffSetup } from "@/src/access/time-off-setup";
-import { requireStaffSession } from "@/src/identity/session";
-import { Refused } from "../../refused";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { getTimeOffSetup, type TimeOffSetup } from "@/data/access/time-off-setup";
+import { requireStaffSession } from "@/data/identity/session";
+import { Refused } from "@/components/display/refused";
 import { SavedMessage } from "../../roles/ui";
 import { SetupForm } from "./setup-form";
 
@@ -24,9 +24,9 @@ export default async function TimeOffSettingsPage() {
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <h1>Time off</h1>
-        <p className="m-0 max-w-[60ch] text-base">One person answers everyone’s requests, with a backup.</p>
+        <p className="m-0 max-w-[60ch] text-base">One person answers everyone’s requests.</p>
       </div>
-      <SetupForm key={`${setup.approver?.id}-${setup.backup?.id}`} setup={setup} />
+      <SetupForm key={setup.approver?.id} setup={setup} />
       <SavedMessage />
     </section>
   );

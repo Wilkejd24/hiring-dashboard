@@ -1,16 +1,16 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { editPost, getBoards, markOtherPosted, markPosted, takeDownPost, undoPost } from "@/src/access/board-posts";
-import { changeRoleStatus } from "@/src/access/roles";
-import { getToday } from "@/src/access/today";
-import { applyLink, defaultEndsOn } from "@/src/hiring/board-posts";
-import { descriptionPlain } from "@/src/hiring/board-text";
-import { SHORT_POSTS, shortPost, type ShortPostFields } from "@/src/hiring/short-posts";
-import { sourceLabel } from "@/src/hiring/sources";
-import { JOB_BOARDS, MANUAL_BOARDS } from "@/src/hiring/job-boards";
-import { jobPostReminders } from "@/src/hiring/needs-you";
-import { application, jobBoardPost, role } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { editPost, getBoards, markOtherPosted, markPosted, takeDownPost, undoPost } from "@/data/access/board-posts";
+import { changeRoleStatus } from "@/data/access/roles";
+import { getToday } from "@/data/access/today";
+import { applyLink, defaultEndsOn } from "@/data/hiring/board-posts";
+import { descriptionPlain } from "@/data/hiring/board-text";
+import { SHORT_POSTS, shortPost, type ShortPostFields } from "@/data/hiring/short-posts";
+import { sourceLabel } from "@/data/hiring/sources";
+import { JOB_BOARDS, MANUAL_BOARDS } from "@/data/hiring/job-boards";
+import { jobPostReminders } from "@/data/hiring/job-post-reminders";
+import { application, jobBoardPost, role } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addUser, auditEvents, nonIdDetails, openRole, ownerDb, resetDatabase } from "./helpers";
 
 /** Story 13.4 (E13-REQ-30..36): Post to job boards. */

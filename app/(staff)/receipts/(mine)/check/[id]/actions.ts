@@ -1,12 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { deleteReceipt, putBackReceipt, readReceiptAgain, saveReceipt, setReceiptPaidBy, type SaveReceiptInput } from "@/src/access/receipts-add";
-import type { PaidBy } from "@/src/receipts/model";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { deleteReceipt, putBackReceipt, readReceiptAgain, saveReceipt, setReceiptPaidBy, type SaveReceiptInput } from "@/data/access/receipts-add";
+import type { PaidBy } from "@/data/receipts/model";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
 
 /** Saving, deleting, putting back and reading again one's own receipt (stories 21.2 and 21.12). */
 

@@ -2,8 +2,8 @@
 // Uses only operations that exist on 22 December too, so the same file seeds both states.
 import { writeFile } from "node:fs/promises";
 import { it } from "vitest";
-import { writeNote } from "@/src/access/notes";
-import { recordHire } from "@/src/access/moves";
+import { writeNote } from "@/data/access/notes";
+import { recordHire } from "@/data/access/moves";
 import { sql } from "drizzle-orm";
 import { actorFor, addCandidateOk, addUser, openRole, ownerDb, resetDatabase, signIn } from "../../tests/integration/helpers";
 

@@ -1,10 +1,10 @@
-import Link from "@/app/ui/link";
-import { JobMarkdown } from "@/app/ui/markdown";
-import { TURNSTILE_ACTION } from "@/src/access/public";
-import type { PublicRoleDetail } from "@/src/hiring/intake";
-import { employmentTypeLabel, formatApplyBy, formatDate, formatPay } from "@/src/hiring/model";
-import { ChevronLeft, Clock, MapPin } from "@/app/ui/icons";
-import { button } from "@/app/ui/styles";
+import Link from "@/components/controls/link";
+import { JobMarkdown } from "@/components/display/markdown";
+import { TURNSTILE_ACTION } from "@/data/access/public";
+import type { PublicRoleDetail } from "@/data/hiring/public-roles";
+import { employmentTypeLabel, formatApplyBy, formatDate, formatPay } from "@/data/hiring/model";
+import { ChevronLeft, Clock, MapPin } from "@/components/icons/icons";
+import { button } from "@/components/controls/styles";
 import { ApplyForm } from "./apply-form";
 import { ApplyLink } from "./apply-link";
 import { ShareJob } from "./share-job";

@@ -2,11 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Check, Plus } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import type { ReceiptListRow } from "@/src/access/receipts-add";
-import { ok } from "@/src/core/result";
-import type { StepKey } from "@/src/core/getting-started-model";
+import { Check, Plus } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import type { ReceiptListRow } from "@/data/access/receipts-add";
+import { ok } from "@/data/core/result";
+import type { StepKey } from "@/data/core/getting-started-model";
 import { finishStepAction } from "../../getting-started/actions";
 import { darkButton, plainButton, quietButton } from "../../getting-started/looks";
 import { Dialog } from "../../roles/ui";

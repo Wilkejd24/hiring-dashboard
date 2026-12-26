@@ -1,8 +1,8 @@
 import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { saveSchedulingSettings } from "@/src/access/calendar";
-import { defaultSchedulingSettings, INTERVIEW_LENGTH_DEFAULT, INTERVIEW_LENGTHS, INTERVIEW_TYPES, parseSchedulingSettings, readSchedulingSettingsTx, type SchedulingSettings } from "@/src/hiring/scheduling-settings";
-import { getDb } from "@/src/platform/db";
+import { saveSchedulingSettings } from "@/data/access/calendar";
+import { defaultSchedulingSettings, INTERVIEW_LENGTH_DEFAULT, INTERVIEW_LENGTHS, INTERVIEW_TYPES, parseSchedulingSettings, readSchedulingSettingsTx, type SchedulingSettings } from "@/data/hiring/scheduling-settings";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addUser, auditEvents, ownerDb, resetDatabase } from "./helpers";
 
 function input(settings: SchedulingSettings = defaultSchedulingSettings()) {

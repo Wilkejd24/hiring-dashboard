@@ -1,15 +1,15 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { UserActor } from "@/src/access";
-import { deleteCandidate } from "@/src/access/candidates";
-import { saveRoleTeam } from "@/src/access/role-team";
-import { getRole } from "@/src/access/roles";
-import { getToday, getTodayContact, setLater } from "@/src/access/today";
-import { writeNote } from "@/src/access/notes";
-import { setRating } from "@/src/access/moves";
-import { todayLater } from "@/src/hiring/schema";
-import { nextMorning, todayRows, visibleInputs, type RowInput } from "@/src/hiring/today";
-import { getDb } from "@/src/platform/db";
+import type { UserActor } from "@/data/access";
+import { deleteCandidate } from "@/data/access/candidates";
+import { saveRoleTeam } from "@/data/access/role-team";
+import { getRole } from "@/data/access/roles";
+import { getToday, getTodayContact, setLater } from "@/data/access/today";
+import { writeNote } from "@/data/access/notes";
+import { setRating } from "@/data/access/moves";
+import { todayLater } from "@/data/hiring/schema";
+import { nextMorning, todayRows, visibleInputs, type RowInput } from "@/data/hiring/today";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase } from "./helpers";
 
 /** Story 18.1: Today, the staff home. Every person is made up. */

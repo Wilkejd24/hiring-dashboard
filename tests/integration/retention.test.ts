@@ -1,7 +1,7 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { v7 as uuidv7 } from "uuid";
-import { application, legalHold, role } from "@/src/hiring/schema";
+import { application, legalHold, role } from "@/data/hiring/schema";
 import {
   addRetentionPeriod,
   applicationRetentionRowsTx,
@@ -19,8 +19,8 @@ import {
   retentionStart,
   retentionState,
   type RetentionInput,
-} from "@/src/hiring/retention";
-import { getDb } from "@/src/platform/db";
+} from "@/data/hiring/retention";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addCandidateOk, addUser, openRole, resetDatabase } from "./helpers";
 
 /** Story 6.6 (E06-REQ-01..05, 08, 15): the retention clock in TS, the same rule in SQL, and the due list. */

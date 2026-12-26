@@ -1,12 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession } from "@/src/access";
-import { saveRoleTeam } from "@/src/access/role-team";
-import type { ActionResult } from "@/src/core/result";
-import { errorFields } from "@/src/core/log";
-import { fail } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { saveRoleTeam } from "@/data/access/role-team";
+import type { ActionResult } from "@/data/core/result";
+import { errorFields } from "@/data/core/log";
+import { fail } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
 
 export async function saveRoleTeamAction(_previous: ActionResult<{ changed: boolean }> | null, formData: FormData): Promise<ActionResult<{ changed: boolean }>> {
   const actor = actorFromSession(await requireStaffSession());

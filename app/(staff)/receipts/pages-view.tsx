@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { button } from "@/app/ui/styles";
+import { button } from "@/components/controls/styles";
 
 /**
  * A receipt's picture or PDF on the screen, tap to zoom. PDF pages are drawn in the browser by pdf.js, loaded only when

@@ -2,26 +2,32 @@ import { describe, expect, it } from "vitest";
 import {
   choiceKey,
   distinctValues,
-  IMPORT_COLUMNS,
-  IMPORT_COLUMNS_CSV,
-  indeedTextName,
-  matchFile,
-  MAX_ZIP_BYTES,
-  MAX_ZIP_FILES,
-  nameForms,
-  normalizeName,
-  parseCsv,
   parseImportDate,
   preselectOutcome,
   preselectStage,
   ratingForSort,
+} from "@/data/core/import-values";
+import {
+  IMPORT_COLUMNS,
+  IMPORT_COLUMNS_CSV,
   readImportCsv,
+} from "@/data/core/import-format";
+import {
+  indeedTextName,
+  MAX_ZIP_BYTES,
+  MAX_ZIP_FILES,
   zipEntryBaseName,
   zipFileProblem,
   zipFiles,
   zipLimitProblem,
-} from "@/src/core/import-format";
-import { listZip, readZipEntry, ZipReadError } from "@/src/core/import-zip";
+} from "@/data/core/import-zip-rules";
+import {
+  matchFile,
+  nameForms,
+  normalizeName,
+} from "@/data/core/import-file-matching";
+import { parseCsv } from "@/data/core/csv";
+import { listZip, readZipEntry, ZipReadError } from "@/data/core/import-zip";
 import { driveCsv, driveZip, zipOf } from "../fixtures/drive-folder";
 
 describe("import columns and CSV (E02-REQ-33, PRD import format)", () => {

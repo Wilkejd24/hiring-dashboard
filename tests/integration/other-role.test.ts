@@ -1,15 +1,15 @@
 import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { getApplication } from "@/src/access/candidates";
-import { keepInMind, listKeepInMind, removeFromKeepInMind } from "@/src/access/keep-in-mind";
-import { addToOtherRole, otherRoleOptions } from "@/src/access/other-role";
-import { createRole } from "@/src/access/roles";
-import { document, documentText, person } from "@/src/core/schema";
-import { application, applicationDocument, applicationHistory, applicationFormAnswer, applicationVote, keepInMind as keepTable, note, role } from "@/src/hiring/schema";
-import { deleteApplicationDataTx, deletePersonIfEmptyTx } from "@/src/hiring/purge";
-import { getDb } from "@/src/platform/db";
-import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
+import { getApplication } from "@/data/access/candidates";
+import { keepInMind, listKeepInMind, removeFromKeepInMind } from "@/data/access/keep-in-mind";
+import { addToOtherRole, otherRoleOptions } from "@/data/access/other-role";
+import { createRole } from "@/data/access/roles";
+import { document, documentText, person } from "@/data/core/schema";
+import { application, applicationDocument, applicationHistory, applicationFormAnswer, applicationVote, keepInMind as keepTable, note, role } from "@/data/hiring/schema";
+import { deleteApplicationDataTx, deletePersonIfEmptyTx } from "@/data/hiring/purge-delete";
+import { getDb } from "@/data/platform/db";
+import { memoryFileStore, setFileStoreForTests } from "@/data/platform/files";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, resetDatabase } from "./helpers";
 
 /** Story 16.8: add to another role, and the keep-in-mind list. Made-up test data only. */

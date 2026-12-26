@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import type { AlertSettings } from "@/src/access/applicant-alerts";
+import type { AlertSettings } from "@/data/access/applicant-alerts";
 import { ErrorBox, secondaryButton, submitKeepingText, useFormChanged, useUnsavedGuard } from "../roles/ui";
 import { saveAlertsAction } from "./actions";
 

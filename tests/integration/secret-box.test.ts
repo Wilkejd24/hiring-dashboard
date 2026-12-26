@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isKeyUsable, open, seal } from "@/src/platform/secret-box";
+import { isKeyUsable, open, seal } from "@/data/platform/secret-box";
 
 const KEY = Buffer.alloc(32, 7).toString("base64");
 const OTHER_KEY = Buffer.alloc(32, 9).toString("base64");

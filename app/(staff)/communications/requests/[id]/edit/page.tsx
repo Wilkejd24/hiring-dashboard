@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getAskForm } from "@/src/access/communication-requests";
-import { Refused } from "../../../../refused";
+import { getAskForm } from "@/data/access/communication-requests";
+import { Refused } from "@/components/display/refused";
 import { load } from "../../../load";
 import { AskForm } from "../../ask-form";
 
@@ -14,7 +14,7 @@ export default async function ChangeRequestPage({ params }: { params: Promise<{ 
   const { id } = await params;
   const found = await load((actor) => getAskForm(actor, id));
   if (!found) return <Refused />;
-  const { today, deadlines, request } = found.data;
+  const { today, deadlines, request, attachments } = found.data;
   if (!request) notFound();
   return (
     <AskForm
@@ -22,6 +22,7 @@ export default async function ChangeRequestPage({ params }: { params: Promise<{ 
       deadlines={deadlines}
       people={[]}
       editing={{ id: request.id, stamp: request.stamp }}
+      attached={attachments}
       start={{ what: request.what, audience: request.audience, when: request.answers.when, date: request.date ?? "", note: request.note, answers: request.answers, askedBy: "" }}
     />
   );

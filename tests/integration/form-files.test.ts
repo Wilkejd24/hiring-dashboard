@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dropEmptyFiles, unreadableFileFields } from "@/src/hiring/form-files";
+import { dropEmptyFiles, unreadableFileFields } from "@/data/hiring/form-files";
 
 /** A file this device can't read, as Safari sees an iCloud Drive placeholder. */
 class PlaceholderFile extends File {

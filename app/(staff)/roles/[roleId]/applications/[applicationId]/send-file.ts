@@ -1,4 +1,4 @@
-import type { ActionResult } from "@/src/core/result";
+import type { ActionResult } from "@/data/core/result";
 
 export const NETWORK_FAILED = "Couldn't upload. Check your connection and try again.";
 export const FORBIDDEN = "Only the hiring manager can do that.";

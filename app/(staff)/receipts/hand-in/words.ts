@@ -1,5 +1,5 @@
-import { churchDate } from "@/src/core/church-date";
-import { shortPlace } from "@/src/receipts/trip-model";
+import { churchDate } from "@/data/core/church-date";
+import { shortPlace } from "@/data/receipts/trip-model";
 import { dayWords } from "../words";
 
 /** How the hand-in and finance screens name things. */

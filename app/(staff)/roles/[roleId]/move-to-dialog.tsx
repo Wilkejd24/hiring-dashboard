@@ -1,8 +1,8 @@
 "use client";
 
-import { menuItem } from "@/app/ui/styles";
+import { menuItem } from "@/components/controls/styles";
 import { Dialog, textButton } from "../ui";
-import { moves, type Candidate, type Move } from "./applications/[applicationId]/move-menu";
+import { moves, type Candidate, type Move } from "./applications/[applicationId]/move-wording";
 
 /**
  * Story 17.1: "Move to stage" for a board card or a list row: the role's

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { acceptsByName, DOCUMENT_ACCEPT, DOCUMENT_HINT } from "@/src/core/document-types";
+import { acceptsByName, DOCUMENT_ACCEPT, DOCUMENT_HINT } from "@/data/core/document-types";
 import { Dialog, ErrorBox, primaryButton, textButton, useUnsavedGuard } from "../../../ui";
 import { FORBIDDEN, sendFile } from "./send-file";
 

@@ -1,4 +1,4 @@
-import { requireStaffSession } from "@/src/identity/session";
+import { requireStaffSession } from "@/data/identity/session";
 import { settingsFor } from "./list";
 import { SettingsFrame } from "./settings-frame";
 

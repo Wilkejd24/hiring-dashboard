@@ -1,5 +1,5 @@
-import Link from "@/app/ui/link";
-import { ChurchMark } from "@/app/ui/church-mark";
+import Link from "@/components/controls/link";
+import { ChurchMark } from "@/components/icons/church-mark";
 
 /**
  * `/my` (the applicant's own page): the header and one 672px column the apply

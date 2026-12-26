@@ -1,8 +1,8 @@
 "use client";
 
-import { Car, Plus } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import { button } from "@/app/ui/styles";
+import { Car, Plus } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import { button } from "@/components/controls/styles";
 import { AddReceipt, type AddPractice } from "../add-receipt";
 
 /** The title of My receipts with its buttons. On a phone the + in the bottom bar does what they do. */

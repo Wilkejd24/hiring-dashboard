@@ -1,13 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getInHands, type InHands } from "@/src/access/leaving";
-import { createUsers, setUserActive, updateUser } from "@/src/access/users";
-import { errorFields } from "@/src/core/log";
-import { fail, ok, type ActionResult } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
-import { formatDayTime } from "../../format";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { getInHands, type InHands } from "@/data/access/leaving";
+import { createUsers, setUserActive, updateUser } from "@/data/access/users";
+import { errorFields } from "@/data/core/log";
+import { fail, ok, type ActionResult } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
+import { formatDayTime } from "@/components/formatting/format";
 import { activeFromForm } from "./form-values";
 import { sendWelcomeTo } from "./welcome";
 

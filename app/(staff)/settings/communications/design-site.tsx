@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Card } from "@/app/ui/card";
-import { button, input } from "@/app/ui/styles";
-import { DESIGN_URL_MAX } from "@/src/communications/model";
+import { Card } from "@/components/display/card";
+import { button, input } from "@/components/controls/styles";
+import { DESIGN_URL_MAX } from "@/data/communications/model";
 import { useSave } from "../../communications/use-save";
 import { ErrorBox, useUnsavedGuard } from "../../roles/ui";
 import { setDesignUrlAction } from "./actions";

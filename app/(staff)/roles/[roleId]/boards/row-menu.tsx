@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Ellipsis } from "@/app/ui/icons";
-import { iconButton, menu, menuItem } from "@/app/ui/styles";
+import { Ellipsis } from "@/components/icons/icons";
+import { iconButton, menu, menuItem } from "@/components/controls/styles";
 
 export type RowMenuItem = { label: string; onSelect: () => void; testId: string; disabled?: boolean };
 

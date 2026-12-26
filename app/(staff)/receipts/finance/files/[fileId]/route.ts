@@ -1,9 +1,10 @@
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { findLeftFile } from "@/src/access/leaving";
-import { findHandedInFile } from "@/src/access/receipts-hand-in";
-import { staffSessionFrom } from "@/src/identity/session";
-import { getFileStore } from "@/src/platform/files";
-import { notFound, PRIVATE } from "../../../export-response";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { findLeftFile } from "@/data/access/leaving";
+import { findHandedInFile } from "@/data/access/receipts-hand-in";
+import { filePolicy, FRAMING } from "@/data/http/file-policy";
+import { staffSessionFrom } from "@/data/identity/session";
+import { getFileStore } from "@/data/platform/files";
+import { notFound as missing, PRIVATE } from "../../../export-response";
 
 /**
  * A receipt's file, for finance only: while a hand-in holds it (story 21.4), or while it is not handed in and its owner
@@ -11,6 +12,12 @@ import { notFound, PRIVATE } from "../../../export-response";
  */
 
 const EXTENSION: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/heic": "heic", "application/pdf": "pdf" };
+
+const notFound = () => {
+  const response = missing();
+  for (const [name, value] of Object.entries(FRAMING)) response.headers.set(name, value);
+  return response;
+};
 
 export async function GET(request: Request, { params }: { params: Promise<{ fileId: string }> }) {
   const session = await staffSessionFrom(request.headers);
@@ -31,8 +38,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ file
         "Content-Type": mediaType,
         "Content-Length": String(stored.size),
         "Content-Disposition": `${mediaType === "image/heic" ? "attachment" : "inline"}; filename="receipt.${EXTENSION[mediaType] ?? "bin"}"`,
-        // Nothing in a file may run. A browser's own PDF viewer does not work under a sandbox.
-        ...(mediaType === "application/pdf" ? {} : { "Content-Security-Policy": "sandbox; default-src 'none'" }),
+        ...filePolicy(mediaType),
       },
     });
   } catch (error) {

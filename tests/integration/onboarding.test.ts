@@ -1,25 +1,25 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { archiveCandidate, deleteCandidate, getApplication } from "@/src/access/candidates";
-import { recordHire } from "@/src/access/moves";
+import { archiveCandidate, deleteCandidate, getApplication } from "@/data/access/candidates";
+import { recordHire } from "@/data/access/moves";
 import {
   addOnboardingTask,
   cancelOnboarding,
   changeStartDate,
   completeOnboardingTask,
   editOnboardingTask,
-  getOnboarding,
   skipOnboardingTask,
   startOnboarding,
-} from "@/src/access/onboarding";
-import { placeLegalHold } from "@/src/access/records";
-import { changeRoleStatus } from "@/src/access/roles";
-import { historyKinds } from "@/src/hiring/model";
-import { STARTER_TEMPLATE_ID } from "@/src/hiring/onboarding-template-model";
-import { addDays } from "@/src/hiring/start-date";
-import { onboarding, onboardingTask, onboardingTemplate, onboardingTemplateTask } from "@/src/hiring/schema";
-import { permissions } from "@/src/identity/permissions";
-import { getDb } from "@/src/platform/db";
+} from "@/data/access/onboarding";
+import { getOnboarding } from "@/data/access/onboarding-reads";
+import { placeLegalHold } from "@/data/access/records";
+import { changeRoleStatus } from "@/data/access/roles";
+import { historyKinds } from "@/data/hiring/model";
+import { STARTER_TEMPLATE_ID } from "@/data/hiring/onboarding-template-model";
+import { addDays } from "@/data/hiring/start-date";
+import { onboarding, onboardingTask, onboardingTemplate, onboardingTemplateTask } from "@/data/hiring/schema";
+import { permissions } from "@/data/identity/permissions";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, resetDatabase } from "./helpers";
 import { HIRE_START } from "./onboarding-helpers";
 

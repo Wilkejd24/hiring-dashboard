@@ -1,16 +1,16 @@
 "use client";
 
-import { Card } from "@/app/ui/card";
+import { Card } from "@/components/display/card";
 import { useState, useTransition, type ReactNode } from "react";
-import type { StepView } from "@/src/access/candidates";
-import { assessmentSummary, assessmentTitle } from "@/src/hiring/assessments";
-import { stepKindLabel } from "@/src/hiring/setup-text";
-import { formatDay } from "../../../../format";
+import type { StepView } from "@/data/access/candidates";
+import { assessmentSummary, assessmentTitle } from "@/data/hiring/assessments";
+import { stepKindLabel } from "@/data/hiring/setup-text";
+import { formatDay } from "@/components/formatting/format";
 import { stepAction } from "../../../step-actions";
 import { announceSaved, ErrorBox, secondaryButton, textButton } from "../../../ui";
 import { documentLinkAction } from "./document-actions";
 import { StaffStepButton } from "./staff-step-dialog";
-import Link from "@/app/ui/link";
+import Link from "@/components/controls/link";
 
 const STATE_LABELS = { not_sent: "Not sent", sent: "To do", completed: "Completed" } as const;
 const STATE_STYLES = {

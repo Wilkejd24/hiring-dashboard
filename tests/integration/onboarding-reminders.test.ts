@@ -1,20 +1,22 @@
 import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { recordHire } from "@/src/access/moves";
-import { cancelOnboarding, completeOnboardingTask, getOnboarding, sendWelcome, startOnboarding } from "@/src/access/onboarding";
-import { runOnboardingReminders } from "@/src/access/onboarding-reminders";
-import { getToday } from "@/src/access/today";
-import { archiveCandidate } from "@/src/access/candidates";
-import { message, messageTemplate } from "@/src/comms/schema";
-import { STARTER_TEMPLATES } from "@/src/comms/starter-templates";
-import { churchDate } from "@/src/core/church-date";
-import { STARTER_TEMPLATE_ID } from "@/src/hiring/onboarding-template-model";
-import { claimReminderTx, reminderDue } from "@/src/hiring/onboarding-reminders";
-import { companyFile, onboarding, onboardingTask } from "@/src/hiring/schema";
-import { addDays } from "@/src/hiring/start-date";
-import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
-import { getDb } from "@/src/platform/db";
+import { recordHire } from "@/data/access/moves";
+import { cancelOnboarding, completeOnboardingTask, startOnboarding } from "@/data/access/onboarding";
+import { getOnboarding } from "@/data/access/onboarding-reads";
+import { sendWelcome } from "@/data/access/onboarding-welcome-send";
+import { runOnboardingReminders } from "@/data/access/onboarding-reminders";
+import { getToday } from "@/data/access/today";
+import { archiveCandidate } from "@/data/access/candidates";
+import { message, messageTemplate } from "@/data/comms/schema";
+import { STARTER_TEMPLATES } from "@/data/comms/starter-templates";
+import { churchDate } from "@/data/core/church-date";
+import { STARTER_TEMPLATE_ID } from "@/data/hiring/onboarding-template-model";
+import { claimReminderTx, reminderDue } from "@/data/hiring/onboarding-reminders";
+import { companyFile, onboarding, onboardingTask } from "@/data/hiring/schema";
+import { addDays } from "@/data/hiring/start-date";
+import { setAfterResponseForTests, type AfterResponseTask } from "@/data/http/after-response";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, clearEmails, nonIdDetails, openRole, readEmails, resetDatabase } from "./helpers";
 
 /** Epic 8 story 8.7 (E08-REQ-47..53, OKR-4): the daily reminders to the new hire, and Onboarding in Needs you. Synthetic people only. */

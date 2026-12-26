@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { getComparison } from "@/src/access/compare";
-import { uploadDocument } from "@/src/access/documents";
-import { bookInterview } from "@/src/access/interviews";
-import { writeNote } from "@/src/access/notes";
-import { saveScorecard, saveScorecardItems } from "@/src/access/scorecards";
-import { application, applicationFormAnswer, interview, role } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { getComparison } from "@/data/access/compare";
+import { uploadDocument } from "@/data/access/documents";
+import { bookInterview } from "@/data/access/interviews";
+import { writeNote } from "@/data/access/notes";
+import { saveScorecard, saveScorecardItems } from "@/data/access/scorecards";
+import { application, applicationFormAnswer, interview, role } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase } from "./helpers";
 
 /** Story 17.2: two to four candidates side by side. Every person here is made up. */

@@ -5,22 +5,22 @@ import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { GET as callback } from "@/app/(staff)/settings/calendar/callback/route";
 import { POST as connect } from "@/app/(staff)/settings/calendar/connect/route";
-import { completeCalendarConnection, disconnectCalendar, getCalendarPage } from "@/src/access/calendar";
-import { calendarConnection } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { completeCalendarConnection } from "@/data/access/calendar-connect"; import { disconnectCalendar, getCalendarPage } from "@/data/access/calendar";
+import { calendarConnection } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import {
   FAKE_ACCESS_TOKEN,
   FAKE_CODE,
   FAKE_EMAIL,
   FAKE_REFRESH_TOKEN,
-  GOOGLE_SCOPES,
-  connectionAad,
   freshFakeState,
   readFakeState,
-  signOAuthCookie,
   writeFakeState,
-} from "@/src/platform/google-calendar";
-import { open } from "@/src/platform/secret-box";
+} from "@/data/platform/google-calendar/fake-state";
+import { GOOGLE_SCOPES } from "@/data/platform/google-calendar/scopes";
+import { connectionAad } from "@/data/platform/google-calendar/church-connection";
+import { signOAuthCookie } from "@/data/platform/google-calendar/oauth-handshake";
+import { open } from "@/data/platform/secret-box";
 import { actorFor, addUser, auditEvents, ownerDb, resetDatabase, signIn } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
 
@@ -379,7 +379,7 @@ describe("not set up (E14-REQ-07)", () => {
     process.env.GOOGLE_TOKEN_KEY = "too-short";
     expect((await getCalendarPage(actorFor(hm))).configured).toBe(false);
     delete process.env.GOOGLE_CLIENT_ID;
-    const { saveSchedulingSettings } = await import("@/src/access/calendar");
+    const { saveSchedulingSettings } = await import("@/data/access/calendar");
     const page = await getCalendarPage(actorFor(hm));
     expect(await saveSchedulingSettings(actorFor(hm), { ...page.settings, lengthMinutes: 45 })).toEqual({ ok: true, data: { changed: ["length_minutes"] } });
   });
@@ -397,7 +397,7 @@ describe("no secret anywhere (E14-REQ-08, INV-9, INV-10)", () => {
     await connectThrough(cookies.hm);
     await comeBack(cookies.hm, undefined, { code: FAKE_CODE, state: "x" });
     await writeFakeState({ ...(await readFakeState()), revokeStatus: 500, revoked: false });
-    const { freeBusy } = await import("@/src/platform/google-calendar");
+    const { freeBusy } = await import("@/data/platform/google-calendar/free-busy");
     await freeBusy(new Date(), new Date());
     await disconnectCalendar(actorFor(hm));
 

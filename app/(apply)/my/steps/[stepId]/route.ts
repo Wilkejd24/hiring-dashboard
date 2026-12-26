@@ -1,11 +1,11 @@
-import { APPLICANT_COOKIE } from "@/src/access/applicant";
-import { submitAssessmentsStep, submitIntroVideo, submitQuestionnaire, type StepSubmitAnswer } from "@/src/access/steps";
-import { extractDocumentText } from "@/src/access/text-extraction";
-import { ASSESSMENT_FIELD, assessmentFileField, assessmentKeys, MAX_ASSESSMENT_FIELDS, MAX_RESULT_FILES, TOO_MANY_ASSESSMENT_FIELDS, type AssessmentKey } from "@/src/hiring/assessments";
-import { BODY_TOO_LARGE, MAX_INTAKE_BYTES } from "@/src/hiring/intake-form";
-import { runAfterResponse } from "@/src/http/after-response";
-import { errorFields } from "@/src/core/log";
-import { isSameOrigin } from "@/src/http/same-origin";
+import { APPLICANT_COOKIE } from "@/data/access/applicant";
+import { submitAssessmentsStep, submitIntroVideo, submitQuestionnaire, type StepSubmitAnswer } from "@/data/access/step-submissions";
+import { extractDocumentText } from "@/data/access/text-extraction";
+import { ASSESSMENT_FIELD, assessmentFileField, assessmentKeys, MAX_ASSESSMENT_FIELDS, MAX_RESULT_FILES, TOO_MANY_ASSESSMENT_FIELDS, type AssessmentKey } from "@/data/hiring/assessments";
+import { BODY_TOO_LARGE, MAX_INTAKE_BYTES } from "@/data/hiring/intake-form";
+import { runAfterResponse } from "@/data/http/after-response";
+import { errorFields } from "@/data/core/log";
+import { isSameOrigin } from "@/data/http/same-origin";
 
 export const dynamic = "force-dynamic";
 

@@ -1,8 +1,8 @@
-import type { ReceiptListRow, ReceiptView, SaveReceiptInput } from "@/src/access/receipts-add";
-import type { HandInScreen } from "@/src/access/receipts-hand-in";
-import type { FoundPlace, Mileage } from "@/src/access/receipts-mileage";
-import { parseCents } from "@/src/receipts/money";
-import type { TripInput } from "@/src/receipts/trip-model";
+import type { ReceiptListRow, ReceiptView, SaveReceiptInput } from "@/data/access/receipts-add";
+import type { HandInScreen } from "@/data/access/receipts-hand-in";
+import type { FoundPlace, Mileage } from "@/data/access/receipts-mileage";
+import { parseCents } from "@/data/receipts/money";
+import type { TripInput } from "@/data/receipts/trip-model";
 
 /**
  * Story 19.10: the made-up receipt and trip of practice. Every place, account and amount is invented. The ids are words

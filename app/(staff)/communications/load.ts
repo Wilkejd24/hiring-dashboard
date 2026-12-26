@@ -1,5 +1,5 @@
-import { actorFromSession, isAccessRefused, type UserActor } from "@/src/access";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession, isAccessRefused, type UserActor } from "@/data/access";
+import { requireStaffSession } from "@/data/identity/session";
 
 export const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 

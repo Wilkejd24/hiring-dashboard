@@ -3,7 +3,7 @@
 import { sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AccessRefusedError, type UserActor } from "@/src/access";
+import { AccessRefusedError, type UserActor } from "@/data/access";
 import {
   addTrip,
   addUsualTripToday,
@@ -20,15 +20,15 @@ import {
   TRIP_GONE,
   TRIP_HANDED_IN,
   USUAL_GONE,
-} from "@/src/access/receipts-mileage";
-import { saveMileageRate, searchChurchPlaces, setChurchPlace } from "@/src/access/receipts-setup";
-import { getDb } from "@/src/platform/db";
-import { MAP_TIMEOUT_MS, mapGet, type MapGet } from "@/src/platform/places";
-import { isActive, type NavItem } from "@/app/(staff)/nav-items";
-import { summarizeTrips } from "@/src/receipts/mileage";
-import { driveMiles, findPlaces, nameHere } from "@/src/receipts/places";
-import { SEARCH_PER_MINUTE, takePlaceRequest } from "@/src/receipts/search-limit";
-import { recentPlaces, type TripInput } from "@/src/receipts/trip-model";
+} from "@/data/access/receipts-mileage";
+import { saveMileageRate, searchChurchPlaces, setChurchPlace } from "@/data/access/receipts-setup";
+import { getDb } from "@/data/platform/db";
+import { MAP_TIMEOUT_MS, mapGet, type MapGet } from "@/data/platform/places";
+import { isActive, type NavItem } from "@/components/menu/nav-items";
+import { summarizeTrips } from "@/data/receipts/mileage";
+import { driveMiles, findPlaces, nameHere } from "@/data/receipts/places";
+import { SEARCH_PER_MINUTE, takePlaceRequest } from "@/data/receipts/search-limit";
+import { recentPlaces, type TripInput } from "@/data/receipts/trip-model";
 import { actorFor, addUser, auditEvents, giveReceiptsTo, type OpenTo, ownerDb, resetDatabase } from "./helpers";
 
 let admin: UserActor, staff: UserActor, other: UserActor, finance: UserActor;

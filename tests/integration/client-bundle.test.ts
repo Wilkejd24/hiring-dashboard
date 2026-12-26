@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import * as z from "zod";
-import { ZOD_EMAIL } from "../../src/core/email-format";
+import { ZOD_EMAIL } from "../../data/core/email-format";
 
 describe("browser bundle", () => {
   it("checks email addresses with zod's own pattern", () => {
@@ -19,7 +19,7 @@ describe("browser bundle", () => {
       "hiring/scorecard-text",
       "hiring/setup-text",
     ]) {
-      const source = readFileSync(path.join(process.cwd(), "src", `${file}.ts`), "utf8");
+      const source = readFileSync(path.join(process.cwd(), "data", `${file}.ts`), "utf8");
       expect(source, file).not.toMatch(/^import (?!type )/m);
     }
   });

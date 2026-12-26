@@ -7,15 +7,15 @@ import { beforeEach, describe, expect, it } from "vitest";
  * computed on read with an injected `now`, and Log contact.
  */
 
-const { getApplication } = await import("@/src/access/candidates");
-const { listContacts, logContact } = await import("@/src/access/messages");
-const { getRole, listRoles, changeRoleStatus } = await import("@/src/access/roles");
-const { daysSince, isStale } = await import("@/src/comms/contacts");
-const { contactWays } = await import("@/src/comms/model");
-const { CONTACT_WAY_LABELS } = await import("@/src/hiring/moves");
-const { loggedContact, message } = await import("@/src/comms/schema");
-const { application, applicationHistory, role } = await import("@/src/hiring/schema");
-const { getDb } = await import("@/src/platform/db");
+const { getApplication } = await import("@/data/access/candidates");
+const { listContacts, logContact } = await import("@/data/access/messages");
+const { getRole, listRoles, changeRoleStatus } = await import("@/data/access/roles");
+const { daysSince, isStale } = await import("@/data/comms/contacts");
+const { contactWays } = await import("@/data/comms/model");
+const { CONTACT_WAY_LABELS } = await import("@/data/hiring/history-list");
+const { loggedContact, message } = await import("@/data/comms/schema");
+const { application, applicationHistory, role } = await import("@/data/hiring/schema");
+const { getDb } = await import("@/data/platform/db");
 const { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, ownerDb, resetDatabase } = await import("./helpers");
 
 /** Noon in Chicago on 2026-12-15 (CST, UTC−6). */

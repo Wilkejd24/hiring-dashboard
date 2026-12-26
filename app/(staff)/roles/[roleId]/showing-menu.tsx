@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "@/app/ui/link";
+import Link from "@/components/controls/link";
 import { useEffect, useRef } from "react";
-import { ChevronDown } from "@/app/ui/icons";
-import { button, menu, menuItem } from "@/app/ui/styles";
+import { ChevronDown } from "@/components/icons/icons";
+import { button, menu, menuItem } from "@/components/controls/styles";
 
 export type ShowingOption = { key: string; label: string; count: number };
 

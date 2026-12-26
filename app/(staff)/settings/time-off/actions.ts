@@ -1,14 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession } from "@/src/access";
-import { saveTimeOffSetup } from "@/src/access/time-off-setup";
-import { errorFields } from "@/src/core/log";
-import { fail } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { saveTimeOffSetup } from "@/data/access/time-off-setup";
+import { errorFields } from "@/data/core/log";
+import { fail } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
 
 /** Settings → Time off (story 24.1). */
-export async function saveTimeOffSetupAction(input: { approverId: string; backupId: string }) {
+export async function saveTimeOffSetupAction(input: { approverId: string }) {
   const actor = actorFromSession(await requireStaffSession());
   try {
     const result = await saveTimeOffSetup(actor, input);

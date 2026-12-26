@@ -1,11 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { disconnectCalendar, saveSchedulingSettings } from "@/src/access/calendar";
-import { errorFields } from "@/src/core/log";
-import { fail, ok, type ActionResult } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { disconnectCalendar, saveSchedulingSettings } from "@/data/access/calendar";
+import { errorFields } from "@/data/core/log";
+import { fail, ok, type ActionResult } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
 
 /** Server actions for Settings > Calendar (story 14.1, E14-REQ-05, 06). */
 

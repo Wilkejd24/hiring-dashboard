@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { messageEmail } from "@/src/comms/email-body";
-import { fillInValues, fillTemplate, unfilledFillIns } from "@/src/comms/fill-ins";
+import { messageEmail } from "@/data/comms/email-body";
+import { fillInValues, fillTemplate, unfilledFillIns } from "@/data/comms/fill-ins";
 
 describe("E05-REQ-17: the message email (AD-27)", () => {
   const body = "Hi <b>Sam</b>,\nsee https://example.org/x?a=1&b=2\n\nSecond paragraph \"quoted\" & 'single'.";

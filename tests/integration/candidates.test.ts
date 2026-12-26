@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { addCandidate, getApplication, updateApplicant } from "@/src/access/candidates";
-import { changeRoleStatus, createRole, getRole } from "@/src/access/roles";
-import { person } from "@/src/core/schema";
-import { permissions } from "@/src/identity/permissions";
-import { applicationOrigins, historyKinds, roleStatuses } from "@/src/hiring/model";
-import { application, applicationHistory, roleSetupVersion } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { addCandidate, getApplication, updateApplicant } from "@/data/access/candidates";
+import { changeRoleStatus, createRole, getRole } from "@/data/access/roles";
+import { person } from "@/data/core/schema";
+import { permissions } from "@/data/identity/permissions";
+import { applicationOrigins, historyKinds, roleStatuses } from "@/data/hiring/model";
+import { application, applicationHistory, roleSetupVersion } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { v7 as uuidv7 } from "uuid";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, resetDatabase } from "./helpers";
 

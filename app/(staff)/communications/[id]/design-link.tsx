@@ -1,11 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import Link from "@/app/ui/link";
-import { Palette } from "@/app/ui/icons";
-import { button } from "@/app/ui/styles";
-import type { ItemDesign } from "@/src/access/communications-design";
-import { mayLeave } from "../../leaving";
+import Link from "@/components/controls/link";
+import { Palette } from "@/components/icons/icons";
+import { button } from "@/components/controls/styles";
+import type { ItemDesign } from "@/data/access/communications-design";
+import { mayLeave } from "@/components/unsaved-work/leaving";
 import { ErrorBox } from "../../roles/ui";
 import { DesignChip } from "../requests/design-chip";
 import { addDesignToItemAction } from "../actions";

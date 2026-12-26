@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { replyText } from "@/src/comms/inbound-parse";
-import { splitReply } from "@/src/comms/reply-split";
+import { replyText } from "@/data/comms/inbound-parse";
+import { splitReply } from "@/data/comms/reply-split";
 
 /** A reply shows only what was newly written; the earlier email is folded, never lost. Made-up samples. */
 

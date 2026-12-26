@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
-import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { dropDatabase, withPool } from "./scratch-database";
 import { TEST_DATABASE_URL } from "./test-env";
 
 const SCRATCH = "hiring_dashboard_communications_migration";
@@ -26,23 +26,14 @@ beforeAll(() => {
   writeFileSync(journal, JSON.stringify({ ...parsed, entries: parsed.entries.filter((e) => e.idx < 78) }));
 });
 
-async function withPool<T>(connectionString: string, run: (pool: Pool) => Promise<T>) {
-  const pool = new Pool({ connectionString, max: 1 });
-  try {
-    return await run(pool);
-  } finally {
-    await pool.end();
-  }
-}
-
 const recreate = () =>
   withPool(TEST_DATABASE_URL, async (p) => {
-    await p.query(`DROP DATABASE IF EXISTS ${SCRATCH} WITH (FORCE)`);
+    await dropDatabase(p, SCRATCH);
     await p.query(`CREATE DATABASE ${SCRATCH}`);
   });
 
 afterAll(async () => {
-  await withPool(TEST_DATABASE_URL, (p) => p.query(`DROP DATABASE IF EXISTS ${SCRATCH} WITH (FORCE)`));
+  await withPool(TEST_DATABASE_URL, (p) => dropDatabase(p, SCRATCH));
   rmSync(before, { recursive: true, force: true });
 });
 
@@ -57,8 +48,8 @@ describe("migration 0078", () => {
     await withPool(url, async (pool) => {
       await migrate(drizzle({ client: pool }), { migrationsFolder: "db/migrations" });
       const tables = await pool.query("SELECT count(*)::int AS n FROM pg_tables WHERE schemaname = 'public' AND tablename LIKE 'communication%'");
-      // Eight of its own, two of 0081 and one of 0084.
-      expect(tables.rows[0].n).toBe(11);
+      // Eight of its own, two of 0081, one of 0084 and one of 0092.
+      expect(tables.rows[0].n).toBe(12);
       // The app's own role reaches the new tables.
       const rights = await pool.query("SELECT has_table_privilege('hiring_app', 'communication_settings', 'SELECT, INSERT, UPDATE, DELETE') AS ok");
       expect(rights.rows[0].ok).toBe(true);

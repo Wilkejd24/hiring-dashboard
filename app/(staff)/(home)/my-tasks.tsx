@@ -1,6 +1,6 @@
-import type { MyTasks } from "@/src/access/my-tasks";
-import Link from "@/app/ui/link";
-import { addDays } from "@/src/hiring/start-date";
+import type { MyTasks } from "@/data/access/my-tasks";
+import Link from "@/components/controls/link";
+import { addDays } from "@/data/hiring/start-date";
 import { TaskList } from "../my-tasks/task-list";
 import { SavedMessage } from "../roles/ui";
 

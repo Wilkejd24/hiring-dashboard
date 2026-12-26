@@ -1,5 +1,5 @@
-import type { FoundPlace, Here, RouteAnswer } from "@/src/access/receipts-mileage";
-import type { ActionResult } from "@/src/core/result";
+import type { FoundPlace, Here, RouteAnswer } from "@/data/access/receipts-mileage";
+import type { ActionResult } from "@/data/core/result";
 
 /** The browser's side of ./lookup/route.ts. A failed request reads as the search being down. */
 

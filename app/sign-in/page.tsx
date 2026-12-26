@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { publicHref } from "@/src/core/addresses";
-import { getStaffSession } from "@/src/identity/session";
-import { askedAddress, safeNext, SIGN_IN_LINK_REFUSED } from "@/src/identity/sign-in";
-import { SIGN_IN_REQUEST_COOKIE } from "@/src/identity/sign-in-code";
-import Link from "@/app/ui/link";
-import { StaffIcon, staffAppMetadata } from "@/app/ui/staff-icon";
+import { publicHref } from "@/data/core/addresses";
+import { getStaffSession } from "@/data/identity/session";
+import { askedAddress, safeNext, SIGN_IN_LINK_REFUSED } from "@/data/identity/sign-in";
+import { SIGN_IN_REQUEST_COOKIE } from "@/data/identity/sign-in-code";
+import Link from "@/components/controls/link";
+import { StaffIcon, staffAppMetadata } from "@/components/icons/staff-icon";
 import { SignInPanel } from "./sign-in-form";
 
 export const dynamic = "force-dynamic";

@@ -1,6 +1,6 @@
-import { APPLICANT_COOKIE } from "@/src/access/applicant";
-import { openTaskFile } from "@/src/access/new-hire-tasks";
-import { contentDisposition } from "@/src/http/content-disposition";
+import { APPLICANT_COOKIE } from "@/data/access/applicant";
+import { openTaskFile } from "@/data/access/new-hire-tasks";
+import { contentDisposition } from "@/data/http/content-disposition";
 
 export const dynamic = "force-dynamic";
 

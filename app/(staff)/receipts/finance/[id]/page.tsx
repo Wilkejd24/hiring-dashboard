@@ -1,20 +1,21 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Card } from "@/app/ui/card";
-import { Chip } from "@/app/ui/chip";
-import { Receipt } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import { button } from "@/app/ui/styles";
-import { getFinanceHandIn } from "@/src/access/receipts-hand-in";
-import { countWords, handInTotals } from "@/src/receipts/hand-in-model";
-import { formatMiles, formatRate } from "@/src/receipts/mileage";
-import { formatCents } from "@/src/receipts/money";
+import { Card } from "@/components/display/card";
+import { Chip } from "@/components/display/chip";
+import { Receipt } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import { button } from "@/components/controls/styles";
+import { getFinanceHandIn } from "@/data/access/receipts-hand-in";
+import { countWords, handInTotals } from "@/data/receipts/hand-in-model";
+import { formatMiles, formatRate } from "@/data/receipts/mileage";
+import { formatCents } from "@/data/receipts/money";
 import { SavedMessage } from "../../../roles/ui";
 import { accountLine, instantWords, receiptTitle, tripTitle } from "../../hand-in/words";
 import { dayWords } from "../../words";
 import { MarkButton, SendBack, UndoButton } from "../buttons";
 import { financeActor } from "../load";
-import { OpenPdf, OpenReceipt, ReceiptViewer, type ViewerReceipt } from "../viewer";
+import { OpenPdf } from "../pdf-viewer";
+import { OpenReceipt, ReceiptViewer, type ViewerReceipt } from "../viewer";
 
 export const dynamic = "force-dynamic";
 

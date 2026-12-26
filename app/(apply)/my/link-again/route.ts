@@ -1,6 +1,6 @@
-import { requestLinkAgain, type LinkAgainAnswer } from "@/src/access/applicant";
-import { errorFields } from "@/src/core/log";
-import { isSameOrigin } from "@/src/http/same-origin";
+import { requestLinkAgain, type LinkAgainAnswer } from "@/data/access/applicant";
+import { errorFields } from "@/data/core/log";
+import { isSameOrigin } from "@/data/http/same-origin";
 
 export const dynamic = "force-dynamic";
 

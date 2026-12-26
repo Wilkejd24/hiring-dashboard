@@ -1,11 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { saveScorecardItems } from "@/src/access/scorecards";
-import { errorFields } from "@/src/core/log";
-import { fail } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { saveScorecardItems } from "@/data/access/scorecards";
+import { errorFields } from "@/data/core/log";
+import { fail } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
 
 export async function saveScorecardItemsAction(roleId: string, text: string) {
   const actor = actorFromSession(await requireStaffSession());

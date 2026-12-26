@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cliftonDomain, describeResult, parseCliftonList, parseDisc, parseEnneagram, parseWorkingGeniusList, splitList } from "@/src/hiring/assessment-display";
+import { cliftonDomain, describeResult, parseCliftonList, parseDisc, parseEnneagram, parseWorkingGeniusList, splitList } from "@/data/hiring/assessment-display";
 
 describe("parseEnneagram", () => {
   it("reads types and wings in common spellings", () => {

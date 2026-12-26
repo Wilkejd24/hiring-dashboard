@@ -1,16 +1,19 @@
-import Link from "@/app/ui/link";
-import { Chip } from "@/app/ui/chip";
+import Link from "@/components/controls/link";
+import { Chip } from "@/components/display/chip";
 import { notFound } from "next/navigation";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getOnboardingTemplate, listAssignableUsers, type AssignableUser, type TemplateDetail } from "@/src/access/onboarding-templates";
-import { formatFileSize } from "@/src/core/document-types";
-import { ASSIGNEE_LABELS, dueDayLabel, HIRE_TASK_KIND_LABELS } from "@/src/hiring/onboarding-template-model";
-import { onboardingTemplateIdSchema, type TemplateTaskItem } from "@/src/hiring/onboarding-templates";
-import { requireStaffSession } from "@/src/identity/session";
-import { Refused } from "../../../refused";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { getOnboardingTemplate, listAssignableUsers, type AssignableUser, type TemplateDetail } from "@/data/access/onboarding-templates";
+import { formatFileSize } from "@/data/core/document-types";
+import { ASSIGNEE_LABELS, dueDayLabel, HIRE_TASK_KIND_LABELS } from "@/data/hiring/onboarding-template-model";
+import { onboardingTemplateIdSchema, type TemplateTaskItem } from "@/data/hiring/onboarding-templates";
+import { requireStaffSession } from "@/data/identity/session";
+import { Refused } from "@/components/display/refused";
 import { SavedMessage } from "../../../roles/ui";
 import { RenameTemplateButton, RetireRestoreButton } from "../template-controls";
-import { AddTaskButton, EditTaskButton, MoveTaskButtons, RemoveTaskButton, type TaskFormValues } from "./task-controls";
+import { MoveTaskButtons } from "./move-task-buttons";
+import { RemoveTaskButton } from "./remove-task-button";
+import type { TaskFormValues } from "./task-dialog";
+import { AddTaskButton, EditTaskButton } from "./task-dialog-buttons";
 
 export const dynamic = "force-dynamic";
 

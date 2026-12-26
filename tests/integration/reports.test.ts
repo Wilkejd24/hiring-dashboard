@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { archiveCandidate } from "@/src/access/candidates";
-import { recordHire } from "@/src/access/moves";
-import { getReport } from "@/src/access/reports";
-import { role } from "@/src/hiring/schema";
-import { staysOf } from "@/src/hiring/reports";
-import { getDb } from "@/src/platform/db";
+import { archiveCandidate } from "@/data/access/candidates";
+import { recordHire } from "@/data/access/moves";
+import { getReport } from "@/data/access/reports";
+import { role } from "@/data/hiring/schema";
+import { staysOf } from "@/data/hiring/reports";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addCandidateOk, addUser, openRole, resetDatabase } from "./helpers";
 
 /** Story 16.10: the reports page's counts. Made-up test data only. */

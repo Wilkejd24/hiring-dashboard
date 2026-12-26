@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Chip } from "@/app/ui/chip";
-import Link from "@/app/ui/link";
-import { getLeftReceipts } from "@/src/access/leaving";
+import { Chip } from "@/components/display/chip";
+import Link from "@/components/controls/link";
+import { getLeftReceipts } from "@/data/access/leaving";
 import { SavedMessage } from "../../../../roles/ui";
 import { NotHandedIn } from "../../../../settings/users/[id]/leaving";
 import { financeActor } from "../../load";

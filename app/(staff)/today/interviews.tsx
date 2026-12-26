@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { link } from "@/app/ui/styles";
-import Link from "@/app/ui/link";
-import type { TodayInterview } from "@/src/access/today";
-import { formatChurchClock } from "@/src/hiring/slots";
+import { link } from "@/components/controls/styles";
+import Link from "@/components/controls/link";
+import type { TodayInterview } from "@/data/access/today";
+import { formatChurchClock } from "@/data/hiring/slots";
 import { DocumentViewer } from "../roles/[roleId]/applications/[applicationId]/document-viewer";
 import { downloadDocument } from "../roles/[roleId]/applications/[applicationId]/overview-document";
 import { ErrorBox } from "../roles/ui";
-import { CHURCH_TIME_ZONE } from "../format";
+import { CHURCH_TIME_ZONE } from "@/components/formatting/format";
 import { actionClass, primaryClass } from "./looks";
 
 const weekday = new Intl.DateTimeFormat("en-US", { timeZone: CHURCH_TIME_ZONE, weekday: "short", month: "short", day: "numeric" });

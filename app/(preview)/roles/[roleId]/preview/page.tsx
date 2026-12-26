@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
-import Link from "@/app/ui/link";
+import Link from "@/components/controls/link";
 import ApplyLayout from "@/app/(apply)/layout";
 import JobsLayout from "@/app/(apply)/jobs/layout";
 import { JobPosting } from "@/app/(apply)/jobs/[roleId]/job-posting";
 import { appOrigin } from "@/app/(apply)/jobs/og/origin";
 import { RoleStatusBadge } from "@/app/(staff)/roles/badges";
-import { Refused } from "@/app/(staff)/refused";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getRolePreview } from "@/src/access/roles";
-import { linkDescription } from "@/src/hiring/description";
-import { requireStaffSession } from "@/src/identity/session";
-import { button } from "@/app/ui/styles";
+import { Refused } from "@/components/display/refused";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { getRolePreview } from "@/data/access/roles";
+import { linkDescription } from "@/data/hiring/description";
+import { requireStaffSession } from "@/data/identity/session";
+import { button } from "@/components/controls/styles";
 
 export const dynamic = "force-dynamic";
 

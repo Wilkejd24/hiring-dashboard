@@ -5,7 +5,7 @@ import { eq, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GET as myExport } from "@/app/(staff)/receipts/export/route";
-import type { UserActor } from "@/src/access";
+import type { UserActor } from "@/data/access";
 import {
   addReceiptFile,
   deleteFilter,
@@ -19,15 +19,15 @@ import {
   saveReceipt,
   setReceiptPaidBy,
   type SaveReceiptInput,
-} from "@/src/access/receipts-add";
-import { getHandInSummary, handIn, markPaidBack } from "@/src/access/receipts-hand-in";
-import { addTrip, changeTrip, deleteTrip, getMileage, putBackTrip } from "@/src/access/receipts-mileage";
-import { addAccount, addChartYear, saveMileageRate } from "@/src/access/receipts-setup";
-import { getSpending } from "@/src/access/receipts-spending";
-import { FAKE_RECEIPT, setAiReceiptServiceForTests } from "@/src/platform/ai";
-import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
-import { NO_FILTERS, SAVED_FILTERS_MAX, matchesFilters } from "@/src/receipts/list-filters";
-import { receipt, receiptHandIn, receiptHandInItem, receiptPerson, receiptTrip } from "@/src/receipts/schema";
+} from "@/data/access/receipts-add";
+import { getHandInSummary, handIn, markPaidBack } from "@/data/access/receipts-hand-in";
+import { addTrip, changeTrip, deleteTrip, getMileage, putBackTrip } from "@/data/access/receipts-mileage";
+import { addAccount, addChartYear, saveMileageRate } from "@/data/access/receipts-setup";
+import { getSpending } from "@/data/access/receipts-spending";
+import { FAKE_RECEIPT, setAiReceiptServiceForTests } from "@/data/platform/ai-receipt-reading";
+import { memoryFileStore, setFileStoreForTests } from "@/data/platform/files";
+import { NO_FILTERS, SAVED_FILTERS_MAX, matchesFilters } from "@/data/receipts/list-filters";
+import { receipt, receiptHandIn, receiptHandInItem, receiptPerson, receiptTrip } from "@/data/receipts/schema";
 import { actorFor, addUser, auditEvents, giveReceiptsTo, ownerDb, resetDatabase, setFinance, signIn, textOf } from "./helpers";
 
 const ORIGIN = new URL(process.env.BETTER_AUTH_URL ?? "http://localhost:3000").origin;

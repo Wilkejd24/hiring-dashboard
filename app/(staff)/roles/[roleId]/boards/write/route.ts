@@ -1,11 +1,11 @@
 import * as z from "zod";
-import { actorFromSession } from "@/src/access";
-import { writeRolePosts } from "@/src/access/role-posts";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import { POST_PIECES } from "@/src/hiring/role-posts-model";
-import { isSameOrigin } from "@/src/http/same-origin";
-import { staffSessionFrom } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { writeRolePosts } from "@/data/access/role-posts";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import { POST_PIECES } from "@/data/hiring/role-posts-model";
+import { isSameOrigin } from "@/data/http/same-origin";
+import { staffSessionFrom } from "@/data/identity/session";
 
 export const dynamic = "force-dynamic";
 

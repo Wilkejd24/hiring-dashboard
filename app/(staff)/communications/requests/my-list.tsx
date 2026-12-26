@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Chip } from "@/app/ui/chip";
-import Link from "@/app/ui/link";
-import { button, link } from "@/app/ui/styles";
-import { JOB_NAMES, NEED_LABELS } from "@/src/communications/request";
-import type { MyRequestRow } from "@/src/access/communication-requests";
-import { longDay, monthDay } from "@/src/communications/days";
-import { REQUEST_STATUS_WORDS } from "@/src/communications/model";
+import { Chip } from "@/components/display/chip";
+import Link from "@/components/controls/link";
+import { button, link } from "@/components/controls/styles";
+import { JOB_NAMES, NEED_LABELS } from "@/data/communications/request";
+import type { MyRequestRow } from "@/data/access/communication-requests";
+import { longDay, monthDay } from "@/data/communications/days";
+import { REQUEST_STATUS_WORDS } from "@/data/communications/model";
 import { ErrorBox } from "../../roles/ui";
 import { useSave } from "../use-save";
 import { STATUS_CHIP } from "./status";

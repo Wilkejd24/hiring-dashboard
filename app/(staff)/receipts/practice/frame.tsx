@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import Link from "@/app/ui/link";
+import Link from "@/components/controls/link";
 
 /**
  * Story 19.10: what is around every practice screen: the dark bar with the one thing to do now, and a ring around the

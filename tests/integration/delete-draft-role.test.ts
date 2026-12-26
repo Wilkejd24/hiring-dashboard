@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createRole, deleteDraftRole } from "@/src/access/roles";
-import { auditEvent } from "@/src/core/schema";
+import { createRole, deleteDraftRole } from "@/data/access/roles";
+import { auditEvent } from "@/data/core/schema";
 import {
   application,
   jobBoardPost,
@@ -11,11 +11,11 @@ import {
   roleTeamMember,
   shareLink,
   shareLinkViewer,
-} from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+} from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addUser, auditEvents, ownerDb, resetDatabase } from "./helpers";
 import { v7 as uuidv7 } from "uuid";
-import { person } from "@/src/core/schema";
+import { person } from "@/data/core/schema";
 
 /** Deleting a Draft role, through the data access layer. The app pool signs in as `hiring_app`, so its DELETE grants are exercised. */
 

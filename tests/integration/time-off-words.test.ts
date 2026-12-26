@@ -1,13 +1,12 @@
 // Epic 24: who answers and how days are said. Nothing is read or saved.
 import { describe, expect, it } from "vitest";
-import { answerers, daysWords, meets, overlapWords, readersWords, waitingWords, weeksToShow, type Days, type Deciders, type Off } from "@/src/time-off/model";
+import { daysWords, meets, overlapWords, readersWords, waitingWords, waitsFor, weeksToShow, type Days, type Off } from "@/data/time-off/model";
 
 
 describe("words and days", () => {
   const d = (first: string, last = first, part: Days["part"] = "all"): Days => ({ first, last, part });
   const off = (name: string, days: Days, asked = false): Off => ({ ...days, id: name, who: name, name, asked });
   const person = (id: string, name: string, active = true) => ({ id, name, active });
-  const deciders = (more: Partial<Deciders> = {}): Deciders => ({ approver: person("a", "Avery Lane"), backup: person("m", "Marlow Finch"), approverOff: false, ...more });
 
   it("a morning and an afternoon do not meet; anything else on the same day does", () => {
     expect(meets(d("2027-07-08", "2027-07-08", "morning"), d("2027-07-08", "2027-07-08", "afternoon"))).toBe(false);
@@ -36,23 +35,12 @@ describe("words and days", () => {
   });
 
   it("names who answers and who can read the note", () => {
-    const names = (id: string, x: Deciders) => answerers(id, x).map((p) => p.id);
-    expect(names("r", deciders())).toEqual(["a"]);
-    expect(names("a", deciders())).toEqual(["m"]);
-    expect(names("m", deciders())).toEqual(["a"]);
-    expect(names("r", deciders({ approverOff: true }))).toEqual(["m", "a"]);
-    expect(names("m", deciders({ approverOff: true }))).toEqual(["a"]);
-    const noAvery = deciders({ approver: person("a", "Avery Lane", false) });
-    expect(names("r", noAvery)).toEqual(["m"]);
-    expect(names("m", noAvery)).toEqual([]);
-    expect(names("r", deciders({ approver: person("a", "Avery Lane", false), backup: person("m", "Marlow Finch", false) }))).toEqual([]);
-    expect(names("r", deciders({ approverOff: true, backup: person("m", "Marlow Finch", false) }))).toEqual(["a"]);
-    expect(waitingWords("r", deciders())).toBe("Waiting for Avery");
-    expect(waitingWords("r", deciders({ approverOff: true }))).toBe("Waiting for Marlow while Avery is off");
-    expect(waitingWords("m", deciders({ approverOff: true }))).toBe("Waiting for Avery");
-    expect(readersWords("r", deciders())).toBe("Only Avery sees it, or Marlow while Avery is off.");
-    expect(readersWords("a", deciders())).toBe("Only Marlow sees it.");
-    expect(readersWords("m", deciders())).toBe("Only Avery sees it.");
-    expect(readersWords("r", noAvery)).toBe("Only Marlow sees it.");
+    const avery = person("a", "Avery Lane");
+    const gone = person("a", "Avery Lane", false);
+    expect([waitsFor("r", avery)?.id, waitsFor("a", avery), waitsFor("r", gone)]).toEqual(["a", null, null]);
+    expect(waitingWords("r", avery)).toBe("Waiting for Avery");
+    expect(waitingWords("r", gone)).toBe("Waiting until someone is chosen to answer");
+    expect(readersWords("r", avery)).toBe("Only Avery sees it.");
+    expect(readersWords("r", gone)).toBe("Only whoever is chosen to answer sees it.");
   });
 });

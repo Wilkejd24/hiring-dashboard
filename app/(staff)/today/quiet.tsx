@@ -1,8 +1,8 @@
 "use client";
 
 import { useId, useState } from "react";
-import { button } from "@/app/ui/styles";
-import type { TodayData } from "@/src/access/today";
+import { button } from "@/components/controls/styles";
+import type { TodayData } from "@/data/access/today";
 import { useTodayDialogs } from "./dialogs";
 import { actionClass } from "./looks";
 

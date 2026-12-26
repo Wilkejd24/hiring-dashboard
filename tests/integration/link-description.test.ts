@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { linkDescription } from "@/src/hiring/description";
+import { linkDescription } from "@/data/hiring/description";
 
 /** The job link card's words, the same on the public page and the staff preview. */
 describe("linkDescription", () => {

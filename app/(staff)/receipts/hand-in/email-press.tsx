@@ -1,11 +1,11 @@
 "use client";
 
 import { useRef } from "react";
-import Link from "@/app/ui/link";
-import type { Emailed } from "@/src/access/receipts-report";
-import type { ActionResult } from "@/src/core/result";
-import { many } from "@/src/receipts/hand-in-model";
-import { emailsWords } from "@/src/receipts/report-emails";
+import Link from "@/components/controls/link";
+import type { Emailed } from "@/data/access/receipts-report";
+import type { ActionResult } from "@/data/core/result";
+import { many } from "@/data/receipts/hand-in-model";
+import { emailsWords } from "@/data/receipts/report-emails";
 import { big } from "./parts";
 
 /** "Email it" (story 21.11), the same on Hand in and in Make report. */

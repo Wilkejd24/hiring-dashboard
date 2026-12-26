@@ -1,6 +1,6 @@
-import Link from "@/app/ui/link";
-import { ChevronLeft, ChevronRight } from "@/app/ui/icons";
-import { iconButton } from "@/app/ui/styles";
+import Link from "@/components/controls/link";
+import { ChevronLeft, ChevronRight } from "@/components/icons/icons";
+import { iconButton } from "@/components/controls/styles";
 
 /**
  * Story 20 (E07-REQ-116, 118): "n of total" with Previous and Next arrows on the breadcrumb line, which open the

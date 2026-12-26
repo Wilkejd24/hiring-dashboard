@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown } from "@/app/ui/icons";
-import { input } from "@/app/ui/styles";
-import type { Account } from "@/src/access/receipts-add";
-import type { Suggestion } from "@/src/receipts/suggest";
+import { ChevronDown } from "@/components/icons/icons";
+import { input } from "@/components/controls/styles";
+import type { Account } from "@/data/access/receipts-add";
+import type { Suggestion } from "@/data/receipts/suggest";
 import { Dialog, secondaryButton } from "../../../../roles/ui";
 
 /** Chooses an account from one year's chart: the suggestions first, then search by number or name. */

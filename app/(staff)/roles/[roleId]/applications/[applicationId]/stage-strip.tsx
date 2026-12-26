@@ -1,5 +1,5 @@
-import { Stepper } from "@/app/ui/stepper";
-import { stageLabelText, type Stage, type StageLabel } from "@/src/hiring/setup-definition";
+import { Stepper } from "@/components/display/stepper";
+import { stageLabelText, type Stage, type StageLabel } from "@/data/hiring/setup-definition";
 
 /**
  * E07-REQ-115: the role's stages in order with the current one marked. Read only: Move stays the only way to change stage.

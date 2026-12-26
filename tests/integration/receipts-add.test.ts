@@ -7,9 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as readRoute } from "@/app/(staff)/receipts/read/route";
 import { GET as fileRoute } from "@/app/(staff)/receipts/files/[fileId]/route";
 import { POST as uploadRoute } from "@/app/(staff)/receipts/upload/route";
-import { AccessRefusedError, type UserActor } from "@/src/access";
-import { addReceiptFile, deleteReceipt, getReceiptFile, getReceiptView, listReceiptRows, readReceipt, saveReceipt, setReceiptPaidBy, type SaveReceiptInput } from "@/src/access/receipts-add";
-import { addAccount, addChartYear } from "@/src/access/receipts-setup";
+import { AccessRefusedError, type UserActor } from "@/data/access";
+import { addReceiptFile, deleteReceipt, getReceiptFile, getReceiptView, listReceiptRows, readReceipt, saveReceipt, setReceiptPaidBy, type SaveReceiptInput } from "@/data/access/receipts-add";
+import { addAccount, addChartYear } from "@/data/access/receipts-setup";
 import {
   AiReceiptError,
   anthropicReceiptService,
@@ -17,13 +17,13 @@ import {
   RECEIPT_SYSTEM_PROMPT,
   setAiReceiptServiceForTests,
   type ReceiptInput,
-} from "@/src/platform/ai";
-import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
-import { sniffReceiptFile } from "@/src/receipts/file-kind";
-import { RECEIPT_FILE_MAX_BYTES, RECEIPT_MAX_FILES } from "@/src/receipts/model";
-import { draftFromReading, totalsDifference } from "@/src/receipts/reading";
-import { receipt, receiptAccountChoice, receiptReading, receiptSplit } from "@/src/receipts/schema";
-import { suggestAccounts, type Choice } from "@/src/receipts/suggest";
+} from "@/data/platform/ai-receipt-reading";
+import { memoryFileStore, setFileStoreForTests } from "@/data/platform/files";
+import { sniffPictureOrPdf } from "@/data/core/file-kind";
+import { RECEIPT_FILE_MAX_BYTES, RECEIPT_MAX_FILES } from "@/data/receipts/model";
+import { draftFromReading, totalsDifference } from "@/data/receipts/reading";
+import { receipt, receiptAccountChoice, receiptReading, receiptSplit } from "@/data/receipts/schema";
+import { suggestAccounts, type Choice } from "@/data/receipts/suggest";
 import { actorFor, addUser, auditEvents, giveReceiptsTo, type OpenTo, ownerDb, resetDatabase, setFinance, signIn, textOf } from "./helpers";
 
 const ORIGIN = new URL(process.env.BETTER_AUTH_URL ?? "http://localhost:3000").origin;
@@ -157,10 +157,10 @@ describe("adding a file", () => {
   });
 
   it("knows a file by its content, not its name", () => {
-    expect(sniffReceiptFile(new TextEncoder().encode("%PDF-1.7 made up"))).toBe("application/pdf");
-    expect(sniffReceiptFile(new TextEncoder().encode("\0\0\0\x18ftypheic made up"))).toBe("image/heic");
-    expect(sniffReceiptFile(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]))).toBe("image/png");
-    expect(sniffReceiptFile(new TextEncoder().encode("<html>receipt.jpg</html>"))).toBeNull();
+    expect(sniffPictureOrPdf(new TextEncoder().encode("%PDF-1.7 made up"))).toBe("application/pdf");
+    expect(sniffPictureOrPdf(new TextEncoder().encode("\0\0\0\x18ftypheic made up"))).toBe("image/heic");
+    expect(sniffPictureOrPdf(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]))).toBe("image/png");
+    expect(sniffPictureOrPdf(new TextEncoder().encode("<html>receipt.jpg</html>"))).toBeNull();
   });
 
   it("says when this person added the same file before, and keeps both; another person's is not told", async () => {

@@ -1,9 +1,9 @@
-import Link from "@/app/ui/link";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { listDecisionRecipients, ROLE_NOT_ENDED, type DecisionBatchScreen } from "@/src/access/messages";
-import { ROLE_NOT_FOUND } from "@/src/access/roles";
-import { requireStaffSession } from "@/src/identity/session";
-import { Refused } from "../../../refused";
+import Link from "@/components/controls/link";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { listDecisionRecipients, ROLE_NOT_ENDED, type DecisionBatchScreen } from "@/data/access/messages";
+import { ROLE_NOT_FOUND } from "@/data/access/roles";
+import { requireStaffSession } from "@/data/identity/session";
+import { Refused } from "@/components/display/refused";
 import { NotAvailable } from "../role-header";
 import { DecisionBatch } from "./decision-batch";
 

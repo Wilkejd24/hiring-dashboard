@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { type UserActor } from "@/src/access";
-import { getAlertSettings, sendNewApplicantAlerts, setAllAlerts, setRoleAlerts } from "@/src/access/applicant-alerts";
-import { addCandidate } from "@/src/access/candidates";
-import { saveRoleTeam } from "@/src/access/role-team";
-import { user } from "@/src/core/schema";
-import { getDb } from "@/src/platform/db";
-import * as email from "@/src/platform/email";
+import { type UserActor } from "@/data/access";
+import { getAlertSettings, sendNewApplicantAlerts, setAllAlerts, setRoleAlerts } from "@/data/access/applicant-alerts";
+import { addCandidate } from "@/data/access/candidates";
+import { saveRoleTeam } from "@/data/access/role-team";
+import { user } from "@/data/core/schema";
+import { getDb } from "@/data/platform/db";
+import * as email from "@/data/platform/email";
 import { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase } from "./helpers";
 
 /** Epic 16 story 1: who is told about a new application, and what the email holds. */

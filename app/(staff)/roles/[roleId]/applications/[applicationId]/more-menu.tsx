@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, Ellipsis } from "@/app/ui/icons";
-import { iconButton, menu as menuLook, menuItem } from "@/app/ui/styles";
+import { Check, Ellipsis } from "@/components/icons/icons";
+import { iconButton, menu as menuLook, menuItem } from "@/components/controls/styles";
 import { Dialog, secondaryButton } from "../../../ui";
 
 export type MoreItem =

@@ -1,12 +1,12 @@
 "use server";
 
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { listMessageTemplates, type TemplateOption } from "@/src/access/messages";
-import { getTodayContact, setLater, type LaterInput, type TodayContact } from "@/src/access/today";
-import { errorFields } from "@/src/core/log";
-import { fail, ok, type ActionResult } from "@/src/core/result";
-import { can } from "@/src/identity/permissions";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { listMessageTemplates, type TemplateOption } from "@/data/access/messages";
+import { getTodayContact, setLater, type LaterInput, type TodayContact } from "@/data/access/today";
+import { errorFields } from "@/data/core/log";
+import { fail, ok, type ActionResult } from "@/data/core/result";
+import { can } from "@/data/identity/permissions";
+import { requireStaffSession } from "@/data/identity/session";
 
 /**
  * "Later" and Undo. No revalidate: the row stays on screen as "Hidden until

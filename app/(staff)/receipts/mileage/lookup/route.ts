@@ -1,9 +1,9 @@
-import { actorFromSession } from "@/src/access";
-import { namePlaceHere, routeBetween, searchForPlaces } from "@/src/access/receipts-mileage";
-import { errorFields } from "@/src/core/log";
-import { fail } from "@/src/core/result";
-import { isSameOrigin } from "@/src/http/same-origin";
-import { staffSessionFrom } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { namePlaceHere, routeBetween, searchForPlaces } from "@/data/access/receipts-mileage";
+import { errorFields } from "@/data/core/log";
+import { fail } from "@/data/core/result";
+import { isSameOrigin } from "@/data/http/same-origin";
+import { staffSessionFrom } from "@/data/identity/session";
 
 export const dynamic = "force-dynamic";
 

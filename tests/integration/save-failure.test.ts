@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SAVE_FAILURE_MESSAGES, saveFailure, saveFailureKind } from "@/app/(staff)/save-failure";
+import { SAVE_FAILURE_MESSAGES, saveFailure, saveFailureKind } from "@/components/unsaved-work/save-failure";
 
 /**
  * Save resilience: a failed save from the browser says what happened. A page

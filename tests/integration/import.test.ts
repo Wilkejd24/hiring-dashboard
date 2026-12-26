@@ -2,20 +2,20 @@ import { readFile } from "node:fs/promises";
 import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as importRoute } from "@/app/imports/[roleId]/route";
-import { getApplication } from "@/src/access/candidates";
-import { uploadDocument, listDocuments } from "@/src/access/documents";
-import { confirmImport, IMPORT_FAILED_MESSAGE, IMPORT_MAY_HAVE_SAVED, openImport, previewImport } from "@/src/access/import";
-import { searchCandidates } from "@/src/access/search";
-import { changeRoleStatus, createRole, getRole, saveStages } from "@/src/access/roles";
-import { AccessRefusedError } from "@/src/access";
-import { documentMediaTypes, MAX_DOCUMENT_BYTES } from "@/src/core/document-types";
-import { MAX_ZIP_BYTES, SKIP_STAGE } from "@/src/core/import-format";
-import { document, documentText, person } from "@/src/core/schema";
-import { application, applicationDocument, applicationHistory } from "@/src/hiring/schema";
-import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
-import { getDb } from "@/src/platform/db";
-import { memoryFileStore, setFileStoreForTests, type FileStore } from "@/src/platform/files";
-import { setOcrServiceForTests } from "@/src/platform/ocr";
+import { getApplication } from "@/data/access/candidates";
+import { uploadDocument, listDocuments } from "@/data/access/documents";
+import { confirmImport } from "@/data/access/import-confirm"; import { IMPORT_FAILED_MESSAGE, IMPORT_MAY_HAVE_SAVED, openImport, previewImport } from "@/data/access/import";
+import { searchCandidates } from "@/data/access/search";
+import { changeRoleStatus, createRole, getRole, saveStages } from "@/data/access/roles";
+import { AccessRefusedError } from "@/data/access";
+import { documentMediaTypes, MAX_DOCUMENT_BYTES } from "@/data/core/document-types";
+import { MAX_ZIP_BYTES } from "@/data/core/import-zip-rules"; import { SKIP_STAGE } from "@/data/core/import-values";
+import { document, documentText, person } from "@/data/core/schema";
+import { application, applicationDocument, applicationHistory } from "@/data/hiring/schema";
+import { setAfterResponseForTests, type AfterResponseTask } from "@/data/http/after-response";
+import { getDb } from "@/data/platform/db";
+import { memoryFileStore, setFileStoreForTests, type FileStore } from "@/data/platform/files";
+import { setOcrServiceForTests } from "@/data/platform/ocr";
 import { buildDocx } from "@/tests/fixtures/docx";
 import { buildPdf } from "@/tests/fixtures/pdf";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, resetDatabase, signIn, ownerDb } from "./helpers";
@@ -28,8 +28,8 @@ import { driveCandidates, driveCsv, driveFiles, driveZip, fixtureBytes, indeedPa
  * pass through to the real code otherwise.
  */
 const faults = vi.hoisted(() => ({ htmlThrowsOn: null as string | null, confirmThrows: false }));
-vi.mock("@/src/core/html-text", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/src/core/html-text")>();
+vi.mock("@/data/core/html-text", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/data/core/html-text")>();
   return {
     ...actual,
     htmlToText: (html: string | Uint8Array) => {
@@ -39,8 +39,8 @@ vi.mock("@/src/core/html-text", async (importOriginal) => {
     },
   };
 });
-vi.mock("@/src/access/import", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/src/access/import")>();
+vi.mock("@/data/access/import-confirm", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/data/access/import-confirm")>();
   return {
     ...actual,
     confirmImport: async (...args: Parameters<typeof actual.confirmImport>) => {
@@ -60,7 +60,7 @@ type Choices = { stages?: Record<string, string>; outcomes?: Record<string, stri
 const csvOf = (...rows: string[]) => ({ text: `${[HEADER, ...rows].join("\n")}\n`, name: "export.csv" });
 const entriesOf = (zip: Uint8Array) => {
   // The browser's listing: the same code the server uses.
-  return import("@/src/core/import-zip").then((m) => m.listZip(zip));
+  return import("@/data/core/import-zip").then((m) => m.listZip(zip));
 };
 
 async function previewOk(actor: Actor, roleId: string, csv: { text: string; name: string }, choices: Choices = {}, zip?: Uint8Array) {

@@ -1,17 +1,20 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession } from "@/src/access";
-import { answerRequest, replaceInterviewer, type AnswerOutcome } from "@/src/access/interview-answers";
-import { confirmRequestedInterview, type Confirmed } from "@/src/access/interview-confirm";
-import { cancelOffer, copySchedulingLink, offerInterview, type OfferCancelled, type Offered } from "@/src/access/interview-offers";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { answerRequest, type AnswerOutcome } from "@/data/access/interview-answers";
+import { replaceInterviewer } from "@/data/access/interview-replace";
+import { confirmRequestedInterview, type Confirmed } from "@/data/access/interview-confirm";
+import { cancelOffer, type OfferCancelled } from "@/data/access/interview-offer-withdraw";
+import { copySchedulingLink } from "@/data/access/interview-scheduling-link";
+import { offerInterview, type Offered } from "@/data/access/interview-offers";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
 
 /**
  * Epic 14, story 14.5: the offer calls of the profile (E14-REQ-40, 41, 45, 46). The calls are in
- * `src/access/interview-offers.ts`; these only sign the request and refresh the page.
+ * `data/access/interview-offers.ts`; these only sign the request and refresh the page.
  */
 
 const FAILED = "Couldn't send the times. Check your connection and try again.";

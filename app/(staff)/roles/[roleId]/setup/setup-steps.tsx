@@ -1,10 +1,10 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import Link from "@/app/ui/link";
+import Link from "@/components/controls/link";
 import { useRouter } from "next/navigation";
-import { Check, ExternalLink } from "@/app/ui/icons";
-import { button } from "@/app/ui/styles";
+import { Check, ExternalLink } from "@/components/icons/icons";
+import { button } from "@/components/controls/styles";
 import { announceSaved, primaryButton, textButton } from "../../ui";
 import { SETUP_STEPS, stepHref } from "./setup-model";
 

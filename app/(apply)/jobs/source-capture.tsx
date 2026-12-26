@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { CHURCH } from "@/src/core/church";
-import { hostOf, normalizeSource, sourceFromReferrer } from "@/src/hiring/sources";
+import { CHURCH } from "@/data/core/church";
+import { hostOf, normalizeSource, sourceFromReferrer } from "@/data/hiring/sources";
 
 /** E13-REQ-01: the one sessionStorage key (per tab; no cookie, no third-party script). */
 export const SOURCE_STORAGE_KEY = "ccc.applySource";

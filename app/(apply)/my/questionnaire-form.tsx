@@ -2,23 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { answerField } from "@/src/hiring/answers";
-import { LONG_ANSWER_MAX, SHORT_ANSWER_MAX } from "@/src/hiring/setup-text";
-import type { StepQuestion } from "@/src/hiring/setup-definition";
+import { answerField } from "@/data/hiring/answers";
+import { LONG_ANSWER_MAX, SHORT_ANSWER_MAX } from "@/data/hiring/setup-text";
+import type { StepQuestion } from "@/data/hiring/setup-definition";
 import { readDraft, writeDraft } from "./drafts";
+import { FieldError } from "../field-error";
+import { control as input } from "../field-styles";
 
 type Answer = { ok: true } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
-
-const input = "block min-h-11 w-full rounded-(--radius) border border-border bg-surface px-3 py-2 text-base text-text placeholder:text-text-muted hover:border-border-strong focus:border-brand aria-[invalid=true]:border-danger-solid";
-
-function FieldError({ id, message }: { id: string; message?: string }) {
-  if (!message) return null;
-  return (
-    <p id={id} role="alert" className="mt-1 border-l-4 border-danger-solid pl-2 text-sm font-semibold text-text">
-      {message}
-    </p>
-  );
-}
 
 /**
  * E04-REQ-29..31: the questionnaire on the applicant's own page. Answers are

@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
-import { actorFromSession } from "@/src/access";
-import { getMileage, type Mileage } from "@/src/access/receipts-mileage";
-import { can } from "@/src/identity/permissions";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { getMileage, type Mileage } from "@/data/access/receipts-mileage";
+import { can } from "@/data/identity/permissions";
+import { requireStaffSession } from "@/data/identity/session";
 
 /** What a mileage page shows. Closed to this person, it is a page that does not exist. */
 export async function loadMileage(): Promise<Mileage> {

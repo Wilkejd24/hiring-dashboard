@@ -1,10 +1,10 @@
 // Story 21.1: the pure rules brought over from the old receipt app, with its tests. Every account is made up.
 import { describe, expect, it } from "vitest";
-import { parseChart } from "@/src/receipts/chart-parse";
-import { pickChartYear, yearOfDate } from "@/src/receipts/chart-year";
-import { effectiveMilesX100, formatMiles, formatRate, parseMilesX100, parseRateX10000, rangesOverlap, rateForDate, rateReminder, summarizeTrips, tripCents } from "@/src/receipts/mileage";
-import { centsToInput, formatCents, parseCents } from "@/src/receipts/money";
-import { defaultName, normalizeVendor } from "@/src/receipts/vendor";
+import { parseChart } from "@/data/receipts/chart-parse";
+import { pickChartYear, yearOfDate } from "@/data/receipts/chart-year";
+import { effectiveMilesX100, formatMiles, formatRate, parseMilesX100, parseRateX10000, rangesOverlap, rateForDate, rateReminder, summarizeTrips, tripCents } from "@/data/receipts/mileage";
+import { centsToInput, formatCents, parseCents } from "@/data/receipts/money";
+import { defaultName, normalizeVendor } from "@/data/receipts/vendor";
 
 const SAMPLE = `Assets,,
 1000,,General Checking - Sample Bank

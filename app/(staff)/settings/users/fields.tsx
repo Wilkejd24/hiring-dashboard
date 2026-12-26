@@ -1,6 +1,6 @@
-import { Chip } from "@/app/ui/chip";
-import { ClipboardCheck, Megaphone, Receipt, Users, type IconProps } from "@/app/ui/icons";
-import { moduleAccent } from "../../module-colors";
+import { Chip } from "@/components/display/chip";
+import { ClipboardCheck, Megaphone, Receipt, Users, type IconProps } from "@/components/icons/icons";
+import { moduleAccent } from "@/components/appearance/module-colors";
 import type { LeveledModule } from "./module-levels";
 
 const ICONS = { hiring: Users, onboarding: ClipboardCheck, receipts: Receipt, communications: Megaphone };

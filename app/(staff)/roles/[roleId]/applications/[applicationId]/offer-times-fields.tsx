@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { formatChurchClock, formatChurchWhen, wallToUtc, type SlotDay } from "@/src/hiring/slots";
-import { OFFER_SLOTS_MAX, OFFER_SLOTS_MIN, OFFER_WINDOW_CHOICES } from "@/src/hiring/offer-model";
+import { formatChurchClock, formatChurchWhen, wallToUtc, type SlotDay } from "@/data/hiring/slots";
+import { OFFER_SLOTS_MAX, OFFER_SLOTS_MIN, OFFER_WINDOW_CHOICES } from "@/data/hiring/offer-model";
 import { FieldError, inputClass, secondaryButton, textButton } from "../../../ui";
 
 const SHOWN_PER_DAY = 3;

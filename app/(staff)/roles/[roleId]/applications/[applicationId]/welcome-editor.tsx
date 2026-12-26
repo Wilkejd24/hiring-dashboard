@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { nothingToRead, NOTE_MAX } from "@/src/hiring/hire-page-model";
-import type { OnboardingView } from "@/src/hiring/onboarding";
-import { formatDay } from "../../../../format";
-import { saveWelcomeDetailsAction, sendWelcomeAction, type FormState, type WelcomeForm } from "../../../actions";
+import { nothingToRead, NOTE_MAX } from "@/data/hiring/hire-page-model";
+import type { OnboardingView } from "@/data/hiring/onboarding-view";
+import { formatDay } from "@/components/formatting/format";
+import { saveWelcomeDetailsAction, sendWelcomeAction, type WelcomeForm } from "../../../onboarding-actions";
+import type { FormState } from "../../../hiring-action-guard";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";
 
 const MAX_ITEMS = 10;

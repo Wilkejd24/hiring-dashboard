@@ -1,4 +1,4 @@
-import { clearedApplicantCookie } from "@/src/access/applicant";
+import { clearedApplicantCookie } from "@/data/access/applicant";
 
 export const dynamic = "force-dynamic";
 

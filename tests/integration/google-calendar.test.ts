@@ -3,40 +3,39 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { calendarConnection } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { calendarConnection } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import {
   FAKE_ACCESS_TOKEN,
   FAKE_CODE,
   FAKE_REFRESH_TOKEN,
   FAKE_ROTATED_REFRESH_TOKEN,
-  GOOGLE_SCOPES,
-  GoogleCalendarError,
-  accessToken,
+  readFakeState,
+  writeFakeState,
+  freshFakeState,
+} from "@/data/platform/google-calendar/fake-state";
+import { GOOGLE_SCOPES, hasRequiredScopes } from "@/data/platform/google-calendar/scopes";
+import { GoogleCalendarError, googleErrorFields, type GoogleOAuthError } from "@/data/platform/google-calendar/errors";
+import { accessToken, connectionAad } from "@/data/platform/google-calendar/church-connection";
+import {
   authorizeUrl,
-  codeChallengeFor,
-  connectionAad,
-  emailFromIdToken,
   exchangeAuthorizationCode,
-  freeBusy,
-  googleErrorFields,
-  type GoogleOAuthError,
-  hasRequiredScopes,
+  revoke,
+} from "@/data/platform/google-calendar/authorization";
+import {
+  codeChallengeFor,
+  emailFromIdToken,
   oauthCookieFrom,
   oauthCookieHeader,
   randomUrlToken,
-  readFakeState,
-  redirectUri,
-  revoke,
-  setGoogleCalendarServiceForTests,
-  setRetryDelaysForTests,
   signOAuthCookie,
   verifyOAuthCookie,
-  writeFakeState,
-  freshFakeState,
-  type GoogleTransport,
-} from "@/src/platform/google-calendar";
-import { open, seal } from "@/src/platform/secret-box";
+} from "@/data/platform/google-calendar/oauth-handshake";
+import { freeBusy } from "@/data/platform/google-calendar/free-busy";
+import { redirectUri } from "@/data/platform/google-calendar/settings";
+import { setGoogleCalendarServiceForTests, setRetryDelaysForTests } from "@/data/platform/google-calendar/retrying-transport";
+import { type GoogleTransport } from "@/data/platform/google-calendar/transport";
+import { open, seal } from "@/data/platform/secret-box";
 import { addUser, auditEvents, ownerDb, resetDatabase } from "./helpers";
 
 const KEY = Buffer.alloc(32, 5).toString("base64");

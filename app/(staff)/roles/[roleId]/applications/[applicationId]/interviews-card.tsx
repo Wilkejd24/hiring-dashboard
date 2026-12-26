@@ -1,13 +1,13 @@
-import { phoneLine } from "@/src/comms/interview-emails";
-import { Chip } from "@/app/ui/chip";
-import { Card } from "@/app/ui/card";
-import type { InterviewsView } from "@/src/access/interviews";
-import type { InterviewItem } from "@/src/hiring/interviews";
-import { formatChurchWhen } from "@/src/hiring/slots";
+import { phoneLine } from "@/data/comms/interview-emails/event-words";
+import { Chip } from "@/components/display/chip";
+import { Card } from "@/components/display/card";
+import type { InterviewsView } from "@/data/access/interviews";
+import type { InterviewItem } from "@/data/hiring/interview-list";
+import { formatChurchWhen } from "@/data/hiring/slots";
 import { InterviewerAnswers } from "./interviewer-answers";
 import { OfferedActions, type OfferedActionsContext } from "./offered-actions";
 import { Scorecards } from "./scorecards";
-import type { ScorecardView } from "@/src/access/scorecards";
+import type { ScorecardView } from "@/data/access/scorecards";
 import { InterviewRowActions } from "./interview-row-actions";
 
 const STATUS: Record<string, { label: string; variant: "info" | "neutral" | "warning" | "success" }> = {

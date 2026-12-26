@@ -1,5 +1,5 @@
-import type { FormAnswer, StepView } from "@/src/access/candidates";
-import { Card } from "@/app/ui/card";
+import type { FormAnswer, StepView } from "@/data/access/candidates";
+import { Card } from "@/components/display/card";
 import { AddedBy, Answers, StepFile } from "./steps-card";
 
 /**

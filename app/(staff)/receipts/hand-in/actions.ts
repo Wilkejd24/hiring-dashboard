@@ -1,13 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { handIn, setReceiptAccount, takeBack } from "@/src/access/receipts-hand-in";
-import { emailMileage, emailReceipts, handInMileage, setMyReportEmails, type EmailReceiptsRequest, type MileageReportRequest } from "@/src/access/receipts-report";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import { runAfterResponse } from "@/src/http/after-response";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { handIn, setReceiptAccount, takeBack } from "@/data/access/receipts-hand-in";
+import { emailMileage, emailReceipts, handInMileage, setMyReportEmails, type EmailReceiptsRequest, type MileageReportRequest } from "@/data/access/receipts-report";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import { runAfterResponse } from "@/data/http/after-response";
+import { requireStaffSession } from "@/data/identity/session";
 
 /** Handing in, undoing it and picking an account on the Hand in screen (story 21.4), and emailing reports (story 21.11). */
 

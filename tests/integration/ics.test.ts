@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addressOf, buildInvite, escapeIcsText, foldIcsLine, icsContentType, icsTime } from "@/src/comms/ics";
+import { addressOf, buildInvite, escapeIcsText, foldIcsLine, icsContentType, icsTime } from "@/data/comms/ics";
 
 /** Story 14.2 (E14-REQ-16): the pure `.ics` builder. */
 

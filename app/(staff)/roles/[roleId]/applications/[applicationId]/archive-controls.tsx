@@ -1,9 +1,9 @@
 "use client";
 
-import { button } from "@/app/ui/styles";
+import { button } from "@/components/controls/styles";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { deleteCandidateAction, setArchivedAction } from "../../../actions";
+import { deleteCandidateAction, setArchivedAction } from "../../../candidate-actions";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
 
 /** E07-REQ-15: the destructive confirm is Clay with white bold text (never Terracotta, which marks the one primary action). */

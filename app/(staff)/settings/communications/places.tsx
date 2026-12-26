@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, ChevronUp } from "@/app/ui/icons";
-import { button, iconButton, input } from "@/app/ui/styles";
-import { WEEKDAY_NAMES } from "@/src/communications/days";
-import { LEVEL_NAMES, LEVELS, PLACE_NAME_MAX, type PlaceRule } from "@/src/communications/model";
+import { ChevronDown, ChevronUp } from "@/components/icons/icons";
+import { button, iconButton, input } from "@/components/controls/styles";
+import { WEEKDAY_NAMES } from "@/data/communications/days";
+import { LEVEL_NAMES, LEVELS, PLACE_NAME_MAX, type PlaceRule } from "@/data/communications/model";
 import { PlaceGlyph } from "../../communications/place-icon";
 import { useSave } from "../../communications/use-save";
-import { mayDiscard } from "../../leaving";
+import { mayDiscard } from "@/components/unsaved-work/leaving";
 import { ErrorBox, useChanged, useUnsavedGuard } from "../../roles/ui";
 import { movePlaceAction, savePlaceAction } from "./actions";
 

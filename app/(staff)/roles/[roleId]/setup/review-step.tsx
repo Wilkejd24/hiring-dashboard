@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import Link from "@/app/ui/link";
+import Link from "@/components/controls/link";
 import { useRouter } from "next/navigation";
-import type { RoleStatus } from "@/src/hiring/model";
-import { link as linkClass } from "@/app/ui/styles";
-import { changeRoleStatusAction } from "../../actions";
+import type { RoleStatus } from "@/data/hiring/model";
+import { link as linkClass } from "@/components/controls/styles";
+import { changeRoleStatusAction } from "../../role-actions";
 import { RoleStatusBadge } from "../../badges";
 import { announceSaved, ErrorBox, primaryButton } from "../../ui";
 import { stepHref } from "./setup-model";

@@ -1,0 +1,22 @@
+/** What `staff-access.test.ts` calls each request action with, as someone the module is closed to. */
+export const requestActions = (X: () => string): Record<string, () => unknown[]> => ({
+    sendRequestAction: () => [{ what: "x", audience: "x", when: "unsure", date: "", note: "" }],
+    changeRequestAction: () => [X(), "2027-01-05T00:00:00.000Z", { what: "x", audience: "x", when: "unsure", date: "", note: "" }],
+    takeBackRequestAction: () => [X(), "2027-01-05T00:00:00.000Z"],
+    declineRequestAction: () => [X(), "2027-01-05T00:00:00.000Z", "x"],
+    markAnswersSeenAction: () => [[]],
+    sayYesAction: () => [X(), "2027-01-05T00:00:00.000Z", { level: 1, placeIds: [], when: "event", date: "", weeks: "", jobs: [], line: "" }],
+    askTheAskerAction: () => [X(), "2027-01-05T00:00:00.000Z", "x"],
+    writeBackAction: () => [X(), "2027-01-05T00:00:00.000Z", "x"],
+    settleChangeAction: () => [X(), "2027-01-05T00:00:00.000Z", ""],
+    setJobDoneAction: () => [X(), { done: true, link: "" }],
+    saveBriefAction: () => [X(), { version: "x", values: {} }],
+    markSentAction: () => [X(), "x", true],
+    askForFactsAction: () => [X(), "x", "https://example.org"],
+    checkFactsAction: () => [X(), "x", { right: true, note: "" }],
+    addJobAction: () => [X(), "design"],
+    removeJobAction: () => [X()],
+    addAttachmentsAction: () => [X(), [{ spot: "extra", link: "example.org", note: "" }]],
+    removeAttachmentAction: () => [X()],
+    discardUploadAction: () => [X()],
+});

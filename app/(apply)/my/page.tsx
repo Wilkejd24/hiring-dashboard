@@ -1,9 +1,9 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { APPLICANT_COOKIE, getApplicantPage } from "@/src/access/applicant";
-import { formatDay } from "../../(staff)/format";
+import { APPLICANT_COOKIE, getApplicantPage } from "@/data/access/applicant";
+import { formatDay } from "@/components/formatting/format";
 import { ExpiredContent } from "./expired-content";
-import { getWelcomeTasks } from "@/src/access/new-hire-tasks";
+import { getWelcomeTasks } from "@/data/access/new-hire-tasks";
 import { Welcome } from "./welcome";
 import { ClearDrafts } from "./clear-drafts";
 import { QuestionnaireForm } from "./questionnaire-form";

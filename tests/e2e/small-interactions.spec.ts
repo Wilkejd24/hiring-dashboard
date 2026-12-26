@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
-import { defaultSetupDefinition } from "../../src/hiring/setup-definition";
+import { defaultSetupDefinition } from "../../data/hiring/setup-definition";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 import { expectNoSeriousA11yIssues } from "./axe";
 

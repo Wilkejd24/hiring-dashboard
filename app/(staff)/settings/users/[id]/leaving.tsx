@@ -1,25 +1,25 @@
-import { Card } from "@/app/ui/card";
-import { Chip } from "@/app/ui/chip";
-import Link from "@/app/ui/link";
-import { link } from "@/app/ui/styles";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getLeaving, getLeftReceipts, type Leaving, type Left } from "@/src/access/leaving";
-import { getLeftTimeOff } from "@/src/access/time-off-setup";
-import { errorFields } from "@/src/core/log";
-import type { StaffSession } from "@/src/identity/session";
-import { countWords, needsWords } from "@/src/receipts/hand-in-model";
-import { formatMiles } from "@/src/receipts/mileage";
-import { formatCents } from "@/src/receipts/money";
-import { formatDayTime } from "../../../format";
+import { Card } from "@/components/display/card";
+import { Chip } from "@/components/display/chip";
+import Link from "@/components/controls/link";
+import { link } from "@/components/controls/styles";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { getLeaving, getLeftReceipts, type Leaving, type Left } from "@/data/access/leaving";
+import { getLeftTimeOff } from "@/data/access/time-off-setup";
+import { errorFields } from "@/data/core/log";
+import type { StaffSession } from "@/data/identity/session";
+import { countWords, needsWords } from "@/data/receipts/hand-in-model";
+import { formatMiles } from "@/data/receipts/mileage";
+import { formatCents } from "@/data/receipts/money";
+import { formatDayTime } from "@/components/formatting/format";
 import { SavedMessage } from "../../../roles/ui";
 import { tripTitle } from "../../../receipts/hand-in/words";
 import { dayWords } from "../../../receipts/words";
-import { financeInUse } from "../../../receipts-open";
+import { financeInUse } from "@/components/menu/receipts-open";
 import { HandInForButton, LeftReceiptRow, TurnOffLink } from "./leaving-forms";
 
 /**
  * Story 19.9: "Before you're done", on the page of someone who has been deactivated. It is read apart from the rest of
- * the page, so that deactivating never waits for it or fails with it. The reads are all in src/access/leaving.
+ * the page, so that deactivating never waits for it or fails with it. The reads are all in data/access/leaving.
  */
 export async function BeforeYoureDone({ staff, userId }: { staff: StaffSession; userId: string }) {
   const finance = await financeInUse();
@@ -102,9 +102,9 @@ export async function BeforeYoureDone({ staff, userId }: { staff: StaffSession; 
       {timeOff ? (
         <Card title="Time off" data-testid="leaving-time-off">
           {timeOff.waiting ? <p className="text-base">{timeOff.waiting === 1 ? "A request of theirs was" : `${timeOff.waiting} requests of theirs were`} still waiting. Nobody needs to answer now.</p> : null}
-          {timeOff.job ? (
+          {timeOff.approver ? (
             <>
-              <p className="text-base">{timeOff.job === "approver" ? "They were the one who answers requests." : "They were the backup for answering requests."} Choose someone else.</p>
+              <p className="text-base">They were the one who answers requests. Choose someone else.</p>
               <Link href="/settings/time-off" className={`${link} inline-flex min-h-11 items-center text-base`}>
                 Time off settings
               </Link>

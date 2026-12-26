@@ -3,10 +3,10 @@
 import dynamic from "next/dynamic";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
-import { Ellipsis } from "@/app/ui/icons";
-import { iconButton, menu as menuLook, menuItem } from "@/app/ui/styles";
-import type { RowActionKey } from "@/src/hiring/row-actions";
-import { setArchivedAction } from "../actions";
+import { Ellipsis } from "@/components/icons/icons";
+import { iconButton, menu as menuLook, menuItem } from "@/components/controls/styles";
+import type { RowActionKey } from "@/data/hiring/row-actions";
+import { setArchivedAction } from "../candidate-actions";
 import { announceSaved, textButton } from "../ui";
 import type { StageOption } from "./move-to-dialog";
 

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "@/app/ui/link";
+import Link from "@/components/controls/link";
 import { notFound } from "next/navigation";
-import { getJob, TURNSTILE_ACTION, turnstileSiteKey } from "@/src/access/public";
-import { ChevronLeft } from "@/app/ui/icons";
+import { getJob, TURNSTILE_ACTION, turnstileSiteKey } from "@/data/access/public";
+import { ChevronLeft } from "@/components/icons/icons";
 import { ApplyForm } from "../apply-form";
 
 export const dynamic = "force-dynamic";

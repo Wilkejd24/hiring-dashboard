@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Card } from "@/app/ui/card";
-import { button, input } from "@/app/ui/styles";
-import type { UsualTrip } from "@/src/access/receipts-mileage";
-import type { ActionResult } from "@/src/core/result";
-import { USUAL_NAME_MAX, routeLine } from "@/src/receipts/trip-model";
+import { Card } from "@/components/display/card";
+import { button, input } from "@/components/controls/styles";
+import type { UsualTrip } from "@/data/access/receipts-mileage";
+import type { ActionResult } from "@/data/core/result";
+import { USUAL_NAME_MAX, routeLine } from "@/data/receipts/trip-model";
 import { ErrorBox, announceSaved, useUnsavedGuard } from "../../roles/ui";
 import { addUsualTripAction, removeUsualTripAction, renameUsualTripAction } from "./actions";
 import { miles } from "./format";

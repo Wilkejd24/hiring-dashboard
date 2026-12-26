@@ -3,9 +3,9 @@
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Dialog, ErrorBox, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../ui";
-import { textarea } from "@/app/ui/styles";
-import { PIECE_TEXT_MAX, type PostPiece } from "@/src/hiring/role-posts-model";
-import type { PieceView } from "@/src/hiring/role-posts-view";
+import { textarea } from "@/components/controls/styles";
+import { PIECE_TEXT_MAX, type PostPiece } from "@/data/hiring/role-posts-model";
+import type { PieceView } from "@/data/hiring/role-posts-view";
 import { savePostTextAction } from "./actions";
 import { RowMenu } from "./row-menu";
 

@@ -1,4 +1,4 @@
-import { reviewCredential } from "@/src/access/review";
+import { reviewCredential } from "@/data/access/review";
 import {
   cookieSecure,
   pendingCookieName,
@@ -6,8 +6,8 @@ import {
   serializeCookie,
   viewerCookie,
   viewerCookieName,
-} from "@/src/core/review-session";
-import { isSameOrigin } from "@/src/http/same-origin";
+} from "@/data/core/review-session";
+import { isSameOrigin } from "@/data/http/same-origin";
 
 export const dynamic = "force-dynamic";
 

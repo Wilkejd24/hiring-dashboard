@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { httpsRedirect } from "@/src/http/https-redirect";
+import { httpsRedirect } from "@/data/http/https-redirect";
 
 describe("httpsRedirect (INV-10)", () => {
   it("redirects plain HTTP to the same URL over HTTPS", () => {

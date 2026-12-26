@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hostOf, normalizeSource, sourceFromReferrer, sourceLabel } from "@/src/hiring/sources";
+import { hostOf, normalizeSource, sourceFromReferrer, sourceLabel } from "@/data/hiring/sources";
 
 describe("story 13.1: where applicants came from (pure)", () => {
   it("E13-REQ-01: normalizeSource lower-cases, keeps a-z 0-9 - _, cuts to 40, and empty is none", () => {

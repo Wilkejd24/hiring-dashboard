@@ -1,7 +1,7 @@
-import type { HistoryItem, NoteItem } from "@/src/access/candidates";
-import type { ContactItem, MessageItem, ReplyItem } from "@/src/access/messages";
-import { noteThreads, type NoteThread } from "@/src/hiring/note-threads";
-import { churchDate } from "@/src/comms/model";
+import type { HistoryItem, NoteItem } from "@/data/access/candidates";
+import type { ContactItem, MessageItem, ReplyItem } from "@/data/access/messages";
+import { noteThreads, type NoteThread } from "@/data/hiring/note-threads";
+import { churchDate } from "@/data/comms/model";
 
 /**
  * Story 10 (E07-REQ-35, 36): the Activity tab's one list. A note, a message and

@@ -1,9 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession } from "@/src/access";
-import { completeMyTask } from "@/src/access/my-tasks";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { completeMyTask } from "@/data/access/my-tasks";
+import { requireStaffSession } from "@/data/identity/session";
 
 /** Story 20.3: "Mark done" on one's own task, from Home or My tasks. */
 export async function completeMyTaskAction(taskId: string): Promise<{ ok: true } | { ok: false; message: string }> {

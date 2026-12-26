@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { STORAGE_FAILED_MESSAGE, uploadDocument } from "@/src/access/documents";
-import { document } from "@/src/core/schema";
-import { getDb } from "@/src/platform/db";
+import { STORAGE_FAILED_MESSAGE, uploadDocument } from "@/data/access/documents";
+import { document } from "@/data/core/schema";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addCandidateOk, addUser, openRole, resetDatabase } from "./helpers";
 
-// On Workers without the DOCUMENTS binding, getFileStore() throws (src/platform/files.ts).
-vi.mock("@/src/platform/files", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/src/platform/files")>()),
+// On Workers without the DOCUMENTS binding, getFileStore() throws (data/platform/files.ts).
+vi.mock("@/data/platform/files", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/data/platform/files")>()),
   getFileStore: () => {
     throw new Error("The DOCUMENTS file storage binding is missing.");
   },

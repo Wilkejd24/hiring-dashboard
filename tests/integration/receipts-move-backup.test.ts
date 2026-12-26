@@ -2,9 +2,9 @@
 import { zipSync } from "fflate";
 import initSqlJs from "sql.js";
 import { describe, expect, it } from "vitest";
-import { NotABackup, openBackup, type SqlJs } from "@/src/receipts/move/backup";
-import { matchPeople } from "@/src/receipts/move/match";
-import { readEntry, zipEntries } from "@/src/receipts/move/zip";
+import { NotABackup, openBackup, type SqlJs } from "@/data/receipts/move/backup";
+import { matchPeople } from "@/data/receipts/move/match";
+import { readEntry, zipEntries } from "@/data/receipts/move/zip";
 import { jpeg, OLD, oldBackup, storyTables } from "../fixtures/old-backup";
 
 const sqlJs = () => initSqlJs() as Promise<SqlJs>;

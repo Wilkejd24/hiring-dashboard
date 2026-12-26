@@ -1,9 +1,9 @@
 "use client";
 
-import { LOGO } from "@/app/ui/icons";
-import { button } from "@/app/ui/styles";
-import type { MyTimeOff } from "@/src/access/time-off-views";
-import { daysWords } from "@/src/time-off/model";
+import { LOGO } from "@/components/icons/icons";
+import { button } from "@/components/controls/styles";
+import type { MyTimeOff } from "@/data/access/time-off-views";
+import { daysWords } from "@/data/time-off/model";
 import { useSave } from "../communications/use-save";
 import { markTimeOffSeenAction } from "./actions";
 import { AskButton } from "./ask-button";
@@ -15,6 +15,9 @@ export function AnswerRow({ r, today }: { r: MyTimeOff; today: string }) {
   const seen = () => save(() => markTimeOffSeenAction(r.id, r.stamp), null);
   const days = daysWords(r, today);
   const no = r.state === "no";
+  const title = r.added ? `${r.by} added ${days} for you` : `${no ? "No" : "Yes"} to ${days}`;
+  // After a no to other days the old ones stand, so there is nothing else to ask for.
+  const still = no && r.instead ? `You still have ${daysWords(r.instead, today)} off.` : "";
   return (
     <li className="px-5 py-3.5 max-[759px]:px-4" data-testid="time-off-answer">
       <div className="flex gap-3 min-[760px]:items-center">
@@ -22,14 +25,15 @@ export function AnswerRow({ r, today }: { r: MyTimeOff; today: string }) {
         <div className="flex min-w-0 flex-1 flex-col gap-3 min-[760px]:flex-row min-[760px]:items-center min-[760px]:justify-between">
           <div className="min-w-0">
             <p className="m-0 font-semibold break-words">
-              {no ? "No" : "Yes"} to {days}
+              {title}
             </p>
-            <p className="m-0 text-sm break-words whitespace-pre-line text-text-muted">{no ? `${r.by}: “${r.reason}”` : `From ${r.by} · Time off`}</p>
+            <p className="m-0 text-sm break-words whitespace-pre-line text-text-muted">{no ? `${r.by}: “${r.reason}”` : r.added ? "Time off" : `From ${r.by} · Time off`}</p>
+            {still ? <p className="m-0 text-sm text-text-muted">{still}</p> : null}
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
             {/* Put away once other days are asked for; a look at the month leaves it. */}
-            {no ? <AskButton today={today} label="Ask for other days" onSent={seen} /> : null}
-            <button type="button" className={button({ variant: no ? "ghost" : "secondary" })} disabled={pending} onClick={seen}>
+            {no && !r.instead ? <AskButton today={today} label="Ask for other days" onSent={seen} /> : null}
+            <button type="button" className={button({ variant: no && !r.instead ? "ghost" : "secondary" })} disabled={pending} onClick={seen}>
               Got it<span className="sr-only">, {days}</span>
             </button>
           </div>

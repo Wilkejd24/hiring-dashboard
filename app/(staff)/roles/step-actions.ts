@@ -1,15 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession } from "@/src/access";
-import { recordStepForCandidate, reopenStep, saveSteps, sendStep, type StaffStepPost } from "@/src/access/steps";
-import { extractDocumentText } from "@/src/access/text-extraction";
-import { MAX_DOCUMENT_BYTES } from "@/src/core/document-types";
-import { runAfterResponse } from "@/src/http/after-response";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import { formQuestionsOf, stepsOf, type CandidateStep, type FormQuestion } from "@/src/hiring/setup-definition";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { recordStepForCandidate, type StaffStepPost } from "@/data/access/step-staff-record";
+import { reopenStep, saveSteps, sendStep } from "@/data/access/steps";
+import { extractDocumentText } from "@/data/access/text-extraction";
+import { MAX_DOCUMENT_BYTES } from "@/data/core/document-types";
+import { runAfterResponse } from "@/data/http/after-response";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import { formQuestionsOf, stepsOf, type CandidateStep, type FormQuestion } from "@/data/hiring/setup-definition";
+import { requireStaffSession } from "@/data/identity/session";
 
 /** Server actions for candidate steps (story 4.3): the Setup tab's Steps editor and the profile's Steps card. */
 

@@ -9,10 +9,10 @@ import {
   isPreviewable,
   isSearchableType,
   MAX_DOCUMENT_BYTES,
-} from "@/src/core/document-types";
-import { FILE_LINK_SECONDS, signFileLink, verifyFileLink } from "@/src/core/file-link";
-import { contentDisposition } from "@/src/http/content-disposition";
-import { isSameOrigin } from "@/src/http/same-origin";
+} from "@/data/core/document-types";
+import { FILE_LINK_SECONDS, signFileLink, verifyFileLink } from "@/data/core/file-link";
+import { contentDisposition } from "@/data/http/content-disposition";
+import { isSameOrigin } from "@/data/http/same-origin";
 
 const bytes = (...values: (number | string)[]) =>
   new Uint8Array(values.flatMap((v) => (typeof v === "string" ? [...new TextEncoder().encode(v)] : [v])));

@@ -1,12 +1,13 @@
 "use client";
 
-import Link from "@/app/ui/link";
-import { TriangleAlert } from "@/app/ui/icons";
-import { ReasonChip } from "@/app/ui/reason-chip";
-import { link as linkLook } from "@/app/ui/styles";
+import Link from "@/components/controls/link";
+import { TriangleAlert } from "@/components/icons/icons";
+import { ReasonChip } from "@/components/display/reason-chip";
+import { link as linkLook } from "@/components/controls/styles";
 import { NO_CONTACT_CHIP } from "../../../badges";
-import type { NeedsYouReason } from "@/src/access/needs-you";
-import { OfferedMoveButton, type Candidate, type OfferedMove } from "./move-menu";
+import type { NeedsYouReason } from "@/data/access/needs-you";
+import { OfferedMoveButton, type OfferedMove } from "./offered-move-button";
+import { type Candidate } from "./move-wording";
 import { openProfileDialog } from "./profile-dialogs";
 
 /** What to do about each reason, in a few words. */

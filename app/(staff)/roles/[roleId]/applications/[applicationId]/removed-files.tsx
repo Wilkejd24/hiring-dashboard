@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { formatDay } from "../../../../format";
+import { formatDay } from "@/components/formatting/format";
 import { Dialog, ErrorBox, primaryButton, textButton } from "../../../ui";
 import { eraseDocumentAction } from "./document-actions";
 import { FORBIDDEN } from "./send-file";

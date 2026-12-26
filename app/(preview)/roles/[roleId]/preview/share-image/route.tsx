@@ -1,8 +1,8 @@
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getRolePreview } from "@/src/access/roles";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { getRolePreview } from "@/data/access/roles";
 import { jobMeta, shareImage } from "@/app/(apply)/jobs/og/draw";
-import { employmentTypeLabel } from "@/src/hiring/model";
-import { getStaffSession } from "@/src/identity/session";
+import { employmentTypeLabel } from "@/data/hiring/model";
+import { getStaffSession } from "@/data/identity/session";
 
 export const dynamic = "force-dynamic";
 

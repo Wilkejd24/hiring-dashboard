@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { MapPin } from "@/app/ui/icons";
-import { input } from "@/app/ui/styles";
-import type { FoundPlace } from "@/src/access/receipts-mileage";
-import type { ActionResult } from "@/src/core/result";
-import { shortPlace, type TripEnd } from "@/src/receipts/trip-model";
+import { MapPin } from "@/components/icons/icons";
+import { input } from "@/components/controls/styles";
+import type { FoundPlace } from "@/data/access/receipts-mileage";
+import type { ActionResult } from "@/data/core/result";
+import { shortPlace, type TripEnd } from "@/data/receipts/trip-model";
 
 export type Shortcut = { key: string; label: string; place: TripEnd };
 

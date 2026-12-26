@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { chipClass } from "@/app/ui/chip";
-import { ShieldCheck } from "@/app/ui/icons";
-import { button, link } from "@/app/ui/styles";
-import { settledAccess, type FullAccess, type HiringLevel } from "@/src/identity/permissions";
+import { chipClass } from "@/components/display/chip";
+import { ShieldCheck } from "@/components/icons/icons";
+import { button, link } from "@/components/controls/styles";
+import { settledAccess, type FullAccess, type HiringLevel } from "@/data/identity/permissions";
 import { announceSaved, Dialog, SavedMessage, useChanged, useUnsavedGuard } from "../../../roles/ui";
 import { inHandsAction, updateUserAction, type InHandsView, type SavedUser } from "../actions";
 import { FormError, ModuleIcon } from "../fields";

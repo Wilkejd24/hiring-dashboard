@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "@/app/ui/link";
+import Link from "@/components/controls/link";
 import { SavedMessage } from "../../../roles/ui";
 import { loadMileage } from "../load";
 import { MyPlaces } from "./my-places";

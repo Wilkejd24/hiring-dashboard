@@ -1,10 +1,11 @@
 "use client";
 
-import Link from "@/app/ui/link";
+import Link from "@/components/controls/link";
 import { useActionState, useState } from "react";
-import { updateApplicantAction, type FormState } from "../../../actions";
-import { EmailInput, PhoneInput } from "@/app/ui/contact-inputs";
-import { formatPhone } from "@/src/core/phone-format";
+import { updateApplicantAction } from "../../../candidate-actions";
+import type { FormState } from "../../../hiring-action-guard";
+import { EmailInput, PhoneInput } from "@/components/controls/contact-inputs";
+import { formatPhone } from "@/data/core/phone-format";
 import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton, useUnsavedGuard, useChanged } from "../../../ui";
 
 type Details = { applicationId: string; name: string; email: string; phone: string; source: string };

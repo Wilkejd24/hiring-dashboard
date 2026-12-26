@@ -1,18 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { Callout } from "@/app/ui/callout";
-import { Chip } from "@/app/ui/chip";
-import { Copy, ExternalLink, Palette } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import { button, input, link as linkStyle, textarea } from "@/app/ui/styles";
-import type { DesignView } from "@/src/access/communications-design";
-import { BRIEF_NAMES, DESIGN_STATES, type BriefValues, DESIGN_STATE_NAMES, type DesignState } from "@/src/communications/design";
-import { monthDay } from "@/src/communications/days";
-import { REQUEST_NOTE_MAX } from "@/src/communications/model";
-import { announceSaved, ErrorBox, useUnsavedGuard } from "../../roles/ui";
+import { Callout } from "@/components/display/callout";
+import { Chip } from "@/components/display/chip";
+import { ExternalLink, Palette } from "@/components/icons/icons";
+import { button, input, textarea } from "@/components/controls/styles";
+import type { DesignView } from "@/data/access/communications-design";
+import { DESIGN_STATES, DESIGN_STATE_NAMES, type DesignState } from "@/data/communications/design";
+import { monthDay } from "@/data/communications/days";
+import { REQUEST_NOTE_MAX } from "@/data/communications/model";
+import { ErrorBox, useUnsavedGuard } from "../../roles/ui";
 import { useSave } from "../use-save";
 import { askForFactsAction, checkFactsAction, markSentAction, setJobDoneAction } from "./actions";
+import { BriefRows } from "./brief-rows";
+import { DesignFiles } from "./design-files";
 
 const card = "flex flex-col gap-3 rounded-(--radius-lg) border border-border bg-surface p-4 shadow-card";
 const big = "min-h-11 text-base";
@@ -46,6 +47,7 @@ export function DesignCard({ design, asker, mine }: { design: DesignView; asker:
             </Callout>
           ) : null}
           <BriefRows design={design} values={work.values} />
+          <DesignFiles design={design} />
           <div className="flex flex-wrap gap-2">
             {work.designUrl ? (
               <a href={work.designUrl} target="_blank" rel="noopener" className={`${button()} ${big} flex-1`}>
@@ -95,6 +97,8 @@ export function DesignCard({ design, asker, mine }: { design: DesignView; asker:
         </>
       )}
 
+      {state !== "to_send" ? <DesignFiles design={design} /> : null}
+
       {state !== "to_send" && design.sentOn ? (
         <details className="text-sm">
           <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-accent">What the design team was asked</summary>
@@ -125,65 +129,6 @@ function Steps({ state }: { state: DesignState }) {
         </li>
       ))}
     </ol>
-  );
-}
-
-/** Each answer in the order of the design team's form, with its own copy button. */
-function BriefRows({ design, values }: { design: DesignView; values: BriefValues }) {
-  const [failed, setFailed] = useState(false);
-  const yesNo = (v: boolean | null) => (v === null ? "" : v ? "Yes" : "No");
-  const rows: [keyof BriefValues, string, string?][] = [
-    ["title", values.title],
-    ["finalized", yesNo(values.finalized)],
-    ["content", values.content],
-    // Their form takes year/month/day.
-    ["firstDraftOn", monthDay(values.firstDraftOn), values.firstDraftOn.replaceAll("-", "/")],
-    ["finalOn", monthDay(values.finalOn), values.finalOn.replaceAll("-", "/")],
-    ["sizes", values.sizes.join(", ")],
-    ["bleeds", yesNo(values.bleeds)],
-    ["audience", values.audience],
-    ["inspiration", values.inspiration],
-    ["description", values.description],
-    ["fileTypes", values.fileTypes.join(", ")],
-    ["stockPhotos", yesNo(values.stockPhotos)],
-  ];
-  const open = rows.filter(([, words]) => words === "").map(([key]) => BRIEF_NAMES[key]);
-  const copy = async (words: string, name: string) => {
-    try {
-      await navigator.clipboard.writeText(words);
-      setFailed(false);
-      announceSaved(`Copied: ${name}`);
-    } catch {
-      setFailed(true);
-    }
-  };
-  return (
-    <div data-testid="brief-rows">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="m-0 text-sm font-semibold">Ready for the design team’s form</h3>
-        <Link href={`/communications/requests/${design.requestId}/brief`} className={`${linkStyle} inline-flex min-h-11 items-center text-sm`}>
-          Edit<span className="sr-only"> the brief</span>
-        </Link>
-      </div>
-      <ul className="m-0 list-none divide-y divide-divider border-t border-divider p-0">
-        {rows
-          .filter(([, words]) => words !== "")
-          .map(([key, words, copied]) => (
-            <li key={key} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 py-1.5 text-sm">
-              <div className="min-w-0 py-1">
-                <span className="block text-[13px] text-text-muted">{BRIEF_NAMES[key]}</span>
-                <span className="block whitespace-pre-wrap break-words">{words}</span>
-              </div>
-              <button type="button" className="grid size-11 place-items-center rounded-(--radius) border-0 bg-transparent text-text-muted hover:bg-surface-subtle" onClick={() => copy(copied ?? words, BRIEF_NAMES[key])}>
-                <Copy size={16} />
-                <span className="sr-only">Copy: {BRIEF_NAMES[key]}</span>
-              </button>
-            </li>
-          ))}
-      </ul>
-      {open.length > 0 ? <p className="m-0 border-t border-divider pt-2 text-[13px] text-text-muted">Not answered yet: {open.join(" · ")}</p> : null}
-      {failed ? <ErrorBox>Couldn’t copy. Select the words and copy them by hand.</ErrorBox> : null}
-    </div>
   );
 }
 

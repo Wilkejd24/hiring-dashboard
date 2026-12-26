@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Card } from "@/app/ui/card";
-import { button, input } from "@/app/ui/styles";
-import type { PlanningCenterSetup } from "@/src/access/communications-calendar";
-import { longDayYear } from "@/src/communications/days";
+import { Card } from "@/components/display/card";
+import { button, input } from "@/components/controls/styles";
+import type { PlanningCenterSetup } from "@/data/access/communications-calendar";
+import { longDayYear } from "@/data/communications/days";
 import { useSave } from "../../communications/use-save";
 import { ErrorBox, useUnsavedGuard } from "../../roles/ui";
 import { connectPlanningCenterAction, disconnectPlanningCenterAction } from "./actions";

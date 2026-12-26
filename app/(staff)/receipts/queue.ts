@@ -1,5 +1,5 @@
-import { sniffReceiptFile } from "@/src/receipts/file-kind";
-import { RECEIPT_FILE_MAX_BYTES, RECEIPT_TOO_LARGE, RECEIPT_WRONG_TYPE } from "@/src/receipts/model";
+import { sniffPictureOrPdf } from "@/data/core/file-kind";
+import { RECEIPT_FILE_MAX_BYTES, RECEIPT_TOO_LARGE, RECEIPT_WRONG_TYPE } from "@/data/receipts/model";
 import { copiesOf } from "./process";
 
 /**
@@ -84,7 +84,7 @@ export async function waitingFor(owner: string): Promise<Waiting[]> {
 /** Why a chosen file cannot be a receipt, or null. The server checks the same again. */
 export async function refusalOf(file: Blob): Promise<string | null> {
   if (file.size > RECEIPT_FILE_MAX_BYTES) return RECEIPT_TOO_LARGE;
-  return sniffReceiptFile(new Uint8Array(await file.slice(0, 16).arrayBuffer())) ? null : RECEIPT_WRONG_TYPE;
+  return sniffPictureOrPdf(new Uint8Array(await file.slice(0, 16).arrayBuffer())) ? null : RECEIPT_WRONG_TYPE;
 }
 
 export async function keep(owner: string, files: File[], receiptId: string = crypto.randomUUID(), append = false): Promise<Waiting> {

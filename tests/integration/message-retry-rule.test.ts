@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { retryRule, SAFE_RETRY_WINDOW_MS, STALE_SENDING_MS } from "@/src/comms/model";
+import { retryRule, SAFE_RETRY_WINDOW_MS, STALE_SENDING_MS } from "@/data/comms/model";
 
 /** Story 6.10: when a message may be retried with its key, only resent after confirming, or not at all. */
 describe("retryRule", () => {

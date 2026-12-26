@@ -8,8 +8,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GET as financeExport } from "@/app/(staff)/receipts/finance/export/route";
 import { GET as financeFile } from "@/app/(staff)/receipts/finance/files/[fileId]/route";
 import { GET as myExport } from "@/app/(staff)/receipts/export/route";
-import { AccessRefusedError, type UserActor } from "@/src/access";
-import { addReceiptFile, deleteReceipt, getReceiptView, listReceiptRows, saveReceipt, setReceiptPaidBy, type SaveReceiptInput } from "@/src/access/receipts-add";
+import { AccessRefusedError, type UserActor } from "@/data/access";
+import { addReceiptFile, deleteReceipt, getReceiptView, listReceiptRows, saveReceipt, setReceiptPaidBy, type SaveReceiptInput } from "@/data/access/receipts-add";
 import {
   countWaiting,
   findHandedInFile,
@@ -27,13 +27,13 @@ import {
   setReceiptAccount,
   takeBack,
   undoPaidBack,
-} from "@/src/access/receipts-hand-in";
-import { addTrip, changeTrip, deleteTrip, getMileage } from "@/src/access/receipts-mileage";
-import { addAccount, addChartYear, saveMileageRate } from "@/src/access/receipts-setup";
-import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
-import { buildPacket } from "@/src/receipts/packet";
-import { receipt, receiptHandIn, receiptHandInItem, receiptTrip } from "@/src/receipts/schema";
-import { sheetRows, toCsv, toXlsx } from "@/src/receipts/spreadsheet";
+} from "@/data/access/receipts-hand-in";
+import { addTrip, changeTrip, deleteTrip, getMileage } from "@/data/access/receipts-mileage";
+import { addAccount, addChartYear, saveMileageRate } from "@/data/access/receipts-setup";
+import { memoryFileStore, setFileStoreForTests } from "@/data/platform/files";
+import { buildPacket } from "@/data/receipts/packet";
+import { receipt, receiptHandIn, receiptHandInItem, receiptTrip } from "@/data/receipts/schema";
+import { sheetRows, toCsv, toXlsx } from "@/data/receipts/spreadsheet";
 import { receiptsNeedChecking } from "@/app/(staff)/receipts/home-card";
 import { actorFor, addUser, auditEvents, giveReceiptsTo, nonIdDetails, ownerDb, resetDatabase, setFinance, signIn } from "./helpers";
 

@@ -4,22 +4,21 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { v7 as uuidv7 } from "uuid";
 import { POST as uploadRoute } from "@/app/applications/[applicationId]/documents/route";
 import { GET as fileRoute } from "@/app/files/[token]/route";
-import { getApplication } from "@/src/access/candidates";
+import { getApplication } from "@/data/access/candidates";
+import { issueDocumentLink, openDocumentLink } from "@/data/access/document-links";
 import {
-  issueDocumentLink,
   listDocuments,
-  openDocumentLink,
   removeDocument,
   STORAGE_FAILED_MESSAGE,
   uploadDocument,
-} from "@/src/access/documents";
-import { getRole } from "@/src/access/roles";
-import { documentMediaTypes } from "@/src/core/document-types";
-import { dispositions } from "@/src/core/file-link";
-import { document, person, user } from "@/src/core/schema";
-import { applicationDocument, applicationHistory } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
-import { memoryFileStore, setFileStoreForTests, type FileStore } from "@/src/platform/files";
+} from "@/data/access/documents";
+import { getRole } from "@/data/access/roles";
+import { documentMediaTypes } from "@/data/core/document-types";
+import { dispositions } from "@/data/core/file-link";
+import { document, person, user } from "@/data/core/schema";
+import { applicationDocument, applicationHistory } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
+import { memoryFileStore, setFileStoreForTests, type FileStore } from "@/data/platform/files";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, resetDatabase, signIn } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
 

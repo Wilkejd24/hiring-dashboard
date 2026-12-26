@@ -7,7 +7,7 @@ import { expectNoSeriousA11yIssues } from "./axe";
 
 /**
  * Story 21.3: on a phone, a made-up person logs a round trip and adds it again as a usual trip. Place search is the
- * fake of src/platform/places.ts. Set SHOTS to a folder to keep the pictures.
+ * fake of data/platform/places.ts. Set SHOTS to a folder to keep the pictures.
  */
 
 const EMAIL = "robin.miles.e2e@example.org";

@@ -3,23 +3,23 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { UserActor } from "@/src/access";
-import { bookInterview, runInterviewSync } from "@/src/access/interviews";
-import { calendarConnection, interview } from "@/src/hiring/schema";
+import type { UserActor } from "@/data/access";
+import { bookInterview, runInterviewSync } from "@/data/access/interviews";
+import { calendarConnection, interview } from "@/data/hiring/schema";
 import { POST as syncRoute, GET as syncGet } from "@/app/internal/interview-sync/route";
-import { signJobToken } from "@/src/core/job-token";
-import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
-import { getDb } from "@/src/platform/db";
+import { signJobToken } from "@/data/core/job-token";
+import { setAfterResponseForTests, type AfterResponseTask } from "@/data/http/after-response";
+import { getDb } from "@/data/platform/db";
+import { GOOGLE_SCOPES } from "@/data/platform/google-calendar/scopes";
+import { connectionAad } from "@/data/platform/google-calendar/church-connection";
 import {
-  GOOGLE_SCOPES,
-  connectionAad,
   freshFakeState,
   readFakeState,
-  setMeetPollMsForTests,
-  setRetryDelaysForTests,
   writeFakeState,
-} from "@/src/platform/google-calendar";
-import { seal } from "@/src/platform/secret-box";
+} from "@/data/platform/google-calendar/fake-state";
+import { setMeetPollMsForTests } from "@/data/platform/google-calendar/events";
+import { setRetryDelaysForTests } from "@/data/platform/google-calendar/retrying-transport";
+import { seal } from "@/data/platform/secret-box";
 import { actorFor, addCandidateOk, addUser, auditEvents, clearEmails, openRole, ownerDb, readEmails, resetDatabase } from "./helpers";
 
 /**

@@ -4,9 +4,9 @@ import { asc, eq } from "drizzle-orm";
 import initSqlJs from "sql.js";
 import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { UserActor } from "@/src/access";
-import { addReceiptFile, deleteReceipt } from "@/src/access/receipts-add";
-import { handIn } from "@/src/access/receipts-hand-in";
+import type { UserActor } from "@/data/access";
+import { addReceiptFile, deleteReceipt } from "@/data/access/receipts-add";
+import { handIn } from "@/data/access/receipts-hand-in";
 import {
   checkMovePerson,
   checkMoveShared,
@@ -18,12 +18,12 @@ import {
   storeMoveFile,
   takeBackMove,
   verifyMovedFiles,
-} from "@/src/access/receipts-move";
-import { addAccount, addChartYear } from "@/src/access/receipts-setup";
-import { storageDeletion } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
-import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
-import { openBackup, type SqlJs } from "@/src/receipts/move/backup";
+} from "@/data/access/receipts-move";
+import { addAccount, addChartYear } from "@/data/access/receipts-setup";
+import { storageDeletion } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
+import { memoryFileStore, setFileStoreForTests } from "@/data/platform/files";
+import { openBackup, type SqlJs } from "@/data/receipts/move/backup";
 import {
   receipt,
   receiptAccount,
@@ -37,7 +37,7 @@ import {
   receiptSettings,
   receiptTrip,
   receiptUsualTrip,
-} from "@/src/receipts/schema";
+} from "@/data/receipts/schema";
 import { HEIC, jpeg, OLD, oldBackup, PDF, storyTables } from "../fixtures/old-backup";
 import { actorFor, addUser, auditEvents, giveReceiptsTo, resetDatabase, setFinance } from "./helpers";
 

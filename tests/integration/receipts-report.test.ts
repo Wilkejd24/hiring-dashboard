@@ -6,26 +6,26 @@ import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as myExport } from "@/app/(staff)/receipts/export/route";
 import { GET as mileageReport } from "@/app/(staff)/receipts/mileage/report/route";
-import type { UserActor } from "@/src/access";
-import { addReceiptFile, deleteReceipt, saveReceipt, type SaveReceiptInput } from "@/src/access/receipts-add";
-import { getHandInScreen, getHandInSummary, handIn, takeBack } from "@/src/access/receipts-hand-in";
-import { addTrip, deleteTrip, getMileage } from "@/src/access/receipts-mileage";
-import { EMAIL_PDF_BYTES, EMAIL_WORDS, emailMileage, emailReceipts, getMileageHandIns, getMileageReport, getReportEmails, handInMileage, setMyReportEmails } from "@/src/access/receipts-report";
-import { addAccount, addChartYear, getChurchReportEmails, saveMileageRate, setChurchReportEmails } from "@/src/access/receipts-setup";
-import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
-import { summarizeTrips } from "@/src/receipts/mileage";
-import { MILEAGE_COLUMNS, mileagePdf, mileageRows } from "@/src/receipts/mileage-report";
-import { base64Within } from "@/src/receipts/packet";
-import { inRange, periodHolding, periodLabel } from "@/src/receipts/periods";
-import { parseReportEmails, sendsTo } from "@/src/receipts/report-emails";
-import { receipt, receiptFile, receiptHandIn, receiptTrip } from "@/src/receipts/schema";
-import { REPORT_EMAILS_PER_HOUR } from "@/src/receipts/search-limit";
+import type { UserActor } from "@/data/access";
+import { addReceiptFile, deleteReceipt, saveReceipt, type SaveReceiptInput } from "@/data/access/receipts-add";
+import { getHandInScreen, getHandInSummary, handIn, takeBack } from "@/data/access/receipts-hand-in";
+import { addTrip, deleteTrip, getMileage } from "@/data/access/receipts-mileage";
+import { EMAIL_PDF_BYTES, EMAIL_WORDS, emailMileage, emailReceipts, getMileageHandIns, getMileageReport, getReportEmails, handInMileage, setMyReportEmails } from "@/data/access/receipts-report";
+import { addAccount, addChartYear, getChurchReportEmails, saveMileageRate, setChurchReportEmails } from "@/data/access/receipts-setup";
+import { memoryFileStore, setFileStoreForTests } from "@/data/platform/files";
+import { summarizeTrips } from "@/data/receipts/mileage";
+import { MILEAGE_COLUMNS, mileagePdf, mileageRows } from "@/data/receipts/mileage-report";
+import { base64Within } from "@/data/receipts/packet";
+import { inRange, periodHolding, periodLabel } from "@/data/receipts/periods";
+import { parseReportEmails, sendsTo } from "@/data/receipts/report-emails";
+import { receipt, receiptFile, receiptHandIn, receiptTrip } from "@/data/receipts/schema";
+import { REPORT_EMAILS_PER_HOUR } from "@/data/receipts/search-limit";
 import { actorFor, addUser, auditEvents, giveReceiptsTo, nonIdDetails, ownerDb, resetDatabase, setFinance, signIn } from "./helpers";
 
 /** Runs once between a press's two reads: whether it was made before, and what there is to send. */
 const between = vi.hoisted(() => ({ run: null as (() => Promise<unknown>) | null }));
-vi.mock("@/src/receipts/hand-in", async (original) => {
-  const real = await original<typeof import("@/src/receipts/hand-in")>();
+vi.mock("@/data/receipts/hand-in", async (original) => {
+  const real = await original<typeof import("@/data/receipts/hand-in")>();
   const toHandIn: typeof real.toHandIn = async (...args) => {
     const run = between.run;
     between.run = null;

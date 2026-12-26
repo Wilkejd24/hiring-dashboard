@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
-import { actorFromSession } from "@/src/access";
-import { can } from "@/src/identity/permissions";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { can } from "@/data/identity/permissions";
+import { requireStaffSession } from "@/data/identity/session";
 
 /** Who is asking. Without finance access, or with the module closed to them, a finance page does not exist. */
 export async function financeActor() {

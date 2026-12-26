@@ -1,16 +1,17 @@
 // Story 19.1: the Staff role signs in and sees nothing of hiring. This file
-// reads app/ and src/ from disk, so a new page, route or server action fails
+// reads app/, components/ and data/ from disk, so a new page, route or server action fails
 // here until someone decides whether Staff may reach it.
-import { DEFAULT_DEADLINES } from "@/src/communications/deadlines";
+import { DEFAULT_DEADLINES } from "@/data/communications/deadlines";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { isValidElement, type ReactNode } from "react";
 import { sql } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { AccessRefusedError } from "@/src/access";
-import { Refused } from "@/app/(staff)/refused";
-import { ROLE_PERMISSIONS } from "@/src/identity/permissions";
+import { AccessRefusedError } from "@/data/access";
+import { Refused } from "@/components/display/refused";
+import { ROLE_PERMISSIONS } from "@/data/identity/permissions";
 import { accessFor, actorFor, addCandidateOk, addUser, auditEvents, openRole, ownerDb, resetDatabase, signIn } from "./helpers";
+import { requestActions } from "./fixtures/staff-access-requests";
 import { TEST_BASE_URL } from "./test-env";
 import { snapshot } from "./staff-access-snapshot";
 import { TIME_OFF_PAGES, timeOffActions } from "./staff-access-time-off";
@@ -51,7 +52,7 @@ beforeAll(async () => {
   staffId = staff.id;
   const role = await openRole(admin, SECRETS[2]);
   const applicationId = await addCandidateOk(admin, role.id, { name: SECRETS[0], email: SECRETS[1] });
-  const { uploadDocument } = await import("@/src/access/documents");
+  const { uploadDocument } = await import("@/data/access/documents");
   const uploaded = await uploadDocument(admin, applicationId, { name: "resume.txt", bytes: new TextEncoder().encode("Sexton since 1999.") });
   if (!uploaded.ok) throw new Error(uploaded.error.message);
   documentId = uploaded.data.documentId;
@@ -256,6 +257,9 @@ const ROUTES: Record<string, RouteDecision> = {
   "app/(staff)/interviews/confirm/[token]/route.ts": { method: "GET", status: 403 },
   "app/(staff)/interviews/decline/[token]/route.ts": { method: "GET", status: 403 },
   "app/(staff)/my-calendar/connect/route.ts": { method: "POST", status: 403 },
+  "app/(staff)/communications/requests/[id]/files/route.ts": { method: "GET", status: 404 },
+  "app/(staff)/communications/requests/files/[id]/route.ts": { method: "GET", status: 404 },
+  "app/(staff)/communications/requests/upload/route.ts": { method: "POST", status: 404 },
   "app/(staff)/records/export/candidates/[personId]/route.ts": { method: "GET", status: 403 },
   "app/(staff)/records/export/system/route.ts": { method: "GET", status: 403 },
   // Story 21.2: the receipt module is closed here, so there is nothing (receipts-add.test.ts opens it).
@@ -381,7 +385,7 @@ const TASK = { title: "t", details: "", assigneeKind: "hire", assigneeUserId: ""
 const PROFILE = `${APP}/roles/[roleId]/applications/[applicationId]`;
 const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
   "app/(review)/review/[linkId]/actions.ts": "public",
-  "src/identity/actions.ts": "open",
+  "data/identity/actions.ts": "open",
   // Story 19.11: light or dark, for anyone signed in, in a cookie on their own browser. Checked below.
   [`${APP}/appearance-action.ts`]: "open",
   [`${APP}/alerts/actions.ts`]: { saveAlertsAction: () => [null, form({ enabled: "on", mentions: "on" })] },
@@ -437,30 +441,30 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
   [`${APP}/roles/[roleId]/row-actions-server.ts`]: { openRowDialogAction: () => [R(), A(), "decline"] },
   [`${APP}/roles/[roleId]/setup/scorecard-actions.ts`]: { saveScorecardItemsAction: () => [R(), "Care\nCraft"] },
   [`${APP}/roles/[roleId]/setup/team-actions.ts`]: { saveRoleTeamAction: () => [null, form({ roleId: R(), leadId: staffId })] },
-  [`${APP}/roles/actions.ts`]: {
+  [`${APP}/roles/role-actions.ts`]: {
     createRoleAction: () => [null, form({ title: "Made by staff" })],
     deleteDraftRoleAction: () => [R()],
     updateRoleAction: () => [null, form({ roleId: R(), title: "Renamed" })],
     updateRolePublicAction: () => [null, form({ roleId: R(), publicDescription: "x" })],
     changeRoleStatusAction: () => [null, form({ roleId: R(), to: "closed" })],
-    saveStagesAction: () => [R(), {}],
+  },
+  [`${APP}/roles/stage-actions.ts`]: { saveStagesAction: () => [R(), {}], changeStageAction: () => [R(), { kind: "add", name: "Extra" }] },
+  [`${APP}/roles/candidate-actions.ts`]: {
     addCandidateAction: () => [null, form({ roleId: R(), name: "New Person", email: "new@example.org" })],
     updateApplicantAction: () => [null, form({ applicationId: A(), name: "Renamed" })],
-    writeNoteAction: () => [A(), "a note"],
-    replyToNoteAction: () => [X(), "a reply"],
-    editNoteAction: () => [X(), "an edit"],
-    markMentionsSeenAction: () => [A()],
-    saveWriteupAction: () => [A(), { summary: "s", strengths: "", concerns: "", questions: "", baseVersion: 0 }],
-    draftWriteupAction: () => [A()],
+    setArchivedAction: () => [A(), true],
+    deleteCandidateAction: () => [A(), "Zebedee Quillfeather"],
+  },
+  [`${APP}/roles/note-actions.ts`]: { writeNoteAction: () => [A(), "a note"], replyToNoteAction: () => [X(), "a reply"], editNoteAction: () => [X(), "an edit"], markMentionsSeenAction: () => [A()] },
+  [`${APP}/roles/writeup-actions.ts`]: { saveWriteupAction: () => [A(), { summary: "s", strengths: "", concerns: "", questions: "", baseVersion: 0 }], draftWriteupAction: () => [A()] },
+  [`${APP}/roles/committee-actions.ts`]: {
     recordFeedbackAction: () => [A(), { receivedOn: "2026-01-05", source: "Board", body: "x" }],
     editFeedbackAction: () => [X(), { receivedOn: "2026-01-05", source: "Board", body: "x" }],
     recordVoteAction: () => [A(), { body: "committee", outcome: "approved", decidedOn: "2026-01-05", note: "", correctionReason: "" }],
-    setArchivedAction: () => [A(), true],
-    deleteCandidateAction: () => [A(), "Zebedee Quillfeather"],
-    setRatingAction: () => [A(), "yes"],
-    changeStageAction: () => [R(), { kind: "add", name: "Extra" }],
-    moveAction: () => [A(), { kind: "decline", reason: "x" }],
-    hirePrepAction: () => [A()],
+  },
+  [`${APP}/roles/rating-actions.ts`]: { setRatingAction: () => [A(), "yes"] },
+  [`${APP}/roles/move-actions.ts`]: { moveAction: () => [A(), { kind: "decline", reason: "x" }], hirePrepAction: () => [A()] },
+  [`${APP}/roles/onboarding-actions.ts`]: {
     changeStartDateAction: () => [A(), { startDate: "2027-01-05", reason: "x" }],
     startOnboardingAction: () => [A(), { templateId: X() }],
     addOnboardingTaskAction: () => [A(), TASK],
@@ -516,24 +520,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     addToPlanAction: () => [{ title: "x", places: [{ placeId: X(), days: ["2027-01-10"] }], notes: "", audience: "", eventId: "" }],
   },
   // Story 22.3: requests are everyone's once the module is open; here it is closed (communication-requests.test.ts).
-  [`${APP}/communications/requests/actions.ts`]: {
-    sendRequestAction: () => [{ what: "x", audience: "x", when: "unsure", date: "", note: "" }],
-    changeRequestAction: () => [X(), "2027-01-05T00:00:00.000Z", { what: "x", audience: "x", when: "unsure", date: "", note: "" }],
-    takeBackRequestAction: () => [X(), "2027-01-05T00:00:00.000Z"],
-    declineRequestAction: () => [X(), "2027-01-05T00:00:00.000Z", "x"],
-    markAnswersSeenAction: () => [[]],
-    sayYesAction: () => [X(), "2027-01-05T00:00:00.000Z", { level: 1, placeIds: [], when: "event", date: "", weeks: "", jobs: [], line: "" }],
-    askTheAskerAction: () => [X(), "2027-01-05T00:00:00.000Z", "x"],
-    writeBackAction: () => [X(), "2027-01-05T00:00:00.000Z", "x"],
-    settleChangeAction: () => [X(), "2027-01-05T00:00:00.000Z", ""],
-    setJobDoneAction: () => [X(), { done: true, link: "" }],
-    saveBriefAction: () => [X(), { version: "x", values: {} }],
-    markSentAction: () => [X(), "x", true],
-    askForFactsAction: () => [X(), "x", "https://example.org"],
-    checkFactsAction: () => [X(), "x", { right: true, note: "" }],
-    addJobAction: () => [X(), "design"],
-    removeJobAction: () => [X()],
-  },
+  [`${APP}/communications/requests/actions.ts`]: requestActions(X),
   [`${APP}/settings/communications/actions.ts`]: {
     connectPlanningCenterAction: () => [{ id: "x", secret: "x" }],
     disconnectPlanningCenterAction: () => [],
@@ -628,7 +615,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
 };
 
 describe("server actions, as Staff", () => {
-  const found = [...files("app"), ...files("src")].filter((f) => /\.tsx?$/.test(f) && /^\s*["']use server["']/m.test(readFileSync(path.join(root, f), "utf8")));
+  const found = [...files("app"), ...files("components"), ...files("data")].filter((f) => /\.tsx?$/.test(f) && /^\s*["']use server["']/m.test(readFileSync(path.join(root, f), "utf8")));
 
   it("every server action file has a decision", () => {
     expect(found.sort()).toEqual(Object.keys(ACTIONS).sort());

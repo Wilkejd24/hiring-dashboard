@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { listJobs } from "@/src/access/public";
+import { listJobs } from "@/data/access/public";
 import { appOrigin } from "./og/origin";
 import { ChurchStory } from "./church-story";
 import { JobBoard } from "./job-board";

@@ -1,12 +1,12 @@
-import Link from "@/app/ui/link";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getReport } from "@/src/access/reports";
-import { PURGE_STARTS_ON, RETENTION_PERIOD_LABEL } from "@/src/hiring/retention";
-import { requireStaffSession } from "@/src/identity/session";
-import { Card } from "@/app/ui/card";
-import { input, link, button } from "@/app/ui/styles";
-import { formatChurchDate, formatUtcDay } from "../format";
-import { Refused } from "../refused";
+import Link from "@/components/controls/link";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { getReport } from "@/data/access/reports";
+import { PURGE_STARTS_ON, RETENTION_PERIOD_LABEL } from "@/data/hiring/retention";
+import { requireStaffSession } from "@/data/identity/session";
+import { Card } from "@/components/display/card";
+import { input, link, button } from "@/components/controls/styles";
+import { formatChurchDate, formatUtcDay } from "@/components/formatting/format";
+import { Refused } from "@/components/display/refused";
 
 export const dynamic = "force-dynamic";
 

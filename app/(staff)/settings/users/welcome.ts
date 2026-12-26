@@ -1,6 +1,6 @@
-import type { Actor } from "@/src/access";
-import { sendWelcome, type WelcomeResult } from "@/src/access/welcome";
-import { modulesFor, type PortalModule } from "../../modules";
+import type { Actor } from "@/data/access";
+import { sendWelcome, type WelcomeResult } from "@/data/access/welcome";
+import { modulesFor, type PortalModule } from "@/components/menu/modules";
 
 /** Story 19.24: a few words for each module, for the welcome email. */
 const AREA_LINES: Record<PortalModule["key"], string> = {

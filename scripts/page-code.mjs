@@ -1,6 +1,6 @@
 /**
  * Story 19.12: which script files each of the menu's pages needs beyond the staff frame's, so the browser can fetch
- * them ahead (app/(staff)/code-ahead.tsx). Read from what `next build` wrote; runs after every build.
+ * them ahead (components/page-changes/code-ahead.tsx). Read from what `next build` wrote; runs after every build.
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -8,8 +8,8 @@ import { runInNewContext } from "node:vm";
 
 const root = ".next/server/app/(staff)";
 const name = "page_client-reference-manifest.js";
-// The list is public: it names only what the menu can lead to (app/(staff)/nav-items.ts), and no other page.
-const menu = new Set(JSON.parse(readFileSync("app/(staff)/menu-pages.json", "utf8")));
+// The list is public: it names only what the menu can lead to (components/menu/nav-items.ts), and no other page.
+const menu = new Set(JSON.parse(readFileSync("components/menu/menu-pages.json", "utf8")));
 
 const pages = {};
 for (const file of readdirSync(root, { recursive: true })) {

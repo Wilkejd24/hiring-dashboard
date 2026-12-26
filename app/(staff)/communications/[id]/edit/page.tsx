@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getItem } from "@/src/access/communications";
-import { Refused } from "../../../refused";
+import { getItem } from "@/data/access/communications";
+import { Refused } from "@/components/display/refused";
 import { ItemForm } from "../../item-form";
 import { load } from "../../load";
 

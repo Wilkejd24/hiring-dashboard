@@ -1,7 +1,7 @@
-import type { ExportData } from "@/src/access/receipts-hand-in";
-import { churchDate } from "@/src/core/church-date";
-import { buildPacket } from "@/src/receipts/packet";
-import { toCsv, toXlsx } from "@/src/receipts/spreadsheet";
+import type { ExportData } from "@/data/access/receipts-hand-in";
+import { churchDate } from "@/data/core/church-date";
+import { buildPacket } from "@/data/receipts/packet";
+import { toCsv, toXlsx } from "@/data/receipts/spreadsheet";
 
 /** The PDF or spreadsheet as a download (story 21.4). The name is made up here, and nothing is kept by a cache. */
 

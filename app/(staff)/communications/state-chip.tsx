@@ -1,5 +1,5 @@
-import { chipClass } from "@/app/ui/chip";
-import type { Tone } from "@/src/communications/due";
+import { chipClass } from "@/components/display/chip";
+import type { Tone } from "@/data/communications/due";
 
 /** A place's state chip; design states are in the module's own soft color (story 22.2). */
 export function StateChip({ chip, testId }: { chip: { words: string; tone: Tone }; testId?: string }) {

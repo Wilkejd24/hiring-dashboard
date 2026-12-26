@@ -1,6 +1,6 @@
 /** The browser's calls for moving from the old receipt app, and loading the library that opens its database. */
-import type { ActionResult } from "@/src/core/result";
-import type { SqlJs } from "@/src/receipts/move/backup";
+import type { ActionResult } from "@/data/core/result";
+import type { SqlJs } from "@/data/receipts/move/backup";
 
 const BASE = "/settings/receipts/move";
 

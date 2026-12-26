@@ -1,9 +1,9 @@
-import { Chip } from "@/app/ui/chip";
-import Link from "@/app/ui/link";
-import { button } from "@/app/ui/styles";
-import type { WaitingRequest } from "@/src/access/communication-requests";
-import { monthDay, shortDay, WEEKDAY_NAMES, weekdayOf, addDays } from "@/src/communications/days";
-import { NEED_LABELS } from "@/src/communications/request";
+import { Chip } from "@/components/display/chip";
+import Link from "@/components/controls/link";
+import { button } from "@/components/controls/styles";
+import type { WaitingRequest } from "@/data/access/communication-waiting";
+import { monthDay, shortDay, WEEKDAY_NAMES, weekdayOf, addDays } from "@/data/communications/days";
+import { NEED_LABELS } from "@/data/communications/request";
 import { List, Row } from "./rows";
 
 /** Requests whose turn is ours, or theirs. Each opens its own page, where it is answered. */

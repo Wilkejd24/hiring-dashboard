@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
-import type { PickOffer } from "@/src/access/interview-pick";
+import type { PickOffer } from "@/data/access/interview-pick-times";
 
 const CHURCH_ZONE = "America/Chicago";
 const NOTE_MAX = 500;

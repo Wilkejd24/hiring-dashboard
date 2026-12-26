@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import type { NewHire } from "@/src/access/onboarding-staff";
-import { QUICK_WORD_QUESTIONS } from "@/src/hiring/quick-word-model";
-import { formatDay } from "../../format";
+import type { NewHire } from "@/data/access/onboarding-staff";
+import { QUICK_WORD_QUESTIONS } from "@/data/hiring/quick-word-model";
+import { formatDay } from "@/components/formatting/format";
 import { announceSaved, ErrorBox, textButton } from "../../roles/ui";
 import { markAnswerReadAction } from "./actions";
 

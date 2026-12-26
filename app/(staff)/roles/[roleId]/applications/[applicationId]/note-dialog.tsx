@@ -1,9 +1,10 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { writeNoteAction, type FormState } from "../../../actions";
+import { writeNoteAction } from "../../../note-actions";
+import type { FormState } from "../../../hiring-action-guard";
 import { announceSaved, ErrorBox, FieldError, primaryButton, textButton, Dialog, useUnsavedGuard } from "../../../ui";
-import { mentionedIds, type Mentionable } from "@/src/hiring/mention-text";
+import { mentionedIds, type Mentionable } from "@/data/hiring/mention-text";
 import { MentionTextarea } from "./mention-textarea";
 
 const SAVE_FAILED = "Couldn't save. Check your connection and try again.";

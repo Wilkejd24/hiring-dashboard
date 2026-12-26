@@ -10,8 +10,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 const email = vi.hoisted(() => ({ refuse: new Set<string>() }));
 
-vi.mock("@/src/platform/email", async (importOriginal) => {
-  const real = await importOriginal<typeof import("@/src/platform/email")>();
+vi.mock("@/data/platform/email", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/data/platform/email")>();
   return {
     ...real,
     sendEmail: vi.fn(async (message: Parameters<typeof real.sendEmail>[0]) => {
@@ -21,8 +21,8 @@ vi.mock("@/src/platform/email", async (importOriginal) => {
   };
 });
 
-const { COMMS_ACTOR } = await import("@/src/access");
-const { archiveCandidate } = await import("@/src/access/candidates");
+const { COMMS_ACTOR } = await import("@/data/access");
+const { archiveCandidate } = await import("@/data/access/candidates");
 const {
   cancelDecisionBatch,
   cancelMessage,
@@ -34,15 +34,15 @@ const {
   sendMessage,
   sendMessageNow,
   retryMessage,
-} = await import("@/src/access/messages");
-const { declineApplication, reopenApplication } = await import("@/src/access/moves");
-const { changeRoleStatus, getRole } = await import("@/src/access/roles");
-const { messageHoldMs } = await import("@/src/comms/messages");
-const { message } = await import("@/src/comms/schema");
-const { STARTER_TEMPLATES } = await import("@/src/comms/starter-templates");
-const { application, applicationHistory } = await import("@/src/hiring/schema");
-const { churchDate } = await import("@/src/comms/model");
-const { getDb } = await import("@/src/platform/db");
+} = await import("@/data/access/messages");
+const { declineApplication, reopenApplication } = await import("@/data/access/moves");
+const { changeRoleStatus, getRole } = await import("@/data/access/roles");
+const { messageHoldMs } = await import("@/data/comms/messages/input");
+const { message } = await import("@/data/comms/schema");
+const { STARTER_TEMPLATES } = await import("@/data/comms/starter-templates");
+const { application, applicationHistory } = await import("@/data/hiring/schema");
+const { churchDate } = await import("@/data/comms/model");
+const { getDb } = await import("@/data/platform/db");
 const { actorFor, addCandidateOk, addUser, auditEvents, clearEmails, nonIdDetails, openRole, ownerDb, readEmails, resetDatabase } = await import("./helpers");
 
 const UPDATE_TEMPLATE = STARTER_TEMPLATES.find((t) => t.name === "Application update")!;

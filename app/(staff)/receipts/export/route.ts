@@ -1,6 +1,6 @@
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getMyExport, type OwnSelection } from "@/src/access/receipts-hand-in";
-import { staffSessionFrom } from "@/src/identity/session";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { getMyExport, type OwnSelection } from "@/data/access/receipts-hand-in";
+import { staffSessionFrom } from "@/data/identity/session";
 import { exportResponse, notFound } from "../export-response";
 
 /** One's own PDF or spreadsheet, for one's records. It hands nothing in (story 21.4). */

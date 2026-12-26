@@ -1,27 +1,28 @@
 import { Suspense } from "react";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { readPortal } from "@/src/access/portal";
-import { listMyTasks, type MyTasks } from "@/src/access/my-tasks";
-import { countLateTasksForHome } from "@/src/access/onboarding-staff";
-import { isRateCheckDue } from "@/src/access/receipts-setup";
-import { getTimeOffHome } from "@/src/access/time-off-views";
-import { getToday, type TodayData } from "@/src/access/today";
-import { churchDate } from "@/src/core/church-date";
-import { homeWaiting, needsYouTotal } from "@/src/hiring/needs-you-total";
-import { can } from "@/src/identity/permissions";
-import { requireStaffSession, type StaffSession } from "@/src/identity/session";
-import { readProgress } from "@/src/access/getting-started";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { readPortal } from "@/data/access/portal";
+import { listMyTasks, type MyTasks } from "@/data/access/my-tasks";
+import { countLateTasksForHome } from "@/data/access/onboarding-staff";
+import { isRateCheckDue } from "@/data/access/receipts-setup";
+import { getTimeOffHome } from "@/data/access/time-off-views";
+import { getToday, type TodayData } from "@/data/access/today";
+import { churchDate } from "@/data/core/church-date";
+import { homeWaiting, needsYouTotal } from "@/data/hiring/needs-you-total";
+import { can } from "@/data/identity/permissions";
+import { requireStaffSession, type StaffSession } from "@/data/identity/session";
+import { readProgress } from "@/data/access/getting-started";
 import { communicationRows } from "../communications/home-rows";
 import { GettingStartedCard } from "../getting-started/card";
 import { cardFor, stepsFor } from "../getting-started/steps";
-import { greeting, longDate } from "../greeting";
-import { modulesFor, type PortalModule } from "../modules";
+import { greeting, longDate } from "@/components/formatting/greeting";
+import { modulesFor, type PortalModule } from "@/components/menu/modules";
 import { readReceiptsHome, receiptsNeedChecking, ReceiptsHome, ReceiptsHomeSkeleton } from "../receipts/home-card";
-import { financeInUse } from "../receipts-open";
-import { Refused } from "../refused";
-import { HomeListSkeleton } from "../skeletons";
-import { TodayNumber } from "../menu-counts";
-import { timeOffRows, TimeOffSection } from "../time-off/home-rows";
+import { financeInUse } from "@/components/menu/receipts-open";
+import { Refused } from "@/components/display/refused";
+import { HomeListSkeleton } from "./skeletons";
+import { TodayNumber } from "@/components/menu/menu-counts";
+import { timeOffRows } from "../time-off/home-rows";
+import { WhosOffSection } from "../time-off/whos-off";
 import { NeedsYou } from "../today/needs-you-list";
 import { dueSoon, HomeTasks, NOTHING } from "./my-tasks";
 import { ButtonTile, Notice, Resources } from "./portal";
@@ -128,7 +129,7 @@ async function Top({ staff, modules, finance, reads, now }: { staff: StaffSessio
 
 /** "Needs you today", then everything under it. */
 async function Needs({ finance, card, reads, now }: { finance: boolean; /** "Getting started" is on the page. */ card: boolean; reads: Reads; now: Date }) {
-  const [{ links }, data, tasks, rateDue, others, late, timeOff] = await Promise.all([reads.portal, reads.today, reads.tasks, reads.rateDue, reads.others ?? [], reads.late ?? 0, reads.timeOff]);
+  const [{ links, timeOffDecides }, data, tasks, rateDue, others, late, timeOff] = await Promise.all([reads.portal, reads.today, reads.tasks, reads.rateDue, reads.others ?? [], reads.late ?? 0, reads.timeOff]);
   const asked = timeOff?.rows ? timeOffRows(timeOff.rows) : [];
   // Rows that are not from the Today read.
   const extra = late > 0 || rateDue || others.length > 0 || asked.length > 0;
@@ -146,7 +147,7 @@ async function Needs({ finance, card, reads, now }: { finance: boolean; /** "Get
       {/* Where the list mounts, it mounts the saved message too (once per page). */}
       {tasks && !refused ? <HomeTasks tasks={tasks} alone={nothing} beside={Boolean(data) || extra} headed={!listed} /> : null}
       {nothing && !tasks ? <p className="m-0 text-base">{NOTHING}</p> : null}
-      {timeOff ? <TimeOffSection today={churchDate(now)} mine={timeOff.rows?.mine ?? []} /> : null}
+      {timeOff ? <WhosOffSection today={churchDate(now)} data={timeOff.rows} decides={timeOffDecides} /> : null}
       {/* Story 19.6: under "Needs you today", above Guides. */}
       {reads.receipts ? (
         <Suspense fallback={<ReceiptsHomeSkeleton />}>

@@ -1,16 +1,17 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { archiveCandidate, getApplication } from "@/src/access/candidates";
-import { recordHire } from "@/src/access/moves";
-import { changeStartDate, getHirePrep, getOnboardingSummary } from "@/src/access/onboarding";
-import { placeLegalHold } from "@/src/access/records";
-import { changeRoleStatus } from "@/src/access/roles";
-import { historyKinds } from "@/src/hiring/model";
-import { startDateRange, START_DATE_DAYS_AFTER, START_DATE_DAYS_BEFORE, addDays, daysBetween } from "@/src/hiring/start-date";
-import { churchDate } from "@/src/core/church-date";
-import { application, applicationHistory, onboarding, role as roleTable } from "@/src/hiring/schema";
-import { permissions } from "@/src/identity/permissions";
-import { getDb } from "@/src/platform/db";
+import { archiveCandidate, getApplication } from "@/data/access/candidates";
+import { recordHire } from "@/data/access/moves";
+import { changeStartDate } from "@/data/access/onboarding";
+import { getHirePrep, getOnboardingSummary } from "@/data/access/onboarding-reads";
+import { placeLegalHold } from "@/data/access/records";
+import { changeRoleStatus } from "@/data/access/roles";
+import { historyKinds } from "@/data/hiring/model";
+import { startDateRange, START_DATE_DAYS_AFTER, START_DATE_DAYS_BEFORE, addDays, daysBetween } from "@/data/hiring/start-date";
+import { churchDate } from "@/data/core/church-date";
+import { application, applicationHistory, onboarding, role as roleTable } from "@/data/hiring/schema";
+import { permissions } from "@/data/identity/permissions";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, resetDatabase } from "./helpers";
 import { HIRE_START } from "./onboarding-helpers";
 

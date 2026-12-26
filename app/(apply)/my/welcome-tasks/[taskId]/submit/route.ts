@@ -1,10 +1,10 @@
-import { APPLICANT_COOKIE } from "@/src/access/applicant";
-import { acknowledgeTask, submitDetails, tickTask, uploadTaskFile, type HireTaskAnswer } from "@/src/access/new-hire-tasks";
-import { extractDocumentText } from "@/src/access/text-extraction";
-import { MAX_DOCUMENT_BYTES } from "@/src/core/document-types";
-import { errorFields } from "@/src/core/log";
-import { runAfterResponse } from "@/src/http/after-response";
-import { isSameOrigin } from "@/src/http/same-origin";
+import { APPLICANT_COOKIE } from "@/data/access/applicant";
+import { acknowledgeTask, submitDetails, tickTask, uploadTaskFile, type HireTaskAnswer } from "@/data/access/new-hire-tasks";
+import { extractDocumentText } from "@/data/access/text-extraction";
+import { MAX_DOCUMENT_BYTES } from "@/data/core/document-types";
+import { errorFields } from "@/data/core/log";
+import { runAfterResponse } from "@/data/http/after-response";
+import { isSameOrigin } from "@/data/http/same-origin";
 
 export const dynamic = "force-dynamic";
 

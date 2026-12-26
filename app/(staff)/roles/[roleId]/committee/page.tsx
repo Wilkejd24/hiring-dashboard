@@ -1,10 +1,10 @@
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getRole, ROLE_NOT_FOUND, type RolePage } from "@/src/access/roles";
-import { listShareLinks } from "@/src/access/share-links";
-import { acceptsCandidates, acceptsImport } from "@/src/hiring/model";
-import { can } from "@/src/identity/permissions";
-import { requireStaffSession } from "@/src/identity/session";
-import { Refused } from "../../../refused";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { getRole, ROLE_NOT_FOUND, type RolePage } from "@/data/access/roles";
+import { listShareLinks } from "@/data/access/share-links";
+import { acceptsCandidates, acceptsImport } from "@/data/hiring/model";
+import { can } from "@/data/identity/permissions";
+import { requireStaffSession } from "@/data/identity/session";
+import { Refused } from "@/components/display/refused";
 import { SavedMessage } from "../../ui";
 import { NotAvailable, RoleHeader } from "../role-header";
 import { ShareLinksCard } from "../share-links-card";

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession, isAccessRefused } from "@/src/access";
+import { actorFromSession, isAccessRefused } from "@/data/access";
 import {
   addAccount,
   addChartYear,
@@ -15,10 +15,10 @@ import {
   setChurchPlace,
   setChurchReportEmails,
   setRateCheckMonths,
-} from "@/src/access/receipts-setup";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
+} from "@/data/access/receipts-setup";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
 
 /** Server actions for Settings > Receipts (story 21.1). */
 

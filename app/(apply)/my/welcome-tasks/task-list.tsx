@@ -1,7 +1,7 @@
-import Link from "@/app/ui/link";
-import type { HireTaskView } from "@/src/hiring/new-hire-tasks";
-import { chipClass } from "@/app/ui/chip";
-import { formatChurchDate } from "../../../(staff)/format";
+import Link from "@/components/controls/link";
+import type { HireTaskView } from "@/data/hiring/new-hire-task-views";
+import { chipClass } from "@/components/display/chip";
+import { formatChurchDate } from "@/components/formatting/format";
 
 const KIND_LABEL = { acknowledge: "Read and sign off", upload: "Send a file", details: "Give your details", tick: "Just do it" } as const;
 

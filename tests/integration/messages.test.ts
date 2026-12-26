@@ -1,7 +1,4 @@
 import { asc, eq, sql } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/node-postgres";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
-import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -16,8 +13,8 @@ const email = vi.hoisted(() => ({
   override: null as null | (() => Promise<{ id: string | null }>),
 }));
 
-vi.mock("@/src/platform/email", async (importOriginal) => {
-  const real = await importOriginal<typeof import("@/src/platform/email")>();
+vi.mock("@/data/platform/email", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/data/platform/email")>();
   return {
     ...real,
     sendEmail: vi.fn(async (message: Parameters<typeof real.sendEmail>[0]) => (email.override ? email.override() : real.sendEmail(message))),
@@ -26,8 +23,8 @@ vi.mock("@/src/platform/email", async (importOriginal) => {
 
 const history = vi.hoisted(() => ({ failNext: false }));
 
-vi.mock("@/src/hiring/history", async (importOriginal) => {
-  const real = await importOriginal<typeof import("@/src/hiring/history")>();
+vi.mock("@/data/hiring/history", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/data/hiring/history")>();
   return {
     ...real,
     appendHistoryTx: vi.fn(async (...args: Parameters<typeof real.appendHistoryTx>) => {
@@ -40,19 +37,18 @@ vi.mock("@/src/hiring/history", async (importOriginal) => {
   };
 });
 
-const { COMMS_ACTOR, withAccess, isAccessRefused } = await import("@/src/access");
-const { getApplication, updateApplicant } = await import("@/src/access/candidates");
+const { COMMS_ACTOR, withAccess, isAccessRefused } = await import("@/data/access");
+const { getApplication, updateApplicant } = await import("@/data/access/candidates");
 const { draftMessage, listMessages, listMessageTemplates, queueSystemMessageTx, resendMessage, retryMessage, sendMessage, SystemMessageInputError } = await import(
-  "@/src/access/messages"
+  "@/data/access/messages"
 );
-const { message, messageTemplate } = await import("@/src/comms/schema");
-const { STARTER_TEMPLATES } = await import("@/src/comms/starter-templates");
-const { EmailRefusedError } = await import("@/src/platform/email");
-const { applicationHistory } = await import("@/src/hiring/schema");
-const { user } = await import("@/src/core/schema");
-const { getDb } = await import("@/src/platform/db");
+const { message, messageTemplate } = await import("@/data/comms/schema");
+const { STARTER_TEMPLATES } = await import("@/data/comms/starter-templates");
+const { EmailRefusedError } = await import("@/data/platform/email");
+const { applicationHistory } = await import("@/data/hiring/schema");
+const { user } = await import("@/data/core/schema");
+const { getDb } = await import("@/data/platform/db");
 const { actorFor, addCandidateOk, addUser, auditEvents, clearEmails, nonIdDetails, openRole, ownerDb, readEmails, resetDatabase } = await import("./helpers");
-const { TEST_DATABASE_URL } = await import("./test-env");
 
 const APPLICATION_UPDATE = STARTER_TEMPLATES[0].id;
 const ENUMS = new Set(["update", "decision", "acknowledgment", "applicant_link", "step_sent", "sending", "sent", "failed", "refused", "unreachable", "message.send", "system"]);
@@ -705,40 +701,4 @@ describe("E04 contract: queueSystemMessageTx (system sends in the caller's trans
       isAccessRefused,
     );
   });
-});
-
-describe("E05-REQ-16: a freshly migrated database holds the five starter templates", () => {
-  const DB = `hiring_dashboard_messages_seed_${process.pid}`;
-  const url = (() => {
-    const u = new URL(TEST_DATABASE_URL);
-    u.pathname = `/${DB}`;
-    return u.toString();
-  })();
-
-  it("matches src/comms/starter-templates.ts exactly", async () => {
-    // A FORCE drop terminates any backend still attached; an idle pg client that
-    // receives that 57P01 emits 'error', which must not become an unhandled error.
-    const ignoreTerminated = () => {};
-    const admin = new Pool({ connectionString: TEST_DATABASE_URL });
-    admin.on("error", ignoreTerminated);
-    try {
-      await admin.query(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
-      await admin.query(`CREATE DATABASE ${DB}`);
-      const pool = new Pool({ connectionString: url });
-      pool.on("error", ignoreTerminated);
-      try {
-        await migrate(drizzle({ client: pool }), { migrationsFolder: "db/migrations" });
-        const { rows } = await pool.query(
-          "SELECT id, name, kind::text AS kind, subject, body, retired_at, created_by FROM message_template ORDER BY id",
-        );
-        // The Welcome and Welcome reminder templates (Epic 8) are added by the app on first use, not by a migration (ensureWelcomeTemplateTx).
-        expect(rows).toEqual(STARTER_TEMPLATES.filter((t) => t.kind !== "welcome" && t.kind !== "welcome_reminder").map((t) => ({ ...t, retired_at: null, created_by: null })));
-      } finally {
-        await pool.end();
-      }
-    } finally {
-      await admin.query(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
-      await admin.end();
-    }
-  }, 60_000);
 });

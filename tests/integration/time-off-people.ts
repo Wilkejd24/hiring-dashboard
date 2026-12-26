@@ -1,15 +1,14 @@
 // The made-up people of the time off tests, and what they do. Every person, day and note is made up.
-import type { UserActor } from "@/src/access";
+import type { UserActor } from "@/data/access";
 import { renderToReadableStream } from "react-dom/server.edge";
 import { eq } from "drizzle-orm";
-import { answerTimeOff } from "@/src/access/time-off-answering";
-import { askForTimeOff, type AskInput } from "@/src/access/time-off-asking";
-import { getTimeOffHome } from "@/src/access/time-off-views";
-import { saveTimeOffSetup } from "@/src/access/time-off-setup";
-import { user } from "@/src/core/schema";
-import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
-import * as email from "@/src/platform/email";
-import { timeOff } from "@/src/time-off/schema";
+import { answerTimeOff } from "@/data/access/time-off-answering";
+import { askForTimeOff, type AskInput } from "@/data/access/time-off-asking";
+import { getTimeOffHome } from "@/data/access/time-off-views";
+import { saveTimeOffSetup } from "@/data/access/time-off-setup";
+import { user } from "@/data/core/schema";
+import { setAfterResponseForTests, type AfterResponseTask } from "@/data/http/after-response";
+import { timeOff, timeOffSettings } from "@/data/time-off/schema";
 import { actorFor, addUser, clearEmails, ownerDb, resetDatabase } from "./helpers";
 
 /** A Tuesday, noon at the church. */
@@ -27,8 +26,8 @@ export const unwrap = <T>(r: { ok: true; data: T } | { ok: false; error: { messa
 };
 export const input = (first: string, last = first, more: Partial<AskInput> = {}): AskInput => ({ first, last, part: "all", note: "", ...more });
 export const ask = async (who: UserActor, first: string, last = first, more: Partial<AskInput> = {}) => unwrap(await askForTimeOff(who, input(first, last, more), NOW));
-export const yes = async (who: UserActor, r: { id: string; stamp: string }, now = NOW) => answerTimeOff(who, r.id, r.stamp, { yes: true }, now);
-export const no = async (who: UserActor, r: { id: string; stamp: string }, reason = WHY) => answerTimeOff(who, r.id, r.stamp, { yes: false, reason }, NOW);
+export const yes = async (who: UserActor, r: { id: string; stamp: string }) => answerTimeOff(who, r.id, r.stamp, { yes: true });
+export const no = async (who: UserActor, r: { id: string; stamp: string }, reason = WHY) => answerTimeOff(who, r.id, r.stamp, { yes: false, reason });
 export const waitingFor = async (who: UserActor, now = NOW) => (await getTimeOffHome(who, now))?.toAnswer ?? [];
 export const setActive = (who: UserActor, active: boolean) => ownerDb().update(user).set({ active }).where(eq(user.id, who.userId));
 export const rowOf = async (id: string) => (await ownerDb().select().from(timeOff).where(eq(timeOff.id, id)))[0];
@@ -48,7 +47,9 @@ export async function makePeople() {
   indra = actorFor(await addUser({ email: "indra@example.org", name: "Indra Moss", appRole: "staff" }));
   otherAdmin = actorFor(await addUser({ email: "other@example.org", name: "Otto Admin", appRole: "admin" }));
 }
-export const setUp = async () => unwrap(await saveTimeOffSetup(otherAdmin, { approverId: avery.userId, backupId: marlow.userId }));
+export const setUp = async () => unwrap(await saveTimeOffSetup(otherAdmin, { approverId: avery.userId }));
+/** As it is on the live site: a backup saved from before story 24.5, which the code must not read. */
+export const saveOldBackup = (who: UserActor) => ownerDb().update(timeOffSettings).set({ backupId: who.userId });
 
 
 export const html = async (page: () => Promise<React.ReactNode>) => {

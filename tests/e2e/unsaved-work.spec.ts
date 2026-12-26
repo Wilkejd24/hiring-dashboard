@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
-import { defaultSetupDefinition } from "../../src/hiring/setup-definition";
+import { defaultSetupDefinition } from "../../data/hiring/setup-definition";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 
 /** Story 19.27: whatever changes the page from code asks about unsaved work first, as a link does (E02-UX-56). */

@@ -4,10 +4,10 @@ import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { v7 as uuidv7 } from "uuid";
 import { glance } from "@/app/(staff)/receipts/home-spending";
-import { AccessRefusedError, type UserActor } from "@/src/access";
-import { getHomeSpending, getSpending, type Spending } from "@/src/access/receipts-spending";
-import { addAccount, addChartYear } from "@/src/access/receipts-setup";
-import { periodName, periodRange, toPeriod, type SpendingPeriod } from "@/src/receipts/spending";
+import { AccessRefusedError, type UserActor } from "@/data/access";
+import { getHomeSpending, getSpending, type Spending } from "@/data/access/receipts-spending";
+import { addAccount, addChartYear } from "@/data/access/receipts-setup";
+import { periodName, periodRange, toPeriod, type SpendingPeriod } from "@/data/receipts/spending";
 import { actorFor, addUser, auditEvents, giveReceiptsTo, ownerDb, resetDatabase, textOf } from "./helpers";
 
 const NOW = new Date("2027-01-15T18:00:00Z");

@@ -1,19 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type PointerEvent as ReactPointerEvent } from "react";
-import Link from "@/app/ui/link";
-import { flushSync } from "react-dom";
+import { useRef, useState, useTransition } from "react";
+import Link from "@/components/controls/link";
 import { useRouter } from "next/navigation";
-import type { RoleStatus } from "@/src/hiring/model";
-import type { SetupDefinition, Stage } from "@/src/hiring/setup-definition";
-import { MAX_STAGES, moveStage, sameStages } from "@/src/hiring/setup-text";
-import { OlderCopyNote, RestoredNote, SaveProblemText, saveProblem, useKeptChanges, type SaveProblem } from "../../../kept-changes";
-import { saveStagesAction } from "../../actions";
-import { select as selectClass } from "@/app/ui/styles";
-import { Dialog, ErrorBox, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../ui";
-import { RemoveStageForm } from "../stage-tools";
-import { ArrowDown, ArrowUp, GripVertical, X } from "./row-icons";
+import type { RoleStatus } from "@/data/hiring/model";
+import type { SetupDefinition, Stage } from "@/data/hiring/setup-definition";
+import { MAX_STAGES, moveStage, sameStages } from "@/data/hiring/setup-text";
+import { OlderCopyNote, RestoredNote, useKeptChanges } from "@/components/unsaved-work/kept-changes";
+import { SaveProblemText, saveProblem, type SaveProblem } from "@/components/unsaved-work/save-problem";
+import { saveStagesAction } from "../../stage-actions";
+import { Dialog, ErrorBox, secondaryButton, useUnsavedGuard } from "../../ui";
+import { RemoveStageForm } from "../remove-stage-form";
 import { useStepSaver } from "./setup-steps";
+import { StageRow } from "./stage-row";
+import { StageUnsavedChanges } from "./stage-unsaved-changes";
+import { useStageDrag } from "./use-stage-drag";
 
 const DISCARD = "Discard your stage changes?";
 
@@ -23,33 +24,6 @@ function newStageName(stages: Stage[]): string {
     const name = i === 1 ? "New stage" : `New stage ${i}`;
     if (!taken.has(name.toLowerCase())) return name;
   }
-}
-
-const iconButton =
-  "inline-flex size-9 shrink-0 items-center justify-center rounded-(--radius) border border-border-strong bg-surface text-text enabled:hover:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-40 max-[759px]:size-11";
-
-/** A drag in progress: the dragged stage, the order at drag start, the order now, and how to stop listening. */
-type Drag = { id: string; start: Stage[]; order: Stage[]; stop: () => void };
-
-/**
- * While dragging: the grabbing hand over the whole page (`html.stage-dragging` in
- * globals.css), and no scroll anchoring
- * (on a scrolled page the browser would shift the page as rows swap, and the row
- * would run past the pointer). Returns the undo.
- */
-function dragPageStyles(): () => void {
-  const html = document.documentElement;
-  const before = html.style.overflowAnchor;
-  html.classList.add("stage-dragging");
-  html.style.overflowAnchor = "none";
-  return () => {
-    html.classList.remove("stage-dragging");
-    html.style.overflowAnchor = before;
-  };
-}
-
-function sameOrder(a: Stage[], b: Stage[]) {
-  return a.length === b.length && a.every((s, i) => s.id === b[i].id);
 }
 
 /**
@@ -94,8 +68,6 @@ export function StageEditor({
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
   const list = useRef<HTMLOListElement>(null);
-  const drag = useRef<Drag | null>(null);
-  const [draggingId, setDraggingId] = useState<string | null>(null);
   const local: SetupDefinition = { ...saved, stages };
   const dirty = !draft && !sameStages(saved, local);
   // REQ-01: the drag handle shows on editable rows when there is something to reorder.
@@ -122,9 +94,6 @@ export function StageEditor({
       return true;
     },
   });
-
-  // A drag still running at unmount stops listening.
-  useEffect(() => () => drag.current?.stop(), []);
 
   /** Saves `next`; resolves true when stored, false when refused or the request failed (the editor shows why). */
   function save(next: Stage[], chosen = removals): Promise<boolean> {
@@ -195,78 +164,7 @@ export function StageEditor({
     change(moveStage(stages, index, index + by));
   }
 
-  /**
-   * REQ-01: drag a stage by its handle (pointer events: mouse, pen and touch; no
-   * library). The row follows the pointer; releasing commits through change(),
-   * exactly like ↑/↓. Esc or a cancelled pointer restores the order at drag start.
-   * Move, up and cancel are heard on the window: a reordered row can lose pointer capture.
-   */
-  function startDrag(e: ReactPointerEvent<HTMLSpanElement>, stage: Stage) {
-    if (e.button !== 0 || pending || drag.current) return;
-    e.preventDefault();
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      // Capture is a nicety; the window listeners below do the work.
-    }
-    const pointerId = e.pointerId;
-
-    const onMove = (ev: PointerEvent) => {
-      const d = drag.current;
-      if (!d || ev.pointerId !== pointerId) return;
-      // Measure the row itself, not its <li>: a remove error under a row would make the swap late.
-      const rows = Array.from(list.current?.querySelectorAll('[data-testid="stage-row"]') ?? []);
-      const from = d.order.findIndex((s) => s.id === d.id);
-      // The first row whose vertical midpoint is below the pointer; else the last place.
-      const above = rows.findIndex((row) => {
-        const r = row.getBoundingClientRect();
-        return ev.clientY < r.top + r.height / 2;
-      });
-      const to = above === -1 ? d.order.length - 1 : above > from ? above - 1 : above;
-      if (to === from) return;
-      const next = moveStage(d.order, from, to);
-      d.order = next;
-      // Render now, so the next move measures the rows in their new places.
-      flushSync(() => setStages(next));
-    };
-    const onUp = (ev: PointerEvent) => {
-      const d = drag.current;
-      if (!d || ev.pointerId !== pointerId) return;
-      d.stop();
-      if (!sameOrder(d.start, d.order)) change(d.order);
-    };
-    const cancel = () => {
-      const d = drag.current;
-      if (!d) return;
-      d.stop();
-      setStages(d.start);
-    };
-    const onCancel = (ev: PointerEvent) => {
-      if (ev.pointerId === pointerId) cancel();
-    };
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key !== "Escape") return;
-      ev.preventDefault();
-      cancel();
-    };
-    const restorePage = dragPageStyles();
-    const stop = () => {
-      restorePage();
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onCancel);
-      window.removeEventListener("keydown", onKey);
-      drag.current = null;
-      setDraggingId(null);
-    };
-
-    drag.current = { id: stage.id, start: stages, order: stages, stop };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onCancel);
-    window.addEventListener("keydown", onKey);
-    setDraggingId(stage.id);
-  }
+  const { draggingId, startDrag } = useStageDrag({ list, stages, setStages, pending, change });
 
   /** The people who would be in this stage after the removals already chosen. */
   const peopleIn = (stageId: string) =>
@@ -322,96 +220,23 @@ export function StageEditor({
 
       <ol ref={list} className="mt-3 flex flex-col gap-1.5" aria-label="Stages in order">
         {stages.map((stage, i) => (
-          <li key={stage.id}>
-            <div
-              className={`flex items-center gap-2 rounded-(--radius) border border-border px-3 py-2 ${
-                draggingId === stage.id ? "bg-accent-soft shadow-pop" : "bg-surface"
-              }`}
-              data-testid="stage-row"
-            >
-              {canDrag ? (
-                <span
-                  aria-hidden="true"
-                  data-testid="stage-drag-handle"
-                  title="Drag to reorder"
-                  className={`inline-flex w-5 touch-none justify-center text-text-faint select-none hover:text-text-muted ${
-                    draggingId === stage.id ? "cursor-grabbing" : "cursor-grab"
-                  }`}
-                  onPointerDown={(e) => startDrag(e, stage)}
-                >
-                  <GripVertical size={18} />
-                </span>
-              ) : editable ? (
-                <span aria-hidden="true" className="w-5" />
-              ) : null}
-              <span className="w-5 text-xs font-semibold tabular-nums text-text-muted">{i + 1}</span>
-              {editable ? (
-                <>
-                  <input
-                    type="text"
-                    aria-label={`Stage ${i + 1} name`}
-                    value={stage.name}
-                    maxLength={60}
-                    onChange={(e) => rename(stage.id, e.target.value)}
-                    onBlur={commitRename}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        commitRename();
-                      }
-                    }}
-                    className={`${inputClass} min-w-0 flex-1`}
-                  />
-                  <button type="button" className={iconButton} aria-label={`Move ${stage.name} up`} disabled={i === 0 || pending} onClick={() => move(i, -1)}>
-                    <ArrowUp />
-                  </button>
-                  <button
-                    type="button"
-                    className={iconButton}
-                    aria-label={`Move ${stage.name} down`}
-                    disabled={i === stages.length - 1 || pending}
-                    onClick={() => move(i, 1)}
-                  >
-                    <ArrowDown />
-                  </button>
-                  <button
-                    type="button"
-                    className={iconButton}
-                    aria-label={`Remove ${stage.name}`}
-                    disabled={stages.length === 1 || pending}
-                    onClick={() => remove(stage)}
-                  >
-                    <X />
-                  </button>
-                </>
-              ) : (
-                <span className="flex-1 text-base">{stage.name}</span>
-              )}
-            </div>
-            {editable && templates.length > 0 ? (
-              <label className="mt-1 flex flex-wrap items-center gap-2 pl-6 text-sm text-text-muted">
-                Suggest after a move here
-                <select
-                  aria-label={`Stage ${i + 1} suggested message`}
-                  value={stage.suggestedTemplateId && templates.some((t) => t.id === stage.suggestedTemplateId) ? stage.suggestedTemplateId : ""}
-                  disabled={pending}
-                  onChange={(e) => {
-                    const id = e.target.value;
-                    change(stages.map((s) => (s.id === stage.id ? (id ? { ...s, suggestedTemplateId: id } : { id: s.id, name: s.name }) : s)));
-                  }}
-                  className={`${selectClass} w-auto!`}
-                  data-testid="stage-suggested-template"
-                >
-                  <option value="">No suggested message</option>
-                  {templates.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
-          </li>
+          <StageRow
+            key={stage.id}
+            stage={stage}
+            index={i}
+            count={stages.length}
+            editable={editable}
+            canDrag={canDrag}
+            dragging={draggingId === stage.id}
+            pending={pending}
+            templates={templates}
+            onStartDrag={startDrag}
+            onRename={(name) => rename(stage.id, name)}
+            onCommitRename={commitRename}
+            onMove={(by) => move(i, by)}
+            onRemove={() => remove(stage)}
+            onSuggest={(next) => change(stages.map((s) => (s.id === stage.id ? next : s)))}
+          />
         ))}
       </ol>
 
@@ -428,34 +253,18 @@ export function StageEditor({
       ) : null}
 
       {dirty ? (
-        <>
-          <div
-            className="mt-4 rounded-(--radius) border border-warning-text/25 border-l-4 border-l-warning-text bg-warning-bg px-3 py-2.5 text-sm text-text"
-            data-testid="unsaved-banner"
-          >
-            You have unsaved stage changes.
-            {applicationCount > 0 ? " Once saved, they apply to everyone in this role." : ""}
-            {Object.keys(removals).length > 0 ? " People in a removed stage move when you save." : ""}
-          </div>
-          <div className="mt-2.5 flex gap-2">
-            <button type="button" className={primaryButton} disabled={pending} onClick={() => save(stages)}>
-              {pending ? "Save stages…" : "Save stages"}
-            </button>
-            <button
-              type="button"
-              className={textButton}
-              disabled={pending}
-              onClick={() => {
-                kept.discard();
-                setStages(saved.stages);
-                setRemovals({});
-                setError(null);
-              }}
-            >
-              Discard changes
-            </button>
-          </div>
-        </>
+        <StageUnsavedChanges
+          applicationCount={applicationCount}
+          movesPeople={Object.keys(removals).length > 0}
+          pending={pending}
+          onSave={() => save(stages)}
+          onDiscard={() => {
+            kept.discard();
+            setStages(saved.stages);
+            setRemovals({});
+            setError(null);
+          }}
+        />
       ) : null}
       {editable && draft ? (
         <p className="mt-3 text-sm text-text-muted">While the role is a Draft, each change saves right away.</p>

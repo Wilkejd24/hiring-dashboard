@@ -1,6 +1,6 @@
-import { openDocumentLink } from "@/src/access/documents";
-import { contentDisposition } from "@/src/http/content-disposition";
-import { errorFields } from "@/src/core/log";
+import { openDocumentLink } from "@/data/access/document-links";
+import { contentDisposition } from "@/data/http/content-disposition";
+import { errorFields } from "@/data/core/log";
 
 export const dynamic = "force-dynamic";
 

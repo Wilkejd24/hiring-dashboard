@@ -1,16 +1,16 @@
 // Epic 24, story 24.1: choosing who answers, and asking.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sql } from "drizzle-orm";
-import { saveProgress } from "@/src/access/getting-started";
-import { askForTimeOff, changeAsked, takeBackAsked, type AskInput } from "@/src/access/time-off-asking";
-import { getAskForm, getMyTimeOff, getTimeOffHome } from "@/src/access/time-off-views";
-import { getTimeOffSetup, saveTimeOffSetup } from "@/src/access/time-off-setup";
-import { setAfterResponseForTests } from "@/src/http/after-response";
-import { timeOff } from "@/src/time-off/schema";
+import { saveProgress } from "@/data/access/getting-started";
+import { askForTimeOff, changeAsked, takeBackAsked, type AskInput } from "@/data/access/time-off-asking";
+import { getAskForm, getMyTimeOff, getTimeOffHome } from "@/data/access/time-off-views";
+import { getTimeOffSetup, saveTimeOffSetup } from "@/data/access/time-off-setup";
+import { setAfterResponseForTests } from "@/data/http/after-response";
+import { timeOff } from "@/data/time-off/schema";
 import Home from "@/app/(staff)/(home)/page";
 import MyTimeOffPage from "@/app/(staff)/time-off/page";
 import { auditEvents, ownerDb, signIn } from "./helpers";
-import { NOW, NOTE, unwrap, input, ask, yes, no, waitingFor, setActive, rowOf, setUp, makePeople, avery, marlow, robin, indra, later, html } from "./time-off-people";
+import { NOW, NOTE, unwrap, input, ask, yes, waitingFor, setActive, rowOf, setUp, makePeople, avery, robin, indra, html } from "./time-off-people";
 
 const request = vi.hoisted(() => ({ cookie: "" }));
 vi.mock("next/headers", () => ({
@@ -35,21 +35,20 @@ describe("before it is set up", () => {
 });
 
 describe("choosing who answers", () => {
-  it("is for admins, takes two different people who can sign in, and is logged by id", async () => {
-    expect(await saveTimeOffSetup(robin, { approverId: robin.userId, backupId: marlow.userId })).toMatchObject({ ok: false, error: { code: "forbidden" } });
+  it("is for admins, takes one person who can sign in, and is logged by id", async () => {
+    expect(await saveTimeOffSetup(robin, { approverId: robin.userId })).toMatchObject({ ok: false, error: { code: "forbidden" } });
     await expect(getTimeOffSetup(robin)).rejects.toThrow();
-    expect(await saveTimeOffSetup(avery, { approverId: avery.userId, backupId: avery.userId })).toMatchObject({ ok: false, error: { fields: { backupId: expect.any(String) } } });
     await setActive(indra, false);
-    expect(await saveTimeOffSetup(avery, { approverId: indra.userId, backupId: "x" })).toMatchObject({ ok: false, error: { fields: { approverId: expect.any(String), backupId: expect.any(String) } } });
+    for (const approverId of [indra.userId, "x", ""]) expect(await saveTimeOffSetup(avery, { approverId })).toMatchObject({ ok: false, error: { fields: { approverId: "Choose who approves." } } });
     await setUp();
-    expect(await getTimeOffSetup(avery, NOW)).toMatchObject({ approver: { name: "Avery Lane", active: true }, backup: { name: "Marlow Finch" } });
-    expect((await auditEvents()).find((e) => e.action === "time_off_setup.saved" && e.outcome === "allowed")!.details).toEqual({ approverId: avery.userId, backupId: marlow.userId });
+    expect(await getTimeOffSetup(avery)).toMatchObject({ approver: { name: "Avery Lane", active: true } });
+    expect((await auditEvents()).find((e) => e.action === "time_off_setup.saved" && e.outcome === "allowed")!.details).toEqual({ approverId: avery.userId });
   });
 
   it("moves what waits to whoever is chosen next, and away from the one before", async () => {
     await setUp();
     const r = await ask(robin, "2027-07-08");
-    unwrap(await saveTimeOffSetup(avery, { approverId: indra.userId, backupId: marlow.userId }));
+    unwrap(await saveTimeOffSetup(avery, { approverId: indra.userId }));
     expect(await waitingFor(avery)).toEqual([]);
     expect((await waitingFor(indra)).map((x) => x.id)).toEqual([r.id]);
     expect((await rowOf(r.id))!.askedOf).toBe(indra.userId);
@@ -75,7 +74,7 @@ describe("asking", () => {
   it("in December, next January's yes is among what comes up, and under its own year", async () => {
     const december = new Date("2027-12-20T17:00:00Z");
     const r = unwrap(await askForTimeOff(robin, input("2028-01-10"), december));
-    unwrap(await yes(avery, r, december));
+    unwrap(await yes(avery, r));
     expect((await getMyTimeOff(robin, null, december))!.coming.map((x) => x.id)).toEqual([r.id]);
     expect((await getMyTimeOff(robin, "2028", december))!.coming.map((x) => x.id)).toEqual([r.id]);
     expect((await getMyTimeOff(robin, "2026", december))!.coming).toEqual([]);
@@ -121,7 +120,7 @@ describe("asking", () => {
     unwrap(await yes(avery, r));
     const form = await getAskForm(robin, NOW);
     expect(form.others).toMatchObject([{ name: "Indra Moss", first: "2027-07-14", asked: false }]);
-    expect(form.readers).toBe("Only Avery sees it, or Marlow while Avery is off.");
+    expect(form.readers).toBe("Only Avery sees it.");
     expect(JSON.stringify(form)).not.toContain("Quillfeather");
   });
 });

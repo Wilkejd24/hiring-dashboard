@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "@/app/ui/link";
-import type { ReceiptViewFile } from "@/src/access/receipts-add";
+import Link from "@/components/controls/link";
+import type { ReceiptViewFile } from "@/data/access/receipts-add";
 import { PdfPages, Zoom, Zoomable } from "../../../pages-view";
 
 /** Every page of a receipt, tap to zoom. */

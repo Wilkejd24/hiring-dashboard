@@ -1,12 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { addTrip, addUsualTripToday, changeTrip, deleteTrip, putBackTrip, removeUsualTrip, renameUsualTrip, repeatTrip, saveMyPlace } from "@/src/access/receipts-mileage";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
-import type { TripEnd, TripInput } from "@/src/receipts/trip-model";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { addTrip, addUsualTripToday, changeTrip, deleteTrip, putBackTrip, removeUsualTrip, renameUsualTrip, repeatTrip, saveMyPlace } from "@/data/access/receipts-mileage";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
+import type { TripEnd, TripInput } from "@/data/receipts/trip-model";
 
 /** Server actions for the mileage pages (story 21.3). */
 

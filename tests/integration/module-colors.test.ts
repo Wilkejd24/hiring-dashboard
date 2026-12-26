@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { PORTAL_GROUND, RECEIPTS_GROUND, SECTION_COLORS, frameSection, frameVars, moduleAccent, moduleTint, sectionCss, type Section } from "@/app/(staff)/module-colors";
-import { MODULES } from "@/app/(staff)/modules";
-import { sectionOf } from "@/app/(staff)/nav-items";
+import { PORTAL_GROUND, RECEIPTS_GROUND, SECTION_COLORS, frameSection, frameVars, moduleAccent, moduleTint, sectionCss, type Section } from "@/components/appearance/module-colors";
+import { MODULES } from "@/components/menu/modules";
+import { sectionOf } from "@/components/menu/nav-items";
 
 /** Story 19.5: a color for each module. */
 

@@ -1,5 +1,5 @@
-import { APPLICANT_COOKIE, getInterviewIcs } from "@/src/access/applicant";
-import { errorFields } from "@/src/core/log";
+import { APPLICANT_COOKIE, getInterviewIcs } from "@/data/access/applicant";
+import { errorFields } from "@/data/core/log";
 
 export const dynamic = "force-dynamic";
 
