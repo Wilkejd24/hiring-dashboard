@@ -25,19 +25,23 @@ const DOUBLE_TAP_MS = 500;
 
 /**
  * For a menu's `onClickCapture`. A press changes what is under the finger or the pointer: a second one in the same place,
- * meant for the first, opens nothing else.
+ * meant for the first, opens nothing else. The same link again is let through, and so is a press
+ * after the menu was scrolled: that one is aimed anew.
  */
 export function useOnePress() {
-  const last = useRef({ at: -Infinity, x: 0, y: 0 });
+  const last = useRef({ at: -Infinity, x: 0, y: 0, to: "", top: 0 });
   return (event: MouseEvent) => {
     // A key press has no place, and is meant.
     if (event.detail === 0) return;
-    const { at, x, y } = last.current;
-    if (event.timeStamp - at < DOUBLE_TAP_MS && Math.hypot(event.clientX - x, event.clientY - y) < 24) {
+    const { at, x, y, to, top } = last.current;
+    const link = (event.target as Element).closest("a")?.getAttribute("href") ?? "";
+    // The sidebar's list is what scrolls.
+    const scrolled = event.currentTarget.parentElement?.scrollTop ?? 0;
+    if (link !== to && scrolled === top && event.timeStamp - at < DOUBLE_TAP_MS && Math.hypot(event.clientX - x, event.clientY - y) < 24) {
       event.preventDefault();
       event.stopPropagation();
       return;
     }
-    last.current = { at: event.timeStamp, x: event.clientX, y: event.clientY };
+    last.current = { at: event.timeStamp, x: event.clientX, y: event.clientY, to: link, top: scrolled };
   };
 }
