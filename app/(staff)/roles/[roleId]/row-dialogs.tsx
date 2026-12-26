@@ -21,6 +21,7 @@ import { MoveToDialog, stageMove, type StageOption } from "./move-to-dialog";
 import type { RowPerson } from "./row-actions";
 import { openRowDialogAction } from "./row-actions-server";
 import { firstNameOf } from "@/data/core/first-name";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 /** Story 17.3: the candidate page's own dialogs, opened over the list. */
 
@@ -112,7 +113,7 @@ function Fetched({
         setError(result.error.message);
         router.refresh();
       },
-      () => setError("Couldn't reach the dashboard. Check your connection and try again."),
+      () => setError(CONNECTION),
     );
   }, [roleId, person.id, dialog, router]);
 

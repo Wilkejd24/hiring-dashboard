@@ -16,8 +16,8 @@ import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { mayDiscard } from "@/components/unsaved-work/leaving";
 import { MentionTextarea } from "@/components/candidate/mention-textarea";
 import { openProfileDialog } from "@/components/candidate/profile-dialogs";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
-const SAVE_FAILED = "Couldn't save. Check your connection and try again.";
 const DISCARD = "Discard your unsaved note?";
 const inlineAction = "ml-1 px-1 text-[13px] font-semibold text-charcoal underline underline-offset-4";
 
@@ -141,7 +141,7 @@ function NoteForm({
       try {
         result = await submit(text, mentionedIds(text, people, picked));
       } catch {
-        setError({ message: SAVE_FAILED });
+        setError({ message: COULD_NOT_SAVE });
         return;
       }
       if (result?.ok) {

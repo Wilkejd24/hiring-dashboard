@@ -12,9 +12,9 @@ import { inputClass, primaryButton, textButton } from "@/components/controls/sty
 import { useUnsavedGuard, useChanged } from "@/components/unsaved-work/leaving";
 import { announceDecision } from "./move-announcements";
 import type { Candidate } from "./move-wording";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 const CLOSE_OUT: Item = { kind: "closeOut", label: "Mark filled…", to: "filled" };
-const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
 
 /**
  * Story 8.1 (E08-REQ-01..06, AD-E8-8): marking someone Hired: the start date, the reason (as before, E02-REQ-48), a warning when the person was hired

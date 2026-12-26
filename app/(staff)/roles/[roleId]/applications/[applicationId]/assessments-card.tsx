@@ -21,6 +21,7 @@ import { ErrorBox } from "@/components/forms/form-messages";
 import { primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
 import { useUnsavedGuard, useFormChanged } from "@/components/unsaved-work/leaving";
 import { documentLinkAction } from "./document-actions";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 const SOURCE_TEXT = { form: "From the application form", step: "From the assessments step", staff: "Recorded" } as const;
 
@@ -116,7 +117,7 @@ function RecordDialog({ applicationId, editing, onClose, firstName }: { applicat
         setErrors(result.error.fields ?? {});
         setError(result.error.message);
       } catch {
-        setError("Couldn't save. Check your connection and try again.");
+        setError(COULD_NOT_SAVE);
       }
     });
   }

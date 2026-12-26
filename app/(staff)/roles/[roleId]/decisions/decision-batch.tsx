@@ -13,8 +13,7 @@ import { sendable, type Fields, type Recipient, type Template } from "./decision
 import { DecisionMessageCard } from "./decision-message-card";
 import { DecisionRecipientList } from "./decision-recipient-list";
 import { DecisionResults, type SentResults } from "./decision-results";
-
-const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 const draftFor = (templates: Template[], outcome: DecidedOutcome) => {
   const t = defaultDecisionTemplate(templates, outcome);

@@ -7,14 +7,13 @@ import { useEffect, useState, useTransition } from "react";
 import { cancelBatchAction, cancelMessageAction, sendNowAction } from "./message-actions";
 import { announceSaved } from "@/components/display/saved-message";
 import { ErrorBox } from "@/components/forms/form-messages";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 /**
  * Story 9.4 (E09-REQ-11..13, 16, AD-E9-4): a message waits 5 minutes as Scheduled. These controls show the
  * countdown and offer Cancel and Send now; the countdown runs on the page from the server's `sendAfter`, so a
  * reload recomputes it. When it reaches zero the page refreshes now and then until the tick has sent the message.
  */
-
-const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
 
 /** Whole seconds left until `until` (never negative), re-read every second. */
 export function useSecondsLeft(until: Date | string): number {

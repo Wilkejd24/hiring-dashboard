@@ -12,6 +12,7 @@ import { primaryButton, textButton } from "@/components/controls/styles";
 import { useUnsavedGuard, useChanged } from "@/components/unsaved-work/leaving";
 import { setShareLinkCandidatesAction } from "../share-link-actions";
 import { CandidatePicks, OUTCOME_NOTE, type PickableCandidate, type Problem, type RoleCandidate } from "./share-link-picks";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /**
  * E03-REQ-18: add and remove picks on an Active link. Every current pick is
@@ -58,7 +59,7 @@ export function EditDialog({
         announceSaved("Link updated");
         router.refresh();
       } catch {
-        setProblem({ message: "Couldn't save. Check your connection and try again." });
+        setProblem({ message: COULD_NOT_SAVE });
       }
     });
   }

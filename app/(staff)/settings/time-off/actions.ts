@@ -6,6 +6,7 @@ import { saveTimeOffSetup } from "@/data/access/time-off-setup";
 import { errorFields } from "@/data/core/log";
 import { fail } from "@/data/core/result";
 import { requireStaffSession } from "@/data/identity/session";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /** Settings → Time off (story 24.1). */
 export async function saveTimeOffSetupAction(input: { approverId: string }) {
@@ -16,6 +17,6 @@ export async function saveTimeOffSetupAction(input: { approverId: string }) {
     return result;
   } catch (error) {
     console.error("time off setup failed", errorFields(error));
-    return fail<{ saved: true }>("save_failed", "Couldn't save. Check your connection and try again.");
+    return fail<{ saved: true }>("save_failed", COULD_NOT_SAVE);
   }
 }

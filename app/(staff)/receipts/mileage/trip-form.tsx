@@ -21,6 +21,7 @@ import { TripRouteCard } from "./trip-route-card";
 import { dayBefore, TripDateField } from "./trip-date-field";
 import { TripButtons } from "./trip-buttons";
 import { fieldError, pill } from "./trip-styles";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /** Story 19.10: a made-up trip. Nothing is saved, and neither the map service nor the phone's location is asked. */
 export type TripPractice = { start: Omit<TripInput, "date">; back: string; search: typeof lookupPlaces; route: typeof lookupRoute; onSave: () => void };
@@ -55,7 +56,7 @@ export function TripForm({ data, trip, practice, pdfHref }: { data: Mileage; tri
     setError(null);
     startTransition(async () => {
       const result = await run().catch(() => null);
-      if (!result) return setError({ message: "Couldn't save. Check your connection and try again.", fields: {} });
+      if (!result) return setError({ message: COULD_NOT_SAVE, fields: {} });
       if (!result.ok) return setError({ message: result.error.message, fields: result.error.fields ?? {} });
       router.push("/receipts/mileage");
     });

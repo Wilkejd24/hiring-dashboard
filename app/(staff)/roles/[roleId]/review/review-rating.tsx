@@ -6,6 +6,7 @@ import { applicationRatings, ratingLabel, type ApplicationRating } from "@/data/
 import { setRatingAction } from "../../rating-actions";
 import { announceSaved } from "@/components/display/saved-message";
 import { ErrorBox } from "@/components/forms/form-messages";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /** Story 18.2: the rating as one tap each; tapping the chosen one clears it. It does not move on to the next person. */
 export function ReviewRating({ applicationId, rating }: { applicationId: string; rating: ApplicationRating | null }) {
@@ -20,7 +21,7 @@ export function ReviewRating({ applicationId, rating }: { applicationId: string;
         if (result && !result.ok) return setError(result.error.message);
         announceSaved(next ? "Rating set" : "Rating cleared");
       } catch {
-        setError("Couldn't save. Check your connection and try again.");
+        setError(COULD_NOT_SAVE);
       }
     });
   }

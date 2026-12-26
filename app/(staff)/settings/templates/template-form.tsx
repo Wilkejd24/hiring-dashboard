@@ -18,15 +18,14 @@ import {
   type TemplateFields,
 } from "./actions";
 import { LIST_HEADING_IDS, retireButtonId } from "./ids";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 /** The Templates page's controls (story 5.2, E05-UJ-2): New template, Edit, Retire and Restore. */
 
-const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
 const EMPTY: TemplateFields = { name: "", kind: "update", subject: "", body: "" };
 
 /** `updatedAt` (ISO) goes back with every change, so a template changed since the page loaded is refused. */
 export type EditableTemplate = { id: string; name: string; kind: TemplateKind; subject: string; body: string; updatedAt: string };
-
 
 /**
  * After Retire or Restore moves the row, focus its counterpart button once the

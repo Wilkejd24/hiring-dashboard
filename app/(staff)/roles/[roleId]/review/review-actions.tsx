@@ -12,6 +12,7 @@ import { ErrorBox } from "@/components/forms/form-messages";
 import { moves, type Candidate, type Move } from "@/components/candidate/move-wording";
 import { ReasonDialog, type TellInfo } from "@/components/candidate/reason-dialog";
 import { NoteDialog } from "@/components/candidate/note-dialog";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /**
  * Story 18.2: what can be done with the person on screen, then on to the next. Moving forward needs no reason and sends
@@ -63,7 +64,7 @@ export function ReviewActions({
         announceSaved(`Moved to ${stage.name}`);
         router.push(nextHref);
       } catch {
-        failed("Couldn't save. Check your connection and try again.");
+        failed(COULD_NOT_SAVE);
       }
     });
   }

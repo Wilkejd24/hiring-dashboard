@@ -15,7 +15,7 @@ import { announceSaved } from "@/components/display/saved-message";
 import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
-import { CONNECTION } from "@/components/forms/connection-error";
+import { CONNECTION, COULD_NOT_SAVE } from "@/components/forms/connection-error";
 import type { Candidate, Move } from "./move-wording";
 
 /** Story 13: what the Decline dialog needs to tell the candidate in the same step. */
@@ -118,7 +118,7 @@ export function ReasonDialog({
       try {
         result = await moveAction(candidate.applicationId, { kind: move.kind, stageId: move.stageId, fromStageId: move.fromStageId, reason });
       } catch {
-        setError({ message: "Couldn't save. Check your connection and try again." });
+        setError({ message: COULD_NOT_SAVE });
         return;
       }
       if (result?.ok) {

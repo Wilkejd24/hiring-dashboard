@@ -7,6 +7,7 @@ import { errorFields } from "@/data/core/log";
 import { fail, type ActionResult } from "@/data/core/result";
 import { requireStaffSession } from "@/data/identity/session";
 import type { TripEnd, TripInput } from "@/data/receipts/trip-model";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /** Server actions for the mileage pages (story 21.3). */
 
@@ -19,7 +20,7 @@ async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Prom
   } catch (error) {
     if (isAccessRefused(error)) return fail("forbidden", "You do not have permission to do that.");
     console.error("mileage action failed", errorFields(error));
-    return fail("save_failed", "Couldn't save. Check your connection and try again.");
+    return fail("save_failed", COULD_NOT_SAVE);
   }
 }
 

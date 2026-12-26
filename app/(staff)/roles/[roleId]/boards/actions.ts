@@ -8,8 +8,7 @@ import { fail, ok, type ActionResult } from "@/data/core/result";
 import { saveRolePostText } from "@/data/access/role-posts";
 import type { PostPiece } from "@/data/hiring/role-posts-model";
 import { requireStaffSession } from "@/data/identity/session";
-
-const FAILED = "Couldn't save. Check your connection and try again.";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 async function run(name: string, doIt: (actor: ReturnType<typeof actorFromSession>) => Promise<ActionResult<{ postId: string }>>): Promise<ActionResult<null>> {
   const actor = actorFromSession(await requireStaffSession());
@@ -20,7 +19,7 @@ async function run(name: string, doIt: (actor: ReturnType<typeof actorFromSessio
     return ok(null);
   } catch (error) {
     console.error(`board_post.${name}_failed`, errorFields(error));
-    return fail("save_failed", FAILED);
+    return fail("save_failed", COULD_NOT_SAVE);
   }
 }
 
@@ -55,6 +54,6 @@ export async function savePostTextAction(roleId: string, piece: PostPiece, text:
     return result;
   } catch (error) {
     console.error("role_posts.save_failed", errorFields(error));
-    return fail("save_failed", FAILED);
+    return fail("save_failed", COULD_NOT_SAVE);
   }
 }

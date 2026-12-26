@@ -9,10 +9,9 @@ import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { createTemplateAction, renameTemplateAction, restoreTemplateAction, retireTemplateAction } from "./actions";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 /** The Onboarding templates' controls (story 8.3): New template, Rename, Retire and Restore. Never delete. */
-
-const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
 
 /** Open state for one dialog; closing hands focus back to the button that opened it. */
 function useOpener() {

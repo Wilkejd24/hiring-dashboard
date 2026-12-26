@@ -6,6 +6,7 @@ import { saveScorecard } from "@/data/access/scorecards";
 import { errorFields } from "@/data/core/log";
 import { fail } from "@/data/core/result";
 import { requireStaffSession } from "@/data/identity/session";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 export async function saveScorecardAction(interviewId: string, input: unknown) {
   const actor = actorFromSession(await requireStaffSession());
@@ -16,6 +17,6 @@ export async function saveScorecardAction(interviewId: string, input: unknown) {
   } catch (error) {
     if (isAccessRefused(error)) return fail("forbidden", "You do not have permission to do that.");
     console.error("scorecard action failed", errorFields(error));
-    return fail("save_failed", "Couldn't save. Check your connection and try again.");
+    return fail("save_failed", COULD_NOT_SAVE);
   }
 }

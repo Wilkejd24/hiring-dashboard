@@ -10,8 +10,7 @@ import { Dialog } from "@/components/dialogs/dialog";
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { mentionedIds, type Mentionable } from "@/data/hiring/mention-text";
 import { MentionTextarea } from "./mention-textarea";
-
-const SAVE_FAILED = "Couldn't save. Check your connection and try again.";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /**
  * E07-REQ-12: the note composer in a dialog, or a bottom sheet below 760px.
@@ -52,7 +51,7 @@ function NoteForm({
       try {
         result = await writeNoteAction(applicationId, body, mentionedIds(body, people, picked));
       } catch {
-        setError({ message: SAVE_FAILED });
+        setError({ message: COULD_NOT_SAVE });
         return;
       } finally {
         savingRef.current = false;

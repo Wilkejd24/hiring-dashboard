@@ -9,6 +9,7 @@ import { churchDate } from "@/data/core/church-date";
 import { announceSaved } from "@/components/display/saved-message";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { completeMyTaskAction } from "./actions";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /** One row as the browser gets it: only what is drawn (story 20.3). */
 export type TaskRowData = {
@@ -48,7 +49,7 @@ function Row({ task: t, today }: { task: TaskRowData; today: string }) {
         if (result.ok) announceSaved("Task done");
         else setError(result.message);
       } catch {
-        setError("Couldn't save. Check your connection and try again.");
+        setError(COULD_NOT_SAVE);
       }
     });
   }

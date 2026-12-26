@@ -7,10 +7,10 @@ import { deleteCandidateAction, setArchivedAction } from "../candidate-actions";
 import { announceSaved } from "@/components/display/saved-message";
 import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /** E07-REQ-15: the destructive confirm is Clay with white bold text (never Terracotta, which marks the one primary action). */
 const DESTRUCTIVE_BUTTON = button({ variant: "danger" });
-const FAILED = "Couldn't save. Check your connection and try again.";
 /** While a change is saving, Escape and Cancel do nothing (the dialog stays until it finishes). */
 const ignore = () => {};
 
@@ -58,7 +58,7 @@ export function ArchiveDialog({
           setError(result.error.message);
         }
       } catch {
-        setError(FAILED);
+        setError(COULD_NOT_SAVE);
       }
     });
   }
@@ -108,7 +108,7 @@ export function UnarchiveButton({ applicationId, name }: { applicationId: string
           setError(result.error.message);
         }
       } catch {
-        setError(FAILED);
+        setError(COULD_NOT_SAVE);
       }
     });
   }
@@ -167,7 +167,7 @@ export function DeleteDialog({
           setError({ message: result.error.message, field: result.error.fields?.confirmName });
         }
       } catch {
-        setError({ message: FAILED });
+        setError({ message: COULD_NOT_SAVE });
       }
     });
   }

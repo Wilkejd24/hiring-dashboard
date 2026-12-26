@@ -10,14 +10,13 @@ import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { useUnsavedGuard, useChanged } from "@/components/unsaved-work/leaving";
 import { addToOtherRoleAction, otherRoleOptionsAction } from "@/app/(staff)/keep-in-mind/actions";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 /**
  * Story 16.8: "Add to another role". A new application for the same person in
  * an Open or On hold role; the one it starts from stays as it is unless the box
  * to end it is ticked.
  */
-
-const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
 
 export type AddToRoleProps = {
   applicationId: string;

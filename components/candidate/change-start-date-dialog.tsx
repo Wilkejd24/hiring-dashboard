@@ -8,6 +8,7 @@ import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { inputClass, primaryButton, textButton } from "@/components/controls/styles";
 import { useUnsavedGuard, useChanged } from "@/components/unsaved-work/leaving";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /**
  * Story 8.1 (E08-REQ-07): ⋯ More → Change start date…, for a Hired application. A date and a reason; the history
@@ -41,7 +42,7 @@ export function ChangeStartDateDialog({
       try {
         result = await changeStartDateAction(applicationId, { startDate, reason });
       } catch {
-        setError({ message: "Couldn't save. Check your connection and try again.", fields: {} });
+        setError({ message: COULD_NOT_SAVE, fields: {} });
         return;
       }
       if (result?.ok) {

@@ -15,6 +15,7 @@ import { menuCountsChanged } from "@/components/menu/menu-counts";
 import { laterAction } from "./actions";
 import { useTodayDialogs } from "./dialogs";
 import { actionClass, primaryClass } from "./looks";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /** "Waiting on you": one row per person, their most urgent line first, each with its own buttons and "Later". */
 export function WaitingList({ rows }: { rows: TodayRow[] }) {
@@ -50,7 +51,7 @@ export function WaitingRow({ row, lead, from }: { row: TodayRow; lead?: ReactNod
         // Nothing is redrawn, so the menu's number is asked for again here.
         menuCountsChanged();
       } catch {
-        setError("Couldn't save. Check your connection and try again.");
+        setError(COULD_NOT_SAVE);
       }
     });
   }
@@ -127,7 +128,7 @@ function Actions({ row, actions, small = false }: { row: TodayRow; actions: Toda
       try {
         setError(await work());
       } catch {
-        setError("Couldn't save. Check your connection and try again.");
+        setError(COULD_NOT_SAVE);
       }
     });
   }

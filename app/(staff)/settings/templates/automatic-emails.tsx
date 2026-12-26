@@ -17,10 +17,9 @@ import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
 import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { resetAutomaticEmailAction, saveAutomaticEmailAction } from "./automatic-actions";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 /** One automatic email on the Message templates page: its row, and the editor (subject, message, fields, live preview, Reset to default). */
-
-const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
 
 export type AutomaticRow = { key: AutoEmailKey; subject: string; body: string; custom: boolean };
 

@@ -8,6 +8,7 @@ import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { inputClass, primaryButton, textButton } from "@/components/controls/styles";
 import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { removePortalNoticeAction, savePortalNoticeAction } from "./actions";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 const label = "mb-1 block text-sm font-semibold";
 
@@ -26,7 +27,7 @@ export function NoticeForm({ notice, today }: { notice: PortalNotice | null; tod
     "aria-describedby": [hint, fields[key] ? `notice-${key}-error` : null].filter(Boolean).join(" ") || undefined,
   });
   const failed = (result: { error: { message: string; fields?: Record<string, string> } } | null) =>
-    setError({ message: result?.error.message ?? "Couldn't save. Check your connection and try again.", fields: result?.error.fields ?? {} });
+    setError({ message: result?.error.message ?? COULD_NOT_SAVE, fields: result?.error.fields ?? {} });
 
   function remove() {
     if (!window.confirm("Remove the pinned notice from Home?")) return;

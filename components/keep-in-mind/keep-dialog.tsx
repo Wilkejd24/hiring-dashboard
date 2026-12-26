@@ -8,10 +8,9 @@ import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { keepInMindAction, removeFromKeepInMindAction } from "@/app/(staff)/keep-in-mind/actions";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 /** Story 16.8: mark a person to keep in mind, change the note, or take them off the list. */
-
-const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
 
 export type KeepProps = {
   applicationId: string;

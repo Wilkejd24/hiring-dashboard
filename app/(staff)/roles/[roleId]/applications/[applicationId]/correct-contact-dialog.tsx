@@ -10,8 +10,7 @@ import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { inputClass, primaryButton, textButton } from "@/components/controls/styles";
 import { useUnsavedGuard, useChanged } from "@/components/unsaved-work/leaving";
-
-const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 type Fields = { contactedOn?: string; isDecision?: string; reason?: string };
 

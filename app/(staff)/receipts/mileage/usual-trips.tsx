@@ -11,6 +11,7 @@ import { announceSaved } from "@/components/display/saved-message";
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { addUsualTripAction, removeUsualTripAction, renameUsualTripAction } from "./actions";
 import { miles } from "../mileage-format";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 const detail = (u: UsualTrip) => [routeLine(u.from, u.to), miles(u.miles * (u.roundTrip ? 2 : 1)), u.roundTrip ? "round trip" : ""].filter(Boolean).join(" · ");
 
@@ -29,7 +30,7 @@ export function UsualTrips({ usual }: { usual: UsualTrip[] }) {
     setError("");
     startTransition(async () => {
       const result = await run().catch(() => null);
-      if (!result) return setError("Couldn't save. Check your connection and try again.");
+      if (!result) return setError(COULD_NOT_SAVE);
       if (!result.ok) return setError(result.error.fields?.usualName ?? result.error.message);
       announceSaved(done);
       after?.();

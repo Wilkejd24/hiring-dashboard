@@ -8,10 +8,10 @@ import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { placeLegalHoldAction, releaseLegalHoldAction } from "@/app/(staff)/records/actions";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /** E06-REQ-10: the longest hold reason (mirrors `LEGAL_HOLD_REASON_MAX`; the server checks it). */
 const REASON_MAX = 1000;
-const FAILED = "Couldn't save. Check your connection and try again.";
 
 /**
  * E06-REQ-07, 10: "Place legal hold…" and its dialog. The reason is required;
@@ -47,7 +47,7 @@ export function PlaceHoldButton({ scope, targetId, targetName }: { scope: "perso
           setError({ message: result.error.message, field: result.error.fields?.reason });
         }
       } catch {
-        setError({ message: FAILED });
+        setError({ message: COULD_NOT_SAVE });
       }
     });
   }
@@ -133,7 +133,7 @@ export function ReleaseHoldButton({ holdId, label = "Release hold…" }: { holdI
           setError(result.error.message);
         }
       } catch {
-        setError(FAILED);
+        setError(COULD_NOT_SAVE);
       }
     });
   }

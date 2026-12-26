@@ -11,6 +11,7 @@ import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
 import { useUnsavedGuard, useFormChanged } from "@/components/unsaved-work/leaving";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 const ACCEPT = ".pdf,.docx,.doc";
 const labelClass = "mb-1 block text-sm font-semibold";
@@ -65,7 +66,7 @@ function StepForm({ applicationId, view, live, firstName, onClose }: { applicati
         setErrors(result.error.fields ?? {});
         setError(result.error.message);
       } catch {
-        setError("Couldn't save. Check your connection and try again.");
+        setError(COULD_NOT_SAVE);
       }
     });
   }

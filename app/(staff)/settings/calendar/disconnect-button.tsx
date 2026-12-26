@@ -8,8 +8,7 @@ import { ErrorBox } from "@/components/forms/form-messages";
 import { secondaryButton } from "@/components/controls/styles";
 import { button } from "@/components/controls/styles";
 import { disconnectCalendarAction } from "./actions";
-
-const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 /** E14-REQ-05: Disconnect, with a confirmation. Interviews already made are not changed. */
 export function DisconnectButton() {

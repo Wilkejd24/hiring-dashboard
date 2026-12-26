@@ -12,6 +12,7 @@ import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { inputClass, primaryButton, textButton } from "@/components/controls/styles";
 import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /** The onboarding dialogs (stories 8.4): start, add or edit a task, and a required reason or note. */
 
@@ -28,7 +29,7 @@ function useSubmit(done: string, onClose: () => void) {
       try {
         result = await call();
       } catch {
-        setError({ message: "Couldn't save. Check your connection and try again.", fields: {} });
+        setError({ message: COULD_NOT_SAVE, fields: {} });
         return;
       }
       if (result?.ok) {

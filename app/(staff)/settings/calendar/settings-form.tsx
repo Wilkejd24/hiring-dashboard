@@ -7,8 +7,7 @@ import { inputClass, primaryButton } from "@/components/controls/styles";
 import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import type { SchedulingSettings } from "@/data/hiring/scheduling-settings";
 import { saveSchedulingSettingsAction } from "./actions";
-
-const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 const DAYS = [
   { key: "mon", label: "Monday" },

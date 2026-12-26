@@ -8,6 +8,7 @@ import { primaryButton, textButton } from "@/components/controls/styles";
 import { removeDocumentAction } from "./document-actions";
 import type { CardDocument } from "./documents-card";
 import { FORBIDDEN } from "@/components/files/send-file";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 export function RemoveDocumentForm({
   doc,
@@ -47,7 +48,7 @@ export function RemoveDocumentForm({
             const result = await removeDocumentAction(doc.id).catch(() => null);
             setPending(false);
             if (result?.ok) onRemoved();
-            else setError(result?.error.code === "forbidden" ? FORBIDDEN : (result?.error.message ?? "Couldn't save. Check your connection and try again."));
+            else setError(result?.error.code === "forbidden" ? FORBIDDEN : (result?.error.message ?? COULD_NOT_SAVE));
           }}
         >
           {pending ? "Remove…" : "Remove"}

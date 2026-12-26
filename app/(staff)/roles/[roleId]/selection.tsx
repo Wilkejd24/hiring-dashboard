@@ -17,6 +17,7 @@ import { SendDialog } from "./bulk-send-dialog";
 import type { Person } from "./use-bulk-run";
 import { CreateDialog } from "./create-share-link-dialog";
 import type { PickableCandidate } from "./share-link-picks";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /**
  * Story 7.15 (E07-REQ-88..90) and story 16.4: tick open candidates in the
@@ -129,7 +130,7 @@ export function SelectionBar({ roleId, people, stages, templates, share, compare
         announceSaved("Link updated");
         router.refresh();
       } catch {
-        setProblem("Couldn't save. Check your connection and try again.");
+        setProblem(COULD_NOT_SAVE);
       }
     });
   }

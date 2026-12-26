@@ -11,6 +11,7 @@ import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
 import { useUnsavedGuard, useChanged } from "@/components/unsaved-work/leaving";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 const MAX_ITEMS = 10;
 
@@ -31,7 +32,7 @@ function useCall(done: string, onDone: () => void) {
       try {
         result = await call();
       } catch {
-        setError({ message: "Couldn't save. Check your connection and try again.", fields: {} });
+        setError({ message: COULD_NOT_SAVE, fields: {} });
         return;
       }
       if (result?.ok) {

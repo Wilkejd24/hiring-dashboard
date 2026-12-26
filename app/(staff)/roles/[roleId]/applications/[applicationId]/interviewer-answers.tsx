@@ -5,6 +5,7 @@ import { answerRequestAction, replaceInterviewerAction } from "./offer-actions";
 import { announceSaved } from "@/components/display/saved-message";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 export type GroupAnswer = { userId: string; name: string; answer: "confirmed" | "declined" | null; isMe: boolean; replaceable: boolean };
 
@@ -35,7 +36,7 @@ export function InterviewerAnswers({ interviewId, people, canSchedule, passed, r
         setReplacing(null);
         announceSaved(data.kind ? DONE[data.kind] : done);
       } catch {
-        setError("Couldn't save. Check your connection and try again.");
+        setError(COULD_NOT_SAVE);
       }
     });
   }

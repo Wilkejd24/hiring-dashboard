@@ -9,6 +9,7 @@ import { select, inputClass } from "@/components/controls/styles";
 import { announceSaved } from "@/components/display/saved-message";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 const ADD_NOTE = "__note";
 
@@ -57,7 +58,7 @@ export function RatingControl({
       try {
         result = await setRatingAction(applicationId, next, note);
       } catch {
-        setError("Couldn't save. Check your connection and try again.");
+        setError(COULD_NOT_SAVE);
         return;
       }
       if (result?.ok) {

@@ -25,12 +25,11 @@ import type { SendLaterTime } from "@/data/comms/send-later";
 import { roleIdSchema } from "@/data/hiring/roles";
 import { actor } from "@/data/access/staff-actor";
 import { guardedBy } from "@/data/access/guarded-action";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 /** Server actions for the profile's Messages card (E05-UJ-1). */
 
-const FAILED_MESSAGE = "Couldn't reach the dashboard. Check your connection and try again.";
-
-const guarded = guardedBy("message action failed", FAILED_MESSAGE);
+const guarded = guardedBy("message action failed", CONNECTION);
 
 /** E05-REQ-02, AD-26: the template filled in on the server; the client never fills fill-ins. */
 export async function draftMessageAction(applicationId: string, templateId: string): Promise<ActionResult<MessageDraft>> {

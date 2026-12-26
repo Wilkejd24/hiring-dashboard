@@ -21,6 +21,7 @@ import { PhaseSection } from "./phase-section";
 import { QuickWordAnswers } from "./quick-word-answers";
 import { TaskRow } from "./task-row";
 import { TheirSide } from "./their-side";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /** Open tasks first, then done, then skipped; within each, by due date. */
 const RANK = { open: 0, done: 1, skipped: 2 } as const;
@@ -72,7 +73,7 @@ export function PersonView({
         if (result?.ok) announceSaved("Task done");
         else if (result) setTickError(result.error.message);
       } catch {
-        setTickError("Couldn't save. Check your connection and try again.");
+        setTickError(COULD_NOT_SAVE);
       } finally {
         setTicking(null);
       }

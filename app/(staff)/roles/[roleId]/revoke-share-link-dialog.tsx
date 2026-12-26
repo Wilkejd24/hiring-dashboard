@@ -10,6 +10,7 @@ import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { primaryButton, textButton } from "@/components/controls/styles";
 import { revokeShareLinkAction } from "../share-link-actions";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /** E03-REQ-21: revoke, after a confirmation. */
 export function RevokeDialog({ link, onClose }: { link: ShareLinkItem; onClose: () => void }) {
@@ -29,7 +30,7 @@ export function RevokeDialog({ link, onClose }: { link: ShareLinkItem; onClose: 
         announceSaved("Link revoked");
         router.refresh();
       } catch {
-        setProblem("Couldn't save. Check your connection and try again.");
+        setProblem(COULD_NOT_SAVE);
       }
     });
   }

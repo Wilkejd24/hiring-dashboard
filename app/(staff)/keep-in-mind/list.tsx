@@ -10,6 +10,7 @@ import { ErrorBox } from "@/components/forms/form-messages";
 import { removeFromKeepInMindAction } from "./actions";
 import { AddToRoleDialog } from "@/components/keep-in-mind/add-to-role-dialog";
 import { KeepDialog } from "@/components/keep-in-mind/keep-dialog";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 /** Story 16.8: the one keep-in-mind list, searched in the browser (no names in the address). */
 
@@ -40,7 +41,7 @@ export function KeptList({ rows }: { rows: KeptRow[] }) {
         if (result.ok) announceSaved("Removed from Keep in mind");
         else setError(result.error.message);
       } catch {
-        setError("Couldn't reach the dashboard. Check your connection and try again.");
+        setError(CONNECTION);
       }
     });
   }

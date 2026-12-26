@@ -6,10 +6,10 @@ import { disconnectCalendar, saveSchedulingSettings } from "@/data/access/calend
 import { errorFields } from "@/data/core/log";
 import { fail, ok, type ActionResult } from "@/data/core/result";
 import { requireStaffSession } from "@/data/identity/session";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 /** Server actions for Settings > Calendar (story 14.1, E14-REQ-05, 06). */
 
-const FAILED_MESSAGE = "Couldn't reach the dashboard. Check your connection and try again.";
 const REFUSED_MESSAGE = "You do not have permission to do that.";
 
 /** E14-REQ-06: save the scheduling settings. Field messages come back with `fields`. */
@@ -22,7 +22,7 @@ export async function saveSchedulingSettingsAction(input: unknown): Promise<Acti
   } catch (error) {
     if (isAccessRefused(error)) return fail("forbidden", REFUSED_MESSAGE);
     console.error("scheduling settings action failed", errorFields(error));
-    return fail("save_failed", FAILED_MESSAGE);
+    return fail("save_failed", CONNECTION);
   }
 }
 
@@ -36,6 +36,6 @@ export async function disconnectCalendarAction(): Promise<ActionResult<{ disconn
   } catch (error) {
     if (isAccessRefused(error)) return fail("forbidden", error.domainMessage ?? REFUSED_MESSAGE);
     console.error("calendar disconnect action failed", errorFields(error));
-    return fail("save_failed", FAILED_MESSAGE);
+    return fail("save_failed", CONNECTION);
   }
 }

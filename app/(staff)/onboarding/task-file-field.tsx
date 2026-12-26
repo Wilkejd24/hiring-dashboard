@@ -7,6 +7,7 @@ import { discardCompanyFileAction } from "../settings/onboarding/actions";
 import { uploadCompanyFile } from "@/components/onboarding/company-file-upload";
 import { FieldError } from "@/components/forms/form-messages";
 import { secondaryButton, textButton } from "@/components/controls/styles";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 /**
  * The "File to read" field of this person's task dialog, so a file can be attached to a task already copied to a
@@ -56,7 +57,7 @@ export function TaskFileField({
         onChange(result.data.id);
       } else setFailed(result.error.fields?.file ?? result.error.message);
     } catch {
-      setFailed("Couldn't reach the dashboard. Check your connection and try again.");
+      setFailed(CONNECTION);
     }
     setUploading(null);
     onBusy(false);
