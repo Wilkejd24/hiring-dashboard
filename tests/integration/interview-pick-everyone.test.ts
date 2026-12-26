@@ -2,19 +2,19 @@
 
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { offerInterview } from "@/src/access/interview-offers";
-import { confirmRequestedInterview } from "@/src/access/interview-confirm";
-import { answerRequest } from "@/src/access/interview-answers";
-import { answerWithToken } from "@/src/access/interview-answer-link";
-import { listMyInterviewAsks } from "@/src/access/interview-my-asks";
-import { replaceInterviewer } from "@/src/access/interview-replace";
+import { offerInterview } from "@/data/access/interview-offers";
+import { confirmRequestedInterview } from "@/data/access/interview-confirm";
+import { answerRequest } from "@/data/access/interview-answers";
+import { answerWithToken } from "@/data/access/interview-answer-link";
+import { listMyInterviewAsks } from "@/data/access/interview-my-asks";
+import { replaceInterviewer } from "@/data/access/interview-replace";
 import { GET as declineGet } from "@/app/(staff)/interviews/decline/[token]/route";
 import { GET as confirmGet } from "@/app/(staff)/interviews/confirm/[token]/route";
-import { getPickTimes } from "@/src/access/interview-pick-times";
-import { pickTime as pickTwo } from "@/src/access/interview-pick";
-import { listInterviews } from "@/src/access/interviews";
-import { role, interview, interviewInterviewer } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { getPickTimes } from "@/data/access/interview-pick-times";
+import { pickTime as pickTwo } from "@/data/access/interview-pick";
+import { listInterviews } from "@/data/access/interviews";
+import { role, interview, interviewInterviewer } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addUser, clearEmails, signIn } from "./helpers";
 import { flush, world, startIn, slotsForm, emails, events, offer, ctx, confirm, firstOf, googleInserts, tokenFor2, setUpFile } from "./interview-pick-setup";
 

@@ -2,11 +2,11 @@
 
 import { v7 as uuidv7 } from "uuid";
 import { describe, expect, it } from "vitest";
-import { updateRolePublic } from "@/src/access/roles";
-import { saveSteps } from "@/src/access/steps";
-import { applyKeys } from "@/src/hiring/intake-rate-limits";
-import { application, intakeAttempt } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { updateRolePublic } from "@/data/access/roles";
+import { saveSteps } from "@/data/access/steps";
+import { applyKeys } from "@/data/hiring/intake-rate-limits";
+import { application, intakeAttempt } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { auditEvents } from "./helpers";
 import { enc, SAM, post, OK_BODY, counts, store, setup, applyAttempts, suiteHooks, setHuman } from "./intake-setup";
 

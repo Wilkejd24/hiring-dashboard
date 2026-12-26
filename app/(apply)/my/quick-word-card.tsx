@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { QUICK_WORD_MAX, QUICK_WORD_QUESTIONS } from "@/src/hiring/quick-word-model";
-import type { QuickWordCard as Card } from "@/src/hiring/quick-word";
+import { QUICK_WORD_MAX, QUICK_WORD_QUESTIONS } from "@/data/hiring/quick-word-model";
+import type { QuickWordCard as Card } from "@/data/hiring/quick-word";
 
 const button = "flex min-h-12 w-full items-center justify-center rounded-(--radius) px-4 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-60";
 

@@ -1,9 +1,9 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { ChevronDown } from "@/app/ui/icons";
-import { SegmentedControl } from "@/app/ui/segmented-control";
-import { button, menu } from "@/app/ui/styles";
+import { ChevronDown } from "@/components/icons/icons";
+import { SegmentedControl } from "@/components/controls/segmented-control";
+import { button, menu } from "@/components/controls/styles";
 import { SelectionProvider, useSelection } from "./selection";
 import { viewCookieName, type CandidateView } from "./view-cookie";
 

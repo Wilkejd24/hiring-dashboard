@@ -1,5 +1,5 @@
-import type { Progress, StepKey } from "@/src/core/getting-started-model";
-import type { PortalModule } from "../modules";
+import type { Progress, StepKey } from "@/data/core/getting-started-model";
+import type { PortalModule } from "@/components/menu/modules";
 
 /**
  * Story 19.10: every step of "Getting started", in order. A step belongs to a module and is there for whoever has that

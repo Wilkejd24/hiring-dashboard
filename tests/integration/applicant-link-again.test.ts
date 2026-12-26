@@ -2,11 +2,11 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { GET as linkAgainGet } from "@/app/(apply)/my/link-again/route";
-import { getApplicantPage, LINK_AGAIN_CONFIRMATION, requestLinkAgain } from "@/src/access/applicant";
-import { INTAKE_CONFIRMATION } from "@/src/access/public";
-import { message } from "@/src/comms/schema";
-import { applicantLink } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { getApplicantPage, LINK_AGAIN_CONFIRMATION, requestLinkAgain } from "@/data/access/applicant";
+import { INTAKE_CONFIRMATION } from "@/data/access/public";
+import { message } from "@/data/comms/schema";
+import { applicantLink } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { addCandidateOk, auditEvents, clearEmails, nonIdDetails, openRole, readEmails } from "./helpers";
 import { SAM, ENUMS, apply, linkAgainPost, open, runTasks, tokensTo, setup, freshToken, decide, suiteHooks } from "./applicant-page-setup";
 

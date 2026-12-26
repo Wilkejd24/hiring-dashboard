@@ -1,8 +1,8 @@
 import { revalidatePath } from "next/cache";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
 
 /** How a server action of time off is run: as the signed-in person, with the pages drawn again after a change. */
 export async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Promise<ActionResult<T>>, changes = true): Promise<ActionResult<T>> {

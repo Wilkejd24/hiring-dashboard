@@ -2,8 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { useState } from "react";
-import { Plus } from "@/app/ui/icons";
-import { button } from "@/app/ui/styles";
+import { Plus } from "@/components/icons/icons";
+import { button } from "@/components/controls/styles";
 
 const AddSheet = dynamic(() => import("./add-sheet").then((m) => m.AddSheet));
 

@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Download, ExternalLink } from "@/app/ui/icons";
-import { button, iconButton, link as linkStyle } from "@/app/ui/styles";
-import { opensInPlace } from "@/src/communications/attachment-kinds";
-import type { ShownAttachment } from "@/src/communications/attachment-model";
+import { Download, ExternalLink } from "@/components/icons/icons";
+import { button, iconButton, link as linkStyle } from "@/components/controls/styles";
+import { opensInPlace } from "@/data/communications/attachment-kinds";
+import type { ShownAttachment } from "@/data/communications/attachment-model";
 import { ErrorBox } from "../../../roles/ui";
 import { useSave } from "../../use-save";
 import { removeAttachmentAction } from "../actions";

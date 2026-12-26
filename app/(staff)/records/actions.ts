@@ -1,11 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession } from "@/src/access";
-import { placeLegalHold, releaseLegalHold } from "@/src/access/records";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { placeLegalHold, releaseLegalHold } from "@/data/access/records";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
 
 const FAILED = "Couldn't save. Check your connection and try again.";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { menuItem } from "@/app/ui/styles";
+import { menuItem } from "@/components/controls/styles";
 import { Dialog, textButton } from "../ui";
 import { moves, type Candidate, type Move } from "./applications/[applicationId]/move-wording";
 

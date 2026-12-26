@@ -1,7 +1,7 @@
 /** One row of the CSV file as the review step lists it. */
-import type { PreviewRow } from "@/src/access/import";
-import { chipClass } from "@/app/ui/chip";
-import { formatDay } from "../../../format";
+import type { PreviewRow } from "@/data/access/import";
+import { chipClass } from "@/components/display/chip";
+import { formatDay } from "@/components/formatting/format";
 import { OutcomeBadge, RatingBadge } from "../../badges";
 import { td } from "./table-cells";
 

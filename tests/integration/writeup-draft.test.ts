@@ -2,16 +2,16 @@ import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { v7 as uuidv7 } from "uuid";
-import { getApplication } from "@/src/access/candidates";
-import { recordFeedback, recordVote } from "@/src/access/committee";
-import { declineApplication, setRating } from "@/src/access/moves";
-import { writeNote } from "@/src/access/notes";
-import { AI_DRAFT_FAILED, AI_DRAFT_UNAVAILABLE, aiDraftAvailable, draftWriteup, saveWriteup } from "@/src/access/writeups";
-import { document, documentText } from "@/src/core/schema";
-import { WRITEUP_TEXT_MAX } from "@/src/hiring/model";
-import { application, applicationDocument, applicationHistory, candidateWriteup } from "@/src/hiring/schema";
-import { buildDraftInput, DRAFT_DOCUMENTS_MAX, DRAFT_NOTES_MAX } from "@/src/hiring/writeup-draft";
-import { AI_DRAFT_BETA, AI_DRAFT_MODEL, AiDraftError } from "@/src/platform/ai";
+import { getApplication } from "@/data/access/candidates";
+import { recordFeedback, recordVote } from "@/data/access/committee";
+import { declineApplication, setRating } from "@/data/access/moves";
+import { writeNote } from "@/data/access/notes";
+import { AI_DRAFT_FAILED, AI_DRAFT_UNAVAILABLE, aiDraftAvailable, draftWriteup, saveWriteup } from "@/data/access/writeups";
+import { document, documentText } from "@/data/core/schema";
+import { WRITEUP_TEXT_MAX } from "@/data/hiring/model";
+import { application, applicationDocument, applicationHistory, candidateWriteup } from "@/data/hiring/schema";
+import { buildDraftInput, DRAFT_DOCUMENTS_MAX, DRAFT_NOTES_MAX } from "@/data/hiring/writeup-draft";
+import { AI_DRAFT_BETA, AI_DRAFT_MODEL, AiDraftError } from "@/data/platform/ai";
 import {
   AI_DRAFT_TEXT_MAX,
   anthropicDraftService,
@@ -23,8 +23,8 @@ import {
   type AiDraftService,
   type DraftInput,
   type WriteupDraftTexts,
-} from "@/src/platform/ai-writeup-draft";
-import { getDb } from "@/src/platform/db";
+} from "@/data/platform/ai-writeup-draft";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, ownerDb, resetDatabase } from "./helpers";
 
 /** Story 3.2 (E03-REQ-08..14, 51..55, AD-32): Draft with AI, every row of the plan's matrix. The real API is never called. */

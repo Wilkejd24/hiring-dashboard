@@ -1,13 +1,13 @@
 // Story 22.13: who may open, add and remove a request's attachments, in each state, and what the form keeps.
 import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { AccessRefusedError, type UserActor } from "@/src/access";
-import { discardUpload } from "@/src/access/attachment-uploads";
-import { addAttachments, listRequestFiles, openAttachment, removeAttachment } from "@/src/access/communication-attachments";
-import { getRequest } from "@/src/access/communication-answers";
-import { changeRequest, getAskForm } from "@/src/access/communication-requests";
-import { markSent } from "@/src/access/communications-design";
-import { setFileStoreForTests } from "@/src/platform/files";
+import { AccessRefusedError, type UserActor } from "@/data/access";
+import { discardUpload } from "@/data/access/attachment-uploads";
+import { addAttachments, listRequestFiles, openAttachment, removeAttachment } from "@/data/access/communication-attachments";
+import { getRequest } from "@/data/access/communication-answers";
+import { changeRequest, getAskForm } from "@/data/access/communication-requests";
+import { markSent } from "@/data/access/communications-design";
+import { setFileStoreForTests } from "@/data/platform/files";
 import { accept, ask, attachmentRows, decline, failed, item, linkTo, NOW, picked, sent, setUp, stampFor, type People } from "./fixtures/attachments";
 import { auditEvents, giveCommunicationsTo, ownerDb } from "./helpers";
 

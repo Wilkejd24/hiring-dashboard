@@ -1,7 +1,7 @@
 // What the migration runner refuses before it touches a database.
 
 import { describe, expect, it } from "vitest";
-import { checkHistory, MigrationError, migrationUrl, redact, type RepoMigration } from "@/src/platform/migrations";
+import { checkHistory, MigrationError, migrationUrl, redact, type RepoMigration } from "@/data/platform/migrations";
 import { REPO_MIGRATIONS, runner, cli, repo } from "./migration-runner-setup";
 
 describe("history check", () => {

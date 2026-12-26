@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { CHURCH } from "@/src/core/church";
-import { descriptionHtml } from "@/src/hiring/description";
-import { jobPostingJsonLd, jsonLdScript } from "@/src/hiring/job-posting-schema";
+import { CHURCH } from "@/data/core/church";
+import { descriptionHtml } from "@/data/hiring/description";
+import { jobPostingJsonLd, jsonLdScript } from "@/data/hiring/job-posting-schema";
 
 const ORIGIN = "https://hiring.example.org";
 const JOB = {

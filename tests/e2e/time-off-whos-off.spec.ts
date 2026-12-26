@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
-import { addDays, longDay, weekStart } from "../../src/communications/days";
-import { churchDate } from "../../src/core/church-date";
-import { daysWords } from "../../src/time-off/model";
+import { addDays, longDay, weekStart } from "../../data/communications/days";
+import { churchDate } from "../../data/core/church-date";
+import { daysWords } from "../../data/time-off/model";
 import { E2E_DATABASE_URL } from "../../playwright.config";
 import { expectNoSeriousA11yIssues } from "./axe";
 import { nav, person, press, settled, sheet, shot, signedIn, toast } from "./time-off-helpers";

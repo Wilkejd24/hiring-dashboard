@@ -1,9 +1,9 @@
 // What the new hire has done on their own page: whether they opened it, and which of their tasks are left.
 
-import type { NewHire } from "@/src/access/onboarding-staff";
-import { addDays } from "@/src/hiring/start-date";
-import { churchDate } from "@/src/core/church-date";
-import { formatDay, formatDayTime, formatTime } from "../../format";
+import type { NewHire } from "@/data/access/onboarding-staff";
+import { addDays } from "@/data/hiring/start-date";
+import { churchDate } from "@/data/core/church-date";
+import { formatDay, formatDayTime, formatTime } from "@/components/formatting/format";
 
 export function TheirSide({ hire, first }: { hire: NewHire; first: string }) {
   const { view } = hire;

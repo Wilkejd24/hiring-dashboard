@@ -1,4 +1,4 @@
-import { Check } from "@/app/ui/icons";
+import { Check } from "@/components/icons/icons";
 
 /** The one dark button of "Getting started", charcoal in every module; in dark mode it turns to cream. */
 export const darkButton =

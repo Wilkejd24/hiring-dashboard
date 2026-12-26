@@ -3,24 +3,24 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { UserActor } from "@/src/access";
-import { bookInterview, cancelInterview, changeInterview, listInterviews } from "@/src/access/interviews";
-import { listContacts } from "@/src/access/messages";
-import { message } from "@/src/comms/schema";
-import { user } from "@/src/core/schema";
-import { application, calendarConnection, interview, interviewInterviewer } from "@/src/hiring/schema";
-import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
-import { getDb } from "@/src/platform/db";
-import { GOOGLE_SCOPES } from "@/src/platform/google-calendar/scopes";
-import { connectionAad } from "@/src/platform/google-calendar/church-connection";
+import type { UserActor } from "@/data/access";
+import { bookInterview, cancelInterview, changeInterview, listInterviews } from "@/data/access/interviews";
+import { listContacts } from "@/data/access/messages";
+import { message } from "@/data/comms/schema";
+import { user } from "@/data/core/schema";
+import { application, calendarConnection, interview, interviewInterviewer } from "@/data/hiring/schema";
+import { setAfterResponseForTests, type AfterResponseTask } from "@/data/http/after-response";
+import { getDb } from "@/data/platform/db";
+import { GOOGLE_SCOPES } from "@/data/platform/google-calendar/scopes";
+import { connectionAad } from "@/data/platform/google-calendar/church-connection";
 import {
   freshFakeState,
   readFakeState,
   writeFakeState,
-} from "@/src/platform/google-calendar/fake-state";
-import { setMeetPollMsForTests } from "@/src/platform/google-calendar/events";
-import { setRetryDelaysForTests } from "@/src/platform/google-calendar/retrying-transport";
-import { seal } from "@/src/platform/secret-box";
+} from "@/data/platform/google-calendar/fake-state";
+import { setMeetPollMsForTests } from "@/data/platform/google-calendar/events";
+import { setRetryDelaysForTests } from "@/data/platform/google-calendar/retrying-transport";
+import { seal } from "@/data/platform/secret-box";
 import { actorFor, addCandidateOk, addUser, auditEvents, clearEmails, openRole, ownerDb, readEmails, resetDatabase } from "./helpers";
 
 /**

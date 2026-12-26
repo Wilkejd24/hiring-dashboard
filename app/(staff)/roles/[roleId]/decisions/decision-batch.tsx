@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "@/app/ui/link";
+import Link from "@/components/controls/link";
 import { useState, useTransition } from "react";
 import { v7 as uuidv7 } from "uuid";
-import { fillInValues, fillTemplate, unknownFillIns } from "@/src/comms/fill-ins";
-import { decidedOutcomes, defaultDecisionTemplate, type DecidedOutcome } from "@/src/comms/model";
-import { outcomeLabel } from "@/src/hiring/model";
+import { fillInValues, fillTemplate, unknownFillIns } from "@/data/comms/fill-ins";
+import { decidedOutcomes, defaultDecisionTemplate, type DecidedOutcome } from "@/data/comms/model";
+import { outcomeLabel } from "@/data/hiring/model";
 import { sendDecisionBatchAction, type DecisionBatchActionResult } from "../../message-actions";
 import { announceSaved, useUnsavedGuard, useChanged } from "../../ui";
 import { sendable, type Fields, type Recipient, type Template } from "./decision-batch-model";

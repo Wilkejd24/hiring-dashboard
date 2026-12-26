@@ -2,11 +2,11 @@
 
 // The top of one new hire's onboarding: their name and start date, the main buttons, and the four phases.
 
-import Link from "@/app/ui/link";
-import { Avatar } from "@/app/ui/avatar";
-import type { NewHire } from "@/src/access/onboarding-staff";
-import type { TaskView } from "@/src/hiring/onboarding-view";
-import { PHASES, longDayWords, type PhaseKey } from "@/src/hiring/onboarding-model";
+import Link from "@/components/controls/link";
+import { Avatar } from "@/components/display/avatar";
+import type { NewHire } from "@/data/access/onboarding-staff";
+import type { TaskView } from "@/data/hiring/onboarding-view";
+import { PHASES, longDayWords, type PhaseKey } from "@/data/hiring/onboarding-model";
 import { primaryButton, secondaryButton } from "../../roles/ui";
 import { MoreMenu, type MoreItem } from "../../roles/[roleId]/applications/[applicationId]/more-menu";
 

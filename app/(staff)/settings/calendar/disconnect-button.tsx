@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { announceSaved, Dialog, ErrorBox, secondaryButton } from "../../roles/ui";
-import { button } from "@/app/ui/styles";
+import { button } from "@/components/controls/styles";
 import { disconnectCalendarAction } from "./actions";
 
 const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";

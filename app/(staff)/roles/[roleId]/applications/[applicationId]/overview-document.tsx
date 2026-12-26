@@ -1,8 +1,8 @@
 "use client";
 
-import { Card } from "@/app/ui/card";
+import { Card } from "@/components/display/card";
 import { useEffect, useState } from "react";
-import { formatFileSize } from "@/src/core/document-types";
+import { formatFileSize } from "@/data/core/document-types";
 import { secondaryButton } from "../../../ui";
 import { documentLinkAction } from "./document-actions";
 import { DocumentViewer, type ViewerDocument } from "./document-viewer";

@@ -1,10 +1,10 @@
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { uploadAttachment } from "@/src/access/attachment-uploads";
-import { REQUEST_GONE } from "@/src/access/communication-requests";
-import { ATTACHMENT_MAX_BYTES, SMALL_PICTURE_MAX_BYTES, TOO_LARGE } from "@/src/communications/attachment-model";
-import { errorFields } from "@/src/core/log";
-import { fail } from "@/src/core/result";
-import { bytesOf, readStaffUpload, uploadJson } from "@/src/http/staff-upload";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { uploadAttachment } from "@/data/access/attachment-uploads";
+import { REQUEST_GONE } from "@/data/access/communication-requests";
+import { ATTACHMENT_MAX_BYTES, SMALL_PICTURE_MAX_BYTES, TOO_LARGE } from "@/data/communications/attachment-model";
+import { errorFields } from "@/data/core/log";
+import { fail } from "@/data/core/result";
+import { bytesOf, readStaffUpload, uploadJson } from "@/data/http/staff-upload";
 
 /**
  * Story 22.13: one picked file, with the browser's small picture of it when it made one. A route, not a server action,

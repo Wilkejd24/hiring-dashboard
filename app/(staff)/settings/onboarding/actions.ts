@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession } from "@/src/access";
+import { actorFromSession } from "@/data/access";
 import {
   addOnboardingTask,
   createOnboardingTemplate,
@@ -11,13 +11,13 @@ import {
   restoreOnboardingTemplate,
   retireOnboardingTemplate,
   updateOnboardingTask,
-} from "@/src/access/onboarding-templates";
-import { discardCompanyFile } from "@/src/access/onboarding-company-files";
-import { saveGoodToKnow } from "@/src/access/good-to-know";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import type { TemplateTaskFormInput } from "@/src/hiring/onboarding-template-model";
-import { requireStaffSession } from "@/src/identity/session";
+} from "@/data/access/onboarding-templates";
+import { discardCompanyFile } from "@/data/access/onboarding-company-files";
+import { saveGoodToKnow } from "@/data/access/good-to-know";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import type { TemplateTaskFormInput } from "@/data/hiring/onboarding-template-model";
+import { requireStaffSession } from "@/data/identity/session";
 
 /** Server actions for Settings → Onboarding (Epic 8, story 8.3). Each goes through the data access layer. */
 

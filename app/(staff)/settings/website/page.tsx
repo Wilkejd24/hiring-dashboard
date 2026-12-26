@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { listWebsiteDepartments } from "@/src/access/website-kit";
-import { requireStaffSession } from "@/src/identity/session";
-import { Refused } from "../../refused";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { listWebsiteDepartments } from "@/data/access/website-kit";
+import { requireStaffSession } from "@/data/identity/session";
+import { Refused } from "@/components/display/refused";
 import { publicOrigin } from "./kit";
 import { WebsiteKit } from "./website-kit";
 

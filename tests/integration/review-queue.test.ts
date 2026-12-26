@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reviewQueue } from "@/src/hiring/review-queue";
+import { reviewQueue } from "@/data/hiring/review-queue";
 
 const row = (id: string, day: number, fresh = true) => ({ id, createdAt: new Date(Date.UTC(2026, 11, day)), fresh });
 const isNew = (r: { fresh: boolean }) => r.fresh;

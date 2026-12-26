@@ -6,7 +6,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { v7 as uuidv7 } from "uuid";
 import { afterAll, describe, expect, it } from "vitest";
-import { can, permissions, type Access, type Permission } from "@/src/identity/permissions";
+import { can, permissions, type Access, type Permission } from "@/data/identity/permissions";
 import { dropDatabase, withPool } from "./scratch-database";
 import { TEST_DATABASE_URL } from "./test-env";
 

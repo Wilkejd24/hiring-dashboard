@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Copy } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import { link as linkStyle } from "@/app/ui/styles";
-import type { DesignView } from "@/src/access/communications-design";
-import { monthDay } from "@/src/communications/days";
-import { BRIEF_NAMES, type BriefValues } from "@/src/communications/design";
+import { Copy } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import { link as linkStyle } from "@/components/controls/styles";
+import type { DesignView } from "@/data/access/communications-design";
+import { monthDay } from "@/data/communications/days";
+import { BRIEF_NAMES, type BriefValues } from "@/data/communications/design";
 import { announceSaved, ErrorBox } from "../../roles/ui";
 
 /** Each answer in the order of the design team's form, with its own copy button. */

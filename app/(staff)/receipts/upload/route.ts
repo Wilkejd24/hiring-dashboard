@@ -1,9 +1,9 @@
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { addReceiptFile } from "@/src/access/receipts-add";
-import { errorFields } from "@/src/core/log";
-import { fail } from "@/src/core/result";
-import { bytesOf, readStaffUpload, uploadJson } from "@/src/http/staff-upload";
-import { RECEIPT_FILE_MAX_BYTES, RECEIPT_PRINT_MAX_BYTES, RECEIPT_READABLE_MAX_BYTES, RECEIPT_THUMBNAIL_MAX_BYTES, RECEIPT_TOO_LARGE } from "@/src/receipts/model";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { addReceiptFile } from "@/data/access/receipts-add";
+import { errorFields } from "@/data/core/log";
+import { fail } from "@/data/core/result";
+import { bytesOf, readStaffUpload, uploadJson } from "@/data/http/staff-upload";
+import { RECEIPT_FILE_MAX_BYTES, RECEIPT_PRINT_MAX_BYTES, RECEIPT_READABLE_MAX_BYTES, RECEIPT_THUMBNAIL_MAX_BYTES, RECEIPT_TOO_LARGE } from "@/data/receipts/model";
 
 /**
  * One file of a receipt: the untouched original, with the browser's readable copy, print copy and thumbnail when it made them

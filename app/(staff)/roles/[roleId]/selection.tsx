@@ -3,11 +3,11 @@
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useState, useTransition } from "react";
 import { setShareLinkCandidatesAction } from "../share-link-actions";
-import type { TemplateOption } from "@/src/access/messages";
-import type { Stage } from "@/src/hiring/setup-definition";
-import { COMPARE_MAX, COMPARE_MIN } from "@/src/hiring/compare-model";
-import Link from "@/app/ui/link";
-import { button } from "@/app/ui/styles";
+import type { TemplateOption } from "@/data/access/messages";
+import type { Stage } from "@/data/hiring/setup-definition";
+import { COMPARE_MAX, COMPARE_MIN } from "@/data/hiring/compare-model";
+import Link from "@/components/controls/link";
+import { button } from "@/components/controls/styles";
 import { announceSaved, Dialog, ErrorBox, inputClass, secondaryButton, textButton } from "../ui";
 import { DeclineDialog } from "./bulk-decline-dialog";
 import { MoveDialog } from "./bulk-move-dialog";

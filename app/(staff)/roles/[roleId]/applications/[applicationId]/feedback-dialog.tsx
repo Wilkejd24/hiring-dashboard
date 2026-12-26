@@ -3,9 +3,9 @@
 // The dialog that adds or edits one piece of committee feedback.
 
 import { useState, useTransition } from "react";
-import type { FeedbackItem } from "@/src/access/candidates";
-import { churchDate } from "@/src/core/church-date";
-import { FEEDBACK_BODY_MAX, FEEDBACK_SOURCE_MAX } from "@/src/hiring/vote-model";
+import type { FeedbackItem } from "@/data/access/candidates";
+import { churchDate } from "@/data/core/church-date";
+import { FEEDBACK_BODY_MAX, FEEDBACK_SOURCE_MAX } from "@/data/hiring/vote-model";
 import { editFeedbackAction, recordFeedbackAction } from "../../../committee-actions";
 import type { FormState } from "../../../hiring-action-guard";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";

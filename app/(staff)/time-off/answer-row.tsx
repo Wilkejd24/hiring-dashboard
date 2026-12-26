@@ -1,9 +1,9 @@
 "use client";
 
-import { LOGO } from "@/app/ui/icons";
-import { button } from "@/app/ui/styles";
-import type { MyTimeOff } from "@/src/access/time-off-views";
-import { daysWords } from "@/src/time-off/model";
+import { LOGO } from "@/components/icons/icons";
+import { button } from "@/components/controls/styles";
+import type { MyTimeOff } from "@/data/access/time-off-views";
+import { daysWords } from "@/data/time-off/model";
 import { useSave } from "../communications/use-save";
 import { markTimeOffSeenAction } from "./actions";
 import { AskButton } from "./ask-button";

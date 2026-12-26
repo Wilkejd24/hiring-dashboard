@@ -3,8 +3,8 @@
 // Which times are open, which start is chosen, and who is busy then.
 
 import { useMemo } from "react";
-import { INTERVIEW_LENGTHS } from "@/src/hiring/interview-types";
-import { overlapsBusy, suggestSlots, wallToUtc } from "@/src/hiring/slots";
+import { INTERVIEW_LENGTHS } from "@/data/hiring/interview-types";
+import { overlapsBusy, suggestSlots, wallToUtc } from "@/data/hiring/slots";
 import type { EditInterview } from "./schedule-interview-dialog";
 import type { ScheduleFields } from "./use-schedule-fields";
 

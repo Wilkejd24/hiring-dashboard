@@ -1,11 +1,11 @@
-import { actorFromSession } from "@/src/access";
-import { storeMoveFile } from "@/src/access/receipts-move";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import { isSameOrigin } from "@/src/http/same-origin";
-import { can } from "@/src/identity/permissions";
-import { staffSessionFrom } from "@/src/identity/session";
-import { RECEIPT_FILE_MAX_BYTES } from "@/src/receipts/model";
+import { actorFromSession } from "@/data/access";
+import { storeMoveFile } from "@/data/access/receipts-move";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import { isSameOrigin } from "@/data/http/same-origin";
+import { can } from "@/data/identity/permissions";
+import { staffSessionFrom } from "@/data/identity/session";
+import { RECEIPT_FILE_MAX_BYTES } from "@/data/receipts/model";
 
 /** One copy of one file from the old receipt app's backup (story 21.6). Access is checked before the body is read. */
 

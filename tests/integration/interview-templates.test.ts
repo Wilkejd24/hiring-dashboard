@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { AccessRefusedError } from "@/src/access";
-import { deleteInterviewTemplate, getInterviewTemplates, saveInterviewTemplate } from "@/src/access/interview-templates";
-import { bookInterview, changeInterview, loadScheduleData, listInterviews } from "@/src/access/interviews";
-import { interview } from "@/src/hiring/schema";
-import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
-import { getDb } from "@/src/platform/db";
+import { AccessRefusedError } from "@/data/access";
+import { deleteInterviewTemplate, getInterviewTemplates, saveInterviewTemplate } from "@/data/access/interview-templates";
+import { bookInterview, changeInterview, loadScheduleData, listInterviews } from "@/data/access/interviews";
+import { interview } from "@/data/hiring/schema";
+import { setAfterResponseForTests, type AfterResponseTask } from "@/data/http/after-response";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, clearEmails, openRole, readEmails, resetDatabase } from "./helpers";
 
 /** Epic 16 story 6: saved interview setups. Every person here is made up. */

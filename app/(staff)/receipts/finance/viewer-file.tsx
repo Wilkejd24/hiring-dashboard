@@ -1,8 +1,8 @@
 /** A receipt's picture or PDF inside the viewer: fetched once, drawn, or offered as a download. */
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Download } from "@/app/ui/icons";
-import { button } from "@/app/ui/styles";
+import { Download } from "@/components/icons/icons";
+import { button } from "@/components/controls/styles";
 import { PdfPages, Zoomable } from "../pages-view";
 import type { ViewerReceipt } from "./viewer";
 

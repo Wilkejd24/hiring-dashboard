@@ -2,7 +2,7 @@
 
 // The fields for any other assessment: its name and result.
 
-import { OTHER_NAME_MAX, OTHER_RESULT_MAX } from "@/src/hiring/assessments";
+import { OTHER_NAME_MAX, OTHER_RESULT_MAX } from "@/data/hiring/assessments";
 import type { BodyProps } from "./assessment-body-props";
 import { FieldError } from "./field-error";
 import { control, labelClass } from "./field-styles";

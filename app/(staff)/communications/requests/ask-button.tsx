@@ -1,6 +1,6 @@
-import { Plus } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import { button } from "@/app/ui/styles";
+import { Plus } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import { button } from "@/components/controls/styles";
 
 export function AskButton({ variant = "primary" }: { variant?: "primary" | "secondary" }) {
   return (

@@ -1,16 +1,16 @@
-import Link from "@/app/ui/link";
-import { Avatar } from "@/app/ui/avatar";
-import { EmptyState } from "@/app/ui/empty-state";
-import { Search } from "@/app/ui/icons";
-import { actorFromSession } from "@/src/access";
-import { SEARCH_FAILED_MESSAGE, searchCandidates, TOO_SHORT_MESSAGE, type SearchOutcome, type SearchResult } from "@/src/access/search";
-import type { ActionResult } from "@/src/core/result";
-import { stageLabelText } from "@/src/hiring/setup-definition";
-import { outcomeLabel } from "@/src/hiring/model";
-import { requireStaffSession } from "@/src/identity/session";
-import { Refused } from "../refused";
+import Link from "@/components/controls/link";
+import { Avatar } from "@/components/display/avatar";
+import { EmptyState } from "@/components/display/empty-state";
+import { Search } from "@/components/icons/icons";
+import { actorFromSession } from "@/data/access";
+import { SEARCH_FAILED_MESSAGE, searchCandidates, TOO_SHORT_MESSAGE, type SearchOutcome, type SearchResult } from "@/data/access/search";
+import type { ActionResult } from "@/data/core/result";
+import { stageLabelText } from "@/data/hiring/setup-definition";
+import { outcomeLabel } from "@/data/hiring/model";
+import { requireStaffSession } from "@/data/identity/session";
+import { Refused } from "@/components/display/refused";
 import { RoleFilter } from "./role-filter";
-import { errorFields } from "@/src/core/log";
+import { errorFields } from "@/data/core/log";
 
 export const dynamic = "force-dynamic";
 

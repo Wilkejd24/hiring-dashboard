@@ -1,14 +1,14 @@
 // The made-up people of the time off tests, and what they do. Every person, day and note is made up.
-import type { UserActor } from "@/src/access";
+import type { UserActor } from "@/data/access";
 import { renderToReadableStream } from "react-dom/server.edge";
 import { eq } from "drizzle-orm";
-import { answerTimeOff } from "@/src/access/time-off-answering";
-import { askForTimeOff, type AskInput } from "@/src/access/time-off-asking";
-import { getTimeOffHome } from "@/src/access/time-off-views";
-import { saveTimeOffSetup } from "@/src/access/time-off-setup";
-import { user } from "@/src/core/schema";
-import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
-import { timeOff, timeOffSettings } from "@/src/time-off/schema";
+import { answerTimeOff } from "@/data/access/time-off-answering";
+import { askForTimeOff, type AskInput } from "@/data/access/time-off-asking";
+import { getTimeOffHome } from "@/data/access/time-off-views";
+import { saveTimeOffSetup } from "@/data/access/time-off-setup";
+import { user } from "@/data/core/schema";
+import { setAfterResponseForTests, type AfterResponseTask } from "@/data/http/after-response";
+import { timeOff, timeOffSettings } from "@/data/time-off/schema";
 import { actorFor, addUser, clearEmails, ownerDb, resetDatabase } from "./helpers";
 
 /** A Tuesday, noon at the church. */

@@ -1,11 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { deletePortalLink, movePortalLink, removePortalNotice, savePortalLink, savePortalNotice } from "@/src/access/portal";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { deletePortalLink, movePortalLink, removePortalNotice, savePortalLink, savePortalNotice } from "@/data/access/portal";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
 
 /** Server actions for Settings > Home page (story 19.3). */
 

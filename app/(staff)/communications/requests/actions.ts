@@ -1,19 +1,19 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { discardUpload } from "@/src/access/attachment-uploads";
-import { addAttachments, removeAttachment } from "@/src/access/communication-attachments";
-import { changeRequest, declineRequest, markAnswersSeen, sendRequest, takeBackRequest } from "@/src/access/communication-requests";
-import { askTheAsker, sayYes, setJobDone, settleChange, writeBack, type YesInput } from "@/src/access/communication-answers";
-import { addJob, askForFacts, checkFacts, markSent, removeJob, saveBrief } from "@/src/access/communications-design";
-import type { AttachmentInput } from "@/src/communications/attachment-model";
-import type { BriefValues } from "@/src/communications/design";
-import type { JobKind } from "@/src/communications/request";
-import type { RequestInput } from "@/src/communications/model";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { discardUpload } from "@/data/access/attachment-uploads";
+import { addAttachments, removeAttachment } from "@/data/access/communication-attachments";
+import { changeRequest, declineRequest, markAnswersSeen, sendRequest, takeBackRequest } from "@/data/access/communication-requests";
+import { askTheAsker, sayYes, setJobDone, settleChange, writeBack, type YesInput } from "@/data/access/communication-answers";
+import { addJob, askForFacts, checkFacts, markSent, removeJob, saveBrief } from "@/data/access/communications-design";
+import type { AttachmentInput } from "@/data/communications/attachment-model";
+import type { BriefValues } from "@/data/communications/design";
+import type { JobKind } from "@/data/communications/request";
+import type { RequestInput } from "@/data/communications/model";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
 
 /** Server actions for requests (stories 22.3 and 22.5 to 22.7). */
 

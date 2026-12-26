@@ -1,14 +1,14 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import type { ScorecardRow, ScorecardView } from "@/src/access/scorecards";
+import type { ScorecardRow, ScorecardView } from "@/data/access/scorecards";
 import {
   RATING_LABELS,
   RECOMMENDATIONS,
   recommendationLabel,
   SCORECARD_COMMENT_MAX,
   type RecommendationId,
-} from "@/src/hiring/scorecard-text";
+} from "@/data/hiring/scorecard-text";
 import {
   announceSaved,
   Dialog,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import type { RolePage } from "@/src/access/roles";
+import type { RolePage } from "@/data/access/roles";
 import { ErrorBox, FieldError, inputClass, secondaryButton, submitKeepingText, useUnsavedGuard, useFormChanged } from "../../ui";
 import { saveRoleTeamAction } from "./team-actions";
 

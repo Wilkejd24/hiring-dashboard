@@ -1,11 +1,11 @@
 import { eq, like } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { AccessRefusedError, actorFromSession, withAccess } from "@/src/access";
-import { session, user, verification } from "@/src/core/schema";
-import { staffSessionFrom } from "@/src/identity/session";
-import { requestSignInLink } from "@/src/identity/sign-in";
-import { createUser, getUser, listUsers, setUserActive, updateUser } from "@/src/access/users";
-import { getDb } from "@/src/platform/db";
+import { AccessRefusedError, actorFromSession, withAccess } from "@/data/access";
+import { session, user, verification } from "@/data/core/schema";
+import { staffSessionFrom } from "@/data/identity/session";
+import { requestSignInLink } from "@/data/identity/sign-in";
+import { createUser, getUser, listUsers, setUserActive, updateUser } from "@/data/access/users";
+import { getDb } from "@/data/platform/db";
 import { accessFor, actorFor, addUser, auditEvents, clearEmails, getSessionWith, linkFrom, openLink, readEmails, resetDatabase, sessionCookie, signIn } from "./helpers";
 
 const ADMIN = "admin@example.org";

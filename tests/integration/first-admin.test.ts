@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { user } from "@/src/core/schema";
-import { ensureFirstAdmin, nameFromEmail } from "@/src/identity/first-admin";
-import { requestSignInLink, SIGN_IN_CONFIRMATION } from "@/src/identity/sign-in";
-import { getDb } from "@/src/platform/db";
+import { user } from "@/data/core/schema";
+import { ensureFirstAdmin, nameFromEmail } from "@/data/identity/first-admin";
+import { requestSignInLink, SIGN_IN_CONFIRMATION } from "@/data/identity/sign-in";
+import { getDb } from "@/data/platform/db";
 import { addUser, auditEvents, clearEmails, readEmails, resetDatabase } from "./helpers";
 
 describe("E01-REQ-07 first admin", () => {

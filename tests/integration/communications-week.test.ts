@@ -1,8 +1,8 @@
 // Story 22.10: This week by channel, soonest first. Every name and event is made up.
 import { describe, expect, it } from "vitest";
 import { channelsOf, type PlanRow } from "@/app/(staff)/communications/week";
-import { partOf } from "@/src/communications/parts";
-import type { PlaceRule } from "@/src/communications/model";
+import { partOf } from "@/data/communications/parts";
+import type { PlaceRule } from "@/data/communications/model";
 
 const TODAY = "2027-01-07"; // A Thursday.
 const place = (id: string, name: string, columnName: string, weekday: number | null, spots: number | null = 10): PlaceRule => ({ id, name, columnName, icon: "mic", weekday, spots, position: 1, inUse: true, firstOnly: false, insteadOf: null, weeks: {} });

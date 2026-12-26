@@ -1,6 +1,6 @@
-import { writeDueRolePosts } from "@/src/access/role-posts";
-import { bearerToken, verifyJobToken } from "@/src/core/job-token";
-import { errorFields } from "@/src/core/log";
+import { writeDueRolePosts } from "@/data/access/role-posts";
+import { bearerToken, verifyJobToken } from "@/data/core/job-token";
+import { errorFields } from "@/data/core/log";
 
 export const dynamic = "force-dynamic";
 

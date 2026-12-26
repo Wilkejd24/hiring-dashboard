@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { Pool } from "pg";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { countRead, STAFF_ROUTES, staffRoute, startTiming, timeQueries } from "@/src/platform/db-timing";
+import { countRead, STAFF_ROUTES, staffRoute, startTiming, timeQueries } from "@/data/platform/db-timing";
 
 /** Perf measuring (temporary): the timing line carries a route pattern and numbers only. */
 const url = process.env.DATABASE_URL!;

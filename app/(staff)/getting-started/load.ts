@@ -1,8 +1,8 @@
-import { actorFromSession } from "@/src/access";
-import { readProgress } from "@/src/access/getting-started";
-import { requireStaffSession } from "@/src/identity/session";
-import { modulesFor } from "../modules";
-import { financeInUse } from "../receipts-open";
+import { actorFromSession } from "@/data/access";
+import { readProgress } from "@/data/access/getting-started";
+import { requireStaffSession } from "@/data/identity/session";
+import { modulesFor } from "@/components/menu/modules";
+import { financeInUse } from "@/components/menu/receipts-open";
 import { stepsFor } from "./steps";
 
 /** The signed-in person, the steps they have and how far they are. */

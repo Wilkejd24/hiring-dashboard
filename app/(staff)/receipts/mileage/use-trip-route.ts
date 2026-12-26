@@ -1,8 +1,8 @@
 /** The two places of a trip and the miles between them: finding the route, the shortcuts and where the person is. */
 
 import { useEffect, useRef, useState } from "react";
-import type { Mileage, TripView } from "@/src/access/receipts-mileage";
-import { recentPlaces, shortPlace, type TripEnd } from "@/src/receipts/trip-model";
+import type { Mileage, TripView } from "@/data/access/receipts-mileage";
+import { recentPlaces, shortPlace, type TripEnd } from "@/data/receipts/trip-model";
 import { currentPoint, locationAllowed, lookupHere, lookupPlaces, lookupRoute } from "./lookup";
 import { type Shortcut } from "./place-field";
 import type { TripPractice } from "./trip-form";

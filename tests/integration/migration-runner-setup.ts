@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { Client } from "pg";
-import { readRepoMigrations, runMigrations, type RepoMigration } from "@/src/platform/migrations";
+import { readRepoMigrations, runMigrations, type RepoMigration } from "@/data/platform/migrations";
 import { TEST_DATABASE_URL } from "./test-env";
 import { dropDatabase } from "./scratch-database";
 

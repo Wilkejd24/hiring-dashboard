@@ -1,8 +1,8 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { Check } from "@/app/ui/icons";
-import { button, textarea } from "@/app/ui/styles";
+import { Check } from "@/components/icons/icons";
+import { button, textarea } from "@/components/controls/styles";
 
 /**
  * E13-REQ-13: one labelled, read-only snippet with a Copy button. On success

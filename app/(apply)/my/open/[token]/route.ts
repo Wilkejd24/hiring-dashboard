@@ -1,5 +1,5 @@
-import { applicantCookie, openApplicantLink } from "@/src/access/applicant";
-import { errorFields } from "@/src/core/log";
+import { applicantCookie, openApplicantLink } from "@/data/access/applicant";
+import { errorFields } from "@/data/core/log";
 
 export const dynamic = "force-dynamic";
 

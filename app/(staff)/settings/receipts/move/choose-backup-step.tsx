@@ -3,7 +3,7 @@
 // The move's first step: choose the backup file.
 
 import { useRef } from "react";
-import { Card } from "@/app/ui/card";
+import { Card } from "@/components/display/card";
 import { primaryButton } from "../../../roles/ui";
 
 export function ChooseBackupStep({ busy, onChoose }: { busy: string; onChoose: (file: File) => Promise<void> }) {

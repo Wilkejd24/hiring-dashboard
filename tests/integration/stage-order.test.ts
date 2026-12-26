@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { moveStage } from "@/src/hiring/setup-definition";
+import { moveStage } from "@/data/hiring/setup-definition";
 
 /** Story "Staff app usability pass" REQ-01, REQ-02: the stage editor's reorder helper. */
 describe("moveStage", () => {

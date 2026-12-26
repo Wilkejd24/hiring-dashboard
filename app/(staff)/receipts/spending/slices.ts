@@ -1,4 +1,4 @@
-import { MILEAGE } from "@/src/receipts/spending";
+import { MILEAGE } from "@/data/receipts/spending";
 import { MAX_SLICES, type SliceColor } from "./colors";
 
 export type WheelLine = { key: string; label: string; cents: number };

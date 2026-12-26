@@ -1,6 +1,6 @@
-import { X } from "@/app/ui/icons";
-import { button, iconButton, textarea } from "@/app/ui/styles";
-import { ATTACHMENT_NOTE_MAX } from "@/src/communications/attachment-model";
+import { X } from "@/components/icons/icons";
+import { button, iconButton, textarea } from "@/components/controls/styles";
+import { ATTACHMENT_NOTE_MAX } from "@/data/communications/attachment-model";
 import { Tile } from "./tile";
 import type { Draft } from "./drafts";
 

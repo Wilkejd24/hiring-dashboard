@@ -2,8 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
-import { Plus } from "@/app/ui/icons";
-import { button } from "@/app/ui/styles";
+import { Plus } from "@/components/icons/icons";
+import { button } from "@/components/controls/styles";
 
 /** The sheet with the month: its code is fetched when it is first opened, so Home does not carry it. */
 const AskSheet = dynamic(() => import("./ask-sheet").then((m) => m.AskSheet));

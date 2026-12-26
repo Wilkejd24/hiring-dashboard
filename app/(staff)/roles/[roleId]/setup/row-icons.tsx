@@ -1,6 +1,6 @@
 /**
  * Four Lucide glyphs for the stage and step rows (grip, up, down, remove), drawn inline so this
- * story needs no change to `app/ui/icons.tsx`. The staff portal's stroke at 16px (2.25) and `aria-hidden` as the shared set.
+ * story needs no change to `components/icons/icons.tsx`. The staff portal's stroke at 16px (2.25) and `aria-hidden` as the shared set.
  * The controls that hold them keep their own accessible names.
  */
 type Props = { size?: number; className?: string };

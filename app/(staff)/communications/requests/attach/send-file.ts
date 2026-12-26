@@ -1,6 +1,6 @@
-import { decode, drawn } from "@/app/ui/picture";
-import type { Spot } from "@/src/communications/attachment-kinds";
-import { ATTACHMENT_MAX_BYTES, SMALL_PICTURE_MAX_BYTES, TOO_LARGE, WRONG_KIND } from "@/src/communications/attachment-model";
+import { decode, drawn } from "@/components/files/picture";
+import type { Spot } from "@/data/communications/attachment-kinds";
+import { ATTACHMENT_MAX_BYTES, SMALL_PICTURE_MAX_BYTES, TOO_LARGE, WRONG_KIND } from "@/data/communications/attachment-model";
 import { kindFor } from "./drafts";
 
 /** Story 22.13: puts one picked file up, with a small picture of it when the browser can draw one. */

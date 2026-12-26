@@ -1,13 +1,13 @@
 // Story 22.13: people, requests and made-up files for the attachment tests. Every name and address is made up.
 import { sql } from "drizzle-orm";
-import type { UserActor } from "@/src/access";
-import { uploadAttachment } from "@/src/access/attachment-uploads";
-import { sayYes } from "@/src/access/communication-answers";
-import { declineRequest, listMyRequests, sendRequest } from "@/src/access/communication-requests";
-import type { AttachmentInput } from "@/src/communications/attachment-model";
-import type { RequestInput } from "@/src/communications/model";
-import { blankAnswers, type Answers } from "@/src/communications/request";
-import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
+import type { UserActor } from "@/data/access";
+import { uploadAttachment } from "@/data/access/attachment-uploads";
+import { sayYes } from "@/data/access/communication-answers";
+import { declineRequest, listMyRequests, sendRequest } from "@/data/access/communication-requests";
+import type { AttachmentInput } from "@/data/communications/attachment-model";
+import type { RequestInput } from "@/data/communications/model";
+import { blankAnswers, type Answers } from "@/data/communications/request";
+import { memoryFileStore, setFileStoreForTests } from "@/data/platform/files";
 import { actorFor, addUser, giveCommunicationsTo, ownerDb, resetDatabase, setCommunicationsManager } from "../helpers";
 
 /** A Thursday in church time. */

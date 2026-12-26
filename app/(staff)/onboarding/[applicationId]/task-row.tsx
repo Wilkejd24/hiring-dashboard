@@ -2,14 +2,14 @@
 
 // One onboarding task in the checklist: its tick box, who does it, when it is due and its menu.
 
-import { Avatar } from "@/app/ui/avatar";
-import { chipClass } from "@/app/ui/chip";
-import { Check } from "@/app/ui/icons";
-import type { NewHire } from "@/src/access/onboarding-staff";
-import type { TaskView } from "@/src/hiring/onboarding-view";
-import { HIRE_TASK_KIND_LABELS } from "@/src/hiring/onboarding-labels";
-import { dayWords, dueChip } from "@/src/hiring/onboarding-model";
-import { formatDay } from "../../format";
+import { Avatar } from "@/components/display/avatar";
+import { chipClass } from "@/components/display/chip";
+import { Check } from "@/components/icons/icons";
+import type { NewHire } from "@/data/access/onboarding-staff";
+import type { TaskView } from "@/data/hiring/onboarding-view";
+import { HIRE_TASK_KIND_LABELS } from "@/data/hiring/onboarding-labels";
+import { dayWords, dueChip } from "@/data/hiring/onboarding-model";
+import { formatDay } from "@/components/formatting/format";
 import { MoreMenu } from "../../roles/[roleId]/applications/[applicationId]/more-menu";
 import { hasNothingToRead } from "../../roles/[roleId]/applications/[applicationId]/welcome-editor";
 import { firstNameOf } from "./first-name";

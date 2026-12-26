@@ -1,7 +1,7 @@
-import { ChevronLeft, ChevronRight } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import { iconButton } from "@/app/ui/styles";
-import type { Everyone } from "@/src/access/time-off-everyone";
+import { ChevronLeft, ChevronRight } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import { iconButton } from "@/components/controls/styles";
+import type { Everyone } from "@/data/access/time-off-everyone";
 import { ByPerson } from "./by-person";
 import { MonthCalendar } from "./month-calendar";
 

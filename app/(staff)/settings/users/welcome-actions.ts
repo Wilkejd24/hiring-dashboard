@@ -1,9 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession } from "@/src/access";
-import type { WelcomeResult } from "@/src/access/welcome";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import type { WelcomeResult } from "@/data/access/welcome";
+import { requireStaffSession } from "@/data/identity/session";
 import { sendWelcomeTo } from "./welcome";
 
 /** Story 19.24: send, or send again, from a person's page. */

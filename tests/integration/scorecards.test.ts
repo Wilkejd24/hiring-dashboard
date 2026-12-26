@@ -2,14 +2,14 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { listMyScorecardAsks, listScorecards, saveScorecard, saveScorecardItems } from "@/src/access/scorecards";
-import { applicantInterviewsTx } from "@/src/access/applicant";
-import { getReviewCandidate, getReviewList, nameViewer, openShareLink } from "@/src/access/review";
-import { createShareLink } from "@/src/access/share-links";
-import { bookInterview } from "@/src/access/interviews";
-import { saveInterviewTemplate, getInterviewTemplates } from "@/src/access/interview-templates";
-import { interview, interviewScorecard } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { listMyScorecardAsks, listScorecards, saveScorecard, saveScorecardItems } from "@/data/access/scorecards";
+import { applicantInterviewsTx } from "@/data/access/applicant";
+import { getReviewCandidate, getReviewList, nameViewer, openShareLink } from "@/data/access/review";
+import { createShareLink } from "@/data/access/share-links";
+import { bookInterview } from "@/data/access/interviews";
+import { saveInterviewTemplate, getInterviewTemplates } from "@/data/access/interview-templates";
+import { interview, interviewScorecard } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, openRole, readEmails, resetDatabase } from "./helpers";
 
 /** Epic 16 story 5: interview scorecards. Every person here is made up. */
@@ -138,7 +138,7 @@ describe("scorecards", () => {
 
   it("is not read by anything that writes to a candidate or a calendar", () => {
     const files = (path: string): string[] => (statSync(path).isDirectory() ? readdirSync(path).flatMap((n) => files(join(path, n))) : [path]);
-    const outward = ["app/(apply)", "app/(review)", "src/comms", "src/platform", "src/access/applicant.ts", "src/access/applicant-cookie.ts", "src/access/applicant-link-email.ts", "src/access/applicant-gate.ts", "src/access/applicant-page.ts", "src/access/applicant-calendar.ts", "src/access/applicant-link-again.ts", "src/access/review.ts", "src/access/interviews.ts", "src/access/interview-refusals.ts", "src/access/interview-calendar-state.ts", "src/access/interview-schedule-data.ts", "src/access/interview-invites.ts", "src/access/interview-google-events.ts", "src/access/interview-book.ts", "src/access/interview-change.ts", "src/access/interview-cancel.ts", "src/access/interview-card.ts", "src/access/interview-google-sync.ts"].flatMap(files);
+    const outward = ["app/(apply)", "app/(review)", "data/comms", "data/platform", "data/access/applicant.ts", "data/access/applicant-cookie.ts", "data/access/applicant-link-email.ts", "data/access/applicant-gate.ts", "data/access/applicant-page.ts", "data/access/applicant-calendar.ts", "data/access/applicant-link-again.ts", "data/access/review.ts", "data/access/interviews.ts", "data/access/interview-refusals.ts", "data/access/interview-calendar-state.ts", "data/access/interview-schedule-data.ts", "data/access/interview-invites.ts", "data/access/interview-google-events.ts", "data/access/interview-book.ts", "data/access/interview-change.ts", "data/access/interview-cancel.ts", "data/access/interview-card.ts", "data/access/interview-google-sync.ts"].flatMap(files);
     expect(outward.length).toBeGreaterThan(10);
     expect(outward.filter((f) => /scorecard/i.test(readFileSync(f, "utf8")))).toEqual([]);
   });

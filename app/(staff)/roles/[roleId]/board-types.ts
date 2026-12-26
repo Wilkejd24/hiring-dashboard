@@ -1,6 +1,6 @@
 // What the stage board is given to draw: its columns and its cards.
 
-import type { ApplicationOutcome, ApplicationRating } from "@/src/hiring/model";
+import type { ApplicationOutcome, ApplicationRating } from "@/data/hiring/model";
 import type { RowPerson } from "./row-actions";
 
 export type BoardColumn = { id: string; name: string };

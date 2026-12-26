@@ -1,4 +1,4 @@
-import type { SpendingDates, SpendingPeriod } from "@/src/receipts/spending";
+import type { SpendingDates, SpendingPeriod } from "@/data/receipts/spending";
 
 /** Mine is the page's own start, so only Everyone is written into the address. */
 export function spendingHref(period: SpendingPeriod, category?: string | null, view?: "mine" | "everyone" | null, dates?: SpendingDates): string {

@@ -5,23 +5,23 @@ import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as callback } from "@/app/(staff)/settings/calendar/callback/route";
 import { POST as connectOwn } from "@/app/(staff)/my-calendar/connect/route";
-import { offerInterview } from "@/src/access/interview-offers";
-import { bookInterview, loadScheduleData } from "@/src/access/interviews";
-import { disconnectOwnCalendar, getTeamCalendars } from "@/src/access/staff-calendar";
-import { calendarConnection, interview, staffCalendarConnection } from "@/src/hiring/schema";
-import { setAfterResponseForTests } from "@/src/http/after-response";
-import { getDb } from "@/src/platform/db";
-import { connectionAad } from "@/src/platform/google-calendar/church-connection";
+import { offerInterview } from "@/data/access/interview-offers";
+import { bookInterview, loadScheduleData } from "@/data/access/interviews";
+import { disconnectOwnCalendar, getTeamCalendars } from "@/data/access/staff-calendar";
+import { calendarConnection, interview, staffCalendarConnection } from "@/data/hiring/schema";
+import { setAfterResponseForTests } from "@/data/http/after-response";
+import { getDb } from "@/data/platform/db";
+import { connectionAad } from "@/data/platform/google-calendar/church-connection";
 import {
   freshFakeState,
   readFakeState,
   writeFakeState,
   type FakeState,
-} from "@/src/platform/google-calendar/fake-state";
-import { GOOGLE_SCOPES } from "@/src/platform/google-calendar/scopes";
-import { setRetryDelaysForTests } from "@/src/platform/google-calendar/retrying-transport";
-import { teamFreeBusy } from "@/src/platform/google-calendar/free-busy";
-import { seal } from "@/src/platform/secret-box";
+} from "@/data/platform/google-calendar/fake-state";
+import { GOOGLE_SCOPES } from "@/data/platform/google-calendar/scopes";
+import { setRetryDelaysForTests } from "@/data/platform/google-calendar/retrying-transport";
+import { teamFreeBusy } from "@/data/platform/google-calendar/free-busy";
+import { seal } from "@/data/platform/secret-box";
 import { actorFor, addCandidateOk, addUser, auditEvents, openRole, ownerDb, resetDatabase, signIn } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
 

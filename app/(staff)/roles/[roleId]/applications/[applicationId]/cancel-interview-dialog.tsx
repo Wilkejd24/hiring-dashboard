@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { button } from "@/app/ui/styles";
+import { button } from "@/components/controls/styles";
 import { cancelInterviewAction } from "./interview-actions";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard } from "../../../ui";
 

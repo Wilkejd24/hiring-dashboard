@@ -3,8 +3,8 @@
 // Offers a message after a decline, a hire or a stage move. Nothing is sent without the person pressing Send.
 
 import { useEffect, useState, type RefObject } from "react";
-import type { TemplateOption } from "@/src/access/messages";
-import { defaultDecisionTemplate, type SendableMessageKind } from "@/src/comms/model";
+import type { TemplateOption } from "@/data/access/messages";
+import { defaultDecisionTemplate, type SendableMessageKind } from "@/data/comms/model";
 import { Dialog, primaryButton, textButton } from "../../../ui";
 import { DECISION_EVENT, STAGE_MOVE_EVENT, type DecisionAnnounced, type StageMoveAnnounced } from "./move-announcements";
 import type { ProfileActionsProps } from "./profile-actions-props";

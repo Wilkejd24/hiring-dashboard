@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "@/app/ui/link";
+import Link from "@/components/controls/link";
 import { useState, useTransition } from "react";
-import { Card } from "@/app/ui/card";
-import { EmptyState } from "@/app/ui/empty-state";
-import { link } from "@/app/ui/styles";
+import { Card } from "@/components/display/card";
+import { EmptyState } from "@/components/display/empty-state";
+import { link } from "@/components/controls/styles";
 import { announceSaved, ErrorBox, inputClass, secondaryButton, textButton } from "../roles/ui";
 import { removeFromKeepInMindAction } from "./actions";
 import { AddToRoleDialog } from "./add-to-role-dialog";

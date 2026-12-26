@@ -1,12 +1,12 @@
 "use client";
 
-import { PhoneInput } from "@/app/ui/contact-inputs";
-import { formatPhone } from "@/src/core/phone-format";
-import Link from "@/app/ui/link";
+import { PhoneInput } from "@/components/controls/contact-inputs";
+import { formatPhone } from "@/data/core/phone-format";
+import Link from "@/components/controls/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { DOCUMENT_ACCEPT, DOCUMENT_HINT } from "@/src/core/document-types";
-import type { NewHireDetails } from "@/src/hiring/new-hire-details-seal";
+import { DOCUMENT_ACCEPT, DOCUMENT_HINT } from "@/data/core/document-types";
+import type { NewHireDetails } from "@/data/hiring/new-hire-details-seal";
 import { FieldError } from "../../../field-error";
 import { control as inputClass } from "../../../field-styles";
 

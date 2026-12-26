@@ -2,10 +2,10 @@
 
 // Server actions that move an application on: stage, decline, withdrawal, hire and reopen.
 
-import { declineApplication, moveStage, recordHire, recordWithdrawal, reopenApplication } from "@/src/access/moves";
-import { getHirePrep } from "@/src/access/onboarding-reads";
-import { fail, type ActionResult } from "@/src/core/result";
-import type { HirePrep } from "@/src/hiring/hire-start-date";
+import { declineApplication, moveStage, recordHire, recordWithdrawal, reopenApplication } from "@/data/access/moves";
+import { getHirePrep } from "@/data/access/onboarding-reads";
+import { fail, type ActionResult } from "@/data/core/result";
+import type { HirePrep } from "@/data/hiring/hire-start-date";
 import { actor, bare, guarded, revalidateHiring, type FormState } from "./hiring-action-guard";
 
 export type MoveKind = "stage" | "decline" | "withdrew" | "hire" | "reopen";

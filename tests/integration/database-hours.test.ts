@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import openNext from "./stubs/open-next-worker";
 import worker, { DATABASE_HOURS, isDatabaseHours, jobsForCron, MESSAGE_RELEASE_URL, ONBOARDING_REMINDERS_URL, PURGE_CRON, RELEASE_GRACE_MS, TEXT_SWEEP_URL, TICK_CRON, INTERVIEW_SYNC_URL, POSTS_WRITE_URL } from "@/worker";
-import { readReleaseSignal, RELEASE_SIGNAL_KEY, signalHeldMessage } from "@/src/platform/release-signal";
-import type { R2BucketLike } from "@/src/platform/files";
+import { readReleaseSignal, RELEASE_SIGNAL_KEY, signalHeldMessage } from "@/data/platform/release-signal";
+import type { R2BucketLike } from "@/data/platform/files";
 
 /**
  * Perf (let Neon sleep, Neon free plan): the one-minute tick touches the database only inside DATABASE_HOURS

@@ -2,10 +2,10 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sendWelcomeTo } from "@/app/(staff)/settings/users/welcome";
 import { addPeopleAction } from "@/app/(staff)/settings/users/actions";
-import { listUsers, setUserActive, updateUser } from "@/src/access/users";
-import { lastWelcomeSent } from "@/src/access/welcome";
-import type { UserActor } from "@/src/access";
-import type { FullAccess } from "@/src/identity/permissions";
+import { listUsers, setUserActive, updateUser } from "@/data/access/users";
+import { lastWelcomeSent } from "@/data/access/welcome";
+import type { UserActor } from "@/data/access";
+import type { FullAccess } from "@/data/identity/permissions";
 import { accessFor, actorFor, addUser, auditEvents, clearEmails, readEmails, resetDatabase, signIn } from "./helpers";
 
 const request = vi.hoisted(() => ({ cookie: "" }));

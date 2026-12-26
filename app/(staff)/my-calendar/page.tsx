@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Card } from "@/app/ui/card";
-import { Chip } from "@/app/ui/chip";
-import { button } from "@/app/ui/styles";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getOwnCalendar, isOwnCalendarNotice, OWN_CALENDAR_NOTICES, type OwnCalendar } from "@/src/access/staff-calendar";
-import { requireStaffSession } from "@/src/identity/session";
-import { Refused } from "../refused";
+import { Card } from "@/components/display/card";
+import { Chip } from "@/components/display/chip";
+import { button } from "@/components/controls/styles";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { getOwnCalendar, isOwnCalendarNotice, OWN_CALENDAR_NOTICES, type OwnCalendar } from "@/data/access/staff-calendar";
+import { requireStaffSession } from "@/data/identity/session";
+import { Refused } from "@/components/display/refused";
 import { disconnectOwnCalendarAction } from "./actions";
 
 export const dynamic = "force-dynamic";

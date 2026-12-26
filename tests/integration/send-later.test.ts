@@ -8,19 +8,19 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
  */
 
 const { jobsForCron, TICK_CRON } = await import("@/worker");
-const { memoryFileStore, setFileStoreForTests } = await import("@/src/platform/files");
-const { listAttachableFiles, listMessages, rescheduleMessage, runMessageRelease, sendMessage, sendMessageNow } = await import("@/src/access/messages");
-const { uploadDocument, removeDocument } = await import("@/src/access/documents");
-const { archiveCandidate, unarchiveCandidate } = await import("@/src/access/candidates");
-const { declineApplication, reopenApplication } = await import("@/src/access/moves");
-const { deleteApplicationDataTx } = await import("@/src/hiring/purge-delete");
-const { message, messageAttachment } = await import("@/src/comms/schema");
-const { companyFile } = await import("@/src/hiring/schema");
-const { person } = await import("@/src/core/schema");
-const { ATTACHMENTS_TOO_BIG } = await import("@/src/comms/attachment-limits");
-const { SEND_LATER_TIMES, SEND_LATER_TOO_SOON, SEND_LATER_WINDOW, sendLaterInstant } = await import("@/src/comms/send-later");
-const { churchDate, shiftChurchDate } = await import("@/src/comms/model");
-const { getDb } = await import("@/src/platform/db");
+const { memoryFileStore, setFileStoreForTests } = await import("@/data/platform/files");
+const { listAttachableFiles, listMessages, rescheduleMessage, runMessageRelease, sendMessage, sendMessageNow } = await import("@/data/access/messages");
+const { uploadDocument, removeDocument } = await import("@/data/access/documents");
+const { archiveCandidate, unarchiveCandidate } = await import("@/data/access/candidates");
+const { declineApplication, reopenApplication } = await import("@/data/access/moves");
+const { deleteApplicationDataTx } = await import("@/data/hiring/purge-delete");
+const { message, messageAttachment } = await import("@/data/comms/schema");
+const { companyFile } = await import("@/data/hiring/schema");
+const { person } = await import("@/data/core/schema");
+const { ATTACHMENTS_TOO_BIG } = await import("@/data/comms/attachment-limits");
+const { SEND_LATER_TIMES, SEND_LATER_TOO_SOON, SEND_LATER_WINDOW, sendLaterInstant } = await import("@/data/comms/send-later");
+const { churchDate, shiftChurchDate } = await import("@/data/comms/model");
+const { getDb } = await import("@/data/platform/db");
 const { actorFor, addCandidateOk, addUser, clearEmails, openRole, ownerDb, readEmails, resetDatabase } = await import("./helpers");
 
 const PDF = new TextEncoder().encode("%PDF-1.4\nhello");

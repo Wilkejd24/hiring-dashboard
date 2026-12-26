@@ -2,7 +2,7 @@
 
 // The move's last step: the old app and the portal side by side.
 
-import { Card } from "@/app/ui/card";
+import { Card } from "@/components/display/card";
 import { secondaryButton } from "../../../roles/ui";
 import type { Compared } from "./move-types";
 import { count } from "./move-wording";

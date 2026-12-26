@@ -11,7 +11,7 @@ vi.mock("resend", () => ({
   },
 }));
 
-const { EmailKeyUsedError, EmailRefusedError, sendEmail, sendToSeveral } = await import("@/src/platform/email");
+const { EmailKeyUsedError, EmailRefusedError, sendEmail, sendToSeveral } = await import("@/data/platform/email");
 
 const message = { to: "sam@example.org", subject: "Hi", text: "Hello", html: "<p>Hello</p>", replyTo: "justin@example.org", idempotencyKey: "key-1" };
 
@@ -46,7 +46,7 @@ describe("Resend transport", () => {
   it("E14-REQ-17: the capture transport writes each attachment's filename, content type and content into the JSON line", async () => {
     process.env.EMAIL_TRANSPORT = "capture";
     const { rm, readFile } = await import("node:fs/promises");
-    const { captureFile } = await import("@/src/platform/email");
+    const { captureFile } = await import("@/data/platform/email");
     await rm(captureFile(), { force: true });
     await sendEmail({ ...message, attachments: [{ filename: "invite.ics", content: "BEGIN:VCALENDAR", contentType: "text/calendar; method=REQUEST" }] });
     const line = JSON.parse((await readFile(captureFile(), "utf8")).trim());

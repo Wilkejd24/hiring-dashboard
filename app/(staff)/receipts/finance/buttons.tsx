@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { button, textarea } from "@/app/ui/styles";
-import type { ActionResult } from "@/src/core/result";
-import { NOTE_MAX } from "@/src/receipts/hand-in-model";
+import { button, textarea } from "@/components/controls/styles";
+import type { ActionResult } from "@/data/core/result";
+import { NOTE_MAX } from "@/data/receipts/hand-in-model";
 import { Dialog, ErrorBox, announceSaved, useUnsavedGuard } from "../../roles/ui";
 import { markPaidBackAction, sendBackAction, undoPaidBackAction } from "./actions";
 

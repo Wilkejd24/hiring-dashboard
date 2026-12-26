@@ -1,7 +1,7 @@
 /** The candidate steps as cards in order, with the buttons that add a step. */
 import type { Dispatch, PointerEvent as ReactPointerEvent, RefObject, SetStateAction } from "react";
-import type { CandidateStep } from "@/src/hiring/setup-definition";
-import { MAX_STEPS, moveStage, stepKindLabel } from "@/src/hiring/setup-text";
+import type { CandidateStep } from "@/data/hiring/setup-definition";
+import { MAX_STEPS, moveStage, stepKindLabel } from "@/data/hiring/setup-text";
 import { FieldError, secondaryButton } from "../../ui";
 import { newStep } from "./new-step";
 import { StepCard } from "./step-card";

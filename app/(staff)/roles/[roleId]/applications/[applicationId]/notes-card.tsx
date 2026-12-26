@@ -1,16 +1,16 @@
 "use client";
 
-import { Card } from "@/app/ui/card";
-import Link from "@/app/ui/link";
+import { Card } from "@/components/display/card";
+import Link from "@/components/controls/link";
 import { useState, useTransition } from "react";
-import type { NoteItem } from "@/src/access/candidates";
-import { mentionedIds, type Mentionable } from "@/src/hiring/mention-text";
-import { noteThreads, type NoteThread } from "@/src/hiring/note-threads";
-import { formatDay, formatDayTime } from "../../../../format";
+import type { NoteItem } from "@/data/access/candidates";
+import { mentionedIds, type Mentionable } from "@/data/hiring/mention-text";
+import { noteThreads, type NoteThread } from "@/data/hiring/note-threads";
+import { formatDay, formatDayTime } from "@/components/formatting/format";
 import { editNoteAction, replyToNoteAction } from "../../../note-actions";
 import type { FormState } from "../../../hiring-action-guard";
 import { announceSaved, ErrorBox, FieldError, primaryButton, textButton, useUnsavedGuard } from "../../../ui";
-import { mayDiscard } from "../../../../leaving";
+import { mayDiscard } from "@/components/unsaved-work/leaving";
 import { MentionTextarea } from "./mention-textarea";
 import { openProfileDialog } from "./profile-dialogs";
 

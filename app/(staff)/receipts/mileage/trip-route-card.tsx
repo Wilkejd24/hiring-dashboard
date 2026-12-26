@@ -1,6 +1,6 @@
 /** From and To with the swap between them, and what the map said about the distance. */
 
-import { button } from "@/app/ui/styles";
+import { button } from "@/components/controls/styles";
 import { miles as milesText } from "./format";
 import { PlaceField } from "./place-field";
 import type { TripRoute } from "./use-trip-route";

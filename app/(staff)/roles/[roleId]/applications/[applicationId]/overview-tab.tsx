@@ -1,8 +1,8 @@
 // The Overview tab: what a reviewer reads first, the properties panel, then writeup and committee.
 
-import type { ApplicationProfile } from "@/src/access/candidates";
-import { aiDraftAvailable } from "@/src/access/writeups";
-import { can } from "@/src/identity/permissions";
+import type { ApplicationProfile } from "@/data/access/candidates";
+import { aiDraftAvailable } from "@/data/access/writeups";
+import { can } from "@/data/identity/permissions";
 import { AnswersCard } from "./answers-card";
 import { CommitteeCard } from "./committee-card";
 import { InterviewsCard } from "./interviews-card";

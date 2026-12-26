@@ -1,6 +1,6 @@
-import { ExternalLink, Pin } from "@/app/ui/icons";
-import { PortalGlyph } from "@/app/ui/portal-icon";
-import { PORTAL_PLACE_LABELS, type PortalIcon, type PortalLinkItem, type PortalNotice } from "@/src/core/portal-model";
+import { ExternalLink, Pin } from "@/components/icons/icons";
+import { PortalGlyph } from "@/components/icons/portal-icon";
+import { PORTAL_PLACE_LABELS, type PortalIcon, type PortalLinkItem, type PortalNotice } from "@/data/core/portal-model";
 
 /**
  * Story 19.3: the notice and the links on Home, as the pictures approved on 2026-12-23. Every link leaves the app, so

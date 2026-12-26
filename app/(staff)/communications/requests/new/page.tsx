@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { getAskForm } from "@/src/access/communication-requests";
-import { blankAnswers } from "@/src/communications/request";
-import { Refused } from "../../../refused";
+import { getAskForm } from "@/data/access/communication-requests";
+import { blankAnswers } from "@/data/communications/request";
+import { Refused } from "@/components/display/refused";
 import { load, one } from "../../load";
 import { AskForm } from "../ask-form";
 

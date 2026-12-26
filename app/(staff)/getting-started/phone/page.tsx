@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import Link from "@/app/ui/link";
-import { STAFF_APP_NAME, StaffIcon } from "@/app/ui/staff-icon";
-import { staffBaseUrl } from "@/src/core/addresses";
-import { requireStaffSession } from "@/src/identity/session";
+import Link from "@/components/controls/link";
+import { STAFF_APP_NAME, StaffIcon } from "@/components/icons/staff-icon";
+import { staffBaseUrl } from "@/data/core/addresses";
+import { requireStaffSession } from "@/data/identity/session";
 import { phoneDoneAction, phoneSkippedAction } from "../actions";
 import { darkButton, quietButton } from "../looks";
 import { PhoneSteps } from "./phone-steps";

@@ -2,9 +2,9 @@
 
 // What kind of interview: a saved template, the type, the title and the length.
 
-import { formatPhone } from "@/src/core/phone-format";
-import type { ScheduleData } from "@/src/access/interviews";
-import { INTERVIEW_TYPES } from "@/src/hiring/interview-types";
+import { formatPhone } from "@/data/core/phone-format";
+import type { ScheduleData } from "@/data/access/interviews";
+import { INTERVIEW_TYPES } from "@/data/hiring/interview-types";
 import { FieldError, inputClass, primaryButton, secondaryButton } from "../../../ui";
 import { churchAddress, kindFor } from "./interview-place";
 import { field } from "./schedule-field-label";

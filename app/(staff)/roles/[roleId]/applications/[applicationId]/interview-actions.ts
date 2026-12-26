@@ -1,15 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession } from "@/src/access";
-import { bookInterview, cancelInterview, changeInterview, loadScheduleData, type Booked, type Cancelled, type Changed, type ScheduleData } from "@/src/access/interviews";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { bookInterview, cancelInterview, changeInterview, loadScheduleData, type Booked, type Cancelled, type Changed, type ScheduleData } from "@/data/access/interviews";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
 
 /**
  * Epic 14, story 14.2: the Schedule interview dialog's two calls. The calls are
- * in `src/access/interviews.ts`; these only sign the request and refresh the page.
+ * in `data/access/interviews.ts`; these only sign the request and refresh the page.
  */
 
 const FAILED = "Couldn't schedule the interview. Check your connection and try again.";

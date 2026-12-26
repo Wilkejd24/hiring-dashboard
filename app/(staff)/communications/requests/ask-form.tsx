@@ -2,15 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Calendar, ClipboardCheck, Ellipsis, Megaphone, Palette, Video } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import { button, textarea } from "@/app/ui/styles";
-import { SPOTS } from "@/src/communications/attachment-kinds";
-import type { ShownAttachment } from "@/src/communications/attachment-model";
-import { isDay } from "@/src/communications/days";
-import { AUDIENCE_MAX, REQUEST_NOTE_MAX, WHAT_MAX, type RequestInput } from "@/src/communications/model";
-import type { Deadlines } from "@/src/communications/deadlines";
-import { LINE_MAX, NEED_LABELS, NEEDS, questionsFor, type Answers, type RequestWhen } from "@/src/communications/request";
+import { Calendar, ClipboardCheck, Ellipsis, Megaphone, Palette, Video } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import { button, textarea } from "@/components/controls/styles";
+import { SPOTS } from "@/data/communications/attachment-kinds";
+import type { ShownAttachment } from "@/data/communications/attachment-model";
+import { isDay } from "@/data/communications/days";
+import { AUDIENCE_MAX, REQUEST_NOTE_MAX, WHAT_MAX, type RequestInput } from "@/data/communications/model";
+import type { Deadlines } from "@/data/communications/deadlines";
+import { LINE_MAX, NEED_LABELS, NEEDS, questionsFor, type Answers, type RequestWhen } from "@/data/communications/request";
 import { ErrorBox, useChanged, useUnsavedGuard } from "../../roles/ui";
 import { useSave } from "../use-save";
 import { changeRequestAction, sendRequestAction } from "./actions";

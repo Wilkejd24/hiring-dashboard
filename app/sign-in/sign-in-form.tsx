@@ -1,8 +1,8 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, useState, type ReactNode } from "react";
-import { EmailInput } from "@/app/ui/contact-inputs";
-import { requestSignInLinkAction, signInWithCodeAction, type CodeFormState, type SignInFormState } from "@/src/identity/actions";
+import { EmailInput } from "@/components/controls/contact-inputs";
+import { requestSignInLinkAction, signInWithCodeAction, type CodeFormState, type SignInFormState } from "@/data/identity/actions";
 
 const primary =
   "min-h-11 w-full rounded-(--radius) border border-accent bg-accent px-5 text-base font-semibold text-white no-underline enabled:hover:border-accent-hover enabled:hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-70";

@@ -3,7 +3,7 @@
 // The task dialog's "File to read": the attached file, and attaching or replacing it.
 
 import type { RefObject } from "react";
-import { DOCUMENT_ACCEPT, DOCUMENT_HINT, formatFileSize } from "@/src/core/document-types";
+import { DOCUMENT_ACCEPT, DOCUMENT_HINT, formatFileSize } from "@/data/core/document-types";
 import { FieldError, secondaryButton, textButton } from "../../../roles/ui";
 
 export type UploadState = { status: "idle" } | { status: "uploading"; name: string } | { status: "error"; message: string };

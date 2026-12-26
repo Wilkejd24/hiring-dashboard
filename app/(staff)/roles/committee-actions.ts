@@ -2,8 +2,8 @@
 
 // Server actions that record committee feedback and votes.
 
-import { editFeedback, recordFeedback, recordVote, type VoteSaved } from "@/src/access/committee";
-import type { ActionResult } from "@/src/core/result";
+import { editFeedback, recordFeedback, recordVote, type VoteSaved } from "@/data/access/committee";
+import type { ActionResult } from "@/data/core/result";
 import { actor, bare, guarded, revalidateHiring, type FormState } from "./hiring-action-guard";
 
 export type FeedbackForm = { receivedOn: string; source: string; body: string };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { openDetails, parseNewHireDetails, sealDetails } from "@/src/hiring/new-hire-details-seal";
+import { openDetails, parseNewHireDetails, sealDetails } from "@/data/hiring/new-hire-details-seal";
 
 const SECRET = "test-secret-test-secret-test-secret-0123";
 const A = "0193a000-0000-7000-8000-000000000001";

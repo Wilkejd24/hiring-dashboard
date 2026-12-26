@@ -1,6 +1,6 @@
 // The words the saved notice uses after a message is sent, retried or sent again.
 
-import type { MessageStatus } from "@/src/comms/model";
+import type { MessageStatus } from "@/data/comms/model";
 
 /** What the saved message says after a send or a retry. */
 export const STATUS_ANNOUNCEMENT: Record<MessageStatus, string> = {

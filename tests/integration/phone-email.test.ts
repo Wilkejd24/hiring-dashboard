@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { emailError, emailSchema, isValidEmail, normalizeEmail, optionalEmailSchema } from "@/src/core/email";
-import { formatPhone, formatPhoneInput, normalizePhone, optionalPhoneSchema, phoneDigits, phoneError, phoneSchema, PHONE_ERROR } from "@/src/core/phone";
+import { emailError, emailSchema, isValidEmail, normalizeEmail, optionalEmailSchema } from "@/data/core/email";
+import { formatPhone, formatPhoneInput, normalizePhone, optionalPhoneSchema, phoneDigits, phoneError, phoneSchema, PHONE_ERROR } from "@/data/core/phone";
 
 describe("phone", () => {
   it("formats as the user types", () => {

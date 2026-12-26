@@ -1,5 +1,5 @@
-import { Chip } from "@/app/ui/chip";
-import { dayWords, type NextRow } from "@/src/communications/next";
+import { Chip } from "@/components/display/chip";
+import { dayWords, type NextRow } from "@/data/communications/next";
 import { List, Row } from "./rows";
 
 /** What is still to make, soonest first (story 22.8). */

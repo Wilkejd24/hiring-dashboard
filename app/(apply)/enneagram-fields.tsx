@@ -2,7 +2,7 @@
 
 // The Enneagram fields: the type, and the wing next to it.
 
-import { ENNEAGRAM_TYPES } from "@/src/hiring/assessments";
+import { ENNEAGRAM_TYPES } from "@/data/hiring/assessments";
 import type { BodyProps } from "./assessment-body-props";
 import { FieldError } from "./field-error";
 import { labelClass } from "./field-styles";

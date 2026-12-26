@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession } from "@/src/access";
+import { actorFromSession } from "@/data/access";
 import {
   cancelDecisionBatch,
   cancelMessage,
@@ -18,14 +18,14 @@ import {
   type AttachableFile,
   type DecisionBatchResult,
   type MessageDraft,
-} from "@/src/access/messages";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import type { AttachmentRef } from "@/src/comms/attachment-limits";
-import type { MessageStatus } from "@/src/comms/model";
-import type { SendLaterTime } from "@/src/comms/send-later";
-import { roleIdSchema } from "@/src/hiring/roles";
-import { requireStaffSession } from "@/src/identity/session";
+} from "@/data/access/messages";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import type { AttachmentRef } from "@/data/comms/attachment-limits";
+import type { MessageStatus } from "@/data/comms/model";
+import type { SendLaterTime } from "@/data/comms/send-later";
+import { roleIdSchema } from "@/data/hiring/roles";
+import { requireStaffSession } from "@/data/identity/session";
 
 /** Server actions for the profile's Messages card (E05-UJ-1). */
 

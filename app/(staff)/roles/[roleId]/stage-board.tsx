@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
-import { chipClass } from "@/app/ui/chip";
+import { chipClass } from "@/components/display/chip";
 import { moveAction } from "../move-actions";
 import { announceSaved, ErrorBox } from "../ui";
 import { HiredDialog } from "./applications/[applicationId]/hired-dialog";
@@ -18,9 +18,9 @@ import { ColumnMenu } from "./column-menu";
 import { StageDialogs, type StageDialog } from "./stage-dialogs";
 import { StageNotice } from "./stage-notice";
 import { useStageChanges } from "./use-stage-changes";
-import { Plus } from "@/app/ui/icons";
-import { button } from "@/app/ui/styles";
-import { MAX_STAGES } from "@/src/hiring/setup-text";
+import { Plus } from "@/components/icons/icons";
+import { button } from "@/components/controls/styles";
+import { MAX_STAGES } from "@/data/hiring/setup-text";
 
 /**
  * Story 17.1: the role's candidates as one column per stage. A card moves by

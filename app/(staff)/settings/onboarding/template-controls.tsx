@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { onboardingTemplateNameSchema, TEMPLATE_NAME_MAX } from "@/src/hiring/onboarding-template-model";
+import { onboardingTemplateNameSchema, TEMPLATE_NAME_MAX } from "@/data/hiring/onboarding-template-model";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../roles/ui";
 import { createTemplateAction, renameTemplateAction, restoreTemplateAction, retireTemplateAction } from "./actions";
 

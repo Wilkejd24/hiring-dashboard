@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { createServer, request as forward, type Server } from "node:http";
 import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
-import { staffHostAnswer, withOwnHost } from "../../src/http/staff-host";
+import { staffHostAnswer, withOwnHost } from "../../data/http/staff-host";
 import config, { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 
 /**

@@ -1,5 +1,5 @@
-import { textarea } from "@/app/ui/styles";
-import { LINE_MAX, LINES_MAX, type Answers, type Question } from "@/src/communications/request";
+import { textarea } from "@/components/controls/styles";
+import { LINE_MAX, LINES_MAX, type Answers, type Question } from "@/data/communications/request";
 import { field, name, off, on, over, pill, Problem, quiet, tall, type Change } from "./ask-fields";
 
 /** One question: how to think about it above the box, and an example inside or under it. */

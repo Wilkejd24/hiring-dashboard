@@ -2,13 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Card } from "@/app/ui/card";
-import Link from "@/app/ui/link";
-import { SegmentedControl } from "@/app/ui/segmented-control";
-import { button, input } from "@/app/ui/styles";
-import type { ReceiptListRow } from "@/src/access/receipts-add";
-import { NO_FILTERS, activeFilters, matchesFilters, type ListFilters, type SavedFilter } from "@/src/receipts/list-filters";
-import { formatCents } from "@/src/receipts/money";
+import { Card } from "@/components/display/card";
+import Link from "@/components/controls/link";
+import { SegmentedControl } from "@/components/controls/segmented-control";
+import { button, input } from "@/components/controls/styles";
+import type { ReceiptListRow } from "@/data/access/receipts-add";
+import { NO_FILTERS, activeFilters, matchesFilters, type ListFilters, type SavedFilter } from "@/data/receipts/list-filters";
+import { formatCents } from "@/data/receipts/money";
 import { ErrorBox } from "../../roles/ui";
 import { WaitingUploads } from "../waiting-uploads";
 import { dayWords } from "../words";

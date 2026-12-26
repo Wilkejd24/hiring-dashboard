@@ -1,8 +1,8 @@
-import { ChevronLeft, ChevronRight } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import { iconButton } from "@/app/ui/styles";
-import { barNames, type Off } from "@/src/time-off/model";
-import { addMonths, monthTitle, monthWeeks } from "@/src/time-off/month";
+import { ChevronLeft, ChevronRight } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import { iconButton } from "@/components/controls/styles";
+import { barNames, type Off } from "@/data/time-off/model";
+import { addMonths, monthTitle, monthWeeks } from "@/data/time-off/month";
 import { WeekBars, weekOf, WeekSentence } from "./week-bars";
 import { WeekdayNames } from "./week-strip";
 

@@ -1,4 +1,4 @@
-import { formatMiles } from "@/src/receipts/mileage";
+import { formatMiles } from "@/data/receipts/mileage";
 
 /** How the mileage pages write dates and distances. Dates are church days (YYYY-MM-DD), so they are read as UTC. */
 

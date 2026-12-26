@@ -1,9 +1,9 @@
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { findLeftFile } from "@/src/access/leaving";
-import { findHandedInFile } from "@/src/access/receipts-hand-in";
-import { filePolicy, FRAMING } from "@/src/http/file-policy";
-import { staffSessionFrom } from "@/src/identity/session";
-import { getFileStore } from "@/src/platform/files";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { findLeftFile } from "@/data/access/leaving";
+import { findHandedInFile } from "@/data/access/receipts-hand-in";
+import { filePolicy, FRAMING } from "@/data/http/file-policy";
+import { staffSessionFrom } from "@/data/identity/session";
+import { getFileStore } from "@/data/platform/files";
 import { notFound as missing, PRIVATE } from "../../../export-response";
 
 /**

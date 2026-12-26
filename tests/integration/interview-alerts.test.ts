@@ -1,9 +1,9 @@
 import { eq, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { beforeEach, describe, expect, it } from "vitest";
-import { archiveCandidate } from "@/src/access/candidates";
-import { dismissInterviewAlert, listInterviewAlerts } from "@/src/access/interview-alerts";
-import { calendarConnection, interview, interviewInterviewer } from "@/src/hiring/schema";
+import { archiveCandidate } from "@/data/access/candidates";
+import { dismissInterviewAlert, listInterviewAlerts } from "@/data/access/interview-alerts";
+import { calendarConnection, interview, interviewInterviewer } from "@/data/hiring/schema";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, ownerDb, resetDatabase } from "./helpers";
 
 /** Epic 14, story 14.4 (E14-REQ-31, INV-9): the calendar alerts on Needs you and Dismiss. Every person is made up. */

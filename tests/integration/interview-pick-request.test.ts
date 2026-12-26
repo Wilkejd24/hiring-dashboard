@@ -1,16 +1,16 @@
 // The candidate requests a time; nothing is booked yet.
 
 import { describe, expect, it } from "vitest";
-import { offerInterview } from "@/src/access/interview-offers";
-import { confirmWithToken } from "@/src/access/interview-confirm-link";
-import { getPickTimes } from "@/src/access/interview-pick-times";
-import { noneWork } from "@/src/access/interview-none-work";
-import { pickTime as pickTwo } from "@/src/access/interview-pick";
-import { listInterviews } from "@/src/access/interviews";
-import { message } from "@/src/comms/schema";
-import { interview } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
-import { freshFakeState, writeFakeState } from "@/src/platform/google-calendar/fake-state";
+import { offerInterview } from "@/data/access/interview-offers";
+import { confirmWithToken } from "@/data/access/interview-confirm-link";
+import { getPickTimes } from "@/data/access/interview-pick-times";
+import { noneWork } from "@/data/access/interview-none-work";
+import { pickTime as pickTwo } from "@/data/access/interview-pick";
+import { listInterviews } from "@/data/access/interviews";
+import { message } from "@/data/comms/schema";
+import { interview } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
+import { freshFakeState, writeFakeState } from "@/data/platform/google-calendar/fake-state";
 import { needsReasons, clearEmails } from "./helpers";
 import {
   flush,

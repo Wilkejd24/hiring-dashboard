@@ -1,20 +1,20 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Card } from "@/app/ui/card";
+import { Card } from "@/components/display/card";
 import {
   PLACE_HINT,
   PLACE_LABEL,
   TEMPLATE_NAME_MAX,
   type InterviewTemplate,
-} from "@/src/hiring/interview-template-model";
-import { formatPhone } from "@/src/core/phone-format";
+} from "@/data/hiring/interview-template-model";
+import { formatPhone } from "@/data/core/phone-format";
 import {
   INTERVIEW_LENGTHS,
   INTERVIEW_TYPES,
   interviewTypeLabel,
   type InterviewTypeId,
-} from "@/src/hiring/interview-types";
+} from "@/data/hiring/interview-types";
 import {
   announceSaved,
   Dialog,

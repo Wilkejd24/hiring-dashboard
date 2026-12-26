@@ -3,7 +3,7 @@
 // The dialog that confirms a change of role status: open, mark filled, close or reopen.
 
 import { useActionState } from "react";
-import type { RoleStatus } from "@/src/hiring/model";
+import type { RoleStatus } from "@/data/hiring/model";
 import { changeRoleStatusAction } from "../role-actions";
 import type { FormState } from "../hiring-action-guard";
 import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton, useUnsavedGuard, useFormChanged } from "../ui";

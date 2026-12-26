@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { actorFromSession } from "@/src/access";
-import { getReceiptView } from "@/src/access/receipts-add";
-import { can } from "@/src/identity/permissions";
-import { requireStaffSession } from "@/src/identity/session";
-import { financeInUse } from "../../../../receipts-open";
+import { actorFromSession } from "@/data/access";
+import { getReceiptView } from "@/data/access/receipts-add";
+import { can } from "@/data/identity/permissions";
+import { requireStaffSession } from "@/data/identity/session";
+import { financeInUse } from "@/components/menu/receipts-open";
 import { CheckReceipt } from "./check-form";
 
 export const dynamic = "force-dynamic";

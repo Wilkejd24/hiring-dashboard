@@ -3,13 +3,13 @@
 import { APPLY_CONTACT } from "./apply-contact";
 import { asc, eq, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { archiveCandidate, getApplication } from "@/src/access/candidates";
-import { getJob, listJobs } from "@/src/access/public";
-import { changeRoleStatus, getRole, updateRolePublic } from "@/src/access/roles";
-import { document, person } from "@/src/core/schema";
-import { application, applicationHistory } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
-import * as email from "@/src/platform/email";
+import { archiveCandidate, getApplication } from "@/data/access/candidates";
+import { getJob, listJobs } from "@/data/access/public";
+import { changeRoleStatus, getRole, updateRolePublic } from "@/data/access/roles";
+import { document, person } from "@/data/core/schema";
+import { application, applicationHistory } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
+import * as email from "@/data/platform/email";
 import { addCandidateOk, auditEvents, nonIdDetails, openRole, ownerDb } from "./helpers";
 import { enc, PDF, DOCX, PNG, SAM, RESUME_NAME, ENUMS, type Part, post, OK_BODY, counts, store, tasks, setup, suiteHooks } from "./intake-setup";
 

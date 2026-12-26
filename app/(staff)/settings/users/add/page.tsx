@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { ChevronLeft } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import { actorFromSession, assertAccess, isAccessRefused } from "@/src/access";
-import { requireStaffSession } from "@/src/identity/session";
-import { Refused } from "../../../refused";
+import { ChevronLeft } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import { actorFromSession, assertAccess, isAccessRefused } from "@/data/access";
+import { requireStaffSession } from "@/data/identity/session";
+import { Refused } from "@/components/display/refused";
 import { AddPeople } from "./add-people";
 
 export const dynamic = "force-dynamic";

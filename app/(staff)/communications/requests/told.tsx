@@ -1,5 +1,5 @@
-import { longDay } from "@/src/communications/days";
-import { NEED_LABELS, told, type Answers } from "@/src/communications/request";
+import { longDay } from "@/data/communications/days";
+import { NEED_LABELS, told, type Answers } from "@/data/communications/request";
 
 /** What the person told us, need by need, for whoever reads the request. */
 export function Told({ answers, note }: { answers: Answers; note: string }) {

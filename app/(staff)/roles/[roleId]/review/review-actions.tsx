@@ -2,10 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { button } from "@/app/ui/styles";
-import Link from "@/app/ui/link";
-import type { Mentionable } from "@/src/hiring/mention-text";
-import type { Stage } from "@/src/hiring/setup-definition";
+import { button } from "@/components/controls/styles";
+import Link from "@/components/controls/link";
+import type { Mentionable } from "@/data/hiring/mention-text";
+import type { Stage } from "@/data/hiring/setup-definition";
 import { moveAction } from "../../move-actions";
 import { announceSaved, ErrorBox } from "../../ui";
 import { moves, type Candidate, type Move } from "../applications/[applicationId]/move-wording";

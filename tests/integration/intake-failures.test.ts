@@ -2,9 +2,9 @@
 
 import { describe, expect, it } from "vitest";
 import { POST as applyRoute, GET as applyRouteGet } from "@/app/(apply)/jobs/[roleId]/apply/send/route";
-import { updateRolePublic } from "@/src/access/roles";
-import { application } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { updateRolePublic } from "@/data/access/roles";
+import { application } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { auditEvents, openRole } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
 import { enc, DOCX, post, OK_BODY, counts, store, logs, setup, suiteHooks } from "./intake-setup";

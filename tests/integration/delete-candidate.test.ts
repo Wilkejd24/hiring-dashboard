@@ -1,11 +1,11 @@
 import { eq, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { UserActor } from "@/src/access";
-import { archiveCandidate, deleteCandidate, getApplication } from "@/src/access/candidates";
-import { placeLegalHold } from "@/src/access/records";
-import { loggedContact, message } from "@/src/comms/schema";
-import { document, documentText, person } from "@/src/core/schema";
+import type { UserActor } from "@/data/access";
+import { archiveCandidate, deleteCandidate, getApplication } from "@/data/access/candidates";
+import { placeLegalHold } from "@/data/access/records";
+import { loggedContact, message } from "@/data/comms/schema";
+import { document, documentText, person } from "@/data/core/schema";
 import {
   applicantLink,
   application,
@@ -24,9 +24,9 @@ import {
   shareLinkViewer,
   stepSubmission,
   storageDeletion,
-} from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
-import { memoryFileStore, setFileStoreForTests, type FileStore } from "@/src/platform/files";
+} from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
+import { memoryFileStore, setFileStoreForTests, type FileStore } from "@/data/platform/files";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, ownerDb, resetDatabase } from "./helpers";
 
 /**

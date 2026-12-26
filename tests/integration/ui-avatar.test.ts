@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avatarTint, initials } from "../../app/ui/avatar";
+import { avatarTint, initials } from "../../components/display/avatar";
 
 describe("avatar", () => {
   it("gives the same tint for the same id", () => {

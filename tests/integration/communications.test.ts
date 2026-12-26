@@ -1,7 +1,7 @@
 // Story 22.1: the communications plan through the data access layer. Every person and event is made up.
 import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AccessRefusedError, type UserActor } from "@/src/access";
+import { AccessRefusedError, type UserActor } from "@/data/access";
 import {
   addItem,
   addPlace,
@@ -16,13 +16,13 @@ import {
   removePlace,
   takeOff,
   updateItem,
-} from "@/src/access/communications";
-import { getCommunicationPlaces, moveCommunicationsPlace, savePlaceSettings } from "@/src/access/communications-settings";
-import type { ItemInput } from "@/src/communications/model";
-import { updateUser } from "@/src/access/users";
-import { can } from "@/src/identity/permissions";
-import { staffSessionFrom } from "@/src/identity/session";
-import { modulesFor } from "@/app/(staff)/modules";
+} from "@/data/access/communications";
+import { getCommunicationPlaces, moveCommunicationsPlace, savePlaceSettings } from "@/data/access/communications-settings";
+import type { ItemInput } from "@/data/communications/model";
+import { updateUser } from "@/data/access/users";
+import { can } from "@/data/identity/permissions";
+import { staffSessionFrom } from "@/data/identity/session";
+import { modulesFor } from "@/components/menu/modules";
 import { settingsFor } from "@/app/(staff)/settings/list";
 import { accessFor, actorFor, addUser, auditEvents, giveCommunicationsTo, type OpenTo, ownerDb, resetDatabase, setCommunicationsManager, signIn } from "./helpers";
 

@@ -13,8 +13,8 @@ const email = vi.hoisted(() => ({
   override: null as null | (() => Promise<{ id: string | null }>),
 }));
 
-vi.mock("@/src/platform/email", async (importOriginal) => {
-  const real = await importOriginal<typeof import("@/src/platform/email")>();
+vi.mock("@/data/platform/email", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/data/platform/email")>();
   return {
     ...real,
     sendEmail: vi.fn(async (message: Parameters<typeof real.sendEmail>[0]) => (email.override ? email.override() : real.sendEmail(message))),
@@ -23,8 +23,8 @@ vi.mock("@/src/platform/email", async (importOriginal) => {
 
 const history = vi.hoisted(() => ({ failNext: false }));
 
-vi.mock("@/src/hiring/history", async (importOriginal) => {
-  const real = await importOriginal<typeof import("@/src/hiring/history")>();
+vi.mock("@/data/hiring/history", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/data/hiring/history")>();
   return {
     ...real,
     appendHistoryTx: vi.fn(async (...args: Parameters<typeof real.appendHistoryTx>) => {
@@ -37,17 +37,17 @@ vi.mock("@/src/hiring/history", async (importOriginal) => {
   };
 });
 
-const { COMMS_ACTOR, withAccess, isAccessRefused } = await import("@/src/access");
-const { getApplication, updateApplicant } = await import("@/src/access/candidates");
+const { COMMS_ACTOR, withAccess, isAccessRefused } = await import("@/data/access");
+const { getApplication, updateApplicant } = await import("@/data/access/candidates");
 const { draftMessage, listMessages, listMessageTemplates, queueSystemMessageTx, resendMessage, retryMessage, sendMessage, SystemMessageInputError } = await import(
-  "@/src/access/messages"
+  "@/data/access/messages"
 );
-const { message, messageTemplate } = await import("@/src/comms/schema");
-const { STARTER_TEMPLATES } = await import("@/src/comms/starter-templates");
-const { EmailRefusedError } = await import("@/src/platform/email");
-const { applicationHistory } = await import("@/src/hiring/schema");
-const { user } = await import("@/src/core/schema");
-const { getDb } = await import("@/src/platform/db");
+const { message, messageTemplate } = await import("@/data/comms/schema");
+const { STARTER_TEMPLATES } = await import("@/data/comms/starter-templates");
+const { EmailRefusedError } = await import("@/data/platform/email");
+const { applicationHistory } = await import("@/data/hiring/schema");
+const { user } = await import("@/data/core/schema");
+const { getDb } = await import("@/data/platform/db");
 const { actorFor, addCandidateOk, addUser, auditEvents, clearEmails, nonIdDetails, openRole, ownerDb, readEmails, resetDatabase } = await import("./helpers");
 
 const APPLICATION_UPDATE = STARTER_TEMPLATES[0].id;

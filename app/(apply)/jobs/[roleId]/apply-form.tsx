@@ -2,12 +2,12 @@
 
 import Script from "next/script";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { BODY_TOO_LARGE, filesTooLarge, INTAKE_CONFIRMATION, INTAKE_FIELDS, PRIVACY_NOTICE } from "@/src/hiring/intake-form";
+import { BODY_TOO_LARGE, filesTooLarge, INTAKE_CONFIRMATION, INTAKE_FIELDS, PRIVACY_NOTICE } from "@/data/hiring/intake-form";
 import { AssessmentFields } from "../../assessment-fields";
 import { readStoredSource } from "../source-capture";
-import { FILE_UNREADABLE, SEND_FAILED, unreadableFileFields } from "@/src/hiring/form-files";
-import { answerField } from "@/src/hiring/answers";
-import type { FormQuestion } from "@/src/hiring/setup-definition";
+import { FILE_UNREADABLE, SEND_FAILED, unreadableFileFields } from "@/data/hiring/form-files";
+import { answerField } from "@/data/hiring/answers";
+import type { FormQuestion } from "@/data/hiring/setup-definition";
 import { FIELD_IDS } from "./application-field-ids";
 import { ApplicationQuestionsSection } from "./application-questions-section";
 import { section, sectionTitle } from "./application-section-styles";

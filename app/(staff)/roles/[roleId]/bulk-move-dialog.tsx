@@ -3,7 +3,7 @@
 // The dialog that moves the selected candidates to a stage.
 
 import { useState } from "react";
-import type { Stage } from "@/src/hiring/setup-definition";
+import type { Stage } from "@/data/hiring/setup-definition";
 import { Dialog, inputClass, primaryButton, useUnsavedGuard } from "../ui";
 import { bulkMoveAction } from "./bulk-actions";
 import { Footer } from "./bulk-footer";

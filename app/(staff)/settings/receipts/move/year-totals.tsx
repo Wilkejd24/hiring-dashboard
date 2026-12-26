@@ -2,9 +2,9 @@
 
 // One year's totals, side by side, and what the move makes of that year's records.
 
-import type { CheckYear, YearTotals } from "@/src/access/receipts-move";
-import { formatMiles } from "@/src/receipts/mileage";
-import { formatCents } from "@/src/receipts/money";
+import type { CheckYear, YearTotals } from "@/data/access/receipts-move";
+import { formatMiles } from "@/data/receipts/mileage";
+import { formatCents } from "@/data/receipts/money";
 import { count } from "./move-wording";
 
 const ROWS: [string, (t: YearTotals) => string][] = [

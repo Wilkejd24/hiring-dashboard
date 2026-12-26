@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import type { StepView } from "@/src/access/candidates";
-import { acceptsByName, formatFileSize, MAX_DOCUMENT_BYTES } from "@/src/core/document-types";
-import { answerField, VIDEO_NOTE_MAX, VIDEO_URL_MAX } from "@/src/hiring/answers";
-import { LONG_ANSWER_MAX, SHORT_ANSWER_MAX } from "@/src/hiring/setup-text";
+import type { StepView } from "@/data/access/candidates";
+import { acceptsByName, formatFileSize, MAX_DOCUMENT_BYTES } from "@/data/core/document-types";
+import { answerField, VIDEO_NOTE_MAX, VIDEO_URL_MAX } from "@/data/hiring/answers";
+import { LONG_ANSWER_MAX, SHORT_ANSWER_MAX } from "@/data/hiring/setup-text";
 import { recordStepAction } from "../../../step-actions";
 import {
   announceSaved,

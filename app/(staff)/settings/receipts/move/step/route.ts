@@ -1,11 +1,11 @@
-import { actorFromSession } from "@/src/access";
-import { checkMovePerson, checkMoveShared, compareMovePerson, movePerson, moveShared, planMoveFiles, takeBackMove, verifyMovedFiles } from "@/src/access/receipts-move";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import { isSameOrigin } from "@/src/http/same-origin";
-import { can } from "@/src/identity/permissions";
-import { staffSessionFrom } from "@/src/identity/session";
-import { MOVE_REQUEST_MAX_CHARS } from "@/src/receipts/move/wire";
+import { actorFromSession } from "@/data/access";
+import { checkMovePerson, checkMoveShared, compareMovePerson, movePerson, moveShared, planMoveFiles, takeBackMove, verifyMovedFiles } from "@/data/access/receipts-move";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import { isSameOrigin } from "@/data/http/same-origin";
+import { can } from "@/data/identity/permissions";
+import { staffSessionFrom } from "@/data/identity/session";
+import { MOVE_REQUEST_MAX_CHARS } from "@/data/receipts/move/wire";
 
 /**
  * One step of moving from the old receipt app (story 21.6). A route, not a server action: a person's rows can be large.

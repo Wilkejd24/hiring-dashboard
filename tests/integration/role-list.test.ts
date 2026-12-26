@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 /** The candidate profile's lighter read of a role (speed): the same list, permission and event as the role page's. */
 
-const { getRole, getRoleList } = await import("@/src/access/roles");
-const { archiveCandidate } = await import("@/src/access/candidates");
-const { isAccessRefused } = await import("@/src/access");
+const { getRole, getRoleList } = await import("@/data/access/roles");
+const { archiveCandidate } = await import("@/data/access/candidates");
+const { isAccessRefused } = await import("@/data/access");
 const { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase } = await import("./helpers");
 
 describe("getRoleList", () => {

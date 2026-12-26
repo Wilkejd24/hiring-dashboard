@@ -1,11 +1,11 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { EmailInput } from "@/app/ui/contact-inputs";
-import { ClipboardCheck, X } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import { button, iconButton, input, link, select, textarea } from "@/app/ui/styles";
-import { NEW_PERSON_ACCESS, type FullAccess } from "@/src/identity/permissions";
+import { EmailInput } from "@/components/controls/contact-inputs";
+import { ClipboardCheck, X } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import { button, iconButton, input, link, select, textarea } from "@/components/controls/styles";
+import { NEW_PERSON_ACCESS, type FullAccess } from "@/data/identity/permissions";
 import { Dialog, useUnsavedGuard } from "../../../roles/ui";
 import { addPeopleAction } from "../actions";
 import { FormError } from "../fields";

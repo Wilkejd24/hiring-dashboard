@@ -11,7 +11,7 @@ import {
   churchDate,
   shiftChurchDate,
   type ContactWay,
-} from "@/src/comms/model";
+} from "@/data/comms/model";
 import { logContactAction, type LogContactResult } from "../../../message-actions";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";
 import { CONNECTION } from "./connection-error";

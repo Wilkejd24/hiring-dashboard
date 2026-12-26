@@ -1,10 +1,10 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
-import Link from "@/app/ui/link";
-import { Card } from "@/app/ui/card";
-import { link as linkClass } from "@/app/ui/styles";
-import type { PieceView, PostsView } from "@/src/hiring/role-posts-view";
+import Link from "@/components/controls/link";
+import { Card } from "@/components/display/card";
+import { link as linkClass } from "@/components/controls/styles";
+import type { PieceView, PostsView } from "@/data/hiring/role-posts-view";
 import { textButton } from "../../ui";
 import { CopyButton, CopyFailed, useCopy } from "./copy";
 import { EditBox, PieceMenu, StaleNote, useEditor, useWriting, WritingStatus } from "./writing";

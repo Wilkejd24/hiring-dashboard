@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "@/app/ui/link";
+import Link from "@/components/controls/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 

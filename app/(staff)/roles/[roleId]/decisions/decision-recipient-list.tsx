@@ -1,10 +1,10 @@
 /** The candidates who still need a message of the chosen outcome, with their ticks and the Send button. */
-import Link from "@/app/ui/link";
-import type { DecidedOutcome } from "@/src/comms/model";
-import { outcomeLabel } from "@/src/hiring/model";
-import { chipClass } from "@/app/ui/chip";
-import { TriangleAlert } from "@/app/ui/icons";
-import { button } from "@/app/ui/styles";
+import Link from "@/components/controls/link";
+import type { DecidedOutcome } from "@/data/comms/model";
+import { outcomeLabel } from "@/data/hiring/model";
+import { chipClass } from "@/components/display/chip";
+import { TriangleAlert } from "@/components/icons/icons";
+import { button } from "@/components/controls/styles";
 import { OutcomeBadge } from "../../badges";
 import { ErrorBox, primaryButton } from "../../ui";
 import { sendable, type Recipient } from "./decision-batch-model";

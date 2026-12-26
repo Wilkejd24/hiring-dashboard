@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { applicationRatings, ratingLabel, type ApplicationRating } from "@/src/hiring/model";
+import { applicationRatings, ratingLabel, type ApplicationRating } from "@/data/hiring/model";
 import { setRatingAction } from "../../../rating-actions";
 import type { FormState } from "../../../hiring-action-guard";
 import { RatingBadge } from "../../../badges";
-import { select } from "@/app/ui/styles";
+import { select } from "@/components/controls/styles";
 import { announceSaved, ErrorBox, inputClass, useUnsavedGuard } from "../../../ui";
 
 const ADD_NOTE = "__note";

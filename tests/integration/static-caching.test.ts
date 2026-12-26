@@ -1,6 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
-import { missingIcon } from "@/src/http/missing-icon";
+import { missingIcon } from "@/data/http/missing-icon";
 
 /** Speed: built files are kept by the browser for good; nothing the Worker serves is given long caching here. */
 describe("public/_headers", () => {
@@ -49,7 +49,7 @@ describe("icon requests", () => {
 });
 
 describe("links", () => {
-  it("every link in app/ prefetches on intent only (app/ui/link.tsx)", async () => {
+  it("every link in app/ prefetches on intent only (components/controls/link.tsx)", async () => {
     const offenders: string[] = [];
     for (const file of await readdir("app", { recursive: true })) {
       if (!file.endsWith(".tsx") || file === "ui/link.tsx") continue;

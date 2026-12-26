@@ -1,9 +1,9 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { acceptsByName, DOCUMENT_ACCEPT } from "@/src/core/document-types";
+import { acceptsByName, DOCUMENT_ACCEPT } from "@/data/core/document-types";
 import { addCandidateAction, type AddCandidateState } from "../candidate-actions";
-import { EmailInput, PhoneInput } from "@/app/ui/contact-inputs";
+import { EmailInput, PhoneInput } from "@/components/controls/contact-inputs";
 import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton, useUnsavedGuard, useChanged } from "../ui";
 
 /**

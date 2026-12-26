@@ -1,9 +1,9 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { button, input } from "@/app/ui/styles";
+import { button, input } from "@/components/controls/styles";
 import { setUserActiveAction, updateUserAction, type UserFormState } from "../actions";
-import { useUnsavedGuard } from "../../../leaving";
+import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { FormError } from "../fields";
 
 const FAILED = "Couldn’t save. Check your connection and try again.";

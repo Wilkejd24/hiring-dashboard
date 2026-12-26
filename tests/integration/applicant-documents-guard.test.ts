@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
  */
 // `inbound-reply-keep.ts` attaches a candidate's emailed files; the applicant's own page leaves those out
 // (`applicantViewTx`), since anyone holding the reply address could have sent them.
-const APPLICANT_UPLOADS = ["src/access/inbound-reply-keep.ts", "src/hiring/intake.ts", "src/hiring/new-hire-tasks.ts", "src/hiring/step-submit.ts"];
+const APPLICANT_UPLOADS = ["data/access/inbound-reply-keep.ts", "data/hiring/intake.ts", "data/hiring/new-hire-tasks.ts", "data/hiring/step-submit.ts"];
 
 describe("INV-8: a document with no uploader is one the applicant sent", () => {
   it("only the applicant's own upload paths attach a document with no actor", () => {

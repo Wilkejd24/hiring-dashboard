@@ -1,19 +1,19 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { getApplicantPage, openApplicantLink } from "@/src/access/applicant";
-import { recordHire } from "@/src/access/moves";
-import { cancelOnboarding, saveWelcomeDetails, startOnboarding } from "@/src/access/onboarding";
-import { getOnboarding } from "@/src/access/onboarding-reads";
-import { sendWelcome } from "@/src/access/onboarding-welcome-send";
-import { listMessageTemplates } from "@/src/access/messages";
-import { message, messageTemplate } from "@/src/comms/schema";
-import { STARTER_TEMPLATES } from "@/src/comms/starter-templates";
-import { applicantLinkAlive, WELCOME_LINK_DAYS_AFTER_START } from "@/src/hiring/model";
-import { STARTER_TEMPLATE_ID } from "@/src/hiring/onboarding-template-model";
-import { addDays } from "@/src/hiring/start-date";
-import { application, onboarding } from "@/src/hiring/schema";
-import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
-import { getDb } from "@/src/platform/db";
+import { getApplicantPage, openApplicantLink } from "@/data/access/applicant";
+import { recordHire } from "@/data/access/moves";
+import { cancelOnboarding, saveWelcomeDetails, startOnboarding } from "@/data/access/onboarding";
+import { getOnboarding } from "@/data/access/onboarding-reads";
+import { sendWelcome } from "@/data/access/onboarding-welcome-send";
+import { listMessageTemplates } from "@/data/access/messages";
+import { message, messageTemplate } from "@/data/comms/schema";
+import { STARTER_TEMPLATES } from "@/data/comms/starter-templates";
+import { applicantLinkAlive, WELCOME_LINK_DAYS_AFTER_START } from "@/data/hiring/model";
+import { STARTER_TEMPLATE_ID } from "@/data/hiring/onboarding-template-model";
+import { addDays } from "@/data/hiring/start-date";
+import { application, onboarding } from "@/data/hiring/schema";
+import { setAfterResponseForTests, type AfterResponseTask } from "@/data/http/after-response";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, clearEmails, nonIdDetails, openRole, readEmails, resetDatabase } from "./helpers";
 import { HIRE_START } from "./onboarding-helpers";
 
@@ -131,7 +131,7 @@ describe("welcome page (story 8.5)", () => {
 
   it("E08-REQ-34, 33: a Welcome template can't change to or from Welcome, can't be added again, and must hold the welcome link", async () => {
     const { hm, sam } = await setup();
-    const { createTemplate, updateTemplate, listAllTemplates } = await import("@/src/access/messages");
+    const { createTemplate, updateTemplate, listAllTemplates } = await import("@/data/access/messages");
     const all = await listAllTemplates(hm);
     const welcome = all.find((t) => t.kind === "welcome")!;
     const input = { name: welcome.name, kind: welcome.kind, subject: welcome.subject, body: welcome.body };
@@ -158,7 +158,7 @@ describe("welcome page (story 8.5)", () => {
     await recordHire(hm, other, { reason: "Vote", startDate: HIRE_START });
     await saveWelcomeDetails(hm, other, { arrivalTime: "10:00", place: "Other place", contactUserId: "", bring: "Other thing", schedule: [] });
     // Before the welcome is sent, a link the person already holds shows the applicant page, not the welcome.
-    const { issueLinkTx } = await import("@/src/hiring/applicant-links");
+    const { issueLinkTx } = await import("@/data/hiring/applicant-links");
     const early = await getDb().transaction((tx) => issueLinkTx(tx, sam));
     const beforeSend = await getApplicantPage(early!.token, { ip: null });
     expect(beforeSend.state === "ok" && beforeSend.view.welcome).toBeNull();
@@ -187,7 +187,7 @@ describe("welcome page (story 8.5)", () => {
   it("E08-REQ-36: an application that isn't Hired, or has no onboarding, gets no welcome view", async () => {
     const { hm, role } = await setup();
     const open = await addCandidateOk(hm, role.id, { name: "Una Open", email: "una@example.org" });
-    const { issueLinkTx } = await import("@/src/hiring/applicant-links");
+    const { issueLinkTx } = await import("@/data/hiring/applicant-links");
     const issued = await getDb().transaction((tx) => issueLinkTx(tx, open));
     const page = await getApplicantPage(issued!.token, { ip: null });
     expect(page.state === "ok" && page.view.welcome).toBeNull();
@@ -230,7 +230,7 @@ describe("welcome page (story 8.5)", () => {
 
   it("cleanup: Settings → Templates says when the Welcome reminder can't be sent (retired, no link, bad braces)", async () => {
     const { hm } = await setup();
-    const { getWelcomeTemplateNotices, listAllTemplates } = await import("@/src/access/messages");
+    const { getWelcomeTemplateNotices, listAllTemplates } = await import("@/data/access/messages");
     await listAllTemplates(hm); // puts the starters in place
     expect(await getWelcomeTemplateNotices(hm)).toEqual([]);
     await getDb().update(messageTemplate).set({ body: "Hello {first name}, no link here." }).where(eq(messageTemplate.kind, "welcome_reminder"));

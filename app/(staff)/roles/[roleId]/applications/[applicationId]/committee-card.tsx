@@ -2,13 +2,13 @@
 
 // The profile's Committee card: both votes and the committee feedback.
 
-import { Card } from "@/app/ui/card";
+import { Card } from "@/components/display/card";
 import { useState } from "react";
-import type { ApplicationVotes, FeedbackItem } from "@/src/access/candidates";
-import { voteBodies, voteBodyLabel, voteOutcomeLabel, type VoteBody } from "@/src/hiring/vote-model";
-import { type ApplicationOutcome } from "@/src/hiring/model";
-import type { Stage } from "@/src/hiring/setup-definition";
-import { formatChurchDate, formatDay } from "../../../../format";
+import type { ApplicationVotes, FeedbackItem } from "@/data/access/candidates";
+import { voteBodies, voteBodyLabel, voteOutcomeLabel, type VoteBody } from "@/data/hiring/vote-model";
+import { type ApplicationOutcome } from "@/data/hiring/model";
+import type { Stage } from "@/data/hiring/setup-definition";
+import { formatChurchDate, formatDay } from "@/components/formatting/format";
 import { secondaryButton } from "../../../ui";
 import { OfferedMoveButton } from "./offered-move-button";
 import { type Candidate } from "./move-wording";

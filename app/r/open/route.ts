@@ -1,8 +1,8 @@
-import { openShareLink } from "@/src/access/review";
-import { errorFields } from "@/src/core/log";
-import { cookieSecure, pendingCookie, serializeCookie } from "@/src/core/review-session";
-import { clientAddress } from "@/src/http/client-address";
-import { isSameOrigin } from "@/src/http/same-origin";
+import { openShareLink } from "@/data/access/review";
+import { errorFields } from "@/data/core/log";
+import { cookieSecure, pendingCookie, serializeCookie } from "@/data/core/review-session";
+import { clientAddress } from "@/data/http/client-address";
+import { isSameOrigin } from "@/data/http/same-origin";
 
 export const dynamic = "force-dynamic";
 

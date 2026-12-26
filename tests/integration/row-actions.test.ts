@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { archiveCandidate } from "@/src/access/candidates";
-import { uploadDocument } from "@/src/access/documents";
-import { declineApplication } from "@/src/access/moves";
-import { getRole } from "@/src/access/roles";
-import { openRowDialog } from "@/src/access/row-actions";
-import { rowActions, type RowFacts } from "@/src/hiring/row-actions";
+import { archiveCandidate } from "@/data/access/candidates";
+import { uploadDocument } from "@/data/access/documents";
+import { declineApplication } from "@/data/access/moves";
+import { getRole } from "@/data/access/roles";
+import { openRowDialog } from "@/data/access/row-actions";
+import { rowActions, type RowFacts } from "@/data/hiring/row-actions";
 import { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase } from "./helpers";
 
 const PDF = new TextEncoder().encode("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");

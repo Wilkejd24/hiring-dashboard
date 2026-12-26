@@ -1,6 +1,6 @@
 /** The day of the trip: today, yesterday or another. */
 
-import { input } from "@/app/ui/styles";
+import { input } from "@/components/controls/styles";
 import { fieldError, pill } from "./trip-styles";
 
 export const dayBefore = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);

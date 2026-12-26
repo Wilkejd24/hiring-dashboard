@@ -2,8 +2,8 @@
 
 // The "Also move" and "Also record the hire" boxes of the vote dialog.
 
-import type { VoteOutcome } from "@/src/hiring/vote-model";
-import type { startDateRange } from "@/src/hiring/start-date";
+import type { VoteOutcome } from "@/data/hiring/vote-model";
+import type { startDateRange } from "@/data/hiring/start-date";
 import { inputClass } from "../../../ui";
 import type { FollowUp } from "./vote-next-steps";
 

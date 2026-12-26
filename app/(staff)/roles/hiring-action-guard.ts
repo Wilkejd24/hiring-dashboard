@@ -1,10 +1,10 @@
 // What every hiring server action does around its access call: who is asking, errors as form errors, and redrawing pages.
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession } from "@/src/access";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
 
 /** Form state for the hiring forms: null before the first submit. */
 export type FormState<T = null> = ActionResult<T> | null;

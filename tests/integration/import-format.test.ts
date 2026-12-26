@@ -6,12 +6,12 @@ import {
   preselectOutcome,
   preselectStage,
   ratingForSort,
-} from "@/src/core/import-values";
+} from "@/data/core/import-values";
 import {
   IMPORT_COLUMNS,
   IMPORT_COLUMNS_CSV,
   readImportCsv,
-} from "@/src/core/import-format";
+} from "@/data/core/import-format";
 import {
   indeedTextName,
   MAX_ZIP_BYTES,
@@ -20,14 +20,14 @@ import {
   zipFileProblem,
   zipFiles,
   zipLimitProblem,
-} from "@/src/core/import-zip-rules";
+} from "@/data/core/import-zip-rules";
 import {
   matchFile,
   nameForms,
   normalizeName,
-} from "@/src/core/import-file-matching";
-import { parseCsv } from "@/src/core/csv";
-import { listZip, readZipEntry, ZipReadError } from "@/src/core/import-zip";
+} from "@/data/core/import-file-matching";
+import { parseCsv } from "@/data/core/csv";
+import { listZip, readZipEntry, ZipReadError } from "@/data/core/import-zip";
 import { driveCsv, driveZip, zipOf } from "../fixtures/drive-folder";
 
 describe("import columns and CSV (E02-REQ-33, PRD import format)", () => {

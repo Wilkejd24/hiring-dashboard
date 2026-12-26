@@ -1,8 +1,8 @@
 import type { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
-import { planDates } from "../../src/communications/dates";
-import type { Level, PlaceRule } from "../../src/communications/model";
-import { churchDate } from "../../src/core/church-date";
+import { planDates } from "../../data/communications/dates";
+import type { Level, PlaceRule } from "../../data/communications/model";
+import { churchDate } from "../../data/core/church-date";
 
 /** Puts something made up on the plan as a yes to a request would, with the days its level gives it. Returns its id. */
 export async function putOnPlan(pool: Pool, item: { title: string; date: string; level: Level; owner: string }): Promise<string> {

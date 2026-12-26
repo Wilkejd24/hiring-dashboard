@@ -1,6 +1,6 @@
 /** Which of the five setup steps are done, and the line the Review step shows for each, read from the saved role. */
-import type { RolePage } from "@/src/access/roles";
-import type { CandidateStep, FormQuestion, Stage } from "@/src/hiring/setup-definition";
+import type { RolePage } from "@/data/access/roles";
+import type { CandidateStep, FormQuestion, Stage } from "@/data/hiring/setup-definition";
 import type { StepSummary } from "./review-step";
 import { SETUP_STEPS } from "./setup-model";
 

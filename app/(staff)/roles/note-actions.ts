@@ -2,9 +2,9 @@
 
 // Server actions for the notes on a profile and the mentions in them.
 
-import { markMentionsSeen } from "@/src/access/mentions";
-import { editNote, replyToNote, writeNote } from "@/src/access/notes";
-import { errorFields } from "@/src/core/log";
+import { markMentionsSeen } from "@/data/access/mentions";
+import { editNote, replyToNote, writeNote } from "@/data/access/notes";
+import { errorFields } from "@/data/core/log";
 import { actor, bare, guarded, revalidateHiring, type FormState } from "./hiring-action-guard";
 
 /** E02-REQ-21: the Notes card's Save note. `mentions` are the people named with "@" (Epic 16 story 7). */

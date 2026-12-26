@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Card } from "@/app/ui/card";
-import { ChevronDown, ChevronUp } from "@/app/ui/icons";
-import { PortalGlyph } from "@/app/ui/portal-icon";
-import { iconButton } from "@/app/ui/styles";
+import { Card } from "@/components/display/card";
+import { ChevronDown, ChevronUp } from "@/components/icons/icons";
+import { PortalGlyph } from "@/components/icons/portal-icon";
+import { iconButton } from "@/components/controls/styles";
 import {
   PORTAL_ICON_LABELS,
   PORTAL_LINE_MAX,
@@ -16,7 +16,7 @@ import {
   type PortalIcon,
   type PortalLinkItem,
   type PortalPlace,
-} from "@/src/core/portal-model";
+} from "@/data/core/portal-model";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useChanged, useUnsavedGuard } from "../../roles/ui";
 import { deletePortalLinkAction, movePortalLinkAction, savePortalLinkAction } from "./actions";
 

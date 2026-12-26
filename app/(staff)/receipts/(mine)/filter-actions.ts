@@ -1,11 +1,11 @@
 "use server";
 
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { deleteFilter, saveFilter } from "@/src/access/receipts-add";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
-import type { SavedFilter } from "@/src/receipts/list-filters";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { deleteFilter, saveFilter } from "@/data/access/receipts-add";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
+import type { SavedFilter } from "@/data/receipts/list-filters";
 
 /** The person's named filters of My receipts (story 21.12). */
 

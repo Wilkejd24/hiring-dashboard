@@ -3,13 +3,13 @@ import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { beforeEach, describe, expect, it } from "vitest";
 import { POST } from "@/app/internal/email-events/route";
-import { recordEmailEvent } from "@/src/access/email-events";
-import { listContacts, listMessages, sendMessage } from "@/src/access/messages";
-import { declineApplication } from "@/src/access/moves";
-import { getRole } from "@/src/access/roles";
-import { parseDeliveryEvent } from "@/src/comms/delivery";
-import { message } from "@/src/comms/schema";
-import { STARTER_TEMPLATES } from "@/src/comms/starter-templates";
+import { recordEmailEvent } from "@/data/access/email-events";
+import { listContacts, listMessages, sendMessage } from "@/data/access/messages";
+import { declineApplication } from "@/data/access/moves";
+import { getRole } from "@/data/access/roles";
+import { parseDeliveryEvent } from "@/data/comms/delivery";
+import { message } from "@/data/comms/schema";
+import { STARTER_TEMPLATES } from "@/data/comms/starter-templates";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, ownerDb, resetDatabase } from "./helpers";
 
 /**

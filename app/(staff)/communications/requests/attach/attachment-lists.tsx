@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Lightbulb, Paperclip, Plus } from "@/app/ui/icons";
-import { button } from "@/app/ui/styles";
-import { SPOTS, type Spot } from "@/src/communications/attachment-kinds";
-import { SPOT_NAMES, type ShownAttachment } from "@/src/communications/attachment-model";
+import { Lightbulb, Paperclip, Plus } from "@/components/icons/icons";
+import { button } from "@/components/controls/styles";
+import { SPOTS, type Spot } from "@/data/communications/attachment-kinds";
+import { SPOT_NAMES, type ShownAttachment } from "@/data/communications/attachment-model";
 import { AddPanel } from "./add-panel";
 import { AttachmentRow } from "./attachment-row";
 

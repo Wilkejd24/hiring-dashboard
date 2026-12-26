@@ -1,7 +1,7 @@
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getReceiptFile, type FileVariant } from "@/src/access/receipts-add";
-import { filePolicy, FRAMING } from "@/src/http/file-policy";
-import { staffSessionFrom } from "@/src/identity/session";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { getReceiptFile, type FileVariant } from "@/data/access/receipts-add";
+import { filePolicy, FRAMING } from "@/data/http/file-policy";
+import { staffSessionFrom } from "@/data/identity/session";
 
 /**
  * A receipt's file, for its owner only (story 21.2). Checked on every request; never kept by a shared cache; the

@@ -1,7 +1,7 @@
 /** The Records card on the Review step: the role's legal hold, and the buttons to place or release it (story 6.6). */
-import Link from "@/app/ui/link";
-import type { getRoleHold } from "@/src/access/records";
-import { formatDay } from "../../../format";
+import Link from "@/components/controls/link";
+import type { getRoleHold } from "@/data/access/records";
+import { formatDay } from "@/components/formatting/format";
 import { PlaceHoldButton, ReleaseHoldButton } from "../../../records/hold-controls";
 
 export function RoleHoldCard({ hold, role }: { hold: Awaited<ReturnType<typeof getRoleHold>>["hold"]; role: { id: string; title: string } }) {

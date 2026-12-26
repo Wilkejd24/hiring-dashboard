@@ -1,10 +1,10 @@
-import { actorFromSession } from "@/src/access";
-import { addCompanyFile, checkCompanyFileAccess } from "@/src/access/onboarding-company-files";
-import { MAX_DOCUMENT_BYTES } from "@/src/core/document-types";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import { isSameOrigin } from "@/src/http/same-origin";
-import { staffSessionFrom } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { addCompanyFile, checkCompanyFileAccess } from "@/data/access/onboarding-company-files";
+import { MAX_DOCUMENT_BYTES } from "@/data/core/document-types";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import { isSameOrigin } from "@/data/http/same-origin";
+import { staffSessionFrom } from "@/data/identity/session";
 
 export const dynamic = "force-dynamic";
 

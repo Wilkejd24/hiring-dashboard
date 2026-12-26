@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "@/app/ui/link";
+import Link from "@/components/controls/link";
 import { cookies } from "next/headers";
-import { isLinkDead } from "@/src/access";
-import { getReviewList, pendingLinkAlive, reviewCredential, reviewId, type ReviewList } from "@/src/access/review";
+import { isLinkDead } from "@/data/access";
+import { getReviewList, pendingLinkAlive, reviewCredential, reviewId, type ReviewList } from "@/data/access/review";
 import { DeadLink } from "../../review-ui";
 import { ForgetLink, KeepViewer, NameStep } from "./review-client";
 

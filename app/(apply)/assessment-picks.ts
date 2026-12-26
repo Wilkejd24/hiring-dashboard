@@ -7,7 +7,7 @@ import {
   WORKING_GENIUS_GROUPS,
   type AssessmentKey,
   type WorkingGeniusGroup,
-} from "@/src/hiring/assessments";
+} from "@/data/hiring/assessments";
 
 /** A starting value as text: a draft comes from localStorage and may hold anything. */
 const text = (value: unknown) => (typeof value === "string" ? value : "");

@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import type { ShareLinkItem } from "@/src/access/share-links";
-import { chipClass } from "@/app/ui/chip";
-import { button } from "@/app/ui/styles";
-import { formatDay, formatDayTime } from "../../format";
+import type { ShareLinkItem } from "@/data/access/share-links";
+import { chipClass } from "@/components/display/chip";
+import { button } from "@/components/controls/styles";
+import { formatDay, formatDayTime } from "@/components/formatting/format";
 import { emailedAttachmentsText, openedThroughLinkText } from "./share-link-text";
 import { secondaryButton } from "../ui";
 import { CreateDialog } from "./create-share-link-dialog";

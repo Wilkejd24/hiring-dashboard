@@ -1,4 +1,4 @@
-import { barNames, type Off } from "@/src/time-off/model";
+import { barNames, type Off } from "@/data/time-off/model";
 import { WeekBars, WeekSentence } from "./week-bars";
 
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];

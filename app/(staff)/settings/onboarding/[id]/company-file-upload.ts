@@ -1,6 +1,6 @@
 // Sends one file to attach to a task on a template.
 
-import type { ActionResult } from "@/src/core/result";
+import type { ActionResult } from "@/data/core/result";
 
 /** POSTs one file to the template files route; the answer is the JSON `ActionResult`. */
 export async function uploadCompanyFile(file: File): Promise<ActionResult<{ id: string; fileName: string; byteSize: number }>> {

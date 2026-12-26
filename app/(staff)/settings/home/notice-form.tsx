@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Card } from "@/app/ui/card";
-import { NOTICE_LINE_MAX, NOTICE_TITLE_MAX, type PortalNotice } from "@/src/core/portal-model";
+import { Card } from "@/components/display/card";
+import { NOTICE_LINE_MAX, NOTICE_TITLE_MAX, type PortalNotice } from "@/data/core/portal-model";
 import { announceSaved, ErrorBox, FieldError, inputClass, primaryButton, textButton, useChanged, useUnsavedGuard } from "../../roles/ui";
 import { removePortalNoticeAction, savePortalNoticeAction } from "./actions";
 

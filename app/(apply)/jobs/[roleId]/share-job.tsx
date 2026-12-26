@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Share2 } from "@/app/ui/icons";
-import { button } from "@/app/ui/styles";
+import { Share2 } from "@/components/icons/icons";
+import { button } from "@/components/controls/styles";
 
 /**
  * E12-REQ-15: "Share this job" on the public job page. Uses the device's share

@@ -2,7 +2,7 @@
 
 // Who interviews: the tick list, and whose calendars the suggested times take into account.
 
-import type { ScheduleData } from "@/src/access/interviews";
+import type { ScheduleData } from "@/data/access/interviews";
 import { FieldError, textButton } from "../../../ui";
 import { field } from "./schedule-field-label";
 import type { EditInterview } from "./schedule-interview-dialog";

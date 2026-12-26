@@ -1,8 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { JobMarkdown } from "@/app/ui/markdown";
-import { descriptionText } from "@/src/hiring/description";
+import { JobMarkdown } from "@/components/display/markdown";
+import { descriptionText } from "@/data/hiring/description";
 
 const html = (source: string) => renderToStaticMarkup(createElement(JobMarkdown, { source }));
 

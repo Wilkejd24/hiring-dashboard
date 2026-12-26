@@ -1,12 +1,12 @@
-import Link from "@/app/ui/link";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { listKeepInMind, type KeptPerson } from "@/src/access/keep-in-mind";
-import type { RecordFate } from "@/src/hiring/keep-in-mind";
-import { KEPT_HIRED_LABEL } from "@/src/hiring/retention";
-import { requireStaffSession } from "@/src/identity/session";
-import { link } from "@/app/ui/styles";
-import { formatDay, formatUtcDay } from "../format";
-import { Refused } from "../refused";
+import Link from "@/components/controls/link";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { listKeepInMind, type KeptPerson } from "@/data/access/keep-in-mind";
+import type { RecordFate } from "@/data/hiring/keep-in-mind";
+import { KEPT_HIRED_LABEL } from "@/data/hiring/retention";
+import { requireStaffSession } from "@/data/identity/session";
+import { link } from "@/components/controls/styles";
+import { formatDay, formatUtcDay } from "@/components/formatting/format";
+import { Refused } from "@/components/display/refused";
 import { KeptList, type KeptRow } from "./list";
 
 export const dynamic = "force-dynamic";

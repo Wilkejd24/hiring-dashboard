@@ -1,10 +1,10 @@
 /** What shows after Send: each candidate's result, and Cancel all while messages are still held. */
 import type { Dispatch, SetStateAction } from "react";
-import Link from "@/app/ui/link";
-import type { DecisionResult, DecisionResultKind } from "@/src/access/messages";
-import type { DecidedOutcome } from "@/src/comms/model";
-import { outcomeLabel } from "@/src/hiring/model";
-import { chipClass, type ChipVariant } from "@/app/ui/chip";
+import Link from "@/components/controls/link";
+import type { DecisionResult, DecisionResultKind } from "@/data/access/messages";
+import type { DecidedOutcome } from "@/data/comms/model";
+import { outcomeLabel } from "@/data/hiring/model";
+import { chipClass, type ChipVariant } from "@/components/display/chip";
 import { CancelAllButton } from "../../held-controls";
 import type { Recipient } from "./decision-batch-model";
 

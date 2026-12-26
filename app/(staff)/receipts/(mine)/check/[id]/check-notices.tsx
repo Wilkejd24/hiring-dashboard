@@ -1,12 +1,12 @@
 /** What the check page says above its fields: handed in, being read, possible duplicates and the like. */
 
 import { useRouter } from "next/navigation";
-import { Check } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import { link } from "@/app/ui/styles";
-import type { ReceiptView } from "@/src/access/receipts-add";
-import { shownState } from "@/src/receipts/model";
-import { formatCents } from "@/src/receipts/money";
+import { Check } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import { link } from "@/components/controls/styles";
+import type { ReceiptView } from "@/data/access/receipts-add";
+import { shownState } from "@/data/receipts/model";
+import { formatCents } from "@/data/receipts/money";
 import { ErrorBox, textButton } from "../../../../roles/ui";
 import type { useSave } from "../../../../settings/receipts/use-save";
 import { dayWords } from "../../../words";

@@ -1,15 +1,15 @@
 import { Fragment } from "react";
-import { EmptyState } from "@/app/ui/empty-state";
-import { Inbox } from "@/app/ui/icons";
-import { button as buttonClass } from "@/app/ui/styles";
-import Link from "@/app/ui/link";
-import { listAccessLogPage, ACCESS_LOG_PAGE_SIZE, type AccessLogEntry } from "@/src/access/access-log";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { requireStaffSession } from "@/src/identity/session";
-import { listUsers, type UserSummary } from "@/src/access/users";
-import { CHURCH_TIME_ZONE, formatDay, formatTime } from "../../format";
-import { Refused } from "../../refused";
-import { input as inputClass } from "@/app/ui/styles";
+import { EmptyState } from "@/components/display/empty-state";
+import { Inbox } from "@/components/icons/icons";
+import { button as buttonClass } from "@/components/controls/styles";
+import Link from "@/components/controls/link";
+import { listAccessLogPage, ACCESS_LOG_PAGE_SIZE, type AccessLogEntry } from "@/data/access/access-log";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { requireStaffSession } from "@/data/identity/session";
+import { listUsers, type UserSummary } from "@/data/access/users";
+import { CHURCH_TIME_ZONE, formatDay, formatTime } from "@/components/formatting/format";
+import { Refused } from "@/components/display/refused";
+import { input as inputClass } from "@/components/controls/styles";
 
 export const dynamic = "force-dynamic";
 

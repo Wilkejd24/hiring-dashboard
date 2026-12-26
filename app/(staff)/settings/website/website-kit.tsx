@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { input } from "@/app/ui/styles";
+import { input } from "@/components/controls/styles";
 import { buttonSnippet, careersLink, embedUrl, iframeSnippet, IFRAME_TITLE } from "./kit";
 import { Snippet } from "./snippet";
 

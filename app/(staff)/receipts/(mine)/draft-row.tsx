@@ -1,8 +1,8 @@
 /** A receipt in My receipts that still needs checking. */
 
-import { ChevronRight, Receipt } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import type { ReceiptListRow } from "@/src/access/receipts-add";
+import { ChevronRight, Receipt } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import type { ReceiptListRow } from "@/data/access/receipts-add";
 import { dayWords } from "../words";
 import { amount } from "./row-words";
 

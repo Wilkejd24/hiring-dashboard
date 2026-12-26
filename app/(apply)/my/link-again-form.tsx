@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { EmailInput } from "@/app/ui/contact-inputs";
-import { emailError } from "@/src/core/email-format";
+import { EmailInput } from "@/components/controls/contact-inputs";
+import { emailError } from "@/data/core/email-format";
 import { control } from "../field-styles";
 
 type Answer = { ok: true; message: string } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };

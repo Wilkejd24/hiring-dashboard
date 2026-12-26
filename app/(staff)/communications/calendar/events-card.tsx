@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { TriangleAlert } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import { button } from "@/app/ui/styles";
-import type { CalendarView, EventLine } from "@/src/access/communications-calendar";
-import { longDay } from "@/src/communications/days";
+import { TriangleAlert } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import { button } from "@/components/controls/styles";
+import type { CalendarView, EventLine } from "@/data/access/communications-calendar";
+import { longDay } from "@/data/communications/days";
 import { ErrorBox } from "../../roles/ui";
 import { skipEventAction } from "../actions";
 import { useSave } from "../use-save";

@@ -1,25 +1,25 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { listAutomaticEmails, resetAutomaticEmail, saveAutomaticEmail } from "@/src/access/automatic-emails";
-import { acknowledgmentSubject, acknowledgmentText } from "@/src/access/acknowledgment";
-import { linkEmailBody } from "@/src/access/applicant";
-import { stepEmailBody } from "@/src/access/steps";
+import { listAutomaticEmails, resetAutomaticEmail, saveAutomaticEmail } from "@/data/access/automatic-emails";
+import { acknowledgmentSubject, acknowledgmentText } from "@/data/access/acknowledgment";
+import { linkEmailBody } from "@/data/access/applicant";
+import { stepEmailBody } from "@/data/access/steps";
 import {
   AUTO_EMAILS,
   AUTO_EMAIL_KEYS,
   sampleValues,
-} from "@/src/comms/automatic-emails/wording";
+} from "@/data/comms/automatic-emails/wording";
 import {
   AUTO_LINK_MISSING,
   AUTO_LOCATION_WARNING,
   checkAutoEmail,
-} from "@/src/comms/automatic-emails/checks";
-import { renderAutoText, renderAutoEmail } from "@/src/comms/automatic-emails/render";
-import { automaticTemplateTx } from "@/src/comms/automatic-templates";
-import { messageEmail } from "@/src/comms/email-body";
-import * as now from "@/src/comms/interview-emails/to-candidate";
-import { automaticEmailTemplate } from "@/src/comms/schema";
-import { getDb } from "@/src/platform/db";
+} from "@/data/comms/automatic-emails/checks";
+import { renderAutoText, renderAutoEmail } from "@/data/comms/automatic-emails/render";
+import { automaticTemplateTx } from "@/data/comms/automatic-templates";
+import { messageEmail } from "@/data/comms/email-body";
+import * as now from "@/data/comms/interview-emails/to-candidate";
+import { automaticEmailTemplate } from "@/data/comms/schema";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addUser, auditEvents, resetDatabase } from "./helpers";
 import * as legacy from "./fixtures/legacy-interview-emails";
 

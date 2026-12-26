@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { formatPurgeDay, PURGE_CRON_UTC, purgeRunAt } from "@/app/(staff)/format";
-import { PURGE_STARTS_ON } from "@/src/hiring/retention";
+import { formatPurgeDay, PURGE_CRON_UTC, purgeRunAt } from "@/components/formatting/format";
+import { PURGE_STARTS_ON } from "@/data/hiring/retention";
 
 /** E07-REQ-105: a purge date is the Central date on which the daily purge runs. */
 describe("purge day (E07-REQ-105)", () => {

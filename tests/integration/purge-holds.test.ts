@@ -3,12 +3,12 @@
 import { sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { describe, expect, it } from "vitest";
-import { runDailyPurge } from "@/src/access/purge";
-import { placeLegalHold } from "@/src/access/records";
-import { document, documentText, person } from "@/src/core/schema";
-import { dueForPurgeTx } from "@/src/hiring/purge";
-import { applicantLink, application, legalHold } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { runDailyPurge } from "@/data/access/purge";
+import { placeLegalHold } from "@/data/access/records";
+import { document, documentText, person } from "@/data/core/schema";
+import { dueForPurgeTx } from "@/data/hiring/purge";
+import { applicantLink, application, legalHold } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { addCandidateOk, auditEvents, openRole, ownerDb } from "./helpers";
 import { AFTER, BEFORE, store, setupStaff, personOf, endRole, addDocument, seedEverything, rowsHolding, purgedEvents, suiteHooks } from "./purge-setup";
 

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { Client } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { maskEmail } from "@/src/core/mask";
+import { maskEmail } from "@/data/core/mask";
 import { resetDatabase } from "./helpers";
 import { TEST_DATABASE_URL } from "./test-env";
 

@@ -1,13 +1,13 @@
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getToday, type TodayData } from "@/src/access/today";
-import { needsYouTotal } from "@/src/hiring/needs-you-total";
-import { TodayNumber } from "../menu-counts";
-import { churchDate } from "@/src/core/church-date";
-import { can } from "@/src/identity/permissions";
-import { requireStaffSession } from "@/src/identity/session";
-import type { StaffSession } from "@/src/identity/session";
-import { greeting, longDate } from "../greeting";
-import { Refused } from "../refused";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { getToday, type TodayData } from "@/data/access/today";
+import { needsYouTotal } from "@/data/hiring/needs-you-total";
+import { TodayNumber } from "@/components/menu/menu-counts";
+import { churchDate } from "@/data/core/church-date";
+import { can } from "@/data/identity/permissions";
+import { requireStaffSession } from "@/data/identity/session";
+import type { StaffSession } from "@/data/identity/session";
+import { greeting, longDate } from "@/components/formatting/greeting";
+import { Refused } from "@/components/display/refused";
 import { TodayView } from "./today-view";
 
 export const dynamic = "force-dynamic";

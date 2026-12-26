@@ -3,8 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { calendarConnection } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { calendarConnection } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import {
   FAKE_ACCESS_TOKEN,
   FAKE_CODE,
@@ -13,15 +13,15 @@ import {
   readFakeState,
   writeFakeState,
   freshFakeState,
-} from "@/src/platform/google-calendar/fake-state";
-import { GOOGLE_SCOPES, hasRequiredScopes } from "@/src/platform/google-calendar/scopes";
-import { GoogleCalendarError, googleErrorFields, type GoogleOAuthError } from "@/src/platform/google-calendar/errors";
-import { accessToken, connectionAad } from "@/src/platform/google-calendar/church-connection";
+} from "@/data/platform/google-calendar/fake-state";
+import { GOOGLE_SCOPES, hasRequiredScopes } from "@/data/platform/google-calendar/scopes";
+import { GoogleCalendarError, googleErrorFields, type GoogleOAuthError } from "@/data/platform/google-calendar/errors";
+import { accessToken, connectionAad } from "@/data/platform/google-calendar/church-connection";
 import {
   authorizeUrl,
   exchangeAuthorizationCode,
   revoke,
-} from "@/src/platform/google-calendar/authorization";
+} from "@/data/platform/google-calendar/authorization";
 import {
   codeChallengeFor,
   emailFromIdToken,
@@ -30,12 +30,12 @@ import {
   randomUrlToken,
   signOAuthCookie,
   verifyOAuthCookie,
-} from "@/src/platform/google-calendar/oauth-handshake";
-import { freeBusy } from "@/src/platform/google-calendar/free-busy";
-import { redirectUri } from "@/src/platform/google-calendar/settings";
-import { setGoogleCalendarServiceForTests, setRetryDelaysForTests } from "@/src/platform/google-calendar/retrying-transport";
-import { type GoogleTransport } from "@/src/platform/google-calendar/transport";
-import { open, seal } from "@/src/platform/secret-box";
+} from "@/data/platform/google-calendar/oauth-handshake";
+import { freeBusy } from "@/data/platform/google-calendar/free-busy";
+import { redirectUri } from "@/data/platform/google-calendar/settings";
+import { setGoogleCalendarServiceForTests, setRetryDelaysForTests } from "@/data/platform/google-calendar/retrying-transport";
+import { type GoogleTransport } from "@/data/platform/google-calendar/transport";
+import { open, seal } from "@/data/platform/secret-box";
 import { addUser, auditEvents, ownerDb, resetDatabase } from "./helpers";
 
 const KEY = Buffer.alloc(32, 5).toString("base64");

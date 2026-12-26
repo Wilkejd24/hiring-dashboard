@@ -1,4 +1,4 @@
-import { CHURCH_MARK_PATH } from "@/app/ui/church-mark";
+import { CHURCH_MARK_PATH } from "@/components/icons/church-mark";
 import { ImageResponse } from "next/og";
 import { shareFonts } from "./fonts";
 

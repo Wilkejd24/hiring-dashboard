@@ -4,7 +4,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import type { ShareLinkItem } from "@/src/access/share-links";
+import type { ShareLinkItem } from "@/data/access/share-links";
 import { announceSaved, Dialog, ErrorBox, primaryButton, textButton, useUnsavedGuard, useChanged } from "../ui";
 import { setShareLinkCandidatesAction } from "../share-link-actions";
 import { CandidatePicks, OUTCOME_NOTE, type PickableCandidate, type Problem, type RoleCandidate } from "./share-link-picks";

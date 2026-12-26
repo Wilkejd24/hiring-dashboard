@@ -1,12 +1,12 @@
 import { eq, like } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { session, user, verification } from "@/src/core/schema";
-import { intakeAttempt } from "@/src/hiring/schema";
-import { createAuth, getAuth } from "@/src/identity/auth";
-import { askedAddress, CODE_INCOMPLETE, CODE_LIMITED, CODE_STOPPED, CODE_WRONG, signInWithCode } from "@/src/identity/sign-in";
-import { CODE_TRIES, REFUSED_CODES_PER_ADDRESS, SIGN_IN_REQUEST_COOKIE, WRONG_CODES_PER_EMAIL } from "@/src/identity/sign-in-code";
-import { getDb } from "@/src/platform/db";
-import { setUserActive } from "@/src/access/users";
+import { session, user, verification } from "@/data/core/schema";
+import { intakeAttempt } from "@/data/hiring/schema";
+import { createAuth, getAuth } from "@/data/identity/auth";
+import { askedAddress, CODE_INCOMPLETE, CODE_LIMITED, CODE_STOPPED, CODE_WRONG, signInWithCode } from "@/data/identity/sign-in";
+import { CODE_TRIES, REFUSED_CODES_PER_ADDRESS, SIGN_IN_REQUEST_COOKIE, WRONG_CODES_PER_EMAIL } from "@/data/identity/sign-in-code";
+import { getDb } from "@/data/platform/db";
+import { setUserActive } from "@/data/access/users";
 import { TEST_BASE_URL } from "./test-env";
 import { actorFor, addUser, auditEvents, clearEmails, getSessionWith, linkFrom, openLink, postLinkRequest, readEmails, resetDatabase, sessionCookie } from "./helpers";
 

@@ -1,10 +1,10 @@
 "use client";
 
-import { Card } from "@/app/ui/card";
+import { Card } from "@/components/display/card";
 import { useEffect, useState } from "react";
-import type { HistoryItem, NoteItem, StepView } from "@/src/access/candidates";
-import type { ContactItem, MessageItem, ReplyItem } from "@/src/access/messages";
-import { mayDiscard } from "../../../../leaving";
+import type { HistoryItem, NoteItem, StepView } from "@/data/access/candidates";
+import type { ContactItem, MessageItem, ReplyItem } from "@/data/access/messages";
+import { mayDiscard } from "@/components/unsaved-work/leaving";
 import { secondaryButton } from "../../../ui";
 import { buildActivity, matchesFilter, type ActivityEntry, type ActivityFilter } from "./activity-model";
 import { HistoryEntryRow } from "./history-card";
@@ -13,7 +13,7 @@ import { LogContactDialog } from "./log-contact-dialog";
 import { MessageRow } from "./message-row";
 import { ReplyRow } from "./reply-row";
 import { NoteRow } from "./notes-card";
-import type { Mentionable } from "@/src/hiring/mention-text";
+import type { Mentionable } from "@/data/hiring/mention-text";
 
 const FIRST_PAGE = 20;
 const FILTERS: { id: ActivityFilter; label: string }[] = [

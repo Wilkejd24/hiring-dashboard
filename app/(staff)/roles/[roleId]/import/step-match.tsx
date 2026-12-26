@@ -1,5 +1,5 @@
 /** Step 2 of the import: match the file's stage names and outcomes to this role's. */
-import { outcomeChoices, SKIP_STAGE, type DistinctValue, type OutcomeChoice } from "@/src/core/import-values";
+import { outcomeChoices, SKIP_STAGE, type DistinctValue, type OutcomeChoice } from "@/data/core/import-values";
 import { inputClass } from "../../ui";
 import type { Role } from "./import-types";
 import { plural } from "./plural";

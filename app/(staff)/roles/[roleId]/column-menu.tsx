@@ -4,9 +4,9 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Ellipsis } from "@/app/ui/icons";
-import { iconButton, menu as menuLook, menuItem } from "@/app/ui/styles";
-import { MAX_STAGES } from "@/src/hiring/setup-text";
+import { Ellipsis } from "@/components/icons/icons";
+import { iconButton, menu as menuLook, menuItem } from "@/components/controls/styles";
+import { MAX_STAGES } from "@/data/hiring/setup-text";
 
 const menuItems = (menu: HTMLElement | null) => Array.from(menu?.querySelectorAll<HTMLElement>("[role=menuitem]:not(:disabled)") ?? []);
 

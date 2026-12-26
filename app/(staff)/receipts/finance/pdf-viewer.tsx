@@ -3,8 +3,8 @@
 /** A PDF over the page it was opened from. */
 
 import { useState } from "react";
-import { Download } from "@/app/ui/icons";
-import { button } from "@/app/ui/styles";
+import { Download } from "@/components/icons/icons";
+import { button } from "@/components/controls/styles";
 import { Zoom } from "../pages-view";
 import { Shell, useViewer } from "./viewer-shell";
 import { FileView, useFiles } from "./viewer-file";

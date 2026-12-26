@@ -2,11 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { acceptsResultFileByName } from "@/src/core/document-types";
-import { VIDEO_FIELDS, VIDEO_NOTE_MAX, VIDEO_URL_MAX } from "@/src/hiring/answers";
-import { assessmentFileField, assessmentKeys } from "@/src/hiring/assessments";
-import { BODY_TOO_LARGE, filesTooLarge } from "@/src/hiring/intake-form";
-import { FILE_UNREADABLE, unreadableFileFields } from "@/src/hiring/form-files";
+import { acceptsResultFileByName } from "@/data/core/document-types";
+import { VIDEO_FIELDS, VIDEO_NOTE_MAX, VIDEO_URL_MAX } from "@/data/hiring/answers";
+import { assessmentFileField, assessmentKeys } from "@/data/hiring/assessments";
+import { BODY_TOO_LARGE, filesTooLarge } from "@/data/hiring/intake-form";
+import { FILE_UNREADABLE, unreadableFileFields } from "@/data/hiring/form-files";
 import { AssessmentFields, assessmentValues, dropEmptyFiles } from "../assessment-fields";
 import { readDraft, writeDraft } from "./drafts";
 import { FieldError } from "../field-error";

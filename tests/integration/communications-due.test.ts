@@ -1,6 +1,6 @@
 // Story 22.2: when something is late, and the words for what is due.
 import { describe, expect, it } from "vitest";
-import { dueOf, dueWords, nextAhead, placeChip } from "@/src/communications/due";
+import { dueOf, dueWords, nextAhead, placeChip } from "@/data/communications/due";
 
 const TODAY = "2026-12-30"; // a Wednesday
 const words = (days: string[]) => dueWords(dueOf(nextAhead(days, TODAY), TODAY), TODAY);

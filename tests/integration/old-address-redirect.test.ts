@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import openNext from "./stubs/open-next-worker";
-import { oldAddressRedirect } from "@/src/http/old-address-redirect";
+import { oldAddressRedirect } from "@/data/http/old-address-redirect";
 import worker from "@/worker";
 
 const OLD = "https://app.example.workers.dev";

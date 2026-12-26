@@ -1,6 +1,6 @@
 "use client";
 
-import { button } from "@/app/ui/styles";
+import { button } from "@/components/controls/styles";
 import { ErrorBox } from "../roles/ui";
 import { markReadyAction } from "./actions";
 import { useSave } from "./use-save";

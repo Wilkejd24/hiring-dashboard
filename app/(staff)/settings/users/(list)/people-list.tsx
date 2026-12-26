@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Avatar } from "@/app/ui/avatar";
-import { chipClass } from "@/app/ui/chip";
-import { ChevronRight, Search } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import { input } from "@/app/ui/styles";
-import type { FullAccess } from "@/src/identity/permissions";
-import { moduleAccent } from "../../../module-colors";
+import { Avatar } from "@/components/display/avatar";
+import { chipClass } from "@/components/display/chip";
+import { ChevronRight, Search } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import { input } from "@/components/controls/styles";
+import type { FullAccess } from "@/data/identity/permissions";
+import { moduleAccent } from "@/components/appearance/module-colors";
 import { ModuleIcon } from "../fields";
 import { isPortalAdmin, levelIndex, MODULE_LEVELS } from "../module-levels";
 

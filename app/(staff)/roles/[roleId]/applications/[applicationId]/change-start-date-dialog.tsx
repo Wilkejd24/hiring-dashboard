@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { startDateRange } from "@/src/hiring/start-date";
+import { startDateRange } from "@/data/hiring/start-date";
 import { changeStartDateAction } from "../../../onboarding-actions";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";
 

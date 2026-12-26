@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getMovePage, type MovePage } from "@/src/access/receipts-move";
-import { requireStaffSession } from "@/src/identity/session";
-import { financeInUse } from "../../../receipts-open";
-import { Refused } from "../../../refused";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { getMovePage, type MovePage } from "@/data/access/receipts-move";
+import { requireStaffSession } from "@/data/identity/session";
+import { financeInUse } from "@/components/menu/receipts-open";
+import { Refused } from "@/components/display/refused";
 import { Move } from "./move";
 
 export const dynamic = "force-dynamic";

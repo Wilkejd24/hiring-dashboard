@@ -2,12 +2,12 @@
 
 import dynamic from "next/dynamic";
 import { useState } from "react";
-import { Avatar } from "@/app/ui/avatar";
-import { ChevronRight } from "@/app/ui/icons";
-import { button } from "@/app/ui/styles";
-import type { PersonYear, Stretch } from "@/src/access/time-off-everyone";
-import { daysWords } from "@/src/time-off/model";
-import { shortWords } from "@/src/time-off/month";
+import { Avatar } from "@/components/display/avatar";
+import { ChevronRight } from "@/components/icons/icons";
+import { button } from "@/components/controls/styles";
+import type { PersonYear, Stretch } from "@/data/access/time-off-everyone";
+import { daysWords } from "@/data/time-off/model";
+import { shortWords } from "@/data/time-off/month";
 import { useSave } from "../communications/use-save";
 import { announceSaved, Dialog } from "../roles/ui";
 import type { Correcting } from "./add-sheet";

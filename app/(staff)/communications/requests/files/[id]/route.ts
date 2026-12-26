@@ -1,7 +1,7 @@
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { openAttachment } from "@/src/access/communication-attachments";
-import { attachmentNotFound, attachmentResponse } from "@/src/http/attachment-response";
-import { staffSessionFrom } from "@/src/identity/session";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { openAttachment } from "@/data/access/communication-attachments";
+import { attachmentNotFound, attachmentResponse } from "@/data/http/attachment-response";
+import { staffSessionFrom } from "@/data/identity/session";
 
 /** Story 22.13: one attachment, or with `?v=small` its small picture, for whoever may see it. Checked on every request. */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {

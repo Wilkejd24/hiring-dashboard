@@ -2,8 +2,8 @@
 
 // When the interview starts: suggested times, or a typed date and time.
 
-import type { ScheduleData } from "@/src/access/interviews";
-import { formatChurchClock } from "@/src/hiring/slots";
+import type { ScheduleData } from "@/data/access/interviews";
+import { formatChurchClock } from "@/data/hiring/slots";
 import { FieldError, inputClass, textButton } from "../../../ui";
 import { field } from "./schedule-field-label";
 import type { EditInterview } from "./schedule-interview-dialog";

@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { answerField } from "@/src/hiring/answers";
-import { LONG_ANSWER_MAX, SHORT_ANSWER_MAX } from "@/src/hiring/setup-text";
-import type { StepQuestion } from "@/src/hiring/setup-definition";
+import { answerField } from "@/data/hiring/answers";
+import { LONG_ANSWER_MAX, SHORT_ANSWER_MAX } from "@/data/hiring/setup-text";
+import type { StepQuestion } from "@/data/hiring/setup-definition";
 import { readDraft, writeDraft } from "./drafts";
 import { FieldError } from "../field-error";
 import { control as input } from "../field-styles";

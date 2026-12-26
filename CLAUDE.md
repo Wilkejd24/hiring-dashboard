@@ -11,7 +11,7 @@ The owner's rules (2026-12-26): "Organize this app so someone brand new could re
 
 - Never make a folder called `pages`: the framework gives that name another meaning and it breaks the build.
 - Until the move, add to the places in the last column. Don't start `components/` or `data/` beside them.
-- A screen never talks to the database. It calls `src/access/`, which checks permission and writes the log. Lint enforces this.
+- A screen never talks to the database. It calls `data/access/`, which checks permission and writes the log. Lint enforces this.
 - README.md, "Layout", says what is in each data folder.
 
 ## Every file

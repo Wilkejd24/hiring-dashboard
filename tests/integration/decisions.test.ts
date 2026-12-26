@@ -11,8 +11,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const email = vi.hoisted(() => ({ refuse: new Set<string>(), starts: [] as { to: string; at: number }[] }));
 
-vi.mock("@/src/platform/email", async (importOriginal) => {
-  const real = await importOriginal<typeof import("@/src/platform/email")>();
+vi.mock("@/data/platform/email", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/data/platform/email")>();
   return {
     ...real,
     sendEmail: vi.fn(async (message: Parameters<typeof real.sendEmail>[0]) => {
@@ -25,8 +25,8 @@ vi.mock("@/src/platform/email", async (importOriginal) => {
 
 const history = vi.hoisted(() => ({ failNext: false }));
 
-vi.mock("@/src/hiring/history", async (importOriginal) => {
-  const real = await importOriginal<typeof import("@/src/hiring/history")>();
+vi.mock("@/data/hiring/history", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/data/hiring/history")>();
   return {
     ...real,
     appendHistoryTx: vi.fn(async (...args: Parameters<typeof real.appendHistoryTx>) => {
@@ -39,12 +39,12 @@ vi.mock("@/src/hiring/history", async (importOriginal) => {
   };
 });
 
-const { listDecisionRecipients, listMessages, retryMessage, sendDecisionBatch, BATCH_TOO_BIG } = await import("@/src/access/messages");
-const { getRole } = await import("@/src/access/roles");
-const { withinBusinessDays } = await import("@/src/comms/business-days");
-const { loggedContact, message } = await import("@/src/comms/schema");
-const { STARTER_TEMPLATES } = await import("@/src/comms/starter-templates");
-const { application, role } = await import("@/src/hiring/schema");
+const { listDecisionRecipients, listMessages, retryMessage, sendDecisionBatch, BATCH_TOO_BIG } = await import("@/data/access/messages");
+const { getRole } = await import("@/data/access/roles");
+const { withinBusinessDays } = await import("@/data/comms/business-days");
+const { loggedContact, message } = await import("@/data/comms/schema");
+const { STARTER_TEMPLATES } = await import("@/data/comms/starter-templates");
+const { application, role } = await import("@/data/hiring/schema");
 const { actorFor, addCandidateOk, addUser, auditEvents, clearEmails, nonIdDetails, openRole, ownerDb, readEmails, resetDatabase } = await import("./helpers");
 
 const NOT_MOVING_FORWARD = STARTER_TEMPLATES.find((t) => t.name === "Not moving forward")!;

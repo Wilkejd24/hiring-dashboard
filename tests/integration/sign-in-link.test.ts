@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { session, user, verification } from "@/src/core/schema";
-import { requestSignInLink, SIGN_IN_CONFIRMATION } from "@/src/identity/sign-in";
-import { getDb } from "@/src/platform/db";
+import { session, user, verification } from "@/data/core/schema";
+import { requestSignInLink, SIGN_IN_CONFIRMATION } from "@/data/identity/sign-in";
+import { getDb } from "@/data/platform/db";
 import {
   addUser,
   clearEmails,

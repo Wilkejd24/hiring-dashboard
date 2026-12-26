@@ -8,10 +8,10 @@ import GettingStartedPage from "@/app/(staff)/getting-started/page";
 import ReceiptsPage from "@/app/(staff)/receipts/(mine)/page";
 import PracticePage from "@/app/(staff)/receipts/practice/[step]/page";
 import { cardFor, nextStep, offers, STEPS, stepsFor } from "@/app/(staff)/getting-started/steps";
-import { modulesFor } from "@/app/(staff)/modules";
-import type { UserActor } from "@/src/access";
-import { clearProgress, readProgress, saveProgress } from "@/src/access/getting-started";
-import { stepKeys } from "@/src/core/getting-started-model";
+import { modulesFor } from "@/components/menu/modules";
+import type { UserActor } from "@/data/access";
+import { clearProgress, readProgress, saveProgress } from "@/data/access/getting-started";
+import { stepKeys } from "@/data/core/getting-started-model";
 import { actorFor, addUser, auditEvents, giveReceiptsTo, type OpenTo, ownerDb, resetDatabase, signIn } from "./helpers";
 
 const request = vi.hoisted(() => ({ cookie: "" }));

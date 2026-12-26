@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { AccessRefusedError } from "@/src/access";
-import { ACCESS_LOG_LIMIT, listAccessLog } from "@/src/access/access-log";
-import { recordAuditEvent } from "@/src/core/audit";
-import { createUser, getUser, listUsers, updateUser } from "@/src/access/users";
-import { getDb } from "@/src/platform/db";
+import { AccessRefusedError } from "@/data/access";
+import { ACCESS_LOG_LIMIT, listAccessLog } from "@/data/access/access-log";
+import { recordAuditEvent } from "@/data/core/audit";
+import { createUser, getUser, listUsers, updateUser } from "@/data/access/users";
+import { getDb } from "@/data/platform/db";
 import { accessFor, actorFor, addUser, auditEvents, resetDatabase } from "./helpers";
 
 describe("E01-REQ-14 access log", () => {

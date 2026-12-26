@@ -1,8 +1,8 @@
 // Story 19.3: links and the pinned notice on the portal home. Every person is made up; every address is example.org.
 import { beforeEach, describe, expect, it } from "vitest";
-import { AccessRefusedError, type UserActor } from "@/src/access";
-import { deletePortalLink, getPortalSettings, movePortalLink, NOTICE_PAST, readPortal, removePortalNotice, savePortalLink, savePortalNotice } from "@/src/access/portal";
-import { HTTPS_ONLY, httpsAddress } from "@/src/core/portal-model";
+import { AccessRefusedError, type UserActor } from "@/data/access";
+import { deletePortalLink, getPortalSettings, movePortalLink, NOTICE_PAST, readPortal, removePortalNotice, savePortalLink, savePortalNotice } from "@/data/access/portal";
+import { HTTPS_ONLY, httpsAddress } from "@/data/core/portal-model";
 import { sql } from "drizzle-orm";
 import { actorFor, addUser, auditEvents, ownerDb, resetDatabase } from "./helpers";
 

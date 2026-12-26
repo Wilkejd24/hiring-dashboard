@@ -1,9 +1,9 @@
-import { ChevronRight } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import type { HomeSpending } from "@/src/access/receipts-spending";
-import { churchDate } from "@/src/core/church-date";
-import { formatCents } from "@/src/receipts/money";
-import { periodName } from "@/src/receipts/spending";
+import { ChevronRight } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import type { HomeSpending } from "@/data/access/receipts-spending";
+import { churchDate } from "@/data/core/church-date";
+import { formatCents } from "@/data/receipts/money";
+import { periodName } from "@/data/receipts/spending";
 import { swatch, type SliceColor } from "./spending/colors";
 import { spendingHref } from "./spending/href";
 import { shownLines, wheelSlices } from "./spending/slices";

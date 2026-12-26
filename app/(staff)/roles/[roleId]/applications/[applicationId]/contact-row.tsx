@@ -3,9 +3,9 @@
 // One logged contact in the activity list, with its Correct button.
 
 import { useState } from "react";
-import type { ContactItem } from "@/src/access/messages";
-import { contactWayLabel } from "@/src/comms/model";
-import { formatChurchDate } from "../../../../format";
+import type { ContactItem } from "@/data/access/messages";
+import { contactWayLabel } from "@/data/comms/model";
+import { formatChurchDate } from "@/components/formatting/format";
 import { CorrectContactDialog } from "./correct-contact-dialog";
 import { BASE } from "./message-chip-class";
 

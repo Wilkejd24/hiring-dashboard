@@ -3,13 +3,13 @@
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
-import type { RoleStatus } from "@/src/hiring/model";
+import type { RoleStatus } from "@/data/hiring/model";
 import { changeRoleStatusAction } from "../role-actions";
 import type { FormState } from "../hiring-action-guard";
 import { DeleteDraftDialog } from "../delete-draft";
 import type { StageList } from "./use-stage-changes";
-import { Ellipsis } from "@/app/ui/icons";
-import { iconButton, menu, menuItem } from "@/app/ui/styles";
+import { Ellipsis } from "@/components/icons/icons";
+import { iconButton, menu, menuItem } from "@/components/controls/styles";
 import { announceSaved, ErrorBox } from "../ui";
 import { StatusDialog, type Item } from "./status-dialog";
 

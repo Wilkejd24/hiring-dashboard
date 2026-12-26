@@ -3,7 +3,7 @@
 // The "Send again?" confirmation for a message that was never confirmed.
 
 import { useState, useTransition } from "react";
-import type { MessageItem } from "@/src/access/messages";
+import type { MessageItem } from "@/data/access/messages";
 import { resendMessageAction, type SendResult } from "../../../message-actions";
 import { announceSaved, Dialog, ErrorBox, primaryButton, textButton } from "../../../ui";
 import { CONNECTION } from "./connection-error";

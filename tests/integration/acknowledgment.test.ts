@@ -8,8 +8,8 @@ const email = vi.hoisted(() => ({
   override: null as null | (() => Promise<{ id: string | null }>),
 }));
 
-vi.mock("@/src/platform/email", async (importOriginal) => {
-  const real = await importOriginal<typeof import("@/src/platform/email")>();
+vi.mock("@/data/platform/email", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/data/platform/email")>();
   return {
     ...real,
     sendEmail: vi.fn(async (message: Parameters<typeof real.sendEmail>[0]) => (email.override ? email.override() : real.sendEmail(message))),
@@ -18,8 +18,8 @@ vi.mock("@/src/platform/email", async (importOriginal) => {
 
 const queue = vi.hoisted(() => ({ fail: false }));
 
-vi.mock("@/src/comms/messages/system-send", async (importOriginal) => {
-  const real = await importOriginal<typeof import("@/src/comms/messages/system-send")>();
+vi.mock("@/data/comms/messages/system-send", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/data/comms/messages/system-send")>();
   return {
     ...real,
     queueSystemMessageTx: vi.fn(async (...args: Parameters<typeof real.queueSystemMessageTx>) => {
@@ -32,26 +32,26 @@ vi.mock("@/src/comms/messages/system-send", async (importOriginal) => {
 const SAM_EMAIL = "sam.quillfeather@example.org";
 
 const { POST: applyRoute } = await import("@/app/(apply)/jobs/[roleId]/apply/send/route");
-const { acknowledgmentSubject, acknowledgmentText } = await import("@/src/access/acknowledgment");
-const { getApplicantPage } = await import("@/src/access/applicant");
-const { getApplication } = await import("@/src/access/candidates");
-const { confirmImport } = await import("@/src/access/import-confirm"); const { previewImport } = await import("@/src/access/import");
-const { listMessages } = await import("@/src/access/messages");
-const { INTAKE_CONFIRMATION } = await import("@/src/access/public");
-const { updateRolePublic } = await import("@/src/access/roles");
-const { saveSteps } = await import("@/src/access/steps"); const { submitQuestionnaire } = await import("@/src/access/step-submissions");
-const { message } = await import("@/src/comms/schema");
-const { HIRING_PROCESS } = await import("@/src/hiring/model");
-const { applicantLink, application, applicationHistory } = await import("@/src/hiring/schema");
-const { setAfterResponseForTests } = await import("@/src/http/after-response");
-const { setHumanCheckForTests } = await import("@/src/platform/captcha");
-const { getDb } = await import("@/src/platform/db");
-const { memoryFileStore, setFileStoreForTests } = await import("@/src/platform/files");
+const { acknowledgmentSubject, acknowledgmentText } = await import("@/data/access/acknowledgment");
+const { getApplicantPage } = await import("@/data/access/applicant");
+const { getApplication } = await import("@/data/access/candidates");
+const { confirmImport } = await import("@/data/access/import-confirm"); const { previewImport } = await import("@/data/access/import");
+const { listMessages } = await import("@/data/access/messages");
+const { INTAKE_CONFIRMATION } = await import("@/data/access/public");
+const { updateRolePublic } = await import("@/data/access/roles");
+const { saveSteps } = await import("@/data/access/steps"); const { submitQuestionnaire } = await import("@/data/access/step-submissions");
+const { message } = await import("@/data/comms/schema");
+const { HIRING_PROCESS } = await import("@/data/hiring/model");
+const { applicantLink, application, applicationHistory } = await import("@/data/hiring/schema");
+const { setAfterResponseForTests } = await import("@/data/http/after-response");
+const { setHumanCheckForTests } = await import("@/data/platform/captcha");
+const { getDb } = await import("@/data/platform/db");
+const { memoryFileStore, setFileStoreForTests } = await import("@/data/platform/files");
 const { actorFor, addCandidateOk, addUser, auditEvents, clearEmails, nonIdDetails, openRole, readEmails, resetDatabase } = await import("./helpers");
 const { TEST_BASE_URL } = await import("./test-env");
 
-import type { AfterResponseTask } from "@/src/http/after-response";
-import type { CandidateStep } from "@/src/hiring/setup-definition";
+import type { AfterResponseTask } from "@/data/http/after-response";
+import type { CandidateStep } from "@/data/hiring/setup-definition";
 
 const PDF = new TextEncoder().encode("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n");
 const SAM = { name: "Samantha Quillfeather", email: SAM_EMAIL };
@@ -432,7 +432,7 @@ describe("story 4.5: acknowledgment", () => {
   it("acknowledgeTx: a person with no email (impossible from the form) gets nothing and keeps no link", async () => {
     const { hm, role } = await setup();
     const id = await addCandidateOk(hm, role.id, { name: "Pat Noemail" });
-    const { acknowledgeTx } = await import("@/src/access/acknowledgment");
+    const { acknowledgeTx } = await import("@/data/access/acknowledgment");
     expect(await getDb().transaction((tx) => acknowledgeTx(tx, id))).toBeNull();
     expect(await getDb().select().from(applicantLink).where(eq(applicantLink.applicationId, id))).toEqual([]);
     expect(await getDb().select().from(message)).toEqual([]);

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "@/app/ui/link";
-import { getBrief } from "@/src/access/communications-design";
-import { Refused } from "../../../../refused";
+import Link from "@/components/controls/link";
+import { getBrief } from "@/data/access/communications-design";
+import { Refused } from "@/components/display/refused";
 import { SavedMessage } from "../../../../roles/ui";
 import { load } from "../../../load";
 import { BriefForm } from "./brief-form";

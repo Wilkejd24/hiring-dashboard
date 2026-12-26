@@ -1,6 +1,6 @@
 "use client";
 
-import { button } from "@/app/ui/styles";
+import { button } from "@/components/controls/styles";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { deleteCandidateAction, setArchivedAction } from "../../../candidate-actions";

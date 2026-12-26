@@ -1,11 +1,11 @@
 /** Which account a receipt is filed under, or how its total is split over several. */
 
 import { FieldError, inputClass, textButton } from "../../../../roles/ui";
-import { SPLIT_MAX } from "@/src/receipts/model";
-import { formatCents } from "@/src/receipts/money";
-import type { suggestAccounts } from "@/src/receipts/suggest";
-import type { ReceiptView } from "@/src/access/receipts-add";
-import { yearOfDate } from "@/src/receipts/chart-year";
+import { SPLIT_MAX } from "@/data/receipts/model";
+import { formatCents } from "@/data/receipts/money";
+import type { suggestAccounts } from "@/data/receipts/suggest";
+import type { ReceiptView } from "@/data/access/receipts-add";
+import { yearOfDate } from "@/data/receipts/chart-year";
 import { AccountPicker } from "./account-picker";
 import type { Part } from "./check-fields";
 

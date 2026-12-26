@@ -1,4 +1,4 @@
-import { emailError, normalizeEmail } from "@/src/core/email-format";
+import { emailError, normalizeEmail } from "@/data/core/email-format";
 
 export type PastedPerson = { name: string; email: string };
 

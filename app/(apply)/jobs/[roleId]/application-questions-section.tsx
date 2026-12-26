@@ -1,8 +1,8 @@
 // The application form's card for the role's own short questions.
 
-import { answerField } from "@/src/hiring/answers";
-import type { FormQuestion } from "@/src/hiring/setup-definition";
-import { SHORT_ANSWER_MAX } from "@/src/hiring/setup-text";
+import { answerField } from "@/data/hiring/answers";
+import type { FormQuestion } from "@/data/hiring/setup-definition";
+import { SHORT_ANSWER_MAX } from "@/data/hiring/setup-text";
 import { FieldError } from "../../field-error";
 import { control as input, labelClass as label } from "../../field-styles";
 import { section, sectionTitle } from "./application-section-styles";

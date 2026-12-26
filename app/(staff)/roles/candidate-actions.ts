@@ -3,14 +3,14 @@
 // Server actions that add, edit, archive and delete a candidate.
 
 import { redirect } from "next/navigation";
-import { addCandidate, archiveCandidate, deleteCandidate, unarchiveCandidate, updateApplicant, type CandidateArchived, type CandidateDeleted } from "@/src/access/candidates";
-import { uploadDocument } from "@/src/access/documents";
-import { extractDocumentText } from "@/src/access/text-extraction";
-import { checkDocumentFile } from "@/src/core/document-types";
-import { fieldErrors } from "@/src/core/errors";
-import { fail, type ActionResult } from "@/src/core/result";
-import { candidateSchema } from "@/src/hiring/candidates";
-import { runAfterResponse } from "@/src/http/after-response";
+import { addCandidate, archiveCandidate, deleteCandidate, unarchiveCandidate, updateApplicant, type CandidateArchived, type CandidateDeleted } from "@/data/access/candidates";
+import { uploadDocument } from "@/data/access/documents";
+import { extractDocumentText } from "@/data/access/text-extraction";
+import { checkDocumentFile } from "@/data/core/document-types";
+import { fieldErrors } from "@/data/core/errors";
+import { fail, type ActionResult } from "@/data/core/result";
+import { candidateSchema } from "@/data/hiring/candidates";
+import { runAfterResponse } from "@/data/http/after-response";
 import { text } from "./form-values";
 import { actor, bare, guarded, revalidateHiring, type FormState } from "./hiring-action-guard";
 

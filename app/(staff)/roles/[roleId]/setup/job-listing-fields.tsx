@@ -1,6 +1,6 @@
 /** The "Job listing" fields: department, location, employment type, one-line hook and card photo. */
-import { CARD_PHOTOS } from "@/src/hiring/card-photos";
-import { EMPLOYMENT_TYPES, LISTING_FIELD_MAX_LENGTH, LISTING_HOOK_MAX_LENGTH } from "@/src/hiring/model";
+import { CARD_PHOTOS } from "@/data/hiring/card-photos";
+import { EMPLOYMENT_TYPES, LISTING_FIELD_MAX_LENGTH, LISTING_HOOK_MAX_LENGTH } from "@/data/hiring/model";
 import { FieldError, inputClass } from "../../ui";
 import type { Listing } from "./listing-values";
 

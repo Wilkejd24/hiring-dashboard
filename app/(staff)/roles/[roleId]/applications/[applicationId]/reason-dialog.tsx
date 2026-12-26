@@ -4,13 +4,13 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { v7 as uuidv7 } from "uuid";
-import type { TemplateOption } from "@/src/access/messages";
-import { defaultDecisionTemplate } from "@/src/comms/model";
+import type { TemplateOption } from "@/data/access/messages";
+import { defaultDecisionTemplate } from "@/data/comms/model";
 import { moveAction } from "../../../move-actions";
 import type { FormState } from "../../../hiring-action-guard";
 import { draftMessageAction, retryMessageAction, sendMessageAction } from "../../../message-actions";
 import { announceDecision, announceStageMove } from "./move-announcements";
-import { button } from "@/app/ui/styles";
+import { button } from "@/components/controls/styles";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard } from "../../../ui";
 import { CONNECTION } from "./connection-error";
 import type { Candidate, Move } from "./move-wording";

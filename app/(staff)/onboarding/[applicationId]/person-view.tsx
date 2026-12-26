@@ -1,13 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "@/app/ui/link";
-import { Card } from "@/app/ui/card";
-import type { TemplateOption } from "@/src/access/messages";
-import type { NewHire } from "@/src/access/onboarding-staff";
-import type { TaskView } from "@/src/hiring/onboarding-view";
-import { PHASES, phaseOf, type PhaseKey } from "@/src/hiring/onboarding-model";
-import { formatDay } from "../../format";
+import Link from "@/components/controls/link";
+import { Card } from "@/components/display/card";
+import type { TemplateOption } from "@/data/access/messages";
+import type { NewHire } from "@/data/access/onboarding-staff";
+import type { TaskView } from "@/data/hiring/onboarding-view";
+import { PHASES, phaseOf, type PhaseKey } from "@/data/hiring/onboarding-model";
+import { formatDay } from "@/components/formatting/format";
 import { completeOnboardingTaskAction } from "../../roles/onboarding-actions";
 import { announceSaved, ErrorBox, primaryButton, secondaryButton } from "../../roles/ui";
 import { type MoreItem } from "../../roles/[roleId]/applications/[applicationId]/more-menu";

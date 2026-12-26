@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import type { RoleStatus } from "@/src/hiring/model";
-import type { CandidateStep, FormQuestion } from "@/src/hiring/setup-definition";
+import type { RoleStatus } from "@/data/hiring/model";
+import type { CandidateStep, FormQuestion } from "@/data/hiring/setup-definition";
 import { saveStepsAction } from "../../step-actions";
 import { ErrorBox, useUnsavedGuard } from "../../ui";
 import { CandidateStepsList } from "./candidate-steps-list";
@@ -11,8 +11,8 @@ import { useStepSaver } from "./setup-steps";
 import { StepsReadonly } from "./steps-readonly";
 import { StepsUnsavedBar } from "./steps-unsaved-bar";
 import { useStepDrag } from "./use-step-drag";
-import { OlderCopyNote, RestoredNote, useKeptChanges } from "../../../kept-changes";
-import { SaveProblemText, saveProblem, type SaveProblem } from "../../../save-problem";
+import { OlderCopyNote, RestoredNote, useKeptChanges } from "@/components/unsaved-work/kept-changes";
+import { SaveProblemText, saveProblem, type SaveProblem } from "@/components/unsaved-work/save-problem";
 
 const DISCARD = "Discard your step changes?";
 

@@ -1,10 +1,10 @@
 "use server";
 
-import { actorFromSession } from "@/src/access";
-import { openRowDialog, type RowDialog, type RowDialogData } from "@/src/access/row-actions";
-import { errorFields } from "@/src/core/log";
-import { fail, type ActionResult } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { openRowDialog, type RowDialog, type RowDialogData } from "@/data/access/row-actions";
+import { errorFields } from "@/data/core/log";
+import { fail, type ActionResult } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
 
 export async function openRowDialogAction(roleId: string, applicationId: string, dialog: RowDialog): Promise<ActionResult<RowDialogData>> {
   const actor = actorFromSession(await requireStaffSession());

@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Callout } from "@/app/ui/callout";
-import { Chip } from "@/app/ui/chip";
-import { ExternalLink, Palette } from "@/app/ui/icons";
-import { button, input, textarea } from "@/app/ui/styles";
-import type { DesignView } from "@/src/access/communications-design";
-import { DESIGN_STATES, DESIGN_STATE_NAMES, type DesignState } from "@/src/communications/design";
-import { monthDay } from "@/src/communications/days";
-import { REQUEST_NOTE_MAX } from "@/src/communications/model";
+import { Callout } from "@/components/display/callout";
+import { Chip } from "@/components/display/chip";
+import { ExternalLink, Palette } from "@/components/icons/icons";
+import { button, input, textarea } from "@/components/controls/styles";
+import type { DesignView } from "@/data/access/communications-design";
+import { DESIGN_STATES, DESIGN_STATE_NAMES, type DesignState } from "@/data/communications/design";
+import { monthDay } from "@/data/communications/days";
+import { REQUEST_NOTE_MAX } from "@/data/communications/model";
 import { ErrorBox, useUnsavedGuard } from "../../roles/ui";
 import { useSave } from "../use-save";
 import { askForFactsAction, checkFactsAction, markSentAction, setJobDoneAction } from "./actions";

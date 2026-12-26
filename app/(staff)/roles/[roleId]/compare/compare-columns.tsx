@@ -1,8 +1,8 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import Link from "@/app/ui/link";
-import { Avatar } from "@/app/ui/avatar";
+import Link from "@/components/controls/link";
+import { Avatar } from "@/components/display/avatar";
 
 export type CompareSection = {
   id: string;

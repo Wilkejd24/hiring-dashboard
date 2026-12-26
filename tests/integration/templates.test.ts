@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
  * goes to the capture transport; tests never reach Resend.
  */
 
-const { isAccessRefused } = await import("@/src/access");
+const { isAccessRefused } = await import("@/data/access");
 const {
   createTemplate,
   draftMessage,
@@ -18,12 +18,12 @@ const {
   retireTemplate,
   sendMessage,
   updateTemplate,
-} = await import("@/src/access/messages");
-const { messageTemplate } = await import("@/src/comms/schema");
-const { STARTER_TEMPLATES } = await import("@/src/comms/starter-templates");
-const { unknownFillIns } = await import("@/src/comms/fill-ins");
-const { templateFieldErrors } = await import("@/src/comms/template-schema");
-const { getDb } = await import("@/src/platform/db");
+} = await import("@/data/access/messages");
+const { messageTemplate } = await import("@/data/comms/schema");
+const { STARTER_TEMPLATES } = await import("@/data/comms/starter-templates");
+const { unknownFillIns } = await import("@/data/comms/fill-ins");
+const { templateFieldErrors } = await import("@/data/comms/template-schema");
+const { getDb } = await import("@/data/platform/db");
 const { actorFor, addCandidateOk, addUser, auditEvents, clearEmails, nonIdDetails, openRole, ownerDb, resetDatabase } = await import("./helpers");
 
 const NEXT_STEP = STARTER_TEMPLATES.find((t) => t.name === "Next step")!;

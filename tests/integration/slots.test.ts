@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { suggestSlots, slotWindow, touchesBusy, wallToUtc, weekdayOf, churchWallClock, formatChurchWhen, type SlotInput } from "@/src/hiring/slots";
-import { defaultSchedulingSettings } from "@/src/hiring/scheduling-settings";
+import { suggestSlots, slotWindow, touchesBusy, wallToUtc, weekdayOf, churchWallClock, formatChurchWhen, type SlotInput } from "@/data/hiring/slots";
+import { defaultSchedulingSettings } from "@/data/hiring/scheduling-settings";
 
 /**
  * Story 14.2 (E14-REQ-12): the pure slot rule. No database. Dates in January are

@@ -1,4 +1,4 @@
-import type { TimeOffHome } from "@/src/access/time-off-views";
+import type { TimeOffHome } from "@/data/access/time-off-views";
 import { AnswerRow } from "./answer-row";
 import { CancelledRow } from "./cancelled-row";
 import { RequestOthers } from "./request-others";

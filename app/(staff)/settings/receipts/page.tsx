@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { assertReceiptsSetup } from "@/src/access/receipts-setup";
-import { requireStaffSession } from "@/src/identity/session";
-import { Refused } from "../../refused";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { assertReceiptsSetup } from "@/data/access/receipts-setup";
+import { requireStaffSession } from "@/data/identity/session";
+import { Refused } from "@/components/display/refused";
 
 export const dynamic = "force-dynamic";
 

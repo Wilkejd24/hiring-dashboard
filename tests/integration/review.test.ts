@@ -3,9 +3,9 @@ import { v7 as uuidv7 } from "uuid";
 import { POST as openRoute, GET as openGet } from "@/app/r/open/route";
 import { DELETE as sessionDelete, POST as sessionPost } from "@/app/(review)/review/[linkId]/session/route";
 import { GET as fileRoute } from "@/app/files/[token]/route";
-import { isLinkDead, type LinkActor } from "@/src/access";
-import { issueDocumentLink, issueReviewDocumentLink, openDocumentLink } from "@/src/access/document-links"; import { removeDocument, uploadDocument } from "@/src/access/documents";
-import { declineApplication, recordWithdrawal } from "@/src/access/moves";
+import { isLinkDead, type LinkActor } from "@/data/access";
+import { issueDocumentLink, issueReviewDocumentLink, openDocumentLink } from "@/data/access/document-links"; import { removeDocument, uploadDocument } from "@/data/access/documents";
+import { declineApplication, recordWithdrawal } from "@/data/access/moves";
 import {
   DEAD_LINK_MESSAGE,
   NO_SESSION_MESSAGE,
@@ -16,11 +16,11 @@ import {
   openShareLink,
   pendingLinkAlive,
   reviewCredential,
-} from "@/src/access/review";
-import { changeRoleStatus } from "@/src/access/roles";
-import { createShareLink, revokeShareLink } from "@/src/access/share-links";
-import { saveWriteup } from "@/src/access/writeups";
-import { verifyFileLink } from "@/src/core/file-link";
+} from "@/data/access/review";
+import { changeRoleStatus } from "@/data/access/roles";
+import { createShareLink, revokeShareLink } from "@/data/access/share-links";
+import { saveWriteup } from "@/data/access/writeups";
+import { verifyFileLink } from "@/data/core/file-link";
 import {
   hashLinkToken,
   makeLinkToken,
@@ -31,11 +31,11 @@ import {
   verifyPendingCookie,
   verifyViewerCookie,
   viewerCookieName,
-} from "@/src/core/review-session";
-import { intakeAttempt, shareLinkViewer } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
-import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
-import { clientAddress, ipv6Prefix64 } from "@/src/http/client-address";
+} from "@/data/core/review-session";
+import { intakeAttempt, shareLinkViewer } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
+import { memoryFileStore, setFileStoreForTests } from "@/data/platform/files";
+import { clientAddress, ipv6Prefix64 } from "@/data/http/client-address";
 import nextConfig from "@/next.config";
 import { DEAD_LINK_TEXT, NO_SESSION_TEXT, THROTTLED_TEXT } from "@/app/(review)/dead-link-text";
 import { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase } from "./helpers";
@@ -425,7 +425,7 @@ describe("share link holders", () => {
     expect(c?.applicationId).toBe(sam);
     const [viewed] = await events("review.candidate_viewed");
     expect(viewed.recordId).toBe(sam);
-    const { listShareLinks } = await import("@/src/access/share-links");
+    const { listShareLinks } = await import("@/data/access/share-links");
     expect((await listShareLinks(hm, role.id))!.openedCount).toBe(1);
 
     const before = (await auditEvents()).length;
@@ -480,7 +480,7 @@ describe("share link holders", () => {
     const doc = await uploadDocument(hm, sam, { name: "Resume.pdf", bytes: PDF });
     if (!doc.ok) throw new Error("upload");
     const actor = await named(token);
-    const { signFileLink } = await import("@/src/core/file-link");
+    const { signFileLink } = await import("@/data/core/file-link");
     const forgedViewer = await signFileLink({ d: doc.data.documentId, disp: "inline", l: linkId, v: uuidv7() }, new Date());
     expect(await openDocumentLink(forgedViewer.token)).toMatchObject({ ok: false, status: 410 });
     const issued = await issueReviewDocumentLink(actor, doc.data.documentId, "inline");

@@ -1,17 +1,17 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as writeRoute, GET as writeGet } from "@/app/internal/posts-write/route";
-import { signJobToken } from "@/src/core/job-token";
-import { getJob, listJobs } from "@/src/access/public";
-import { changeRoleStatus, updateRolePublic } from "@/src/access/roles";
-import { getRolePosts, POSTS_WRONG_PAY, saveRolePostText, writeDueRolePosts, writeRolePosts } from "@/src/access/role-posts";
-import { isWritingDue, RUNS_PER_ROLE_PER_DAY } from "@/src/hiring/role-posts";
-import { postsView } from "@/src/hiring/role-posts-view";
-import { moneyAmounts } from "@/src/hiring/role-posts-check";
-import { role, rolePosts } from "@/src/hiring/schema";
-import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
-import { AiDraftError } from "@/src/platform/ai"; import { anthropicPostsService, fakePostsService, setAiPostsServiceForTests, type AiPostsService, type PostsInput } from "@/src/platform/ai-job-posts";
-import { getDb } from "@/src/platform/db";
+import { signJobToken } from "@/data/core/job-token";
+import { getJob, listJobs } from "@/data/access/public";
+import { changeRoleStatus, updateRolePublic } from "@/data/access/roles";
+import { getRolePosts, POSTS_WRONG_PAY, saveRolePostText, writeDueRolePosts, writeRolePosts } from "@/data/access/role-posts";
+import { isWritingDue, RUNS_PER_ROLE_PER_DAY } from "@/data/hiring/role-posts";
+import { postsView } from "@/data/hiring/role-posts-view";
+import { moneyAmounts } from "@/data/hiring/role-posts-check";
+import { role, rolePosts } from "@/data/hiring/schema";
+import { setAfterResponseForTests, type AfterResponseTask } from "@/data/http/after-response";
+import { AiDraftError } from "@/data/platform/ai"; import { anthropicPostsService, fakePostsService, setAiPostsServiceForTests, type AiPostsService, type PostsInput } from "@/data/platform/ai-job-posts";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addUser, auditEvents, openRole, ownerDb, resetDatabase } from "./helpers";
 
 /** The AI-written posting kit and posts. A fake writer throughout: the API is never called. */

@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { getRoleList, getRoleListBeside } from "@/src/access/roles";
-import { role as roleTable } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { getRoleList, getRoleListBeside } from "@/data/access/roles";
+import { role as roleTable } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addUser, auditEvents, openRole, resetDatabase } from "./helpers";
 
 /** Perf: the candidate profile reads Previous/Next's list beside the profile; it must record exactly what reading it after did. */

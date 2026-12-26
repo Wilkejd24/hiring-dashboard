@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { button as buttonClass } from "@/app/ui/styles";
-import type { WelcomeResult } from "@/src/access/welcome";
+import { button as buttonClass } from "@/components/controls/styles";
+import type { WelcomeResult } from "@/data/access/welcome";
 import { sendWelcomeAction } from "../welcome-actions";
 
 const SAID: Record<WelcomeResult, string> = {

@@ -4,10 +4,10 @@ import { join } from "node:path";
 import { inspect } from "node:util";
 import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { confirmImport } from "@/src/access/import-confirm";
-import { IMPORT_FAILED_MESSAGE } from "@/src/access/import";
-import { errorFields, guardLogArg, installLogGuard, isLogGuarded } from "@/src/core/log";
-import { getDb } from "@/src/platform/db";
+import { confirmImport } from "@/data/access/import-confirm";
+import { IMPORT_FAILED_MESSAGE } from "@/data/access/import";
+import { errorFields, guardLogArg, installLogGuard, isLogGuarded } from "@/data/core/log";
+import { getDb } from "@/data/platform/db";
 import { actorFor, addUser, openRole, ownerDb, resetDatabase } from "./helpers";
 
 /**

@@ -2,14 +2,14 @@
 
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { offerInterview } from "@/src/access/interview-offers";
-import { getPickTimes } from "@/src/access/interview-pick-times";
-import { message } from "@/src/comms/schema";
-import { application, calendarConnection, interview, interviewInterviewer, interviewSlot } from "@/src/hiring/schema";
-import { pickableDays } from "@/src/hiring/interview-offers";
-import { defaultSchedulingSettings } from "@/src/hiring/scheduling-settings";
-import { getDb } from "@/src/platform/db";
-import { freshFakeState, readFakeState, writeFakeState } from "@/src/platform/google-calendar/fake-state";
+import { offerInterview } from "@/data/access/interview-offers";
+import { getPickTimes } from "@/data/access/interview-pick-times";
+import { message } from "@/data/comms/schema";
+import { application, calendarConnection, interview, interviewInterviewer, interviewSlot } from "@/data/hiring/schema";
+import { pickableDays } from "@/data/hiring/interview-offers";
+import { defaultSchedulingSettings } from "@/data/hiring/scheduling-settings";
+import { getDb } from "@/data/platform/db";
+import { freshFakeState, readFakeState, writeFakeState } from "@/data/platform/google-calendar/fake-state";
 import { addCandidateOk } from "./helpers";
 import { flush, world, startIn, slotsForm, emails, events, tokenFor, offer, ctx, setUpFile } from "./interview-pick-setup";
 

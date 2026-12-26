@@ -1,12 +1,12 @@
 // The role's public fields, the pruning of attempts and the time counter.
 
 import { describe, expect, it } from "vitest";
-import { listJobs } from "@/src/access/public";
-import { pruneIntakeAttempts } from "@/src/access/intake-attempt-pruning";
-import { getRole, updateRolePublic } from "@/src/access/roles";
-import { elapsedBucket } from "@/src/hiring/intake";
-import { intakeAttempt } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { listJobs } from "@/data/access/public";
+import { pruneIntakeAttempts } from "@/data/access/intake-attempt-pruning";
+import { getRole, updateRolePublic } from "@/data/access/roles";
+import { elapsedBucket } from "@/data/hiring/intake";
+import { intakeAttempt } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { auditEvents } from "./helpers";
 import { post, OK_BODY, setup, suiteHooks } from "./intake-setup";
 

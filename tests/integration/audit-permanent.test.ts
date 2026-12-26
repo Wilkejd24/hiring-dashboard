@@ -1,9 +1,9 @@
 import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import * as access from "@/src/access";
-import * as accessLog from "@/src/access/access-log";
-import * as audit from "@/src/core/audit";
-import { getDb } from "@/src/platform/db";
+import * as access from "@/data/access";
+import * as accessLog from "@/data/access/access-log";
+import * as audit from "@/data/core/audit";
+import { getDb } from "@/data/platform/db";
 import { addUser, auditEvents, ownerDb, resetDatabase } from "./helpers";
 import { TEST_APP_ROLE } from "./test-env";
 

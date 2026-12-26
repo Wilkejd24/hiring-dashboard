@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { input, select } from "@/app/ui/styles";
-import type { ReceiptListRow } from "@/src/access/receipts-add";
-import { SAVED_FILTER_NAME_MAX, type ListFilters, type SavedFilter } from "@/src/receipts/list-filters";
-import { formatCents } from "@/src/receipts/money";
+import { input, select } from "@/components/controls/styles";
+import type { ReceiptListRow } from "@/data/access/receipts-add";
+import { SAVED_FILTER_NAME_MAX, type ListFilters, type SavedFilter } from "@/data/receipts/list-filters";
+import { formatCents } from "@/data/receipts/money";
 import { Dialog, ErrorBox, announceSaved, textButton, useUnsavedGuard } from "../../roles/ui";
 import { handInAction } from "../hand-in/actions";
 import { MAX_EXPORT, exportUrl } from "../hand-in/parts";

@@ -1,13 +1,13 @@
 // Story 22.11: adding straight to the plan, without a request. Every person and event is made up.
 import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { UserActor } from "@/src/access";
-import { addToPlan, getItem, getPlan, getToDo, updateItem } from "@/src/access/communications";
-import { getCalendar } from "@/src/access/communications-calendar";
-import { addDesignToItem, getBrief } from "@/src/access/communications-design";
+import type { UserActor } from "@/data/access";
+import { addToPlan, getItem, getPlan, getToDo, updateItem } from "@/data/access/communications";
+import { getCalendar } from "@/data/access/communications-calendar";
+import { addDesignToItem, getBrief } from "@/data/access/communications-design";
 import { channelsOf } from "@/app/(staff)/communications/week";
-import { dayNote, nextFree, partsOf } from "@/src/communications/adding";
-import type { AddInput, PlaceRule } from "@/src/communications/model";
+import { dayNote, nextFree, partsOf } from "@/data/communications/adding";
+import type { AddInput, PlaceRule } from "@/data/communications/model";
 import { actorFor, addUser, auditEvents, giveCommunicationsTo, ownerDb, resetDatabase, setCommunicationsManager } from "./helpers";
 
 vi.mock("next/headers", () => ({

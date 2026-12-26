@@ -1,10 +1,10 @@
-import { actorFromSession } from "@/src/access";
-import { exportCandidate } from "@/src/access/exports";
-import { errorFields } from "@/src/core/log";
-import { contentDisposition } from "@/src/http/content-disposition";
-import { exportText, exportZip } from "@/src/http/export-response";
-import { isSameSiteNavigation } from "@/src/http/same-origin";
-import { staffSessionFrom } from "@/src/identity/session";
+import { actorFromSession } from "@/data/access";
+import { exportCandidate } from "@/data/access/exports";
+import { errorFields } from "@/data/core/log";
+import { contentDisposition } from "@/data/http/content-disposition";
+import { exportText, exportZip } from "@/data/http/export-response";
+import { isSameSiteNavigation } from "@/data/http/same-origin";
+import { staffSessionFrom } from "@/data/identity/session";
 
 export const dynamic = "force-dynamic";
 

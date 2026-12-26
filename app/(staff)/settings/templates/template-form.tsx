@@ -1,9 +1,9 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { FILL_INS, FILL_IN_MEANINGS } from "@/src/comms/fill-ins";
-import { BODY_MAX_LENGTH, messageKindLabel, SUBJECT_MAX_LENGTH, type TemplateKind } from "@/src/comms/model";
-import { TEMPLATE_NAME_MAX_LENGTH, templateFieldErrors } from "@/src/comms/template-schema";
+import { FILL_INS, FILL_IN_MEANINGS } from "@/data/comms/fill-ins";
+import { BODY_MAX_LENGTH, messageKindLabel, SUBJECT_MAX_LENGTH, type TemplateKind } from "@/data/comms/model";
+import { TEMPLATE_NAME_MAX_LENGTH, templateFieldErrors } from "@/data/comms/template-schema";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useChanged, useUnsavedGuard } from "../../roles/ui";
 import {
   createTemplateAction,

@@ -3,13 +3,13 @@
 import { eq, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { describe, expect, it, vi } from "vitest";
-import { runDailyPurge } from "@/src/access/purge";
-import { getRecordsPage, placeLegalHold } from "@/src/access/records";
-import { deleteEndedRoleShareLinksTx } from "@/src/hiring/purge-share-links";
-import { dueForPurgeTx } from "@/src/hiring/purge";
-import { applicantLink, onboarding, application, shareLink, purgeFailure, storageDeletion } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
-import { setFileStoreForTests, type FileStore } from "@/src/platform/files";
+import { runDailyPurge } from "@/data/access/purge";
+import { getRecordsPage, placeLegalHold } from "@/data/access/records";
+import { deleteEndedRoleShareLinksTx } from "@/data/hiring/purge-share-links";
+import { dueForPurgeTx } from "@/data/hiring/purge";
+import { applicantLink, onboarding, application, shareLink, purgeFailure, storageDeletion } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
+import { setFileStoreForTests, type FileStore } from "@/data/platform/files";
 import { addCandidateOk, auditEvents, openRole, ownerDb } from "./helpers";
 import { AFTER, store, setupStaff, personOf, endRole, addDocument, suiteHooks } from "./purge-setup";
 

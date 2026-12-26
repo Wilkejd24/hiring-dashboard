@@ -1,10 +1,10 @@
 // Epic 24, story 24.2: the two emails.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { undoYes } from "@/src/access/time-off-answering";
-import { changeAsked, takeBackAsked } from "@/src/access/time-off-asking";
-import { getMyTimeOff } from "@/src/access/time-off-views";
-import { setAfterResponseForTests } from "@/src/http/after-response";
-import * as email from "@/src/platform/email";
+import { undoYes } from "@/data/access/time-off-answering";
+import { changeAsked, takeBackAsked } from "@/data/access/time-off-asking";
+import { getMyTimeOff } from "@/data/access/time-off-views";
+import { setAfterResponseForTests } from "@/data/http/after-response";
+import * as email from "@/data/platform/email";
 import { auditEvents, readEmails } from "./helpers";
 import { NOW, NOTE, unwrap, input, ask, yes, no, waitingFor, runLater, setUp, makePeople, avery, robin, indra, dropLater } from "./time-off-people";
 
@@ -31,7 +31,7 @@ describe("the two emails", () => {
   it("goes to the approver while they are off too, and nowhere when it was taken back first", async () => {
     await ask(avery, "2027-07-06");
     dropLater();
-    const { sendRequestEmail } = await import("@/src/access/time-off-email");
+    const { sendRequestEmail } = await import("@/data/access/time-off-email");
     const r = await ask(robin, "2027-07-12");
     await sendRequestEmail(r.id);
     expect((await readEmails()).map((e) => e.to)).toEqual(["avery@example.org"]);

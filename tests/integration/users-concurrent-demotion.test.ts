@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import pg from "pg";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createUser, setUserActive, updateUser } from "@/src/access/users";
-import { user } from "@/src/core/schema";
-import { getDb } from "@/src/platform/db";
+import { createUser, setUserActive, updateUser } from "@/data/access/users";
+import { user } from "@/data/core/schema";
+import { getDb } from "@/data/platform/db";
 import { accessFor, actorFor, addUser, auditEvents, resetDatabase } from "./helpers";
 import { TEST_DATABASE_URL } from "./test-env";
 

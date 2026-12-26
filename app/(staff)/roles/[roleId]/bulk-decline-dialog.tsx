@@ -3,8 +3,8 @@
 // The dialog that declines the selected candidates.
 
 import { useState } from "react";
-import Link from "@/app/ui/link";
-import { button, link } from "@/app/ui/styles";
+import Link from "@/components/controls/link";
+import { button, link } from "@/components/controls/styles";
 import { Dialog, inputClass, useUnsavedGuard } from "../ui";
 import { bulkDeclineAction } from "./bulk-actions";
 import { Footer } from "./bulk-footer";

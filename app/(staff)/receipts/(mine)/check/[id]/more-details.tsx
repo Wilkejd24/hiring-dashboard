@@ -1,12 +1,12 @@
 /** The rest of a receipt, folded away: purpose, who paid, tax and tip, the lines read, reading again and deleting. */
 
 import type { ReactNode } from "react";
-import { Card } from "@/app/ui/card";
-import { SegmentedControl } from "@/app/ui/segmented-control";
-import { textarea } from "@/app/ui/styles";
-import type { ReceiptView } from "@/src/access/receipts-add";
-import { PAYMENT_MAX, PURPOSE_MAX } from "@/src/receipts/model";
-import { formatCents } from "@/src/receipts/money";
+import { Card } from "@/components/display/card";
+import { SegmentedControl } from "@/components/controls/segmented-control";
+import { textarea } from "@/components/controls/styles";
+import type { ReceiptView } from "@/data/access/receipts-add";
+import { PAYMENT_MAX, PURPOSE_MAX } from "@/data/receipts/model";
+import { formatCents } from "@/data/receipts/money";
 import { ErrorBox, FieldError, secondaryButton, textButton } from "../../../../roles/ui";
 import type { useSave } from "../../../../settings/receipts/use-save";
 import { Label, type Field } from "./check-fields";

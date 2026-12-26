@@ -1,11 +1,11 @@
-import { Avatar } from "@/app/ui/avatar";
-import { Chip } from "@/app/ui/chip";
-import { Calendar, Check, ChevronRight } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import type { TimeOffHome } from "@/src/access/time-off-views";
-import { longDay } from "@/src/communications/days";
-import { daysWords } from "@/src/time-off/model";
-import type { Coming, ThisWeek, WhosOff } from "@/src/time-off/whos-off";
+import { Avatar } from "@/components/display/avatar";
+import { Chip } from "@/components/display/chip";
+import { Calendar, Check, ChevronRight } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import type { TimeOffHome } from "@/data/access/time-off-views";
+import { longDay } from "@/data/communications/days";
+import { daysWords } from "@/data/time-off/model";
+import type { Coming, ThisWeek, WhosOff } from "@/data/time-off/whos-off";
 import { AskButton } from "./ask-button";
 import { StateChip } from "./state-chip";
 

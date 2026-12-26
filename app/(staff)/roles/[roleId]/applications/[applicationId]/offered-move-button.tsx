@@ -3,7 +3,7 @@
 // The button a recorded vote or a "Needs you" line shows, which opens the move it suggests.
 
 import { useRef, useState } from "react";
-import type { Stage } from "@/src/hiring/setup-definition";
+import type { Stage } from "@/data/hiring/setup-definition";
 import { openProfileDialog } from "./profile-dialogs";
 import { secondaryButton } from "../../../ui";
 import { moves, type Candidate, type Move } from "./move-wording";

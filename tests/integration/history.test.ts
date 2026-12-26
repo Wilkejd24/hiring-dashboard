@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { v7 as uuidv7 } from "uuid";
-import { getApplication } from "@/src/access/candidates";
-import { moveStage } from "@/src/access/moves";
-import { getRole } from "@/src/access/roles";
-import { latestStageEntry } from "@/src/hiring/history";
-import { applicationHistory } from "@/src/hiring/schema";
-import { timeAgo } from "@/app/(staff)/format";
+import { getApplication } from "@/data/access/candidates";
+import { moveStage } from "@/data/access/moves";
+import { getRole } from "@/data/access/roles";
+import { latestStageEntry } from "@/data/hiring/history";
+import { applicationHistory } from "@/data/hiring/schema";
+import { timeAgo } from "@/components/formatting/format";
 import { actorFor, addCandidateOk, addUser, openRole, ownerDb, resetDatabase } from "./helpers";
 
 /** Story 9.2 (E09-REQ-05, 06, 26): the profile header says who moved the candidate into the stage, and when. */

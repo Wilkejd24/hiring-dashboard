@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { verification } from "@/src/core/schema";
-import { intakeAttempt } from "@/src/hiring/schema";
-import { requestSignInLink, SIGN_IN_CONFIRMATION } from "@/src/identity/sign-in";
-import { maySendSignInLink, SIGN_IN_LIMIT_WINDOW_MS } from "@/src/identity/sign-in-limit";
-import { getDb } from "@/src/platform/db";
+import { verification } from "@/data/core/schema";
+import { intakeAttempt } from "@/data/hiring/schema";
+import { requestSignInLink, SIGN_IN_CONFIRMATION } from "@/data/identity/sign-in";
+import { maySendSignInLink, SIGN_IN_LIMIT_WINDOW_MS } from "@/data/identity/sign-in-limit";
+import { getDb } from "@/data/platform/db";
 import { addUser, auditEvents, clearEmails, linkFrom, openLink, postLinkRequest, readEmails, resetDatabase, sessionCookie } from "./helpers";
 
 /** The sign-in form's limit, kept in the database: 5 an email and 20 an address in 15 minutes. */

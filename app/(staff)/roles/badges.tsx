@@ -7,11 +7,11 @@ import {
   type ApplicationOutcome,
   type ApplicationRating,
   type RoleStatus,
-} from "@/src/hiring/model";
-import type { StageLabel } from "@/src/hiring/setup-definition";
-import { chipClass } from "@/app/ui/chip";
-import { ReasonChip } from "@/app/ui/reason-chip";
-import { Star } from "@/app/ui/icons";
+} from "@/data/hiring/model";
+import type { StageLabel } from "@/data/hiring/setup-definition";
+import { chipClass } from "@/components/display/chip";
+import { ReasonChip } from "@/components/display/reason-chip";
+import { Star } from "@/components/icons/icons";
 
 /** Badges carry their meaning in words (EXPERIENCE.md: Component patterns, Accessibility floor); the colour is a second signal (DESIGN.md "Chip"). */
 const STATUS_CLASS: Record<RoleStatus, string> = {

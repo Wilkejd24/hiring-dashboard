@@ -1,7 +1,7 @@
 // Stories 22.2 and 22.7: the design team's working days, and a brief from what the asker wrote. Every event is made up.
 import { describe, expect, it } from "vitest";
-import { addWorkdays, designDates, designNow, fillBrief, touchedBy, waitsForDesign, type DesignStored } from "@/src/communications/design";
-import { blankAnswers, type Answers } from "@/src/communications/request";
+import { addWorkdays, designDates, designNow, fillBrief, touchedBy, waitsForDesign, type DesignStored } from "@/data/communications/design";
+import { blankAnswers, type Answers } from "@/data/communications/request";
 
 const answers = (over: Partial<Answers> = {}): Answers => ({ ...blankAnswers(), needs: ["design"], time: "5:00 PM", place: "Fellowship hall", ...over });
 const from = (a: Answers = answers()) => ({ what: "Soup Supper", audience: "Everyone", onDate: "2027-02-21", answers: a });

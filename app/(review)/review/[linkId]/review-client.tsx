@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { formatFileSize } from "@/src/core/document-types";
+import { formatFileSize } from "@/data/core/document-types";
 import { reviewPrimaryButton, reviewSecondaryButton, reviewTitle } from "../../review-ui";
 import { nameAction, reviewDocumentLinkAction, type NameState } from "./actions";
 

@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/src/platform/email", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/src/platform/email")>()),
+vi.mock("@/data/platform/email", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/data/platform/email")>()),
   sendEmail: vi.fn(async () => {
     throw new Error("Resend is down");
   }),
 }));
 
-const { requestSignInLink, SIGN_IN_CONFIRMATION } = await import("@/src/identity/sign-in");
+const { requestSignInLink, SIGN_IN_CONFIRMATION } = await import("@/data/identity/sign-in");
 const { addUser, resetDatabase } = await import("./helpers");
 
 describe("E01-REQ-01 send failure", () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { button } from "@/app/ui/styles";
+import { button } from "@/components/controls/styles";
 import { ErrorBox } from "../roles/ui";
 import { moveDayAction, takeOffAction } from "./actions";
 import { useSave } from "./use-save";

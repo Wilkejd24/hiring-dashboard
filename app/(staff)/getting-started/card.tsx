@@ -1,6 +1,6 @@
-import { Car, Check, ChevronRight, Receipt, Smartphone, Upload } from "@/app/ui/icons";
-import Link from "@/app/ui/link";
-import type { Progress } from "@/src/core/getting-started-model";
+import { Car, Check, ChevronRight, Receipt, Smartphone, Upload } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
+import type { Progress } from "@/data/core/getting-started-model";
 import { allSetReadAction, hideCardAction } from "./actions";
 import { darkButton, Mark, plainButton, quietButton } from "./looks";
 import { cardFor, type Step } from "./steps";

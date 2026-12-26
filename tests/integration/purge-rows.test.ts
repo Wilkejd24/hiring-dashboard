@@ -3,11 +3,11 @@
 import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { describe, expect, it } from "vitest";
-import { runDailyPurge } from "@/src/access/purge";
-import { getRecordsPage, placeLegalHold } from "@/src/access/records";
-import { deleteApplicationDataTx, deletePersonIfEmptyTx } from "@/src/hiring/purge-delete";
-import { application, role, shareLink, shareLinkViewer, storageDeletion } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { runDailyPurge } from "@/data/access/purge";
+import { getRecordsPage, placeLegalHold } from "@/data/access/records";
+import { deleteApplicationDataTx, deletePersonIfEmptyTx } from "@/data/hiring/purge-delete";
+import { application, role, shareLink, shareLinkViewer, storageDeletion } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { addCandidateOk, auditEvents, nonIdDetails, openRole } from "./helpers";
 import {
   DECIDED,

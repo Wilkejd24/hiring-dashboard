@@ -3,24 +3,24 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { v7 as uuidv7 } from "uuid";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AccessRefusedError, type UserActor } from "@/src/access";
-import { sendRequest } from "@/src/access/communication-requests";
-import { blankAnswers } from "@/src/communications/request";
-import { writeNote } from "@/src/access/notes";
-import { recordHire } from "@/src/access/moves";
-import { addOnboardingTask, startOnboarding } from "@/src/access/onboarding";
-import { countLateTasksForMenu, listNewHires } from "@/src/access/onboarding-staff";
-import { countSentBackForMenu, countWaitingForMenu, getFinance, getHandInSummary, handIn, sendBack } from "@/src/access/receipts-hand-in";
-import { addTrip } from "@/src/access/receipts-mileage";
-import { saveMileageRate } from "@/src/access/receipts-setup";
-import { countTodayForMenu, getToday } from "@/src/access/today";
-import { needsYouTotal } from "@/src/hiring/needs-you-total";
-import { STARTER_TEMPLATE_ID } from "@/src/hiring/onboarding-template-model";
-import { onboarding } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
+import { AccessRefusedError, type UserActor } from "@/data/access";
+import { sendRequest } from "@/data/access/communication-requests";
+import { blankAnswers } from "@/data/communications/request";
+import { writeNote } from "@/data/access/notes";
+import { recordHire } from "@/data/access/moves";
+import { addOnboardingTask, startOnboarding } from "@/data/access/onboarding";
+import { countLateTasksForMenu, listNewHires } from "@/data/access/onboarding-staff";
+import { countSentBackForMenu, countWaitingForMenu, getFinance, getHandInSummary, handIn, sendBack } from "@/data/access/receipts-hand-in";
+import { addTrip } from "@/data/access/receipts-mileage";
+import { saveMileageRate } from "@/data/access/receipts-setup";
+import { countTodayForMenu, getToday } from "@/data/access/today";
+import { needsYouTotal } from "@/data/hiring/needs-you-total";
+import { STARTER_TEMPLATE_ID } from "@/data/hiring/onboarding-template-model";
+import { onboarding } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
 import { GET } from "@/app/api/menu-counts/route";
-import { countLabel, countOf, countText } from "@/app/(staff)/menu-count";
-import { menuReading, STALE_AFTER_MS } from "@/app/(staff)/menu-reading";
+import { countLabel, countOf, countText } from "@/components/menu/menu-count";
+import { menuReading, STALE_AFTER_MS } from "@/components/menu/menu-reading";
 import { actorFor, addCandidateOk, addUser, auditEvents, giveCommunicationsTo, giveReceiptsTo, openRole, resetDatabase, setFinance, signIn } from "./helpers";
 import { HIRE_START } from "./onboarding-helpers";
 
@@ -139,7 +139,7 @@ describe("the access log", () => {
     ]);
   });
 
-  it("can be skipped by nothing outside src/access", () => {
+  it("can be skipped by nothing outside data/access", () => {
     const users: string[] = [];
     const walk = (dir: string) => {
       for (const name of readdirSync(dir)) {

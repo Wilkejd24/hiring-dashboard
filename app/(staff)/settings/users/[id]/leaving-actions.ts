@@ -1,10 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession, isAccessRefused } from "@/src/access";
-import { fillLeftReceipt, handInFor, type FillInput } from "@/src/access/leaving";
-import { fail, type ActionResult } from "@/src/core/result";
-import { requireStaffSession } from "@/src/identity/session";
+import { actorFromSession, isAccessRefused } from "@/data/access";
+import { fillLeftReceipt, handInFor, type FillInput } from "@/data/access/leaving";
+import { fail, type ActionResult } from "@/data/core/result";
+import { requireStaffSession } from "@/data/identity/session";
 
 /** Story 19.9: what can be done for someone who has been deactivated. The access layer checks who, and for whom. */
 

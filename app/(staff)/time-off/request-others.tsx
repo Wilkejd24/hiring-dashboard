@@ -1,6 +1,6 @@
-import { Check, TriangleAlert } from "@/app/ui/icons";
-import type { ToAnswer } from "@/src/access/time-off-views";
-import { firstName, listWords, overlapWords, weeksToShow } from "@/src/time-off/model";
+import { Check, TriangleAlert } from "@/components/icons/icons";
+import type { ToAnswer } from "@/data/access/time-off-views";
+import { firstName, listWords, overlapWords, weeksToShow } from "@/data/time-off/model";
 import { WeekStrip } from "./week-strip";
 
 const WEEKS = 4;

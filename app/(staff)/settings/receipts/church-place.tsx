@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Card } from "@/app/ui/card";
-import type { SavedPlace } from "@/src/access/receipts-setup";
+import { Card } from "@/components/display/card";
+import type { SavedPlace } from "@/data/access/receipts-setup";
 import { PlaceField } from "../../receipts/mileage/place-field";
 import { ErrorBox } from "../../roles/ui";
 import { searchChurchPlacesAction, setChurchPlaceAction } from "./actions";

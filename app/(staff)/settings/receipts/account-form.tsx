@@ -3,8 +3,8 @@
 // The form that adds an account to a year's chart, or renames one.
 
 import { useState } from "react";
-import type { Account } from "@/src/access/receipts-setup";
-import { ACCOUNT_GROUP_MAX, ACCOUNT_NAME_MAX, ACCOUNT_NUMBER_MAX } from "@/src/receipts/model";
+import type { Account } from "@/data/access/receipts-setup";
+import { ACCOUNT_GROUP_MAX, ACCOUNT_NAME_MAX, ACCOUNT_NUMBER_MAX } from "@/data/receipts/model";
 import { ErrorBox, FieldError, inputClass, useChanged, useUnsavedGuard } from "../../roles/ui";
 import { addAccountAction, renameAccountAction } from "./actions";
 import { label } from "./field-label";

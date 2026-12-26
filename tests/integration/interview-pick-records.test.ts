@@ -3,15 +3,15 @@
 import { eq } from "drizzle-orm";
 import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it, vi } from "vitest";
-import { confirmRequestedInterview } from "@/src/access/interview-confirm";
-import { noneWork } from "@/src/access/interview-none-work";
-import { listContacts } from "@/src/access/messages";
-import { exportCandidate } from "@/src/access/exports";
-import { deleteCandidate } from "@/src/access/candidates";
-import { user } from "@/src/core/schema";
-import { application, interview, interviewSlot } from "@/src/hiring/schema";
-import { getDb } from "@/src/platform/db";
-import { readFakeState } from "@/src/platform/google-calendar/fake-state";
+import { confirmRequestedInterview } from "@/data/access/interview-confirm";
+import { noneWork } from "@/data/access/interview-none-work";
+import { listContacts } from "@/data/access/messages";
+import { exportCandidate } from "@/data/access/exports";
+import { deleteCandidate } from "@/data/access/candidates";
+import { user } from "@/data/core/schema";
+import { application, interview, interviewSlot } from "@/data/hiring/schema";
+import { getDb } from "@/data/platform/db";
+import { readFakeState } from "@/data/platform/google-calendar/fake-state";
 import { actorFor, addUser, clearEmails } from "./helpers";
 import { flush, world, startIn, emails, events, offer, ctx, pickTime, confirm, tokenFor2, setUpFile } from "./interview-pick-setup";
 

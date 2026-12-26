@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Card } from "@/app/ui/card";
-import { formatRate, IRS_RATES_URL, type Rate } from "@/src/receipts/mileage";
-import { RATE_CHECK_MONTHS } from "@/src/receipts/model";
+import { Card } from "@/components/display/card";
+import { formatRate, IRS_RATES_URL, type Rate } from "@/data/receipts/mileage";
+import { RATE_CHECK_MONTHS } from "@/data/receipts/model";
 import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, useChanged, useUnsavedGuard } from "../../roles/ui";
 import { label } from "./field-label";
 import { confirmMileageRateAction, saveMileageRateAction, setRateCheckMonthsAction } from "./actions";

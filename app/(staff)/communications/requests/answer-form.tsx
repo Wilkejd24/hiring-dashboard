@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { button, input, textarea } from "@/app/ui/styles";
-import type { RequestView, YesInput } from "@/src/access/communication-answers";
-import { chosenPlaces, planDates } from "@/src/communications/dates";
-import { isDay, monthDay } from "@/src/communications/days";
-import { LEVEL_NAMES, LEVELS, REASON_MAX, WEEKS_MAX, type Level, type Timing } from "@/src/communications/model";
-import { JOB_KINDS, JOB_NAMES, readyBy } from "@/src/communications/request";
+import { button, input, textarea } from "@/components/controls/styles";
+import type { RequestView, YesInput } from "@/data/access/communication-answers";
+import { chosenPlaces, planDates } from "@/data/communications/dates";
+import { isDay, monthDay } from "@/data/communications/days";
+import { LEVEL_NAMES, LEVELS, REASON_MAX, WEEKS_MAX, type Level, type Timing } from "@/data/communications/model";
+import { JOB_KINDS, JOB_NAMES, readyBy } from "@/data/communications/request";
 import { ErrorBox, useChanged, useUnsavedGuard } from "../../roles/ui";
 import { useSave } from "../use-save";
 import { askTheAskerAction, declineRequestAction, sayYesAction } from "./actions";

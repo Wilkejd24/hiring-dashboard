@@ -1,11 +1,11 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { Card } from "@/app/ui/card";
-import { button } from "@/app/ui/styles";
-import type { FoundPlace, SavedPlace } from "@/src/access/receipts-mileage";
-import type { ActionResult } from "@/src/core/result";
-import type { TripEnd } from "@/src/receipts/trip-model";
+import { Card } from "@/components/display/card";
+import { button } from "@/components/controls/styles";
+import type { FoundPlace, SavedPlace } from "@/data/access/receipts-mileage";
+import type { ActionResult } from "@/data/core/result";
+import type { TripEnd } from "@/data/receipts/trip-model";
 import { ErrorBox, announceSaved } from "../../../roles/ui";
 import { saveMyPlaceAction } from "../actions";
 import { currentPoint, lookupHere, lookupPlaces } from "../lookup";
