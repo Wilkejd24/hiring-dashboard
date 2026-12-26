@@ -186,3 +186,12 @@ description = "All staff can look each other up; the few people the hiring manag
 covers = []
 okrs = []
 after = [{ epic = 20, needs = "what onboarding already knows about a new staff member" }]
+
+[[epic]]
+id = 24
+slug = "epic-time-off"
+title = "Time off"
+description = "Staff ask for time off in the portal, whoever approves sees the overlap before saying yes, and all staff see who is off."
+covers = []
+okrs = []
+after = [{ epic = 19, needs = "Home, Needs you and access per person" }]
