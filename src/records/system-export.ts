@@ -6,7 +6,9 @@ import type { ZipInput } from "@/src/core/zip-stream";
 import { RETENTION_PERIOD_LABEL } from "@/src/hiring/retention";
 import { application, interviewTemplate, interviewTemplateInterviewer, legalHold, role, roleSetupVersion, roleTeamMember, shareLink, shareLinkViewer, onboardingGoodToKnow } from "@/src/hiring/schema";
 import type { Tx } from "@/src/platform/db";
-import { candidateZipEntries, serialize, type CandidateRecord, type ExportMeta, type Json, type OpenStoredFile, type Row } from "./candidate-export";
+import { candidateZipEntries, type ExportMeta, type OpenStoredFile } from "./candidate-zip";
+import { serialize, type Json, type Row } from "./export-row-json";
+import { type CandidateRecord } from "./candidate-export";
 
 /**
  * The whole-system export (story 6.9, E06-REQ-18, 19, INV-7): the church's

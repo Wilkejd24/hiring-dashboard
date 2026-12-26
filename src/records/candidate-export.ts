@@ -1,11 +1,10 @@
-import { asc, eq, getTableColumns, getTableName, inArray, or } from "drizzle-orm";
-import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
+import { asc, eq, getTableName, inArray, or } from "drizzle-orm";
+import { type PgTable } from "drizzle-orm/pg-core";
 import { loggedContact, message, messageAttachment, messageReply, replyAddress } from "@/src/comms/schema";
 import { document, documentText, person, user } from "@/src/core/schema";
-import { safeZipName, type ZipInput } from "@/src/core/zip-stream";
+import { safeZipName } from "@/src/core/zip-stream";
 import { ofRole, versionsOf } from "@/src/hiring/candidates";
 import { openDetails } from "@/src/hiring/new-hire-details-seal";
-import { RETENTION_PERIOD_LABEL } from "@/src/hiring/retention";
 import {
   applicantLink,
   application,
@@ -38,6 +37,8 @@ import {
 } from "@/src/hiring/schema";
 import { stageLabel, stageLabelText } from "@/src/hiring/setup-definition";
 import type { Tx } from "@/src/platform/db";
+import { CANDIDATE_EXPORT_TABLES } from "./candidate-export-tables";
+import { type Json, type Row, collectStaff, serialize } from "./export-row-json";
 
 /**
  * One candidate's complete record (story 6.8, E06-REQ-16, 17, 19, INV-7):
@@ -52,98 +53,7 @@ import type { Tx } from "@/src/platform/db";
  * never exported.
  */
 
-/**
- * Every table read for a candidate. The guard test checks that each table
- * whose foreign keys reach `application` or `person` is listed here.
- */
-export const CANDIDATE_EXPORT_TABLES: readonly PgTable[] = [
-  person,
-  document,
-  documentText,
-  application,
-  applicationHistory,
-  note,
-  noteMention,
-  applicationDocument,
-  applicantLink,
-  candidateWriteup,
-  applicationFormAnswer,
-  candidateStep,
-  stepSubmission,
-  assessmentResult,
-  shareLinkApplication,
-  legalHold,
-  keepInMind,
-  safeguardCheck,
-  onboarding,
-  onboardingTask,
-  newHireDetails,
-  onboardingAnswer,
-  committeeFeedback,
-  applicationVote,
-  message,
-  messageAttachment,
-  messageReply,
-  replyAddress,
-  loggedContact,
-  // Epic 14 (E14-REQ-19, INV-7): the application's interviews and who interviews.
-  interview,
-  interviewInterviewer,
-  interviewSlot,
-  interviewScorecard,
-  // Story 18.1: who put this candidate off on their Today screen, and until when.
-  todayLater,
-];
-
 export const CANDIDATE_EXPORT_TABLE_NAMES: readonly string[] = CANDIDATE_EXPORT_TABLES.map((t) => getTableName(t));
-
-/** Columns never exported: generated search vectors and token hashes. */
-const OMITTED = new Set(["search", "tokenHash"]);
-
-export type Row = Record<string, unknown>;
-export type Json = Record<string, unknown>;
-
-const staffColumnCache = new Map<PgTable, string[]>();
-
-/** The property names of `table`'s columns that reference `user`. */
-function staffColumns(table: PgTable): string[] {
-  const cached = staffColumnCache.get(table);
-  if (cached) return cached;
-  const columns = Object.entries(getTableColumns(table));
-  const keys: string[] = [];
-  for (const fk of getTableConfig(table).foreignKeys) {
-    const ref = fk.reference();
-    if (getTableName(ref.foreignTable) !== getTableName(user)) continue;
-    for (const column of ref.columns) {
-      const key = columns.find(([, c]) => c === column)?.[0];
-      if (key) keys.push(key);
-    }
-  }
-  staffColumnCache.set(table, keys);
-  return keys;
-}
-
-/** `createdBy` → `createdByName`; `actorUserId` → `actorUserName`. */
-const nameKey = (key: string) => (key.endsWith("Id") ? `${key.slice(0, -2)}Name` : `${key}Name`);
-
-/** Adds every staff user id `rows` name (through columns referencing `user`) to `into`. */
-export function collectStaff(table: PgTable, rows: Row[], into: Set<string>) {
-  const keys = staffColumns(table);
-  for (const row of rows) for (const key of keys) if (typeof row[key] === "string") into.add(row[key] as string);
-}
-
-/** One row as JSON: dates ISO UTC, search vectors, token hashes and bytes left out, staff names beside staff ids. */
-export function serialize(table: PgTable, row: Row, staff: Map<string, string>, omit: readonly string[] = []): Json {
-  const out: Json = {};
-  const staffKeys = staffColumns(table);
-  for (const [key, value] of Object.entries(row)) {
-    if (OMITTED.has(key) || omit.includes(key)) continue;
-    if (value instanceof Uint8Array) continue;
-    out[key] = value instanceof Date ? value.toISOString() : value;
-    if (staffKeys.includes(key)) out[nameKey(key)] = typeof value === "string" ? (staff.get(value) ?? null) : null;
-  }
-  return out;
-}
 
 /** Where a document sits in the ZIP. */
 export function documentPath(documentId: string, fileName: string): string {
@@ -366,70 +276,4 @@ export async function candidateRecordTx(tx: Tx, personId: string, { withOnboardi
     files,
     data: { person: ser(person, p), applications, documents, legalHolds, keepInMind: marks[0] ? ser(keepInMind, marks[0], ["personId"]) : null },
   };
-}
-
-/** Who exported, and when (README and record.json). */
-export type ExportMeta = { exportedAt: Date; exportedBy: { id: string; name: string } };
-
-/** Opens a stored file's bytes, or null when the file store has no such object. */
-export type OpenStoredFile = (storageKey: string) => Promise<ReadableStream<Uint8Array> | null>;
-
-export function candidateReadme(record: CandidateRecord, meta: ExportMeta): string {
-  return [
-    "Candidate record export — hiring dashboard",
-    "",
-    "This ZIP holds one candidate's complete record as it stood when it was exported:",
-    "  record.json  the candidate, every application (all roles) with its history, notes,",
-    "               writeup, committee feedback, votes, messages, logged contacts, steps,",
-    "               form answers, assessment results, safeguard checks, share links,",
-    "               legal holds and documents.",
-    "               Dates are ISO 8601 in UTC.",
-    "  documents/   every document of the candidate, removed ones included, under",
-    "               <document id>-<original file name>, exactly as uploaded.",
-    "",
-    `Exported: ${meta.exportedAt.toISOString()}`,
-    `Exported by: ${meta.exportedBy.name}`,
-    `Candidate id: ${record.personId}`,
-    `Applications: ${record.applicationCount}`,
-    `Documents: ${record.documentCount}`,
-    "",
-    `Retention: the hiring dashboard keeps applicant records for ${RETENTION_PERIOD_LABEL} after the`,
-    "role's decision, then purges them unless a legal hold covers them. This copy is outside",
-    "the dashboard: it is not purged with the record. Keep it private, and delete it when the",
-    "church no longer needs it.",
-    "",
-  ].join("\n");
-}
-
-/**
- * The ZIP entries of one candidate under `prefix` (empty for the single
- * export, `candidates/<id>/` in the whole-system export): README.txt, each
- * document's bytes one at a time, then record.json (last, so a missing stored
- * file is flagged `fileMissing`).
- */
-export async function* candidateZipEntries(record: CandidateRecord, meta: ExportMeta, open: OpenStoredFile, prefix = ""): AsyncGenerator<ZipInput> {
-  yield { name: `${prefix}README.txt`, text: candidateReadme(record, meta) };
-  for (const file of record.files) {
-    const body = await open(file.storageKey);
-    if (!body) {
-      file.entry.file = null;
-      file.entry.fileMissing = true;
-      continue;
-    }
-    file.entry.fileMissing = false;
-    yield { name: `${prefix}${file.path}`, bytes: async () => body };
-  }
-  const json = {
-    format: "hiring-dashboard/candidate-record",
-    formatVersion: 1,
-    exportedAt: meta.exportedAt.toISOString(),
-    exportedBy: meta.exportedBy,
-    ...record.data,
-  };
-  yield { name: `${prefix}record.json`, text: `${JSON.stringify(json, null, 2)}\n` };
-}
-
-/** `candidate-<last 8 of the id>-<YYYY-MM-DD>.zip` (UTC date). */
-export function candidateZipName(personId: string, at: Date): string {
-  return `candidate-${personId.replace(/-/g, "").slice(-8)}-${at.toISOString().slice(0, 10)}.zip`;
 }

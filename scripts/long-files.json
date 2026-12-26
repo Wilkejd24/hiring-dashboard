@@ -91,7 +91,6 @@
   "src/receipts/move/mapping.ts": 382,
   "src/receipts/packet.ts": 426,
   "src/receipts/schema.ts": 374,
-  "src/records/candidate-export.ts": 435,
   "tests/e2e/apply.spec.ts": 311,
   "tests/e2e/communication-requests.spec.ts": 307,
   "tests/e2e/decisions.spec.ts": 301,
