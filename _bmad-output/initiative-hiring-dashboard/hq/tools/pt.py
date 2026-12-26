@@ -16,6 +16,8 @@ for e in E:
   s=json.dumps(src) if src else ''
   if 'page_timing' in s or 'page_timing' in (m.get('message')or ''):
     if shown<1: print('sample',s[:500]);shown+=1
+    slow=re.search(r'totalMs\W+(\d+)',s)
+    if slow and int(slow[1])>=2000: print('SLOW',t,s[:700])
     f=lambda k:(re.search(k+r'\W+([\w./\[\]-]+)',s) or [None,None])[1]
     try: g[(f('route'),f('kind'))].append({k:float(f(k)) for k in('statements','connections','peakOpen','dbWaitMs','busiestConnectionMs','totalMs')})
     except Exception: bad['unparsed page_timing']+=1
