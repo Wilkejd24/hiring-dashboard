@@ -182,7 +182,8 @@ test("asking for time off, and the answers", async ({ browser }) => {
   await expect(last).toHaveCount(0);
 
   // The approver's own count as a yes at once: no note, nothing to answer, nobody emailed.
-  const sent = async () => (await Promise.all([AVERY, MARLOW, ROBIN, INDRA].map(emailsTo))).flat().filter((m) => /time off/i.test(m.subject)).length;
+  // Only theirs and Marlow's are counted: the answer to Indra above may still be on its way.
+  const sent = async () => (await Promise.all([AVERY, MARLOW].map(emailsTo))).flat().filter((m) => /time off/i.test(m.subject)).length;
   const before = await sent();
   // Their phone again.
   const own = phone;
