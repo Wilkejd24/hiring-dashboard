@@ -6,7 +6,8 @@ import { ReasonChip } from "@/app/ui/reason-chip";
 import { link as linkLook } from "@/app/ui/styles";
 import { NO_CONTACT_CHIP } from "../../../badges";
 import type { NeedsYouReason } from "@/src/access/needs-you";
-import { OfferedMoveButton, type Candidate, type OfferedMove } from "./move-menu";
+import { OfferedMoveButton, type OfferedMove } from "./offered-move-button";
+import { type Candidate } from "./move-wording";
 import { openProfileDialog } from "./profile-dialogs";
 
 /** What to do about each reason, in a few words. */
