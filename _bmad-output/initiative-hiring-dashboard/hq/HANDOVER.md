@@ -258,3 +258,5 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-26, hiring manager on time off: "and yes, right now staff just send an email, but there is no real tracking and it's not always clear to solmeone who is off when and if htere is overlap." A confirmed need. The research thread looks at it first (is a shared calendar enough, what is the smallest version that works); then drawings, once they say so.
 
 2026-12-26, read from the live site, counts only: a handful of accounts exist and only two people have signed in; no onboarding has been started. The rest of the staff are not in yet. Told the hiring manager, and the research thread. Time off only works once everyone is in.
+
+2026-12-26: `research-portal-needs/research-portal-needs.md` is in: time off (small version), then getting the staff in a few at a time, then three things without building. Shown to the hiring manager, no answer yet. Open: whether to draw time off, who approves it, and what holds back inviting staff. Epic number for time off: 24.
