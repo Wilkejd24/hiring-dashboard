@@ -1,5 +1,6 @@
 import { actorFromSession, assertAccess, isAccessRefused } from "@/src/access";
-import { answerWithToken, needsEveryone, type AnswerOutcome } from "@/src/access/interview-answers";
+import { answerWithToken, needsEveryone } from "@/src/access/interview-answer-link";
+import { type AnswerOutcome } from "@/src/access/interview-answers";
 import { confirmWithToken } from "@/src/access/interview-confirm";
 import { splitAddresses } from "@/src/core/addresses";
 import { errorFields } from "@/src/core/log";

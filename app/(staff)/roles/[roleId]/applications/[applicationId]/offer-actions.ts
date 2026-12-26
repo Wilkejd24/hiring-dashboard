@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { actorFromSession } from "@/src/access";
-import { answerRequest, replaceInterviewer, type AnswerOutcome } from "@/src/access/interview-answers";
+import { answerRequest, type AnswerOutcome } from "@/src/access/interview-answers";
+import { replaceInterviewer } from "@/src/access/interview-replace";
 import { confirmRequestedInterview, type Confirmed } from "@/src/access/interview-confirm";
 import { cancelOffer, copySchedulingLink, offerInterview, type OfferCancelled, type Offered } from "@/src/access/interview-offers";
 import { errorFields } from "@/src/core/log";

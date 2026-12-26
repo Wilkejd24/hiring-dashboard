@@ -41,7 +41,6 @@
   "src/access/import.ts": 345,
   "src/access/inbound-email.ts": 363,
   "src/access/index.ts": 402,
-  "src/access/interview-answers.ts": 385,
   "src/access/interview-confirm.ts": 342,
   "src/access/interview-offers.ts": 325,
   "src/access/interview-pick.ts": 360,

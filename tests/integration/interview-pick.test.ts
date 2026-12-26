@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UserActor } from "@/src/access";
 import { cancelOffer, copySchedulingLink, offerInterview } from "@/src/access/interview-offers";
 import { confirmRequestedInterview, confirmWithToken } from "@/src/access/interview-confirm";
-import { answerRequest, answerWithToken, listMyInterviewAsks, replaceInterviewer } from "@/src/access/interview-answers";
+import { answerRequest } from "@/src/access/interview-answers"; import { answerWithToken } from "@/src/access/interview-answer-link"; import { listMyInterviewAsks } from "@/src/access/interview-my-asks"; import { replaceInterviewer } from "@/src/access/interview-replace";
 import { GET as declineGet } from "@/app/(staff)/interviews/decline/[token]/route";
 import { GET as confirmGet } from "@/app/(staff)/interviews/confirm/[token]/route";
 import { readConfirmToken } from "@/src/hiring/confirm-token";
