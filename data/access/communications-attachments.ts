@@ -5,6 +5,7 @@ import { lockRequestTx, readRequest } from "@/data/communications/request-querie
 import { readAnswers } from "@/data/communications/request";
 import { can } from "@/data/identity/permissions";
 import { getFileStore } from "@/data/platform/files";
+import { VIEW } from "./communications-rules";
 import { saveAttachmentsTx } from "./attachment-save";
 import { deleteAttachmentFiles } from "./attachment-uploads";
 import { change, REQUEST_GONE } from "./communications-requests";
@@ -19,7 +20,6 @@ import { isId } from "@/data/core/ids";
  * time". Someone else's request, and its files, answer as if they were not there. Events hold ids and counts only.
  */
 
-const VIEW = "communications.view";
 /** Everyone has it; what they may see is checked inside. */
 const OWN_JOB = "communications.own_job";
 const CLOSED_REQUEST = "This one was answered with “not this time”, so its attachments stay as they are.";
