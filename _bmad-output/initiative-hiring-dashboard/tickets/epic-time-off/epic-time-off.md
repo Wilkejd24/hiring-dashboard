@@ -23,8 +23,30 @@ Days earned or left, pay, sick leave as a type, blocking overlap, several approv
 - Everything is logged; turning someone's access off deletes nothing.
 - No email goes out unless a person presses Send, except the agreed automatic ones. Whether "you have a request" and "it's approved" may be automatic emails is for the hiring manager to agree.
 
+<<<<<<< HEAD
 ## To settle with the drawings
 - Who approves: **settled**, one person for everyone ("Right now it's one person for all.", 2026-12-26), set by an admin. Leave room in the data for one per person later. Open: who approves the approver's own, and who stands in while they are away.
 - Whether it is a module of its own or lives on Home. It is small: HQ leans to Home and Needs you, with one page behind them, no new color.
 - Whether approved time off should also reach the staff's Google calendars or Planning Center. Nothing is written to either without their choice; typing it in twice is what fails today.
 - What happens with what is already in Planning Center.
+=======
+## Settled with the drawings
+The hiring manager, 2026-12-26, asked whether the drawings look right and whether the backup and the two emails are okay: "Yes to all of it". Drawings and notes: `ux-time-off-2026-12/`.
+
+- **Who approves:** one person for everyone ("Right now it's one person for all"), set by an admin in one place, with one backup beside them. The backup answers the approver's own requests, and everyone's while the approver is off. The data leaves room for a different approver per person; that setting is not built.
+- **Where:** Home and "Needs you today", with one page behind them. No menu entry, no new color. The number shows on Home.
+- **Two automatic emails:** "you have a request" and "you have an answer". Never the note, nor the reason for a no.
+- **After a yes:** new days need a new yes, and the old ones stay until then. Cancelling needs no yes; whoever approved is told on Home.
+- **Days are listed, not counted.**
+- **Google Calendar and Planning Center:** nothing is written to either. Days still to come are added once in the portal, by a person, and typing them into Planning Center stops.
+
+## Stories
+| Story | What it brings |
+| --- | --- |
+| [24.1](tickets/story-asking.md) | Who approves, asking, and my own time off |
+| [24.2](tickets/story-answering.md) | Yes and no on Home with the overlap, and the two emails |
+| [24.3](tickets/story-whos-off.md) | Who's off on Home, and everyone's year with the calendar |
+| [24.4](tickets/story-changing-and-adding.md) | Changing, cancelling, and adding for someone |
+
+One migration, in 24.1; HQ gives its number. Until an admin has chosen an approver and a backup, nothing of this shows to staff, so the stories can go live one by one.
+>>>>>>> origin/claude/time-off

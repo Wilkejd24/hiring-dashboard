@@ -264,3 +264,5 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-26, hiring manager: "Draw time off". Epic 24 (`tickets/epic-time-off/epic-time-off.md`), with its own design thread.
 
 2026-12-26, hiring manager on who approves time off: "Right now it's one person for all." Passed to the Time off thread.
+
+2026-12-26, time off: the hiring manager agreed to the drawings, one backup beside the approver, and two automatic emails ("you have a request", "you have an answer"): "Yes to all of it". Building in the Time off thread, migration 0091, two PRs: 24.1 with 24.2, then 24.3 with 24.4. Next free migration 0092. After release an admin chooses the approver and the backup in Settings; until then nothing shows.
