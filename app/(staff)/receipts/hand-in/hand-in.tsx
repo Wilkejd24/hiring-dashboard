@@ -15,7 +15,7 @@ import { PdfLink } from "../open-pdf";
 import { dayWords } from "@/components/receipts/words";
 import { handInAction, takeBackAction } from "./actions";
 import { big, exportUrl, HandInList, JustDone, MAX_EXPORT, ReceiptRow, Row, Undone, type HandInPractice } from "../hand-in-parts";
-import { tripTitle } from "@/components/receipts/hand-in-words";
+import { tripTitle } from "@/components/receipts/hand-in-names";
 
 /**
  * Handing in to Finance (story 21.4), while someone holds finance access; otherwise ./create-pdf.

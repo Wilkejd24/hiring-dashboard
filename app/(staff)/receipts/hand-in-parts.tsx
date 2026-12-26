@@ -13,7 +13,7 @@ import { AccountPicker } from "./account-picker";
 import { PdfLink } from "./open-pdf";
 import { dayWords } from "@/components/receipts/words";
 import { setReceiptAccountAction } from "./hand-in/actions";
-import { accountLine, instantWords, receiptTitle } from "@/components/receipts/hand-in-words";
+import { accountLine, instantWords, receiptTitle } from "@/components/receipts/hand-in-names";
 
 /** What handing in to Finance (./hand-in), handing in as the old app did (./create-pdf) and Mileage share. */
 
