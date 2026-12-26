@@ -1,4 +1,4 @@
-import { pruneIntakeAttempts } from "@/src/access/public";
+import { pruneIntakeAttempts } from "@/src/access/intake-attempt-pruning";
 import { sweepPendingText } from "@/src/access/text-extraction";
 import { bearerToken, verifyJobToken } from "@/src/core/job-token";
 import { errorFields } from "@/src/core/log";

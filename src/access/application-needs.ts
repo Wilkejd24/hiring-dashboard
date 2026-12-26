@@ -2,8 +2,10 @@ import { bouncedApplicationsTx } from "@/src/comms/delivery";
 import { heldMessageApplicationsTx, unopenedReplyApplicationsTx } from "@/src/comms/inbound";
 import { needsDecisionTx } from "@/src/comms/decisions";
 import { applicationIdSchema } from "@/src/hiring/candidates";
-import type { ApplicationOutcome, ApplicationRating, CurrentVotes } from "@/src/hiring/model";
-import { needsYouFactsTx, needsYouReasons, type NeedsYouReason } from "@/src/hiring/needs-you";
+import type { ApplicationOutcome, ApplicationRating } from "@/src/hiring/model";
+import type { CurrentVotes } from "@/src/hiring/vote-model";
+import { needsYouFactsTx } from "@/src/hiring/needs-you-facts";
+import { needsYouReasons, type NeedsYouReason } from "@/src/hiring/needs-you";
 import { getDb } from "@/src/platform/db";
 import { assertAccess, type Actor } from "./index";
 

@@ -21,7 +21,8 @@ import { financeInUse } from "../receipts-open";
 import { Refused } from "../refused";
 import { HomeListSkeleton } from "../skeletons";
 import { TodayNumber } from "../menu-counts";
-import { timeOffRows, TimeOffSection } from "../time-off/home-rows";
+import { timeOffRows } from "../time-off/home-rows";
+import { WhosOffSection } from "../time-off/whos-off";
 import { NeedsYou } from "../today/needs-you-list";
 import { dueSoon, HomeTasks, NOTHING } from "./my-tasks";
 import { ButtonTile, Notice, Resources } from "./portal";
@@ -128,7 +129,7 @@ async function Top({ staff, modules, finance, reads, now }: { staff: StaffSessio
 
 /** "Needs you today", then everything under it. */
 async function Needs({ finance, card, reads, now }: { finance: boolean; /** "Getting started" is on the page. */ card: boolean; reads: Reads; now: Date }) {
-  const [{ links }, data, tasks, rateDue, others, late, timeOff] = await Promise.all([reads.portal, reads.today, reads.tasks, reads.rateDue, reads.others ?? [], reads.late ?? 0, reads.timeOff]);
+  const [{ links, timeOffDecides }, data, tasks, rateDue, others, late, timeOff] = await Promise.all([reads.portal, reads.today, reads.tasks, reads.rateDue, reads.others ?? [], reads.late ?? 0, reads.timeOff]);
   const asked = timeOff?.rows ? timeOffRows(timeOff.rows) : [];
   // Rows that are not from the Today read.
   const extra = late > 0 || rateDue || others.length > 0 || asked.length > 0;
@@ -146,7 +147,7 @@ async function Needs({ finance, card, reads, now }: { finance: boolean; /** "Get
       {/* Where the list mounts, it mounts the saved message too (once per page). */}
       {tasks && !refused ? <HomeTasks tasks={tasks} alone={nothing} beside={Boolean(data) || extra} headed={!listed} /> : null}
       {nothing && !tasks ? <p className="m-0 text-base">{NOTHING}</p> : null}
-      {timeOff ? <TimeOffSection today={churchDate(now)} mine={timeOff.rows?.mine ?? []} /> : null}
+      {timeOff ? <WhosOffSection today={churchDate(now)} data={timeOff.rows} decides={timeOffDecides} /> : null}
       {/* Story 19.6: under "Needs you today", above Guides. */}
       {reads.receipts ? (
         <Suspense fallback={<ReceiptsHomeSkeleton />}>

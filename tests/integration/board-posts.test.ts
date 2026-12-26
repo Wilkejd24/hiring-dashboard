@@ -8,7 +8,7 @@ import { descriptionPlain } from "@/src/hiring/board-text";
 import { SHORT_POSTS, shortPost, type ShortPostFields } from "@/src/hiring/short-posts";
 import { sourceLabel } from "@/src/hiring/sources";
 import { JOB_BOARDS, MANUAL_BOARDS } from "@/src/hiring/job-boards";
-import { jobPostReminders } from "@/src/hiring/needs-you";
+import { jobPostReminders } from "@/src/hiring/job-post-reminders";
 import { application, jobBoardPost, role } from "@/src/hiring/schema";
 import { getDb } from "@/src/platform/db";
 import { actorFor, addUser, auditEvents, nonIdDetails, openRole, ownerDb, resetDatabase } from "./helpers";

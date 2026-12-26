@@ -8,7 +8,7 @@ import { fail } from "@/src/core/result";
 import { requireStaffSession } from "@/src/identity/session";
 
 /** Settings → Time off (story 24.1). */
-export async function saveTimeOffSetupAction(input: { approverId: string; backupId: string }) {
+export async function saveTimeOffSetupAction(input: { approverId: string }) {
   const actor = actorFromSession(await requireStaffSession());
   try {
     const result = await saveTimeOffSetup(actor, input);

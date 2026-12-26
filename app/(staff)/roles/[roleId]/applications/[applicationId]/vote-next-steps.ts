@@ -1,7 +1,8 @@
 // The rules for what a saved committee or consistory vote offers to do next.
 
 import type { ApplicationVotes } from "@/src/access/candidates";
-import type { ApplicationOutcome, VoteBody, VoteOutcome } from "@/src/hiring/model";
+import type { ApplicationOutcome } from "@/src/hiring/model";
+import type { VoteBody, VoteOutcome } from "@/src/hiring/vote-model";
 import type { Stage } from "@/src/hiring/setup-definition";
 import type { OfferedMove } from "./offered-move-button";
 

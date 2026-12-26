@@ -2,7 +2,7 @@ import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import type { Tx } from "@/src/platform/db";
 import { HiringInputError } from "./errors";
-import { saveSetupTx, type StageRemovalMove, type StageRemovals } from "./roles";
+import { saveSetupTx, type StageRemovalMove, type StageRemovals } from "./role-setup";
 import { MAX_STAGE_NAME, moveStage, setupDefinitionSchema, type SetupDefinition, type Stage } from "./setup-definition";
 
 /**

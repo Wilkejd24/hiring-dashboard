@@ -7,7 +7,7 @@ import { POST as stepRoute } from "@/app/(apply)/my/steps/[stepId]/route";
 import { getApplicantPage } from "@/src/access/applicant";
 import { recordAssessment } from "@/src/access/assessments";
 import { getApplication } from "@/src/access/candidates";
-import { issueDocumentLink, listDocuments } from "@/src/access/documents";
+import { issueDocumentLink } from "@/src/access/document-links"; import { listDocuments } from "@/src/access/documents";
 import { INTAKE_CONFIRMATION } from "@/src/access/public";
 import { getRole, updateRolePublic } from "@/src/access/roles";
 import { reopenStep, saveSteps, sendStep } from "@/src/access/steps";
@@ -19,15 +19,14 @@ import {
   assessmentKeys,
   assessmentSources,
   assessmentSummary,
-  checkAssessments,
   CLIFTON_THEMES,
-  isAdjacentWing,
   WORKING_GENIUS_TYPES,
 } from "@/src/hiring/assessments";
-import { listHistoryTx } from "@/src/hiring/moves";
+import { checkAssessments, isAdjacentWing } from "@/src/hiring/assessment-form";
+import { listHistoryTx } from "@/src/hiring/history-list";
 import { application, applicationHistory, assessmentResult, candidateStep, stepSubmission } from "@/src/hiring/schema";
 import { stepKinds, type CandidateStep } from "@/src/hiring/setup-definition";
-import { stepRefusals } from "@/src/hiring/steps";
+import { stepRefusals } from "@/src/hiring/step-submit";
 import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
 import { setHumanCheckForTests } from "@/src/platform/captcha";
 import { getDb } from "@/src/platform/db";

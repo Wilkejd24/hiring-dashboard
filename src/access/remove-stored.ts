@@ -1,5 +1,5 @@
 import { errorFields } from "@/src/core/log";
-import { storageDeletedTx, storageDeleteFailedTx } from "@/src/hiring/purge";
+import { storageDeletedTx, storageDeleteFailedTx } from "@/src/hiring/storage-deletions";
 import { storageDeletion } from "@/src/hiring/schema";
 import { getDb } from "@/src/platform/db";
 import { getFileStore } from "@/src/platform/files";

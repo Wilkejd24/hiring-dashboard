@@ -1,5 +1,5 @@
 import Link from "@/app/ui/link";
-import type { HireTaskView } from "@/src/hiring/new-hire-tasks";
+import type { HireTaskView } from "@/src/hiring/new-hire-task-views";
 import { chipClass } from "@/app/ui/chip";
 import { formatChurchDate } from "../../../(staff)/format";
 

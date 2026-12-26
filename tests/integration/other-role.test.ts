@@ -7,7 +7,7 @@ import { addToOtherRole, otherRoleOptions } from "@/src/access/other-role";
 import { createRole } from "@/src/access/roles";
 import { document, documentText, person } from "@/src/core/schema";
 import { application, applicationDocument, applicationHistory, applicationFormAnswer, applicationVote, keepInMind as keepTable, note, role } from "@/src/hiring/schema";
-import { deleteApplicationDataTx, deletePersonIfEmptyTx } from "@/src/hiring/purge";
+import { deleteApplicationDataTx, deletePersonIfEmptyTx } from "@/src/hiring/purge-delete";
 import { getDb } from "@/src/platform/db";
 import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, resetDatabase } from "./helpers";

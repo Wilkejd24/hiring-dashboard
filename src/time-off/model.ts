@@ -18,6 +18,20 @@ export type Off = Days & { id: string; who: string; name: string; asked: boolean
 
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
 
+/**
+ * What a bar calls each person: the first name, and where two people share it, with the first letter of the last
+ * ("Sam O."), or the whole name if that is the same too.
+ */
+export function barNames(people: { who: string; name: string }[]): Map<string, string> {
+  const names = new Map(people.map((p) => [p.who, p.name]));
+  const initial = (name: string) => {
+    const words = name.trim().split(/\s+/);
+    return words.length > 1 ? `${words[0]} ${words.at(-1)![0]}.` : words[0]!;
+  };
+  const shared = (of: (name: string) => string, name: string) => [...names.values()].filter((n) => of(n) === of(name)).length > 1;
+  return new Map([...names].map(([who, name]) => [who, !shared(firstName, name) ? firstName(name) : !shared(initial, name) ? initial(name) : name]));
+}
+
 /** Whether two stretches share any time: a morning and an afternoon of one day do not. */
 export const meets = (a: Days, b: Days): boolean => a.first <= b.last && b.first <= a.last && (a.part === "all" || b.part === "all" || a.part === b.part);
 
@@ -68,29 +82,20 @@ export function weeksToShow(ask: Days, others: Off[]): string[] {
 }
 
 export type Person = { id: string; name: string; active: boolean };
-export type Deciders = { approver: Person; backup: Person; /** A yes for the whole of today. */ approverOff: boolean };
-
 /**
- * Who can answer `personId`'s request now; the first is whoever it waits for. The approver answers everyone, the backup
- * the approver, and everyone while the approver is off or can no longer sign in. Nobody answers their own. Empty: it
- * waits until an admin chooses someone.
+ * Who `personId`'s request waits for: the approver, while they can sign in. Nobody answers their own; the approver's days
+ * never wait. Null: it waits until an admin chooses someone.
  */
-export function answerers(personId: string, { approver, backup, approverOff }: Deciders): Person[] {
-  const order = personId === approver.id ? [backup] : approver.active && !approverOff ? [approver] : [backup, approver];
-  return order.filter((p) => p.active && p.id !== personId);
+export const waitsFor = (personId: string, approver: Person): Person | null => (approver.active && approver.id !== personId ? approver : null);
+
+/** "Waiting for Avery". */
+export function waitingWords(personId: string, approver: Person): string {
+  const who = waitsFor(personId, approver);
+  return who ? `Waiting for ${firstName(who.name)}` : "Waiting until someone is chosen to answer";
 }
 
-/** "Waiting for Avery", "Waiting for Marlow while Avery is off". */
-export function waitingWords(personId: string, d: Deciders): string {
-  const [who] = answerers(personId, d);
-  if (!who) return "Waiting until someone is chosen to answer";
-  return `Waiting for ${firstName(who.name)}${who.id === d.backup.id && personId !== d.approver.id && d.approver.active ? ` while ${firstName(d.approver.name)} is off` : ""}`;
-}
-
-/** Who can read a person's note: whoever may come to answer it. */
-export function readersWords(personId: string, { approver, backup }: Deciders): string {
-  const first = [approver, backup].filter((p) => p.active && p.id !== personId);
-  if (first.length === 0) return "Only whoever is chosen to answer sees it.";
-  if (first.length === 1 || personId === approver.id) return `Only ${firstName(first[0]!.name)} sees it.`;
-  return `Only ${firstName(approver.name)} sees it, or ${firstName(backup.name)} while ${firstName(approver.name)} is off.`;
+/** Who can read a person's note. */
+export function readersWords(personId: string, approver: Person): string {
+  const who = waitsFor(personId, approver);
+  return who ? `Only ${firstName(who.name)} sees it.` : "Only whoever is chosen to answer sees it.";
 }

@@ -4,7 +4,7 @@ import { POST as openRoute, GET as openGet } from "@/app/r/open/route";
 import { DELETE as sessionDelete, POST as sessionPost } from "@/app/(review)/review/[linkId]/session/route";
 import { GET as fileRoute } from "@/app/files/[token]/route";
 import { isLinkDead, type LinkActor } from "@/src/access";
-import { issueDocumentLink, issueReviewDocumentLink, openDocumentLink, removeDocument, uploadDocument } from "@/src/access/documents";
+import { issueDocumentLink, issueReviewDocumentLink, openDocumentLink } from "@/src/access/document-links"; import { removeDocument, uploadDocument } from "@/src/access/documents";
 import { declineApplication, recordWithdrawal } from "@/src/access/moves";
 import {
   DEAD_LINK_MESSAGE,

@@ -10,7 +10,7 @@ import path from "node:path";
  */
 
 const { isAccessRefused } = await import("@/src/access");
-const access = await import("@/src/access/onboarding-templates");
+const access = { ...(await import("@/src/access/onboarding-templates")), ...(await import("@/src/access/onboarding-company-files")), ...(await import("@/src/access/good-to-know")) };
 const { can } = await import("@/src/identity/permissions");
 const { settingsFor } = await import("@/app/(staff)/settings/list");
 const model = await import("@/src/hiring/onboarding-template-model");

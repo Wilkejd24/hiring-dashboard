@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { calendarConnection, staffCalendarConnection } from "@/src/hiring/schema";
-import { staffByIdsTx } from "@/src/hiring/interviews";
+import { staffByIdsTx } from "@/src/hiring/interview-staff";
 import { getDb, type Tx } from "@/src/platform/db";
 import { freeBusy, ownFreeBusy, teamFreeBusy } from "@/src/platform/google-calendar/free-busy";
 import { googleErrorKind, GoogleCalendarError } from "@/src/platform/google-calendar/errors";

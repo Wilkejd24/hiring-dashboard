@@ -102,9 +102,9 @@ export async function BeforeYoureDone({ staff, userId }: { staff: StaffSession; 
       {timeOff ? (
         <Card title="Time off" data-testid="leaving-time-off">
           {timeOff.waiting ? <p className="text-base">{timeOff.waiting === 1 ? "A request of theirs was" : `${timeOff.waiting} requests of theirs were`} still waiting. Nobody needs to answer now.</p> : null}
-          {timeOff.job ? (
+          {timeOff.approver ? (
             <>
-              <p className="text-base">{timeOff.job === "approver" ? "They were the one who answers requests." : "They were the backup for answering requests."} Choose someone else.</p>
+              <p className="text-base">They were the one who answers requests. Choose someone else.</p>
               <Link href="/settings/time-off" className={`${link} inline-flex min-h-11 items-center text-base`}>
                 Time off settings
               </Link>

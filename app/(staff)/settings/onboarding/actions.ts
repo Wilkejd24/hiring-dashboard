@@ -5,15 +5,15 @@ import { actorFromSession } from "@/src/access";
 import {
   addOnboardingTask,
   createOnboardingTemplate,
-  discardCompanyFile,
   moveOnboardingTask,
   removeOnboardingTask,
   renameOnboardingTemplate,
   restoreOnboardingTemplate,
-  saveGoodToKnow,
   retireOnboardingTemplate,
   updateOnboardingTask,
 } from "@/src/access/onboarding-templates";
+import { discardCompanyFile } from "@/src/access/onboarding-company-files";
+import { saveGoodToKnow } from "@/src/access/good-to-know";
 import { errorFields } from "@/src/core/log";
 import { fail, type ActionResult } from "@/src/core/result";
 import type { TemplateTaskFormInput } from "@/src/hiring/onboarding-template-model";

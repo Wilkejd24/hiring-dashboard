@@ -8,7 +8,7 @@ import type { UserActor } from "@/src/access";
 import { loggedContact, message } from "@/src/comms/schema";
 import { signJobToken } from "@/src/core/job-token";
 import { document, documentText, person } from "@/src/core/schema";
-import { deleteApplicationDataTx, deleteEndedRoleShareLinksTx, deletePersonIfEmptyTx, dueForPurgeTx, PURGE_HANDLED_TABLES } from "@/src/hiring/purge";
+import { deleteApplicationDataTx, deletePersonIfEmptyTx, PURGE_HANDLED_TABLES } from "@/src/hiring/purge-delete"; import { deleteEndedRoleShareLinksTx } from "@/src/hiring/purge-share-links"; import { dueForPurgeTx } from "@/src/hiring/purge";
 import { PURGE_STARTS_ON } from "@/src/hiring/retention";
 import {
   applicantLink,
@@ -683,7 +683,7 @@ describe("guard: every table that references applicant data is handled by the pu
     const referencing = result.rows.map((r) => r.tbl);
     expect(referencing.length).toBeGreaterThan(10);
     const missing = [...referencing, "application", "person", "document", "share_link"].filter((t) => !PURGE_HANDLED_TABLES.includes(t));
-    expect(missing, "tables the purge does not delete from; add them to src/hiring/purge.ts").toEqual([]);
+    expect(missing, "tables the purge does not delete from; add them to src/hiring/purge-delete.ts").toEqual([]);
   });
 
   it("every handled table exists (no stale names)", async () => {

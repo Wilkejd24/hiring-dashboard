@@ -5,7 +5,7 @@ import { automaticTemplateTx } from "@/src/comms/automatic-templates";
 import { linkTargetTx } from "@/src/hiring/applicant-links";
 import { appendHistoryTx } from "@/src/hiring/history";
 import type { StepKind } from "@/src/hiring/setup-definition";
-import { applicantStepsTx } from "@/src/hiring/steps";
+import { applicantStepsTx } from "@/src/hiring/step-views";
 import type { Tx } from "@/src/platform/db";
 import { emailLinkTx } from "./applicant";
 import { APPLICANT_LINK_ACTOR, recordSystemEvent } from "./index";

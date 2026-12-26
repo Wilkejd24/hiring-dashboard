@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getGoodToKnow } from "@/src/access/onboarding-templates";
+import { getGoodToKnow } from "@/src/access/good-to-know";
 import { GOOD_TO_KNOW_MAX } from "@/src/hiring/hire-page-model";
 import { requireStaffSession } from "@/src/identity/session";
 import { Refused } from "../../../refused";

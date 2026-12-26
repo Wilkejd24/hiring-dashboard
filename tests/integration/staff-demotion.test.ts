@@ -8,12 +8,14 @@ import { getInterviewTemplates, saveInterviewTemplate } from "@/src/access/inter
 import { bookInterview, loadScheduleData } from "@/src/access/interviews";
 import { recordHire } from "@/src/access/moves";
 import { writeNote } from "@/src/access/notes";
-import { getOnboarding, saveWelcomeDetails, startOnboarding } from "@/src/access/onboarding";
+import { getOnboarding } from "@/src/access/onboarding-reads";
+import { saveWelcomeDetails, startOnboarding } from "@/src/access/onboarding";
 import { listAssignableUsers, updateOnboardingTask } from "@/src/access/onboarding-templates";
 import { getRole } from "@/src/access/roles";
 import { saveRoleTeam } from "@/src/access/role-team";
 import { getTodayContact } from "@/src/access/today";
-import { openDocumentLink, issueDocumentLink, uploadDocument } from "@/src/access/documents";
+import { openDocumentLink, issueDocumentLink } from "@/src/access/document-links";
+import { uploadDocument } from "@/src/access/documents";
 import { updateUser } from "@/src/access/users";
 import { STARTER_TEMPLATE_ID, STARTER_TASKS } from "@/src/hiring/onboarding-template-model";
 import { sendMessage, sendMessageNow } from "@/src/access/messages";

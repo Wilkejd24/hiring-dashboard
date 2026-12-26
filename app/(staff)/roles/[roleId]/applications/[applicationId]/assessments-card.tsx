@@ -2,8 +2,8 @@
 
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import type { ResultView } from "@/src/access/candidates";
+import { assessmentFormValues } from "@/src/hiring/assessment-form";
 import {
-  assessmentFormValues,
   assessmentKeys,
   assessmentLabel,
   assessmentSummary,
