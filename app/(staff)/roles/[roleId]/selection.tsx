@@ -9,7 +9,10 @@ import { COMPARE_MAX, COMPARE_MIN } from "@/src/hiring/compare-model";
 import Link from "@/app/ui/link";
 import { button } from "@/app/ui/styles";
 import { announceSaved, Dialog, ErrorBox, inputClass, secondaryButton, textButton } from "../ui";
-import { DeclineDialog, MoveDialog, SendDialog, type Person } from "./bulk-dialogs";
+import { DeclineDialog } from "./bulk-decline-dialog";
+import { MoveDialog } from "./bulk-move-dialog";
+import { SendDialog } from "./bulk-send-dialog";
+import type { Person } from "./use-bulk-run";
 import { CreateDialog, type PickableCandidate } from "./share-links-card";
 
 /**
