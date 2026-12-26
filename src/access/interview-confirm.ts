@@ -5,27 +5,27 @@ import { sendAfterResponse } from "./applicant";
 import { calendarStateTx, firstWord, icalUidFor } from "./interviews";
 import { hiringResult, permissionFirst } from "./roles";
 import { staffBaseUrl } from "@/src/core/addresses";
-import { recordAuditEvent } from "@/src/core/audit";
-import { errorFields } from "@/src/core/log";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { buildInvite, addressOf, ICS_FILENAME, icsContentType } from "@/src/comms/ics";
-import { messageEmail } from "@/src/comms/email-body";
-import { appBaseUrl, eventDescription, interviewSummary, locationText, type InterviewFacts } from "@/src/comms/interview-emails/event-words"; import { candidateInterviewEmail } from "@/src/comms/interview-emails/to-candidate"; import { staffInterviewEmail } from "@/src/comms/interview-emails/to-staff";
+import { appBaseUrl, eventDescription, interviewSummary, locationText, type InterviewFacts } from "@/src/comms/interview-emails/event-words";
+import { candidateInterviewEmail } from "@/src/comms/interview-emails/to-candidate";
+import { staffInterviewEmail } from "@/src/comms/interview-emails/to-staff";
 import { queueSystemMessageTx, SystemMessageInputError, type QueuedSystemMessage } from "@/src/comms/messages/system-send";
 import { answersTx, requiredInterviewersTx } from "@/src/hiring/interview-answers";
-import { readConfirmToken, type ConfirmClaims } from "@/src/hiring/confirm-token";
+import { type ConfirmClaims } from "@/src/hiring/confirm-token";
 import { HiringInputError } from "@/src/hiring/errors";
-import { eventIdOf, interviewContextTx } from "@/src/hiring/interviews"; import { lockInterviewersTx, staffByIdsTx } from "@/src/hiring/interview-staff";
+import { eventIdOf, interviewContextTx } from "@/src/hiring/interviews";
+import { lockInterviewersTx, staffByIdsTx } from "@/src/hiring/interview-staff";
 import { lockInterviewTx, offeredInterviewsTx, scheduledBusyTx } from "@/src/hiring/interview-offers";
 import { readSchedulingSettingsTx } from "@/src/hiring/scheduling-settings";
 import { interview, interviewInterviewer } from "@/src/hiring/schema";
 import { touchesBusy } from "@/src/hiring/slots";
 import { runAfterResponse } from "@/src/http/after-response";
-import { getDb } from "@/src/platform/db";
-import { sendEmail } from "@/src/platform/email";
 import { teamBusy } from "./team-availability";
-import { deleteEvent, insertEvent } from "@/src/platform/google-calendar/events"; import { googleErrorKind, GoogleCalendarError } from "@/src/platform/google-calendar/errors";
+import { deleteEvent, insertEvent } from "@/src/platform/google-calendar/events";
+import { googleErrorKind, GoogleCalendarError } from "@/src/platform/google-calendar/errors";
 import { automaticTemplateTx } from "@/src/comms/automatic-templates";
+import { type StaffSend, sendStaffInvites } from "./interview-staff-invites";
 
 /**
  * Epic 14, story 14.5: staff confirm a candidate's requested time (the hiring manager's decision: the
@@ -39,8 +39,6 @@ import { automaticTemplateTx } from "@/src/comms/automatic-templates";
 
 export const REQUEST_GONE = "This request was already confirmed, changed or withdrawn.";
 export const REQUEST_PASSED = "The requested time has passed. Offer other times.";
-
-type StaffSend = { email: string; subject: string; body: string; invite: string };
 
 export const BACKUP_BY_ANSWER = "With more than one interviewer, the backup is asked about when someone says the first choice doesn't work.";
 
@@ -283,60 +281,4 @@ export async function confirmRequestedInterview(actor: Actor | null, interviewId
     if (error instanceof SystemMessageInputError) return fail("invalid_input", "The email to the candidate is too long.");
     return hiringResult(error);
   }
-}
-
-/** Each staff interviewer's own `.ics` (the not-connected and the fallback paths), through `sendEmail` directly. */
-async function sendStaffInvites(actor: { userId: string; email: string }, interviewId: string, sends: StaffSend[]): Promise<void> {
-  let sent = 0;
-  let failed = 0;
-  for (const s of sends) {
-    try {
-      const mail = messageEmail(s.email, s.subject, s.body, actor.email);
-      await sendEmail({ ...mail, attachments: [{ filename: ICS_FILENAME, content: s.invite, contentType: icsContentType("REQUEST") }] });
-      sent += 1;
-    } catch (error) {
-      failed += 1;
-      console.error("interview.invite_failed", { interviewId, ...errorFields(error) });
-    }
-  }
-  try {
-    await recordAuditEvent(getDb(), { actorUserId: actor.userId, action: "interview.invites_sent", outcome: "allowed", recordType: "interview", recordId: interviewId, details: { sent, failed } });
-  } catch (error) {
-    console.error("interview.audit_failed", { interviewId, ...errorFields(error) });
-  }
-}
-
-export type TokenConfirm =
-  | { kind: "confirmed"; roleId: string; applicationId: string; busyWarning: boolean; unreadable: boolean }
-  | { kind: "refused"; reason: "invalid" | "gone" | "passed" | "expired" | "wrong_user" | "forbidden" | "failed"; roleId: string | null; applicationId: string | null };
-
-/**
- * The email's one-click Confirm for a signed-in staff user: checks the token (signature, expiry, the user it
- * was made for), then confirms through the same code as the card. Never called without a session.
- */
-export async function confirmWithToken(actor: Actor, token: string, now: Date = new Date()): Promise<TokenConfirm> {
-  const claims = await readConfirmToken(token);
-  if (!claims) return { kind: "refused", reason: "invalid", roleId: null, applicationId: null };
-  const where = await profileOf(claims.i);
-  const refuse = (reason: Extract<TokenConfirm, { kind: "refused" }>["reason"]): TokenConfirm => ({ kind: "refused", reason, roleId: where?.roleId ?? null, applicationId: where?.applicationId ?? null });
-  if (actor.kind !== "user") return refuse("forbidden");
-  if (claims.u !== actor.userId) return refuse("wrong_user");
-  if (claims.e <= now.getTime()) return refuse("expired");
-  const result = await confirmRequestedInterview(actor, claims.i, { claims, source: "email" }, now);
-  if (result.ok) return { kind: "confirmed", roleId: result.data.roleId, applicationId: result.data.applicationId, busyWarning: result.data.busyWarning, unreadable: result.data.unreadable.length > 0 };
-  if (result.error.code === "forbidden") return refuse("forbidden");
-  if (result.error.code === "passed") return refuse("passed");
-  if (result.error.code === "not_requested" || result.error.code === "not_found") return refuse("gone");
-  return refuse("failed");
-}
-
-async function profileOf(interviewId: string): Promise<{ roleId: string; applicationId: string } | null> {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(interviewId)) return null;
-  const { application } = await import("@/src/hiring/schema");
-  const [row] = await getDb()
-    .select({ applicationId: interview.applicationId, roleId: application.roleId })
-    .from(interview)
-    .innerJoin(application, eq(application.id, interview.applicationId))
-    .where(eq(interview.id, interviewId));
-  return row ?? null;
 }
