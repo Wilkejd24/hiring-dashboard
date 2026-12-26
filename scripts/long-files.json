@@ -15,7 +15,6 @@
   "tests/e2e/unsaved-forms.spec.ts": 323,
   "tests/e2e/usability.spec.ts": 481,
   "tests/e2e/writeup.spec.ts": 311,
-  "tests/integration/receipts-hand-in.test.ts": 461,
   "tests/integration/receipts-mileage.test.ts": 375,
   "tests/integration/receipts-move.test.ts": 421,
   "tests/integration/receipts-report.test.ts": 581,
