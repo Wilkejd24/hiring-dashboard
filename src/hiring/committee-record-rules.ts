@@ -7,6 +7,18 @@ import { applicationIdSchema } from "./candidates";
 import { HiringInputError } from "./errors";
 import * as schema from "./schema";
 
+/**
+ * Committee feedback and the committee and consistory votes (E03-REQ-37..50,
+ * AD-29, story 3.4). Each `…Tx` operation takes an open transaction and checks
+ * no app-role permission: callers reach them through `src/access/committee.ts`.
+ * Each write appends its history entry in the same transaction (AD-15); the
+ * entries hold ids and enum values only, never feedback text, sources, notes or
+ * reasons (AD-30). Votes are append-only: a correction is a new row, and the
+ * newest row per body is the current vote. No vote changes the application's
+ * stage or outcome: the profile only offers the matching move (E03-REQ-47).
+ * Dates are church calendar dates (`YYYY-MM-DD`, America/Chicago).
+ */
+
 export const FUTURE_DATE = "Choose today or an earlier date.";
 
 export function refuseFutureDate(field: string, isoDate: string, now: Date) {
