@@ -69,7 +69,9 @@ describe("the two addresses", () => {
       expect(sideOf(path), join("app", file)).toBe(side);
     }
     expect(sideOf("/sitemap.xml")).toBe("public");
-    for (const name of readdirSync("public")) if (name !== "_headers") expect(sideOf(`/${name}`), name).toBe("either");
+    // Not a file of the repository: a local build writes it (scripts/page-code.mjs), and only staff pages ask for it.
+    const built = ["page-code.json"];
+    for (const name of readdirSync("public")) if (name !== "_headers" && !built.includes(name)) expect(sideOf(`/${name}`), name).toBe("either");
     // Close to a public path, but staff's.
     for (const path of ["/my-calendar", "/my-tasks", "/reviews", "/receipts"]) expect(sideOf(path)).toBe("staff");
   });
