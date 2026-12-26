@@ -7,7 +7,7 @@ import {
   verifyViewerCookie,
   viewerCookieName,
 } from "@/src/core/review-session";
-import { intakeKeyHash } from "@/src/hiring/intake";
+import { intakeKeyHash } from "@/src/hiring/intake-rate-limits";
 import {
   addressThrottledTx,
   addViewerTx,

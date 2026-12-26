@@ -6,7 +6,7 @@ import { and, count, eq, gte, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { intakeAttempt } from "@/src/hiring/schema";
 import { errorFields } from "@/src/core/log";
-import { intakeKeyHash } from "@/src/hiring/intake";
+import { intakeKeyHash } from "@/src/hiring/intake-rate-limits";
 import { clientAddress } from "@/src/http/client-address";
 import type { Db } from "@/src/platform/db";
 

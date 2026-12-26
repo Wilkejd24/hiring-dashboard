@@ -22,7 +22,7 @@ import {
   type LinkRefusal,
 } from "@/src/hiring/applicant-links";
 import { applicantStepsTx, type ApplicantStep } from "@/src/hiring/steps";
-import { applyKeys, checkLinkAgainRateTx, countRefusalTx, linkAgainKeys, RECORDED_REFUSALS_PER_ADDRESS_PER_HOUR } from "@/src/hiring/intake";
+import { applyKeys, checkLinkAgainRateTx, countRefusalTx, linkAgainKeys, RECORDED_REFUSALS_PER_ADDRESS_PER_HOUR } from "@/src/hiring/intake-rate-limits";
 import { runAfterResponse } from "@/src/http/after-response";
 import { CHURCH_NAME } from "@/src/comms/automatic-emails/fields"; import { renderAutoEmail } from "@/src/comms/automatic-emails/render";
 import { automaticTemplateTx } from "@/src/comms/automatic-templates";

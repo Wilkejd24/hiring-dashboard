@@ -1,7 +1,7 @@
 import Link from "@/app/ui/link";
 import { JobMarkdown } from "@/app/ui/markdown";
 import { TURNSTILE_ACTION } from "@/src/access/public";
-import type { PublicRoleDetail } from "@/src/hiring/intake";
+import type { PublicRoleDetail } from "@/src/hiring/public-roles";
 import { employmentTypeLabel, formatApplyBy, formatDate, formatPay } from "@/src/hiring/model";
 import { ChevronLeft, Clock, MapPin } from "@/app/ui/icons";
 import { button } from "@/app/ui/styles";

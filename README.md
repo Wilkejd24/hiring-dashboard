@@ -36,7 +36,7 @@ src/core/import-zip.ts      lists the import ZIP and inflates one entry at a tim
 src/core/html-text.ts       Indeed HTML pages to their visible text (pure, no DOM)
 src/core/file-link.ts   signs and checks the 5-minute file links (HMAC-SHA256, FILE_LINK_SECRET)
 src/comms/              messages to applicants (schema, starter templates, fill-ins, plain email body, record/send/settle operations, E04's system send), logged contacts and the no-contact flag, the decision readout and batch (`decisions.ts`, `business-days.ts`)
-src/hiring/intake.ts    public application intake: listed roles, rate limits (`intake_attempt`), the intake transaction; `intake-form.ts` is the form schema shared with the apply page
+src/hiring/intake.ts    public application intake: the intake transaction; `public-roles.ts` the listed roles, `intake-rate-limits.ts` the rate limits (`intake_attempt`); `intake-form.ts` is the form schema shared with the apply page
 src/hiring/applicant-links.ts  personal links (`applicant_link`: token hash, link rule, the applicant view)
 src/hiring/             hiring domain: role, setup versions, application, history, notes, ratings, moves and application documents (schema + operations)
 src/core/audit.ts       append an audit event (no update or delete exists)

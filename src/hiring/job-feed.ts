@@ -1,6 +1,6 @@
 import type { Church } from "@/src/core/church";
 import { descriptionHtml } from "./description";
-import type { PublicRole } from "./intake";
+import type { PublicRole } from "./public-roles";
 import { employmentTypeLabel, PAY_UNITS } from "./model";
 
 /**

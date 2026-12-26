@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { getJob, listJobs } from "@/src/access/public";
 import { getRole, updateRolePublic } from "@/src/access/roles";
 import { churchDate } from "@/src/core/church-date";
-import { listedRolesTx } from "@/src/hiring/intake";
+import { listedRolesTx } from "@/src/hiring/public-roles";
 import { applyByPassed, employmentTypeLabel, EMPLOYMENT_TYPES, formatApplyBy, formatPay, isListed, LISTING_FIELD_MAX_LENGTH } from "@/src/hiring/model";
 import { getDb } from "@/src/platform/db";
 import { rolePublicSchema } from "@/src/hiring/roles";

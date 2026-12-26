@@ -6,7 +6,7 @@
 import { and, count, eq, gte, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { intakeAttempt } from "../hiring/schema";
-import { intakeKeyHash } from "../hiring/intake";
+import { intakeKeyHash } from "../hiring/intake-rate-limits";
 import type { Db } from "../platform/db";
 
 export const SEARCH_PER_MINUTE = 60;

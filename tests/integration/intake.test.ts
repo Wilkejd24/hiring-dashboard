@@ -9,7 +9,7 @@ import { changeRoleStatus, getRole, updateRolePublic } from "@/src/access/roles"
 import { saveSteps } from "@/src/access/steps";
 import { documentMediaTypes } from "@/src/core/document-types";
 import { document, person } from "@/src/core/schema";
-import { applyKeys, elapsedBucket, elapsedBuckets } from "@/src/hiring/intake";
+import { applyKeys } from "@/src/hiring/intake-rate-limits"; import { elapsedBucket, elapsedBuckets } from "@/src/hiring/intake";
 import { application, applicationHistory, intakeAttempt } from "@/src/hiring/schema";
 import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
 import { setHumanCheckForTests, type HumanCheck } from "@/src/platform/captcha";
