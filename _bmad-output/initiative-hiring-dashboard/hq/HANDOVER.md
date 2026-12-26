@@ -272,3 +272,5 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 
 2026-12-26: epic 25, readable code (the owner's rules, `CLAUDE.md`). Every brief says: read CLAUDE.md first. No PR may add a file to `scripts/long-files.json` or raise a number.
 2026-12-26: story 22.13 attachments: "Ready to build". Own Sonnet build thread, migration 0092.
+
+Threads open 2026-12-26 (Sonnet): attachments build `claude/request-attachments` (0092); readable code A `claude/readable-hiring-screens`, B `claude/readable-hiring-data`, each sending several small PRs. Time off part 1 in its own thread (0091). To open later: time off 24.3 with 24.4, readable code C and D, the move, the tests.
