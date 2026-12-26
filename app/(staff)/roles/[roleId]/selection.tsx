@@ -13,7 +13,8 @@ import { DeclineDialog } from "./bulk-decline-dialog";
 import { MoveDialog } from "./bulk-move-dialog";
 import { SendDialog } from "./bulk-send-dialog";
 import type { Person } from "./use-bulk-run";
-import { CreateDialog, type PickableCandidate } from "./share-links-card";
+import { CreateDialog } from "./create-share-link-dialog";
+import type { PickableCandidate } from "./share-link-picks";
 
 /**
  * Story 7.15 (E07-REQ-88..90) and story 16.4: tick open candidates in the
