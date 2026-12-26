@@ -11,7 +11,10 @@ import { AccessRefusedError } from "@/src/access";
 import { Refused } from "@/app/(staff)/refused";
 import { ROLE_PERMISSIONS } from "@/src/identity/permissions";
 import { accessFor, actorFor, addCandidateOk, addUser, auditEvents, openRole, ownerDb, resetDatabase, signIn } from "./helpers";
+import { requestActions } from "./fixtures/staff-access-requests";
 import { TEST_BASE_URL } from "./test-env";
+import { snapshot } from "./staff-access-snapshot";
+import { TIME_OFF_PAGES, timeOffActions } from "./staff-access-time-off";
 
 const request = vi.hoisted(() => ({ cookie: "", kept: [] as unknown[][] }));
 vi.mock("next/headers", () => ({
@@ -58,19 +61,6 @@ beforeAll(async () => {
   request.cookie = await signIn("sam@example.org");
 });
 
-/** Every row of every table but the sign-in ones and the audit log. */
-async function snapshot() {
-  const tables = await ownerDb().execute(
-    sql`SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('audit_event', 'session', 'verification') ORDER BY tablename`,
-  );
-  const out: Record<string, string> = {};
-  for (const { tablename } of tables.rows as { tablename: string }[]) {
-    const rows = await ownerDb().execute(sql.raw(`SELECT md5(coalesce(string_agg(t::text, '|' ORDER BY t::text), '')) AS h FROM "${tablename}" t`));
-    out[tablename] = String(rows.rows[0].h);
-  }
-  return out;
-}
-
 const staffEvents = async () => (await auditEvents()).filter((e) => e.actorUserId === staffId);
 
 // Pages -------------------------------------------------------------------
@@ -84,6 +74,7 @@ const staffEvents = async () => (await auditEvents()).filter((e) => e.actorUserI
  */
 type PageDecision = "refused" | "home" | "own" | "closed" | "public" | { redirect: string };
 const PAGES: Record<string, PageDecision> = {
+  ...TIME_OFF_PAGES,
   "app/(staff)/(home)/page.tsx": "home",
   "app/(staff)/today/page.tsx": "refused",
   "app/(staff)/access-log/page.tsx": { redirect: "/settings/access-log" },
@@ -266,6 +257,9 @@ const ROUTES: Record<string, RouteDecision> = {
   "app/(staff)/interviews/confirm/[token]/route.ts": { method: "GET", status: 403 },
   "app/(staff)/interviews/decline/[token]/route.ts": { method: "GET", status: 403 },
   "app/(staff)/my-calendar/connect/route.ts": { method: "POST", status: 403 },
+  "app/(staff)/communications/requests/[id]/files/route.ts": { method: "GET", status: 404 },
+  "app/(staff)/communications/requests/files/[id]/route.ts": { method: "GET", status: 404 },
+  "app/(staff)/communications/requests/upload/route.ts": { method: "POST", status: 404 },
   "app/(staff)/records/export/candidates/[personId]/route.ts": { method: "GET", status: 403 },
   "app/(staff)/records/export/system/route.ts": { method: "GET", status: 403 },
   // Story 21.2: the receipt module is closed here, so there is nothing (receipts-add.test.ts opens it).
@@ -526,24 +520,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     addToPlanAction: () => [{ title: "x", places: [{ placeId: X(), days: ["2027-01-10"] }], notes: "", audience: "", eventId: "" }],
   },
   // Story 22.3: requests are everyone's once the module is open; here it is closed (communication-requests.test.ts).
-  [`${APP}/communications/requests/actions.ts`]: {
-    sendRequestAction: () => [{ what: "x", audience: "x", when: "unsure", date: "", note: "" }],
-    changeRequestAction: () => [X(), "2027-01-05T00:00:00.000Z", { what: "x", audience: "x", when: "unsure", date: "", note: "" }],
-    takeBackRequestAction: () => [X(), "2027-01-05T00:00:00.000Z"],
-    declineRequestAction: () => [X(), "2027-01-05T00:00:00.000Z", "x"],
-    markAnswersSeenAction: () => [[]],
-    sayYesAction: () => [X(), "2027-01-05T00:00:00.000Z", { level: 1, placeIds: [], when: "event", date: "", weeks: "", jobs: [], line: "" }],
-    askTheAskerAction: () => [X(), "2027-01-05T00:00:00.000Z", "x"],
-    writeBackAction: () => [X(), "2027-01-05T00:00:00.000Z", "x"],
-    settleChangeAction: () => [X(), "2027-01-05T00:00:00.000Z", ""],
-    setJobDoneAction: () => [X(), { done: true, link: "" }],
-    saveBriefAction: () => [X(), { version: "x", values: {} }],
-    markSentAction: () => [X(), "x", true],
-    askForFactsAction: () => [X(), "x", "https://example.org"],
-    checkFactsAction: () => [X(), "x", { right: true, note: "" }],
-    addJobAction: () => [X(), "design"],
-    removeJobAction: () => [X()],
-  },
+  [`${APP}/communications/requests/actions.ts`]: requestActions(X),
   [`${APP}/settings/communications/actions.ts`]: {
     connectPlanningCenterAction: () => [{ id: "x", secret: "x" }],
     disconnectPlanningCenterAction: () => [],
@@ -552,6 +529,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     setDesignUrlAction: () => ["https://example.org"],
     saveDeadlinesAction: () => [DEFAULT_DEADLINES],
   },
+  ...timeOffActions({ X, AT, staffId: () => staffId, otherId: () => real.id }),
   [`${APP}/settings/home/actions.ts`]: {
     savePortalLinkAction: () => [null, { place: "tool", name: "Made by staff", line: "", url: "https://example.org", icon: "link" }],
     deletePortalLinkAction: () => [X()],

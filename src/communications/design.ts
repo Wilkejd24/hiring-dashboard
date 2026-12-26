@@ -1,3 +1,4 @@
+import { descriptionWords, inspirationWords, type BriefAttachment } from "./attachment-brief";
 import { addDays, longDay, weekdayOf } from "./days";
 import type { PlaceIcon } from "./model";
 import type { Answers } from "./request";
@@ -116,12 +117,12 @@ export function designDates(finalOn: string | null, today: string, size?: string
 }
 
 /** What a request says, as far as a brief needs it. */
-export type BriefFrom = { what: string; audience: string; onDate: string | null; answers: Answers };
+export type BriefFrom = { what: string; audience: string; onDate: string | null; answers: Answers; attachments?: readonly BriefAttachment[] };
 
 const SIZE_OF: Record<string, (typeof SIZES)[number]> = { Slides: "1920x1080", Social: "1080x1080 square" };
 
 /** The brief in the asker's own words. What only a person knows stays open, and a printed size is never guessed. */
-export function fillBrief({ what, audience, onDate, answers }: BriefFrom, dates: DesignDates): BriefValues {
+export function fillBrief({ what, audience, onDate, answers, attachments = [] }: BriefFrom, dates: DesignDates): BriefValues {
   const { text, lists } = answers;
   const used = lists.used ?? [];
   const printed = used.includes("Something printed");
@@ -136,8 +137,8 @@ export function fillBrief({ what, audience, onDate, answers }: BriefFrom, dates:
     sizes: SIZES.filter((s) => sizes.includes(s)),
     bleeds: printed,
     audience,
-    inspiration: text.links ?? "",
-    description: [
+    inspiration: inspirationWords(text.links ?? "", attachments, BRIEF_TEXT_MAX),
+    description: descriptionWords([
       text.made,
       text.seen && `Who will see it, and what it should do: ${text.seen}`,
       lists.look && `The look: ${lists.look.join(", ")}`,
@@ -145,14 +146,15 @@ export function fillBrief({ what, audience, onDate, answers }: BriefFrom, dates:
       text.designWhy && `Why that day: ${text.designWhy}`,
     ]
       .filter(Boolean)
-      .join("\n"),
+      .join("\n"), attachments, BRIEF_TEXT_MAX),
     fileTypes: FILE_TYPES.filter((t) => (t === ".pdf" ? printed : t === ".jpg" ? used.some((u) => u !== "Something printed") || used.length === 0 : false)),
     stockPhotos: null,
   };
 }
 
 /** `placeIds`: only on work from before 22.7, which named its places. `touched`: what a person changed. */
-export type StoredBrief = { placeIds?: string[]; values?: BriefValues; touched?: string[] };
+/** `sentAt`: the moment it was marked sent (story 22.13), to count what was added since. */
+export type StoredBrief = { placeIds?: string[]; values?: BriefValues; touched?: string[]; sentAt?: string };
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 

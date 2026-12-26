@@ -31,8 +31,8 @@ const OFF: FullAccess = { appRole: "staff", onboardingLevel: "off", receiptsLeve
 
 describe("one rule", () => {
   it("a level that is missing or unknown counts as off", () => {
-    const outside = permissions.filter((p) => p !== "communications.own_job");
-    expect(permissions.filter((p) => can({ appRole: "staff" }, p))).toEqual(["communications.own_job"]);
+    const outside = permissions.filter((p) => p !== "communications.own_job" && p !== "time_off.use");
+    expect(permissions.filter((p) => can({ appRole: "staff" }, p))).toEqual(["communications.own_job", "time_off.use"]);
     for (const odd of [undefined, null, "", "Manage", "admin", "everyone", "constructor", "__proto__", 1, true]) {
       const who = { appRole: "staff", onboardingLevel: odd, receiptsLevel: odd, communicationsLevel: odd, financeAccess: odd === true ? "true" : odd, communicationsAccess: odd === true ? 1 : odd } as unknown as Access;
       for (const p of outside) expect(can(who, p), `${String(odd)} ${p}`).toBe(false);

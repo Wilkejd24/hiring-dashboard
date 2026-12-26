@@ -7,7 +7,7 @@ import { storageDeletedTx, storageDeleteFailedTx } from "@/src/hiring/purge";
 import { storageDeletion } from "@/src/hiring/schema";
 import { getDb, type Tx } from "@/src/platform/db";
 import { getFileStore } from "@/src/platform/files";
-import { sniffReceiptFile } from "@/src/receipts/file-kind";
+import { sniffPictureOrPdf } from "@/src/core/file-kind";
 import { RECEIPT_FILE_MAX_BYTES } from "@/src/receipts/model";
 import { applyPersonTx, applySharedTx, lockMove, MissingCopy } from "@/src/receipts/move/apply";
 import { personSchema, sharedSchema } from "@/src/receipts/move/input";
@@ -215,7 +215,7 @@ export async function storeMoveFile(actor: Actor | null, input: { fileId: string
     const slot = FILE_VARIANTS.find((v) => v === input.slot);
     if (!slot || !fileId || fileId.length > 100) throw new Refusal("invalid_input", UNREADABLE);
     if (!bytes.byteLength || bytes.byteLength > MAX_BYTES[slot]) throw new Refusal("too_large", "A file is larger than the limit.");
-    const type = sniffReceiptFile(bytes);
+    const type = sniffPictureOrPdf(bytes);
     const usable = slot === "original" ? type !== null : type === "image/jpeg";
     const sha256 = sha256Of(bytes);
     const id = keyFor(fileId, slot, sha256);

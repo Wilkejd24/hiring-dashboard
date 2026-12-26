@@ -10,13 +10,13 @@ import {
   getAskForm,
   listMyRequests,
   listUnseenAnswers,
-  listWaitingRequests,
   markAnswersSeen,
   REQUEST_CHANGED,
   REQUEST_GONE,
   sendRequest,
   takeBackRequest,
 } from "@/src/access/communication-requests";
+import { listWaitingRequests } from "@/src/access/communication-waiting";
 import { deleteItem, getAddForm, getItem } from "@/src/access/communications";
 import { askTheAsker, getRequest, listAllJobs, listDoneThisMonth, listMyJobs, sayYes, setJobDone, settleChange, writeBack, type YesInput } from "@/src/access/communication-answers";
 import { getDeadlines, saveDeadlines } from "@/src/access/communications-settings";

@@ -4,6 +4,7 @@ import Link from "@/app/ui/link";
 import { link } from "@/app/ui/styles";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getLeaving, getLeftReceipts, type Leaving, type Left } from "@/src/access/leaving";
+import { getLeftTimeOff } from "@/src/access/time-off-setup";
 import { errorFields } from "@/src/core/log";
 import type { StaffSession } from "@/src/identity/session";
 import { countWords, needsWords } from "@/src/receipts/hand-in-model";
@@ -24,9 +25,10 @@ export async function BeforeYoureDone({ staff, userId }: { staff: StaffSession; 
   const finance = await financeInUse();
   let left: Left | null;
   let leaving: Leaving | null;
+  let timeOff: Awaited<ReturnType<typeof getLeftTimeOff>>;
   try {
     const actor = actorFromSession(staff);
-    [left, leaving] = await Promise.all([getLeftReceipts(actor, userId), getLeaving(actor, userId)]);
+    [left, leaving, timeOff] = await Promise.all([getLeftReceipts(actor, userId), getLeaving(actor, userId), getLeftTimeOff(actor, userId)]);
   } catch (error) {
     if (!isAccessRefused(error)) console.error("leaving list failed", errorFields(error));
     return (
@@ -40,7 +42,7 @@ export async function BeforeYoureDone({ staff, userId }: { staff: StaffSession; 
   const receipts = left && left.receipts + left.trips > 0 ? left : null;
   const links = leaving.links.length + leaving.hiddenLinks;
   const interviews = leaving.interviews.length + leaving.hiddenInterviews;
-  if (!receipts && !links && !interviews && !leaving.calendar) {
+  if (!receipts && !links && !interviews && !leaving.calendar && !timeOff) {
     return (
       <Section>
         <p className="text-base" data-testid="leaving-nothing">
@@ -95,6 +97,19 @@ export async function BeforeYoureDone({ staff, userId }: { staff: StaffSession; 
           <Link href="/settings/calendar" className={`${link} inline-flex min-h-11 items-center text-base`}>
             Calendar settings
           </Link>
+        </Card>
+      ) : null}
+      {timeOff ? (
+        <Card title="Time off" data-testid="leaving-time-off">
+          {timeOff.waiting ? <p className="text-base">{timeOff.waiting === 1 ? "A request of theirs was" : `${timeOff.waiting} requests of theirs were`} still waiting. Nobody needs to answer now.</p> : null}
+          {timeOff.job ? (
+            <>
+              <p className="text-base">{timeOff.job === "approver" ? "They were the one who answers requests." : "They were the backup for answering requests."} Choose someone else.</p>
+              <Link href="/settings/time-off" className={`${link} inline-flex min-h-11 items-center text-base`}>
+                Time off settings
+              </Link>
+            </>
+          ) : null}
         </Card>
       ) : null}
     </Section>

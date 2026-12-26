@@ -11,7 +11,8 @@ import {
   isAssessmentKey,
   type AssessmentKey,
 } from "@/src/hiring/assessments";
-import { assessmentValues, OneAssessment } from "../../../../../(apply)/assessment-fields";
+import { assessmentValues } from "../../../../../(apply)/assessment-fields";
+import { OneAssessment } from "../../../../../(apply)/one-assessment";
 import { formatDay } from "../../../../format";
 import { recordAssessmentAction } from "../../../assessment-actions";
 import { announceSaved, Dialog, ErrorBox, primaryButton, secondaryButton, textButton, useUnsavedGuard, useFormChanged } from "../../../ui";

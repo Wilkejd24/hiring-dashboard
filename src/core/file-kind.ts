@@ -1,10 +1,10 @@
-/** What a receipt file is, from its first bytes, never from its name. No imports, so the browser uses it too. */
+/** Whether a file is a photo or a PDF, from its first bytes, never from its name. No imports, so the browser uses it too. */
 
-export type ReceiptMediaType = "image/jpeg" | "image/png" | "image/heic" | "application/pdf";
+export type PictureOrPdfType = "image/jpeg" | "image/png" | "image/heic" | "application/pdf";
 
 const ascii = (bytes: Uint8Array, from: number, to: number) => String.fromCharCode(...bytes.subarray(from, to));
 
-export function sniffReceiptFile(bytes: Uint8Array): ReceiptMediaType | null {
+export function sniffPictureOrPdf(bytes: Uint8Array): PictureOrPdfType | null {
   if (bytes.length < 12) return null;
   if (ascii(bytes, 0, 5) === "%PDF-") return "application/pdf";
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
