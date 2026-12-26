@@ -32,6 +32,8 @@ export const STAFF_ROUTES = [
   "/keep-in-mind",
   "/my-calendar",
   "/my-tasks",
+  "/time-off",
+  "/settings/time-off",
   "/onboarding",
   "/onboarding/[applicationId]",
   "/receipts",

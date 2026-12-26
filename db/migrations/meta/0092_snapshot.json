@@ -1,6 +1,6 @@
 {
-  "id": "be22bae9-bf1d-4509-9c43-530b29416685",
-  "prevId": "7f6fab92-b497-4cd7-84fd-1e3e1a5c8027",
+  "id": "ac58a713-21a4-4ebb-a04a-215524c558af",
+  "prevId": "88e377f5-2979-4e8a-abde-1e234f489fbe",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -11952,6 +11952,345 @@
         "communication_attachment_small_key_shape": {
           "name": "communication_attachment_small_key_shape",
           "value": "\"communication_attachment\".\"thumbnail_key\" ~ '^[a-z]+/[0-9a-f-]{36}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.time_off": {
+      "name": "time_off",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "person_id": {
+          "name": "person_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "first_day": {
+          "name": "first_day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_day": {
+          "name": "last_day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "part": {
+          "name": "part",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'all'"
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'asked'"
+        },
+        "asked_of": {
+          "name": "asked_of",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "answered_by": {
+          "name": "answered_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "answered_at": {
+          "name": "answered_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "answer_seen_at": {
+          "name": "answer_seen_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "emailed_state": {
+          "name": "emailed_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "added_by": {
+          "name": "added_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "replaces": {
+          "name": "replaces",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "time_off_person_idx": {
+          "name": "time_off_person_idx",
+          "columns": [
+            {
+              "expression": "person_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "last_day",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "time_off_last_day_idx": {
+          "name": "time_off_last_day_idx",
+          "columns": [
+            {
+              "expression": "last_day",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "time_off_person_id_user_id_fk": {
+          "name": "time_off_person_id_user_id_fk",
+          "tableFrom": "time_off",
+          "tableTo": "user",
+          "columnsFrom": [
+            "person_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "time_off_asked_of_user_id_fk": {
+          "name": "time_off_asked_of_user_id_fk",
+          "tableFrom": "time_off",
+          "tableTo": "user",
+          "columnsFrom": [
+            "asked_of"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "time_off_answered_by_user_id_fk": {
+          "name": "time_off_answered_by_user_id_fk",
+          "tableFrom": "time_off",
+          "tableTo": "user",
+          "columnsFrom": [
+            "answered_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "time_off_added_by_user_id_fk": {
+          "name": "time_off_added_by_user_id_fk",
+          "tableFrom": "time_off",
+          "tableTo": "user",
+          "columnsFrom": [
+            "added_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "time_off_replaces_time_off_id_fk": {
+          "name": "time_off_replaces_time_off_id_fk",
+          "tableFrom": "time_off",
+          "tableTo": "time_off",
+          "columnsFrom": [
+            "replaces"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "time_off_days_in_order": {
+          "name": "time_off_days_in_order",
+          "value": "\"time_off\".\"last_day\" >= \"time_off\".\"first_day\""
+        },
+        "time_off_part_allowed": {
+          "name": "time_off_part_allowed",
+          "value": "\"time_off\".\"part\" in ('all', 'morning', 'afternoon')"
+        },
+        "time_off_part_of_one_day": {
+          "name": "time_off_part_of_one_day",
+          "value": "\"time_off\".\"part\" = 'all' or \"time_off\".\"first_day\" = \"time_off\".\"last_day\""
+        },
+        "time_off_state_allowed": {
+          "name": "time_off_state_allowed",
+          "value": "\"time_off\".\"state\" in ('asked', 'yes', 'no', 'cancelled')"
+        },
+        "time_off_no_has_reason": {
+          "name": "time_off_no_has_reason",
+          "value": "\"time_off\".\"state\" <> 'no' or \"time_off\".\"reason\" <> ''"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.time_off_settings": {
+      "name": "time_off_settings",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "smallint",
+          "primaryKey": true,
+          "notNull": true,
+          "default": 1
+        },
+        "approver_id": {
+          "name": "approver_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "backup_id": {
+          "name": "backup_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "time_off_settings_approver_id_user_id_fk": {
+          "name": "time_off_settings_approver_id_user_id_fk",
+          "tableFrom": "time_off_settings",
+          "tableTo": "user",
+          "columnsFrom": [
+            "approver_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "time_off_settings_backup_id_user_id_fk": {
+          "name": "time_off_settings_backup_id_user_id_fk",
+          "tableFrom": "time_off_settings",
+          "tableTo": "user",
+          "columnsFrom": [
+            "backup_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "time_off_settings_updated_by_user_id_fk": {
+          "name": "time_off_settings_updated_by_user_id_fk",
+          "tableFrom": "time_off_settings",
+          "tableTo": "user",
+          "columnsFrom": [
+            "updated_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "time_off_settings_one_row": {
+          "name": "time_off_settings_one_row",
+          "value": "\"time_off_settings\".\"id\" = 1"
+        },
+        "time_off_settings_two_people": {
+          "name": "time_off_settings_two_people",
+          "value": "\"time_off_settings\".\"approver_id\" <> \"time_off_settings\".\"backup_id\""
         }
       },
       "isRLSEnabled": false
