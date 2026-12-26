@@ -1,73 +1,26 @@
 "use client";
 
+// The buttons, ⋯ More menu and dialogs in the profile's header.
+
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { TemplateOption } from "@/src/access/messages";
-import { defaultDecisionTemplate, type SendableMessageKind } from "@/src/comms/model";
-import type { Stage } from "@/src/hiring/setup-definition";
-import { Dialog, primaryButton, secondaryButton, textButton } from "../../../ui";
-import { ArchiveDialog, DeleteDialog } from "./archive-controls";
+import { useEffect, useRef, useState } from "react";
+import type { SendableMessageKind } from "@/src/comms/model";
+import { secondaryButton } from "../../../ui";
 import { ChangeStartDateDialog } from "./change-start-date-dialog";
 import { EditDetailsDialog } from "./edit-details-dialog";
 import { HiredDialog } from "./hired-dialog";
-import { DECISION_EVENT, STAGE_MOVE_EVENT, type DecisionAnnounced, type StageMoveAnnounced } from "./move-announcements";
 import { SendMessageDialog } from "./send-message-dialog";
 import { AddToRoleDialog } from "../../../../keep-in-mind/add-to-role-dialog";
 import { KeepDialog } from "../../../../keep-in-mind/keep-dialog";
-import { MoreMenu, PanelDialog, type MoreItem } from "./more-menu";
-import { MoveMenu, ReopenButton, type Candidate } from "./move-menu";
+import { MoreMenu, type MoreItem } from "./more-menu";
+import { MoveMenu, ReopenButton } from "./move-menu";
 import { NoteDialog } from "./note-dialog";
-import type { Mentionable } from "@/src/hiring/mention-text";
 import { ScheduleInterviewDialog } from "./schedule-interview-dialog";
 import { onOpenProfileDialog } from "./profile-dialogs";
 import { useShowAllSections } from "./show-all-sections";
-
-export type ProfileActionsProps = {
-  applicationId: string;
-  roleId: string;
-  personId: string;
-  name: string;
-  candidate: Candidate;
-  applicationCount: number;
-  /** What this user may do on this application (archived applications hide every write). */
-  can: {
-    move: boolean;
-    reopen: boolean;
-    message: boolean;
-    note: boolean;
-    edit: boolean;
-    records: boolean;
-    links: boolean;
-    archive: boolean;
-    delete: boolean;
-    /** Story 8.1 (E08-REQ-07): change a Hired application's start date. */
-    startDate: boolean;
-    /** Epic 14 (E14-REQ-10): Schedule interview, for an open, unarchived application. */
-    interview: boolean;
-    /** Story 16.8: Add to another role, and Keep in mind. */
-    reuse: boolean;
-  };
-  /** Story 16.8: the person's keep-in-mind mark, or null. */
-  kept: { note: string | null } | null;
-  /** Who "@" offers in the note dialog. */
-  mentionable: Mentionable[];
-  /** Story 8.1: a Hired application's start date (`YYYY-MM-DD`), or null (a hire from before start dates were asked for). */
-  startDate: string | null;
-  email: string | null;
-  templates: TemplateOption[];
-  /** A Sent decision message or a logged decision already tells the candidate (no prompt after a decline). */
-  told: boolean;
-  stages: Stage[];
-  currentStageId: string;
-  details: { applicationId: string; name: string; email: string; phone: string; source: string };
-  /** The "Setup version N · added <date>" line, kept in the More menu. */
-  addedLine: string;
-  recordsPanel: ReactNode | null;
-  linksPanel: ReactNode | null;
-  otherPanel: ReactNode | null;
-  /** E07-REQ-17: the dialog the address asks to open on load (already checked against permissions on the server). */
-  initialOpen: "message" | "note" | "move" | "edit" | null;
-};
+import { MessagePromptDialogs, useMessagePrompts } from "./message-prompts";
+import type { ProfileActionsProps } from "./profile-actions-props";
+import { ProfileRecordDialogs } from "./profile-record-dialogs";
 
 /**
  * Story 8 (E07-REQ-10..18): Move ▾ (or Reopen…), Message and Note, then the
@@ -93,10 +46,6 @@ export function ProfileActions(p: ProfileActionsProps) {
   const [addToRole, setAddToRole] = useState(false);
   const [keep, setKeep] = useState(false);
   const interviewButton = useRef<HTMLButtonElement>(null);
-  // E05-REQ-45: the outcome's template, or none (the message opens empty).
-  const [prompt, setPrompt] = useState<{ template: TemplateOption | null } | null>(null);
-  // Story 9.6 (E09-REQ-24): after a move to a stage with a suggested template, "Send {template name}?".
-  const [suggest, setSuggest] = useState<TemplateOption | null>(null);
   const messageButton = useRef<HTMLButtonElement>(null);
   const noteButton = useRef<HTMLButtonElement>(null);
   const moreButton = useRef<HTMLButtonElement>(null);
@@ -135,31 +84,8 @@ export function ProfileActions(p: ProfileActionsProps) {
     [],
   );
 
-  // E05-REQ-38: after a decline or a hire the profile offers a decision message (the Move dialog announces it).
-  useEffect(() => {
-    const onDecision = (e: Event) => {
-      const { applicationId, outcome } = (e as CustomEvent<DecisionAnnounced>).detail;
-      const now = latest.current;
-      if (applicationId !== now.applicationId || !now.can.message || !now.email || now.told) return;
-      setPrompt({ template: defaultDecisionTemplate(now.templates, outcome) });
-    };
-    window.addEventListener(DECISION_EVENT, onDecision);
-    return () => window.removeEventListener(DECISION_EVENT, onDecision);
-  }, []);
-
-  useEffect(() => {
-    const onMove = (e: Event) => {
-      const { applicationId, stageId } = (e as CustomEvent<StageMoveAnnounced>).detail;
-      const now = latest.current;
-      if (applicationId !== now.applicationId || !now.can.message || !now.email) return;
-      const suggestedId = now.stages.find((s) => s.id === stageId)?.suggestedTemplateId;
-      // A retired template is not in the list, so nothing is offered for it.
-      const template = suggestedId ? now.templates.find((t) => t.id === suggestedId) : undefined;
-      if (template) setSuggest(template);
-    };
-    window.addEventListener(STAGE_MOVE_EVENT, onMove);
-    return () => window.removeEventListener(STAGE_MOVE_EVENT, onMove);
-  }, []);
+  // E05-REQ-38 and story 9.6: the offers to send a message.
+  const prompts = useMessagePrompts(latest);
 
   const [showAll, setShowAll] = useShowAllSections();
   const hasEmail = Boolean(p.email);
@@ -319,55 +245,7 @@ export function ProfileActions(p: ProfileActionsProps) {
           initialKind={startWith?.kind ?? "update"}
         />
       ) : null}
-      {p.can.message && p.email ? (
-        <Dialog open={suggest !== null} onClose={() => setSuggest(null)} title={suggest ? `Send ${suggest.name}?` : ""} testId="stage-suggestion">
-          <p className="text-base">
-            This stage suggests the {suggest?.name} message for {p.candidate.firstName}. It opens filled in for you to edit; nothing is sent until you press Send.
-          </p>
-          <div className="mt-4 flex justify-end gap-2">
-            <button type="button" className={`${textButton} min-h-11`} onClick={() => setSuggest(null)}>
-              Not now
-            </button>
-            <button
-              type="button"
-              className={`${primaryButton} min-h-11`}
-              onClick={() => {
-                setStartWith(suggest ? { templateId: suggest.id, kind: suggest.kind } : null);
-                setSuggest(null);
-                setMessage(true);
-              }}
-            >
-              {suggest ? `Open ${suggest.name}` : "Open"}
-            </button>
-          </div>
-        </Dialog>
-      ) : null}
-      {p.can.message && p.email ? (
-        <Dialog open={prompt !== null} onClose={() => setPrompt(null)} title="Send a decision message?" testId="decision-prompt">
-          <p className="text-base">
-            Let {p.candidate.firstName} know the decision.{" "}
-            {prompt?.template
-              ? `The message opens with the ${prompt.template.name} template for you to edit.`
-              : "There's no template for this decision, so the message opens empty for you to write."}
-          </p>
-          <div className="mt-4 flex justify-end gap-2">
-            <button type="button" className={textButton} onClick={() => setPrompt(null)}>
-              Not now
-            </button>
-            <button
-              type="button"
-              className={primaryButton}
-              onClick={() => {
-                setStartWith({ templateId: prompt?.template?.id ?? null, kind: "decision" });
-                setPrompt(null);
-                setMessage(true);
-              }}
-            >
-              Write decision message
-            </button>
-          </div>
-        </Dialog>
-      ) : null}
+      {p.can.message && p.email ? <MessagePromptDialogs p={p} {...prompts} setStartWith={setStartWith} setMessage={setMessage} /> : null}
       {p.can.edit ? (
         <EditDetailsDialog
           details={p.details}
@@ -378,43 +256,7 @@ export function ProfileActions(p: ProfileActionsProps) {
           }}
         />
       ) : null}
-      <PanelDialog open={panel === "records"} onClose={() => {
-          setPanel(null);
-          backToMore();
-        }} title="Records and legal hold" testId="records-dialog">
-        {p.recordsPanel}
-      </PanelDialog>
-      <PanelDialog open={panel === "links"} onClose={() => {
-          setPanel(null);
-          backToMore();
-        }} title="Committee links" testId="links-dialog">
-        {p.linksPanel}
-      </PanelDialog>
-      <PanelDialog open={panel === "other"} onClose={() => {
-          setPanel(null);
-          backToMore();
-        }} title="Other applications" testId="other-applications">
-        {p.otherPanel}
-      </PanelDialog>
-      {p.can.archive ? (
-        <ArchiveDialog open={archive} onClose={() => {
-          setArchive(false);
-          backToMore();
-        }} applicationId={p.applicationId} name={p.name} applicationCount={p.applicationCount} />
-      ) : null}
-      {p.can.delete ? (
-        <DeleteDialog
-          open={remove}
-          onClose={() => {
-            setRemove(false);
-            backToMore();
-          }}
-          applicationId={p.applicationId}
-          roleId={p.roleId}
-          name={p.name}
-          applicationCount={p.applicationCount}
-        />
-      ) : null}
+      <ProfileRecordDialogs p={p} panel={panel} setPanel={setPanel} archive={archive} setArchive={setArchive} remove={remove} setRemove={setRemove} backToMore={backToMore} />
     </>
   );
 }
