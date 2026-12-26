@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { button } from "@/components/controls/styles";
-import { PdfPages, Zoom, Zoomable } from "@/app/(staff)/receipts/pages-view";
+import { PdfPages, Zoom, Zoomable } from "@/components/files/pages-view";
 
 type Opened = { file: File; url: string; kind: "pdf" | "image" | "other" };
 

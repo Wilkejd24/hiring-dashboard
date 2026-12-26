@@ -6,7 +6,8 @@ import { declineApplication, moveStage, recordHire, recordWithdrawal, reopenAppl
 import { getHirePrep } from "@/data/access/onboarding-reads";
 import { fail, type ActionResult } from "@/data/core/result";
 import type { HirePrep } from "@/data/hiring/hire-start-date";
-import { actor, bare, guarded, revalidateHiring, type FormState } from "./hiring-action-guard";
+import { bare, guarded, revalidateHiring, type FormState } from "../../../data/access/hiring-action-guard";
+import { actor } from "@/data/access/staff-actor";
 
 export type MoveKind = "stage" | "decline" | "withdrew" | "hire" | "reopen";
 

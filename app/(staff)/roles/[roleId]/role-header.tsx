@@ -7,7 +7,7 @@ import { ChevronRight } from "@/components/icons/icons";
 import { chipClass } from "@/components/display/chip";
 import { button } from "@/components/controls/styles";
 import { formatDay } from "@/components/formatting/format";
-import { FlagBadges, RoleStatusBadge } from "../badges";
+import { FlagBadges, RoleStatusBadge } from "@/components/candidate/badges";
 import { PostingActions } from "./posting-actions";
 import { RoleStatusMenu, type RoleMenuLink } from "./status-menu";
 

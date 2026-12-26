@@ -1,7 +1,8 @@
 /** The "Job listing" fields: department, location, employment type, one-line hook and card photo. */
 import { CARD_PHOTOS } from "@/data/hiring/card-photos";
 import { EMPLOYMENT_TYPES, LISTING_FIELD_MAX_LENGTH, LISTING_HOOK_MAX_LENGTH } from "@/data/hiring/model";
-import { FieldError, inputClass } from "../../ui";
+import { FieldError } from "@/components/forms/form-messages";
+import { inputClass } from "@/components/controls/styles";
 import type { Listing } from "./listing-values";
 
 export function JobListingFields({

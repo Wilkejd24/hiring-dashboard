@@ -1,14 +1,16 @@
 import { eq } from "drizzle-orm";
 import { type ActionResult } from "@/data/core/result";
 import { type Tx } from "@/data/platform/db";
-import { firstName, meets, REASON_MAX, UNDO_MS, waitsFor } from "@/data/time-off/model";
+import { meets, REASON_MAX, UNDO_MS, waitsFor } from "@/data/time-off/model";
 import { activePerson, hasChange, lockPerson, lockTimeOff, ownerOf, readOwnBetween, type Locked } from "@/data/time-off/queries";
 import { timeOff } from "@/data/time-off/schema";
 import { Refusal } from "./communications";
 import { type Actor, type UserActor } from "./index";
 import { giveWayTx } from "./time-off-agreed";
-import { after, approverTx, change, CHANGED, CHECK, decides, GONE, isId, stampOf, text } from "./time-off-change";
+import { after, approverTx, change, CHANGED, CHECK, decides, GONE, stampOf, text } from "./time-off-change";
 import { sendAnswerEmailLater } from "./time-off-email";
+import { firstNameOrAll } from "@/data/core/first-name";
+import { isId } from "@/data/core/ids";
 
 /** Saying yes or no, and Undo (story 24.2). Someone else's request answers like one that isn't there. */
 
@@ -46,7 +48,7 @@ export async function answerTimeOff(actor: Actor | null, id: string, stamp: stri
     // After a no the old days stand, and the request still says which days it was about.
     const replaces = yes ? await giveWayTx(tx, row.replaces) : row.replaces;
     await tx.update(timeOff).set({ state: yes ? "yes" : "no", reason, replaces, answeredBy: a.userId, answeredAt: at, answerSeenAt: null, updatedAt: at }).where(eq(timeOff.id, id));
-    return { id, stamp: at.toISOString(), name: firstName(person.name), replaces };
+    return { id, stamp: at.toISOString(), name: firstNameOrAll(person.name), replaces };
   }, (r) => ({ replaces: r.replaces }));
   if (result.ok) sendAnswerEmailLater(id);
   return result;
@@ -76,6 +78,6 @@ export async function undoYes(actor: Actor | null, id: string, stamp: string, no
     await restoreTx(tx, row);
     const at = after(row);
     await tx.update(timeOff).set({ state: "asked", answeredBy: null, answeredAt: null, answerSeenAt: null, updatedAt: at }).where(eq(timeOff.id, id));
-    return { id, stamp: at.toISOString(), name: firstName(person.name), replaces: row.replaces };
+    return { id, stamp: at.toISOString(), name: firstNameOrAll(person.name), replaces: row.replaces };
   }, (r) => ({ replaces: r.replaces }));
 }

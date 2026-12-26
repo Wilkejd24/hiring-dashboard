@@ -1,9 +1,8 @@
 "use client";
 
 import { useId } from "react";
-import { select } from "@/components/controls/styles";
+import { select, secondaryButton } from "@/components/controls/styles";
 import type { SearchRole } from "@/data/access/search";
-import { secondaryButton } from "../roles/ui";
 
 /**
  * E02-UX-92: the "In" menu. All roles (the default) or one role; changing it

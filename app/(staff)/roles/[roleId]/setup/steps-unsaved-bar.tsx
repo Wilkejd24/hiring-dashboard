@@ -1,5 +1,5 @@
 /** What shows while steps or questions have unsaved changes: the warning, Save and Discard. */
-import { primaryButton, textButton } from "../../ui";
+import { primaryButton, textButton } from "@/components/controls/styles";
 
 export function StepsUnsavedBar({
   part,

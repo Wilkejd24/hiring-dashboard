@@ -18,10 +18,9 @@ import { errorFields } from "@/data/core/log";
 import { fail, type ActionResult } from "@/data/core/result";
 import type { TemplateTaskFormInput } from "@/data/hiring/onboarding-template-model";
 import { requireStaffSession } from "@/data/identity/session";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 /** Server actions for Settings → Onboarding (Epic 8, story 8.3). Each goes through the data access layer. */
-
-const FAILED_MESSAGE = "Couldn't reach the dashboard. Check your connection and try again.";
 
 async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
   const actor = actorFromSession(await requireStaffSession());
@@ -31,7 +30,7 @@ async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Prom
   } catch (error) {
     // An unexpected error becomes a form error, so the dialog keeps what was typed (E02-UX-99).
     console.error("onboarding template action failed", errorFields(error));
-    return fail("save_failed", FAILED_MESSAGE);
+    return fail("save_failed", CONNECTION);
   }
   if (result.ok) revalidatePath("/settings/onboarding", "layout");
   return result;

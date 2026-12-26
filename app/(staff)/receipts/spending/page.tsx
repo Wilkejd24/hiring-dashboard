@@ -12,7 +12,7 @@ import { requireStaffSession } from "@/data/identity/session";
 import { formatCents } from "@/data/receipts/money";
 import { MILEAGE, NO_ACCOUNT, periodLabels, periodName, periodRange, spendingPeriods, toDay, toPeriod } from "@/data/receipts/spending";
 import { button, input } from "@/components/controls/styles";
-import { tripCount } from "../mileage/format";
+import { tripCount } from "../mileage-format";
 import { chip } from "./chip";
 import { swatch } from "./colors";
 import { accountTitle, Detail } from "./detail";

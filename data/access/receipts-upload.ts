@@ -21,7 +21,8 @@ import {
 import { receipt, receiptFile } from "@/data/receipts/schema";
 import { assertAccess, type Actor } from "./index";
 import { removeStored } from "./remove-stored";
-import { FILE_DELETE_FAILED, isId, own, ownReceiptTx } from "./receipts-own";
+import { FILE_DELETE_FAILED, own, ownReceiptTx } from "./receipts-own";
+import { isId } from "@/data/core/ids";
 
 export type AddReceiptFile = {
   receiptId: string;

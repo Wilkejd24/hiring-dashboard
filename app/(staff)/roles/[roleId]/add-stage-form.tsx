@@ -3,9 +3,9 @@
 // The form that adds a stage at a chosen place.
 
 import { useId, useState } from "react";
-import { select as selectClass } from "@/components/controls/styles";
+import { select as selectClass, inputClass, primaryButton, secondaryButton } from "@/components/controls/styles";
 import { MAX_STAGE_NAME, MAX_STAGES } from "@/data/hiring/setup-text";
-import { inputClass, primaryButton, secondaryButton, useUnsavedGuard } from "../ui";
+import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import type { StageChanges, StageList } from "./use-stage-changes";
 
 /** Where a new stage can go: at the end, first, or after any stage. */

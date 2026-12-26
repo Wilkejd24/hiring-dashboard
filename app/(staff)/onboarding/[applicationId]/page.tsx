@@ -6,8 +6,8 @@ import { LIMITED_RULE } from "@/data/access/role-limit";
 import { can } from "@/data/identity/permissions";
 import { requireStaffSession } from "@/data/identity/session";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../roles/ui";
-import { OnboardingSubmissions } from "../../roles/[roleId]/applications/[applicationId]/onboarding-submissions";
+import { SavedMessage } from "@/components/display/saved-message";
+import { OnboardingSubmissions } from "./onboarding-submissions";
 import { PersonView } from "./person-view";
 
 export const dynamic = "force-dynamic";

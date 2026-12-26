@@ -5,9 +5,14 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { ShareLinkItem } from "@/data/access/share-links";
-import { announceSaved, Dialog, ErrorBox, primaryButton, textButton, useUnsavedGuard, useChanged } from "../ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { primaryButton, textButton } from "@/components/controls/styles";
+import { useUnsavedGuard, useChanged } from "@/components/unsaved-work/leaving";
 import { setShareLinkCandidatesAction } from "../share-link-actions";
 import { CandidatePicks, OUTCOME_NOTE, type PickableCandidate, type Problem, type RoleCandidate } from "./share-link-picks";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /**
  * E03-REQ-18: add and remove picks on an Active link. Every current pick is
@@ -54,7 +59,7 @@ export function EditDialog({
         announceSaved("Link updated");
         router.refresh();
       } catch {
-        setProblem({ message: "Couldn't save. Check your connection and try again." });
+        setProblem({ message: COULD_NOT_SAVE });
       }
     });
   }

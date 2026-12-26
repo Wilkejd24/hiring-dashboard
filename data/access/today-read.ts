@@ -27,9 +27,10 @@ import { needsYouReasonsTx, type NeedsYouCollected } from "./needs-you";
 import { canSee, roleScopeTx } from "./role-limit";
 import { type UserActor } from "./index";
 import type { ReadTogether, Tx } from "@/data/platform/db";
-import { firstName, DAY_MS } from "./today-words";
+import { DAY_MS } from "./today-words";
 import { todayLines, followUps } from "./today-lines";
 import type { TodayData, TodayInterview } from "./today-shapes";
+import { firstNameOrAll } from "@/data/core/first-name";
 
 export async function todayTx(tx: Tx, a: UserActor, read: ReadTogether, now: Date): Promise<TodayData> {
   // What does not depend on anything else is read at once (`read`).
@@ -99,7 +100,7 @@ export async function todayTx(tx: Tx, a: UserActor, read: ReadTogether, now: Dat
     const on = names.filter((n) => n.interviewId === i.interviewId);
     return {
       ...i,
-      withNames: [...(on.some((n) => n.userId === a.userId) ? ["you"] : []), ...on.filter((n) => n.userId !== a.userId).map((n) => firstName(n.name))],
+      withNames: [...(on.some((n) => n.userId === a.userId) ? ["you"] : []), ...on.filter((n) => n.userId !== a.userId).map((n) => firstNameOrAll(n.name))],
       documents: documents.filter((d) => d.applicationId === i.applicationId).map((d) => ({ id: d.id, fileName: d.fileName, mediaType: d.mediaType, sizeBytes: d.sizeBytes })),
     };
   };

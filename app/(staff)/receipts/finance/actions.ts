@@ -6,6 +6,7 @@ import { markPaidBack, sendBack, undoPaidBack } from "@/data/access/receipts-han
 import { errorFields } from "@/data/core/log";
 import { fail, type ActionResult } from "@/data/core/result";
 import { requireStaffSession } from "@/data/identity/session";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /** Finance's changes to a hand-in (story 21.4). */
 
@@ -22,7 +23,7 @@ async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Prom
   } catch (error) {
     if (isAccessRefused(error)) return fail("forbidden", "You do not have permission to do that.");
     console.error("finance.action_failed", errorFields(error));
-    return fail("save_failed", "Couldn't save. Check your connection and try again.");
+    return fail("save_failed", COULD_NOT_SAVE);
   }
 }
 

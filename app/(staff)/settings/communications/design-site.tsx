@@ -4,8 +4,9 @@ import { useState } from "react";
 import { Card } from "@/components/display/card";
 import { button, input } from "@/components/controls/styles";
 import { DESIGN_URL_MAX } from "@/data/communications/model";
-import { useSave } from "../../communications/use-save";
-import { ErrorBox, useUnsavedGuard } from "../../roles/ui";
+import { useSave } from "@/components/forms/use-save";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { setDesignUrlAction } from "./actions";
 
 /** Story 22.2: where the design team takes requests. Empty hides the button on the design card and brief. */

@@ -3,7 +3,7 @@
 import { ChevronRight, Receipt } from "@/components/icons/icons";
 import Link from "@/components/controls/link";
 import type { ReceiptListRow } from "@/data/access/receipts-add";
-import { dayWords } from "../words";
+import { dayWords } from "@/components/receipts/words";
 import { amount } from "./row-words";
 
 export function DraftRow({ row }: { row: ReceiptListRow }) {

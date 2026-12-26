@@ -6,7 +6,7 @@ import { createUsers, updateUser } from "@/data/access/users";
 import { readPasted } from "@/app/(staff)/settings/users/add/paste";
 import { goingOff, turnOffTitle } from "@/app/(staff)/settings/users/[id]/turning-off";
 import { modulesFor } from "@/components/menu/modules";
-import { settingsFor } from "@/app/(staff)/settings/list";
+import { settingsFor } from "@/components/menu/settings-list";
 import { appRoles, communicationsLevels, onboardingLevels, receiptsLevels } from "@/data/core/app-roles";
 import { user } from "@/data/core/schema";
 import { can, NEW_PERSON_ACCESS, permissions, raises, settledAccess, type Access, type FullAccess } from "@/data/identity/permissions";

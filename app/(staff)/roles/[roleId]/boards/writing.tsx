@@ -2,12 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Dialog, ErrorBox, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../ui";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
+import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { textarea } from "@/components/controls/styles";
 import { PIECE_TEXT_MAX, type PostPiece } from "@/data/hiring/role-posts-model";
 import type { PieceView } from "@/data/hiring/role-posts-view";
 import { savePostTextAction } from "./actions";
 import { RowMenu } from "./row-menu";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /** Writing the kit and posts, seen from the page: what is running, and whether the person has started using the text. */
 
@@ -164,7 +168,7 @@ export function useEditor(piece: PostPiece, view: PieceView): Editor {
       setEditing(false);
       router.refresh();
     } catch {
-      setError("Couldn't save. Check your connection and try again.");
+      setError(COULD_NOT_SAVE);
     } finally {
       setSaving(false);
     }

@@ -15,7 +15,7 @@ import { EmptyState } from "@/components/display/empty-state";
 import { Inbox } from "@/components/icons/icons";
 import { button, link } from "@/components/controls/styles";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { CandidateList, LastContactCell } from "./candidate-list";
 import { ColumnsMenu, ColumnsShell, SelectToggle, ViewPanes, ViewSwitch } from "./columns-shell";
 import { LazyStageBoard } from "./lazy-stage-board";

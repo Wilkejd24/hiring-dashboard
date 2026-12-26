@@ -6,13 +6,15 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Card } from "@/components/display/card";
 import type { Account, ChartYear } from "@/data/access/receipts-setup";
-import { Dialog, ErrorBox, inputClass, secondaryButton, textButton } from "../../roles/ui";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { inputClass, secondaryButton, textButton } from "@/components/controls/styles";
 import { AccountForm } from "./account-form";
 import { setAccountRetiredAction } from "./actions";
 import { YearForm } from "./chart-year-form";
 import { label } from "./field-label";
 import { ImportForm } from "./import-accounts-form";
-import { useSave } from "./use-save";
+import { useSave } from "@/components/forms/use-save";
 
 type Open = { kind: "add" } | { kind: "rename"; account: Account } | { kind: "year" } | { kind: "import" };
 

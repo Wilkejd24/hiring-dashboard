@@ -8,9 +8,12 @@ import type { WriteupView } from "@/data/access/candidates";
 import { WRITEUP_PART_LABELS, writeupParts, type WriteupPart } from "@/data/hiring/model";
 import { formatDayTime } from "@/components/formatting/format";
 import { draftWriteupAction, saveWriteupAction, type WriteupDraftResult, type WriteupResult } from "../../../writeup-actions";
-import { announceSaved, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../../ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
+import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
-const SAVE_FAILED = "Couldn't save. Check your connection and try again.";
 const DISCARD = "Discard your unsaved writeup?";
 const REPLACE_WITH_DRAFT = "Replace what you've typed with an AI draft?";
 const DRAFT_FAILED = "The draft didn't work. Try again, or write it yourself.";
@@ -129,7 +132,7 @@ export function WriteupCard({
       try {
         result = await saveWriteupAction(applicationId, { ...draft, baseVersion, draftedWithAi });
       } catch {
-        setError({ message: SAVE_FAILED });
+        setError({ message: COULD_NOT_SAVE });
         return;
       }
       if (result.ok) {

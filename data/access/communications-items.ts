@@ -10,9 +10,10 @@ import { WEEKS_MAX, type AddInput, type ItemInput, type PlaceRule } from "@/data
 import { addItemPlaceTx, applyMergeTx, isPlanPerson, listItemPlaces, listPlaces, lockItemTx } from "@/data/communications/plan";
 import { unseeForItemTx } from "@/data/communications/request-queries";
 import { communicationItem } from "@/data/communications/schema";
-import { change, changed, gone, invalid, isId, text } from "./communications-rules";
+import { change, changed, gone, invalid, text } from "./communications-rules";
 import { cleanDirect, cleanItem, timingOf, type Clean } from "./communications-item-input";
 import type { Actor, UserActor } from "./index";
+import { isId } from "@/data/core/ids";
 
 /** Story 22.11: puts something straight on the plan, on the days a person chose. No request, no level, nobody to ask. */
 export async function addToPlan(actor: Actor | null, input: AddInput, now: Date = new Date()) {

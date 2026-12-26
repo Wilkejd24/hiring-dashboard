@@ -8,11 +8,11 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "@/components/icons/icons";
 import { button } from "@/components/controls/styles";
-import { SavedMessage } from "../../roles/ui";
-import { Zoom } from "../pages-view";
+import { SavedMessage } from "@/components/display/saved-message";
+import { Zoom } from "@/components/files/pages-view";
 import { SendBack } from "./buttons";
-import { Shell, useViewer } from "./viewer-shell";
-import { canShow, CannotShow, fileUrl, FileView, shownUrl, useFiles } from "./viewer-file";
+import { Shell, useViewer } from "../viewer-shell";
+import { canShow, CannotShow, fileUrl, FileView, shownUrl, useFiles } from "../viewer-file";
 
 export type ViewerReceipt = {
   itemId: string;

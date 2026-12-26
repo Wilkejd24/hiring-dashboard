@@ -1,8 +1,10 @@
 /** The question before a receipt is deleted from its own page. */
 
 import { useRouter } from "next/navigation";
-import { Dialog, ErrorBox, primaryButton, secondaryButton } from "../../../../roles/ui";
-import type { useSave } from "../../../../settings/receipts/use-save";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { primaryButton, secondaryButton } from "@/components/controls/styles";
+import type { useSave } from "@/components/forms/use-save";
 import { deleteReceiptAction } from "./actions";
 
 export function DeleteReceiptDialog({ id, open, onClose, correcting, remove }: { id: string; open: boolean; onClose: () => void; correcting: boolean; remove: ReturnType<typeof useSave> }) {

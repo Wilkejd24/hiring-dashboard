@@ -15,14 +15,16 @@ import {
 } from "@/data/comms/model";
 import { formatDayTime } from "@/components/formatting/format";
 import { HeldMessageActions } from "../../../held-controls";
-import { SendLaterActions } from "./message-compose";
+import { SendLaterActions } from "./send-later-actions";
 import { fileSizeLabel } from "@/data/comms/attachment-limits";
 import { sendLaterLabel } from "@/data/comms/send-later";
 import { retryMessageAction, type SendResult } from "../../../message-actions";
-import { announceSaved, ErrorBox, secondaryButton } from "../../../ui";
-import { CONNECTION } from "./connection-error";
+import { announceSaved } from "@/components/display/saved-message";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { secondaryButton } from "@/components/controls/styles";
+import { CONNECTION } from "@/components/forms/connection-error";
 import { BASE } from "./message-chip-class";
-import { STATUS_ANNOUNCEMENT } from "./message-status-announcement";
+import { STATUS_ANNOUNCEMENT } from "@/components/messages/message-status-announcement";
 import { NewStepEmail, NewWelcomeEmail } from "./new-link-email-buttons";
 import { ResendDialog } from "./resend-message-dialog";
 

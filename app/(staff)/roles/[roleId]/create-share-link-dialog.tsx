@@ -4,9 +4,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard, useChanged } from "../ui";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
+import { useUnsavedGuard, useChanged } from "@/components/unsaved-work/leaving";
 import { createShareLinkAction } from "../share-link-actions";
 import { CandidatePicks, type PickableCandidate, type Problem } from "./share-link-picks";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /** E03-REQ-15, 16: label and picks; then the address once, with Copy. */
 export function CreateDialog({
@@ -48,7 +52,7 @@ export function CreateDialog({
           setCopied(false);
         }
       } catch {
-        setProblem({ message: "Couldn't save. Check your connection and try again." });
+        setProblem({ message: COULD_NOT_SAVE });
       }
     });
   }

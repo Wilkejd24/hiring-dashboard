@@ -2,7 +2,10 @@
 
 import { useActionState } from "react";
 import type { AlertSettings } from "@/data/access/applicant-alerts";
-import { ErrorBox, secondaryButton, submitKeepingText, useFormChanged, useUnsavedGuard } from "../roles/ui";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { secondaryButton } from "@/components/controls/styles";
+import { submitKeepingText } from "@/components/forms/submit-keeping-text";
+import { useFormChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { saveAlertsAction } from "./actions";
 
 const choice = "flex min-h-8 items-center gap-2 text-base max-[759px]:min-h-11";

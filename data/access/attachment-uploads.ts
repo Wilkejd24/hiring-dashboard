@@ -1,6 +1,5 @@
 import { and, count, eq, isNull, lt, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
-import * as z from "zod";
 import { keptName, mediaTypeOf, isPicture, sniffAttachment, SPOTS, takes, type Spot } from "@/data/communications/attachment-kinds";
 import { ATTACHMENT_MAX_BYTES, SMALL_PICTURE_MAX_BYTES, TOO_LARGE, UNSENT_MAX, WRONG_KIND } from "@/data/communications/attachment-model";
 import { communicationAttachment } from "@/data/communications/attachment-schema";
@@ -13,13 +12,13 @@ import { getFileStore } from "@/data/platform/files";
 import { assertOpen, Refusal } from "./communications";
 import { assertAccess, recordSystemEvent, RETENTION_JOB_ACTOR, withAccess, type Actor, type UserActor } from "./index";
 import { removeStored } from "./remove-stored";
+import { isId } from "@/data/core/ids";
 
 /**
  * Story 22.13: a file picked for a request and not sent yet. It goes up as soon as it is picked, belongs to no request,
  * and only the person who added it can open or drop it. One never sent goes after a day. No name is logged.
  */
 
-const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
 const DAY = 24 * 60 * 60 * 1000;
 const TOO_MANY = "You have too many files waiting. Send or remove some first.";
 

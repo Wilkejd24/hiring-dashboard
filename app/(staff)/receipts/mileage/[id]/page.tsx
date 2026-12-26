@@ -9,8 +9,8 @@ import { shownState } from "@/data/receipts/model";
 import { formatCents } from "@/data/receipts/money";
 import { tripStateWords } from "@/data/receipts/trip-model";
 import { financeInUse } from "@/components/menu/receipts-open";
-import { dayWords } from "../../words";
-import { dayName, miles } from "../format";
+import { dayWords } from "@/components/receipts/words";
+import { dayName, miles } from "../../mileage-format";
 import { loadMileage } from "../load";
 import { TripForm } from "../trip-form";
 

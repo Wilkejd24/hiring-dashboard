@@ -5,11 +5,13 @@
 import { useState } from "react";
 import type { Account } from "@/data/access/receipts-setup";
 import { ACCOUNT_GROUP_MAX, ACCOUNT_NAME_MAX, ACCOUNT_NUMBER_MAX } from "@/data/receipts/model";
-import { ErrorBox, FieldError, inputClass, useChanged, useUnsavedGuard } from "../../roles/ui";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass } from "@/components/controls/styles";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { addAccountAction, renameAccountAction } from "./actions";
 import { label } from "./field-label";
 import { Buttons } from "./form-buttons";
-import { useSave } from "./use-save";
+import { useSave } from "@/components/forms/use-save";
 
 export function AccountForm({ year, account, close }: { year: number; account: Account | null; close: () => void }) {
   const [number, setNumber] = useState(account?.number ?? "");

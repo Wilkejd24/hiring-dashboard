@@ -12,7 +12,8 @@ import { receiptFile } from "@/data/receipts/schema";
 import { type Actor } from "./index";
 import { financeInUseTx } from "./receipts-finance";
 import { matches } from "./receipts-hand-in-finance";
-import { isId, run } from "./receipts-hand-in-access";
+import { run } from "./receipts-hand-in-access";
+import { isId } from "@/data/core/ids";
 
 export type ExportReceipt = HandInReceipt & { files: (PacketFile & { id: string })[] };
 /** `asBefore`: Finance is not in use (story 21.11). */

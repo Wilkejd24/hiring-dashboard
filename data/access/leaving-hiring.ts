@@ -9,7 +9,7 @@ import type { Tx } from "@/data/platform/db";
 import { withAccess, type Actor } from "./index";
 import { canSee, roleScopeTx, type Viewer } from "./role-limit";
 import { departedTx } from "./leaving-departed";
-import { isId } from "./receipts-hand-in-access";
+import { isId } from "@/data/core/ids";
 
 export type Leaving = {
   links: { id: string; roleId: string; roleTitle: string; label: string }[];

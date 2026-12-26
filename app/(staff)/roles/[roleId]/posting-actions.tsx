@@ -3,8 +3,9 @@
 import Link from "@/components/controls/link";
 import { useEffect, useRef, useState } from "react";
 import { Check, ExternalLink, Link as LinkIcon, Megaphone, Share2 } from "@/components/icons/icons";
-import { menu as menuLook, menuItem } from "@/components/controls/styles";
-import { announceSaved, Dialog, secondaryButton } from "../ui";
+import { menu as menuLook, menuItem, secondaryButton } from "@/components/controls/styles";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
 
 /**
  * Story 11.1 (E11-REQ-04, D12): View posting and Copy link for an Open role that

@@ -7,15 +7,17 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { DOCUMENT_ACCEPT, DOCUMENT_HINT, formatFileSize, isSearchableType } from "@/data/core/document-types";
 import { formatDay } from "@/components/formatting/format";
-import { Dialog, secondaryButton, textButton } from "../../../ui";
+import { Dialog } from "@/components/dialogs/dialog";
+import { secondaryButton, textButton } from "@/components/controls/styles";
 import { DocumentProblems } from "./document-problems";
-import { DocumentViewer, type ViewerDocument } from "./document-viewer";
+import { DocumentViewer, type ViewerDocument } from "@/components/files/document-viewer";
 import { NotSearchableBadge } from "./not-searchable-badge";
-import { downloadDocument } from "./overview-document";
+import { downloadDocument } from "@/components/files/overview-document";
 import { RemoveDocumentForm } from "./remove-document-form";
 import { RemovedFiles, type RemovedFile } from "./removed-files";
-import { ReplaceDocumentButton } from "./replace-document";
+import { ReplaceDocumentButton } from "@/components/files/replace-document";
 import { useDocumentUploads } from "./use-document-uploads";
+import { firstNameOf } from "@/data/core/first-name";
 
 export type CardDocument = ViewerDocument & {
   uploadedAt: Date;
@@ -213,7 +215,7 @@ export function DocumentsCard({
         {removing ? (
           <RemoveDocumentForm
             doc={removing}
-            applicantFirstName={applicantName.trim().split(/\s+/)[0] ?? applicantName}
+            applicantFirstName={firstNameOf(applicantName)}
             onCancel={() => setRemoving(null)}
             onRemoved={() => {
               setRemoving(null);

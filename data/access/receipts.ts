@@ -1,10 +1,10 @@
 import { and, asc, desc, eq, getTableColumns, isNull, ne } from "drizzle-orm";
-import * as z from "zod";
 import { can, type Permission } from "@/data/identity/permissions";
 import type { Tx } from "@/data/platform/db";
 import { receipt, receiptHandIn, receiptHandInItem, receiptTrip } from "@/data/receipts/schema";
 import { readReceiptSettings } from "@/data/receipts/settings";
 import { withAccess, type Actor, type UserActor } from "./index";
+import { isId } from "@/data/core/ids";
 
 /**
  * Receipts and trips through the data access layer (story 21.1). A record is reached in two ways:
@@ -18,8 +18,6 @@ import { withAccess, type Actor, type UserActor } from "./index";
 
 export type ReceiptRow = typeof receipt.$inferSelect;
 export type TripRow = typeof receiptTrip.$inferSelect;
-
-const isId = (id: string) => z.uuid().safeParse(id).success;
 
 async function open(tx: Tx, actor: UserActor) {
   return can(actor, "receipts.use");

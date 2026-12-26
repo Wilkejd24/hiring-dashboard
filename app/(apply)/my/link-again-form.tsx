@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { EmailInput } from "@/components/controls/contact-inputs";
 import { emailError } from "@/data/core/email-format";
-import { control } from "../field-styles";
+import { control } from "@/components/assessments/field-styles";
 
 type Answer = { ok: true; message: string } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
 

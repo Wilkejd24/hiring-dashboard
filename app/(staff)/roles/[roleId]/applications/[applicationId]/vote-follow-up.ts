@@ -1,8 +1,8 @@
 // Runs the move or hire that was ticked in the vote dialog, after the vote itself is saved.
 
 import { moveAction, type MoveKind } from "../../../move-actions";
-import { announceDecision, announceStageMove } from "./move-announcements";
-import { COULD_NOT_SAVE } from "./connection-error";
+import { announceDecision, announceStageMove } from "@/components/candidate/move-announcements";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 type MoveInput = { kind: MoveKind; stageId?: string; reason: string; startDate?: string };
 export type FollowPlan = { move: MoveInput; done: string; what: string };

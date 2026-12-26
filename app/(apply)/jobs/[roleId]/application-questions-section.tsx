@@ -3,8 +3,8 @@
 import { answerField } from "@/data/hiring/answers";
 import type { FormQuestion } from "@/data/hiring/setup-definition";
 import { SHORT_ANSWER_MAX } from "@/data/hiring/setup-text";
-import { FieldError } from "../../field-error";
-import { control as input, labelClass as label } from "../../field-styles";
+import { FieldError } from "@/components/assessments/field-error";
+import { control as input, labelClass as label } from "@/components/assessments/field-styles";
 import { section, sectionTitle } from "./application-section-styles";
 import type { Fields } from "./check-application";
 import { Required } from "./required-mark";

@@ -5,7 +5,10 @@ import { useEffect, useState, useTransition } from "react";
 import { button, textarea } from "@/components/controls/styles";
 import type { ActionResult } from "@/data/core/result";
 import { NOTE_MAX } from "@/data/receipts/hand-in-model";
-import { Dialog, ErrorBox, announceSaved, useUnsavedGuard } from "../../roles/ui";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { announceSaved } from "@/components/display/saved-message";
+import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { markPaidBackAction, sendBackAction, undoPaidBackAction } from "./actions";
 
 function useAct() {

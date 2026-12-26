@@ -1,4 +1,4 @@
-import { secondaryButton } from "../roles/ui";
+import { secondaryButton } from "@/components/controls/styles";
 
 /**
  * Story 6.8 (E06-REQ-16): "Download record (ZIP)". A plain link without

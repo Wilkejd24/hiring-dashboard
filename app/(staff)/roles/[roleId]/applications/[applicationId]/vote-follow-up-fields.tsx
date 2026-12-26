@@ -4,7 +4,7 @@
 
 import type { VoteOutcome } from "@/data/hiring/vote-model";
 import type { startDateRange } from "@/data/hiring/start-date";
-import { inputClass } from "../../../ui";
+import { inputClass } from "@/components/controls/styles";
 import type { FollowUp } from "./vote-next-steps";
 
 export function VoteFollowUpFields({

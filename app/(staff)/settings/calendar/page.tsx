@@ -9,7 +9,7 @@ import { getTeamCalendars, type TeamCalendar } from "@/data/access/staff-calenda
 import { CHURCH_TIME_ZONE } from "@/data/core/church-date";
 import { requireStaffSession } from "@/data/identity/session";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { DisconnectButton } from "./disconnect-button";
 import { SettingsForm } from "./settings-form";
 

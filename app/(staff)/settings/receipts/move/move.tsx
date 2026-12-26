@@ -9,7 +9,8 @@ import type { PersonCheck, PersonCompare, PersonMoved, PortalChoice, SharedCheck
 import { openBackup, type Backup } from "@/data/receipts/move/backup";
 import { hasRecords, matchPeople } from "@/data/receipts/move/match";
 import { VERIFY_AT_ONCE } from "@/data/receipts/move/wire";
-import { ErrorBox, useChanged, useUnsavedGuard } from "../../../roles/ui";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { sendFile, sqlJs, step } from "./api";
 import { CheckStep } from "./check-step";
 import { ChooseBackupStep } from "./choose-backup-step";

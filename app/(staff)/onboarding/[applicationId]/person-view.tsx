@@ -9,16 +9,19 @@ import type { TaskView } from "@/data/hiring/onboarding-view";
 import { PHASES, phaseOf, type PhaseKey } from "@/data/hiring/onboarding-model";
 import { formatDay } from "@/components/formatting/format";
 import { completeOnboardingTaskAction } from "../../roles/onboarding-actions";
-import { announceSaved, ErrorBox, primaryButton, secondaryButton } from "../../roles/ui";
-import { type MoreItem } from "../../roles/[roleId]/applications/[applicationId]/more-menu";
-import { WelcomeEditor } from "../../roles/[roleId]/applications/[applicationId]/welcome-editor";
-import { firstNameOf } from "./first-name";
+import { announceSaved } from "@/components/display/saved-message";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { primaryButton, secondaryButton } from "@/components/controls/styles";
+import { type MoreItem } from "@/components/controls/more-menu";
+import { WelcomeEditor } from "./welcome-editor";
+import { firstNameOf } from "@/data/core/first-name";
 import { PersonDialogs, type Open } from "./person-dialogs";
 import { PersonHead } from "./person-head";
 import { PhaseSection } from "./phase-section";
 import { QuickWordAnswers } from "./quick-word-answers";
 import { TaskRow } from "./task-row";
 import { TheirSide } from "./their-side";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /** Open tasks first, then done, then skipped; within each, by due date. */
 const RANK = { open: 0, done: 1, skipped: 2 } as const;
@@ -70,7 +73,7 @@ export function PersonView({
         if (result?.ok) announceSaved("Task done");
         else if (result) setTickError(result.error.message);
       } catch {
-        setTickError("Couldn't save. Check your connection and try again.");
+        setTickError(COULD_NOT_SAVE);
       } finally {
         setTicking(null);
       }

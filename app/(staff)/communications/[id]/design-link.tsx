@@ -6,10 +6,10 @@ import { Palette } from "@/components/icons/icons";
 import { button } from "@/components/controls/styles";
 import type { ItemDesign } from "@/data/access/communications-design";
 import { mayLeave } from "@/components/unsaved-work/leaving";
-import { ErrorBox } from "../../roles/ui";
-import { DesignChip } from "../requests/design-chip";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { DesignChip } from "../design-chip";
 import { addDesignToItemAction } from "../actions";
-import { useSave } from "../use-save";
+import { useSave } from "@/components/forms/use-save";
 
 /** Story 22.7: design lives on the item's request; this is the way to it, or to start it. */
 export function DesignLink({ itemId, design }: { itemId: string; design: ItemDesign }) {

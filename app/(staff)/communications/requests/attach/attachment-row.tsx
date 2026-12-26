@@ -5,8 +5,8 @@ import { Download, ExternalLink } from "@/components/icons/icons";
 import { button, iconButton, link as linkStyle } from "@/components/controls/styles";
 import { opensInPlace } from "@/data/communications/attachment-kinds";
 import type { ShownAttachment } from "@/data/communications/attachment-model";
-import { ErrorBox } from "../../../roles/ui";
-import { useSave } from "../../use-save";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { useSave } from "@/components/forms/use-save";
 import { removeAttachmentAction } from "../actions";
 import { Tile } from "./tile";
 

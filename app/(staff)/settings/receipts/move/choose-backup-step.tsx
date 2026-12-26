@@ -4,7 +4,7 @@
 
 import { useRef } from "react";
 import { Card } from "@/components/display/card";
-import { primaryButton } from "../../../roles/ui";
+import { primaryButton } from "@/components/controls/styles";
 
 export function ChooseBackupStep({ busy, onChoose }: { busy: string; onChoose: (file: File) => Promise<void> }) {
   const fileInput = useRef<HTMLInputElement>(null);

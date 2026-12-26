@@ -9,19 +9,13 @@ import {
   SCORECARD_COMMENT_MAX,
   type RecommendationId,
 } from "@/data/hiring/scorecard-text";
-import {
-  announceSaved,
-  Dialog,
-  ErrorBox,
-  FieldError,
-  inputClass,
-  primaryButton,
-  secondaryButton,
-  textButton,
-  useUnsavedGuard,
-  useChanged,
-} from "../../../ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
+import { useUnsavedGuard, useChanged } from "@/components/unsaved-work/leaving";
 import { saveScorecardAction } from "./scorecard-actions";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /** "2 Yes · 1 Not sure", in the recommendations' own order. */
 function tally(cards: ScorecardRow[]) {
@@ -101,7 +95,7 @@ function ScorecardForm({ interviewId, view, onClose }: { interviewId: string; vi
           if (result?.ok) {
             announceSaved("Scorecard saved");
             onClose();
-          } else setError({ message: result?.error.message ?? "Couldn't save. Check your connection and try again.", fields: result?.error.fields ?? {} });
+          } else setError({ message: result?.error.message ?? COULD_NOT_SAVE, fields: result?.error.fields ?? {} });
         });
       }}
     >

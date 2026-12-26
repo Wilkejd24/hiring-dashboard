@@ -7,6 +7,7 @@ import type { PaidBy } from "@/data/receipts/model";
 import { errorFields } from "@/data/core/log";
 import { fail, type ActionResult } from "@/data/core/result";
 import { requireStaffSession } from "@/data/identity/session";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /** Saving, deleting, putting back and reading again one's own receipt (stories 21.2 and 21.12). */
 
@@ -19,7 +20,7 @@ async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Prom
   } catch (error) {
     if (isAccessRefused(error)) return fail("forbidden", "You do not have permission to do that.");
     console.error("receipt.action_failed", errorFields(error));
-    return fail("save_failed", "Couldn't save. Check your connection and try again.");
+    return fail("save_failed", COULD_NOT_SAVE);
   }
 }
 

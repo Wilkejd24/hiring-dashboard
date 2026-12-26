@@ -33,9 +33,10 @@ import { calendarsOf, teamBusy } from "./team-availability";
 import { deleteEvent, insertEvent } from "@/data/platform/google-calendar/events";
 import { googleErrorKind, GoogleCalendarError } from "@/data/platform/google-calendar/errors";
 import { automaticTemplateTx } from "@/data/comms/automatic-templates";
-import { type StaffSend, icalUidFor, firstWord, sendStaffInvites } from "./interview-invites";
+import { type StaffSend, icalUidFor, sendStaffInvites } from "./interview-invites";
 import { APPLICATION_NOT_FOUND, INTERVIEW_CLOSED, INTERVIEW_NO_EMAIL, INTERVIEW_BUSY, GOOGLE_NEEDS_RECONNECT, GOOGLE_DIDNT_RESPOND } from "./interview-refusals";
 import { calendarStateTx } from "./interview-calendar-state";
+import { firstNameOf } from "@/data/core/first-name";
 
 const BOOK_ACTION = "interview.scheduled";
 
@@ -186,9 +187,9 @@ export async function bookInterview(actor: Actor | null, applicationId: string, 
           const email = candidateInterviewEmail(
             {
               ...withLink,
-              firstName: firstWord(context.personName),
+              firstName: firstNameOf(context.personName),
               interviewerNames,
-              schedulerFirstName: firstWord(scheduler?.name ?? a.name),
+              schedulerFirstName: firstNameOf(scheduler?.name ?? a.name),
               via,
               ownerEmail: calendar.googleEmail,
               base,

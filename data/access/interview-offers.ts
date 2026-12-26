@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { withAccess, type Actor } from "./index";
 import { applicantLinkUrl, canEmailLinks, emailLinkTx, sendAfterResponse } from "./applicant";
-import { calendarStateTx, firstWord } from "./interviews";
+import { calendarStateTx } from "./interviews";
 import { calendarsOf, teamBusy } from "./team-availability";
 import { hiringResult, permissionFirst } from "./roles";
 import { EMAIL_NOT_CONFIGURED } from "./steps";
@@ -24,6 +24,7 @@ import { getDb } from "@/data/platform/db";
 import { GoogleCalendarError } from "@/data/platform/google-calendar/errors";
 import { slotWindow } from "@/data/hiring/slots";
 import { automaticTemplateTx } from "@/data/comms/automatic-templates";
+import { firstNameOf } from "@/data/core/first-name";
 
 /**
  * Epic 14, story 14.5 (E14-REQ-40, 41, 45, 46): the hiring manager offers times and the candidate
@@ -230,14 +231,14 @@ export async function offerInterview(actor: Actor | null, applicationId: string,
 function emailFacts(input: OfferInput, roleTitle: string, personName: string, schedulerName: string, typeName: string | null) {
   return {
     typeName,
-    firstName: firstWord(personName),
+    firstName: firstNameOf(personName),
     roleTitle,
     title: input.title,
     lengthMinutes: input.lengthMinutes,
     placeKind: input.placeKind,
     place: input.place,
     note: input.note,
-    schedulerFirstName: firstWord(schedulerName),
+    schedulerFirstName: firstNameOf(schedulerName),
     offerMode: input.offerMode,
     windowDays: input.windowDays,
     slots: input.slots,

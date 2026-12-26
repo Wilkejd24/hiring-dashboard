@@ -1,4 +1,5 @@
 import { addDays, monthDay, shortDay, weekdayOf, WEEKDAY_NAMES, weekStart } from "@/data/communications/days";
+import { firstNameOrAll } from "@/data/core/first-name";
 
 /** Time off (epic 24): words and days, for the pages and the access layer. Days are the church's, `YYYY-MM-DD`. */
 
@@ -16,8 +17,6 @@ export type Days = { first: string; last: string; part: Part };
 /** Someone off, or asking to be. */
 export type Off = Days & { id: string; who: string; name: string; asked: boolean };
 
-export const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
-
 /**
  * What a bar calls each person: the first name, and where two people share it, with the first letter of the last
  * ("Sam O."), or the whole name if that is the same too.
@@ -29,7 +28,7 @@ export function barNames(people: { who: string; name: string }[]): Map<string, s
     return words.length > 1 ? `${words[0]} ${words.at(-1)![0]}.` : words[0]!;
   };
   const shared = (of: (name: string) => string, name: string) => [...names.values()].filter((n) => of(n) === of(name)).length > 1;
-  return new Map([...names].map(([who, name]) => [who, !shared(firstName, name) ? firstName(name) : !shared(initial, name) ? initial(name) : name]));
+  return new Map([...names].map(([who, name]) => [who, !shared(firstNameOrAll, name) ? firstNameOrAll(name) : !shared(initial, name) ? initial(name) : name]));
 }
 
 /** Whether two stretches share any time: a morning and an afternoon of one day do not. */
@@ -67,7 +66,7 @@ export function overlapWords(ask: Days, others: Off[]): string | null {
   const people = new Set(off.map((o) => o.who)).size;
   const { from, to } = shared(ask, off);
   const day = weekStart(ask.first) === weekStart(ask.last) ? (d: string) => WEEKDAY_NAMES[weekdayOf(d)] : shortDay;
-  return `${people === 1 ? `${firstName(off[0]!.name)} is` : `${people} others are`} off, ${from === to ? day(from) : `${day(from)} to ${day(to)}`}`;
+  return `${people === 1 ? `${firstNameOrAll(off[0]!.name)} is` : `${people} others are`} off, ${from === to ? day(from) : `${day(from)} to ${day(to)}`}`;
 }
 
 /** The Mondays of the weeks of `ask` in which someone else is off or has asked. */
@@ -91,11 +90,11 @@ export const waitsFor = (personId: string, approver: Person): Person | null => (
 /** "Waiting for Avery". */
 export function waitingWords(personId: string, approver: Person): string {
   const who = waitsFor(personId, approver);
-  return who ? `Waiting for ${firstName(who.name)}` : "Waiting until someone is chosen to answer";
+  return who ? `Waiting for ${firstNameOrAll(who.name)}` : "Waiting until someone is chosen to answer";
 }
 
 /** Who can read a person's note. */
 export function readersWords(personId: string, approver: Person): string {
   const who = waitsFor(personId, approver);
-  return who ? `Only ${firstName(who.name)} sees it.` : "Only whoever is chosen to answer sees it.";
+  return who ? `Only ${firstNameOrAll(who.name)} sees it.` : "Only whoever is chosen to answer sees it.";
 }

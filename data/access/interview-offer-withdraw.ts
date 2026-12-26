@@ -3,7 +3,6 @@
 import { eq } from "drizzle-orm";
 import { withAccess, type Actor } from "./index";
 import { sendAfterResponse } from "./applicant";
-import { firstWord } from "./interviews";
 import { hiringResult, permissionFirst } from "./roles";
 import { fail, ok, type ActionResult } from "@/data/core/result";
 import { withdrawnInterviewEmail } from "@/data/comms/interview-emails/to-candidate";
@@ -15,6 +14,7 @@ import { lockInterviewTx } from "@/data/hiring/interview-offers";
 import { interview } from "@/data/hiring/schema";
 import { automaticTemplateTx } from "@/data/comms/automatic-templates";
 import { UUID, OFFER_GONE } from "./interview-offers";
+import { firstNameOf } from "@/data/core/first-name";
 
 export type OfferCancelled = { interviewId: string; applicationId: string };
 
@@ -43,7 +43,7 @@ export async function cancelOffer(actor: Actor | null, interviewId: string, rawN
         if (!context) return null;
         const at = new Date();
         await tx.update(interview).set({ status: "cancelled", cancelledAt: at, cancelledBy: a.userId, cancelNote: note || null, updatedAt: at }).where(eq(interview.id, interviewId));
-        const mail = withdrawnInterviewEmail({ firstName: firstWord(context.personName), roleTitle: context.roleTitle, note: note || null }, await automaticTemplateTx(tx, "interview_offer_withdrawn"));
+        const mail = withdrawnInterviewEmail({ firstName: firstNameOf(context.personName), roleTitle: context.roleTitle, note: note || null }, await automaticTemplateTx(tx, "interview_offer_withdrawn"));
         const queued = await queueSystemMessageTx(tx, { kind: "system", job: "comms" }, { applicationId: found.applicationId, kind: "interview", subject: mail.subject, body: mail.body, replyTo: a.email });
         return { interviewId, applicationId: found.applicationId, queued };
       },

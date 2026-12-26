@@ -4,7 +4,8 @@ import { and, eq } from "drizzle-orm";
 import { getFileStore } from "@/data/platform/files";
 import { receipt, receiptFile } from "@/data/receipts/schema";
 import { type Actor } from "./index";
-import { isId, own } from "./receipts-own";
+import { own } from "./receipts-own";
+import { isId } from "@/data/core/ids";
 
 export type FileVariant = "original" | "readable" | "thumbnail";
 

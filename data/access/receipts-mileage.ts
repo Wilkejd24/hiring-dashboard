@@ -33,6 +33,7 @@ import {
 } from "@/data/receipts/trips";
 import { assertAccess, isAccessRefused, withAccess, type Actor, type UserActor } from "./index";
 import { financeInUseTx } from "./receipts-finance";
+import { isId } from "@/data/core/ids";
 
 /**
  * Mileage through the data access layer (story 21.3). Everything here is one's own (`receipts.use`): the owner comes
@@ -49,7 +50,6 @@ export const PLACE_DOWN = "Place search isn’t answering. Type the place and th
 export const PLACE_BUSY = "That is a lot of searches. Wait a minute, or type the place and the miles.";
 
 const PERMISSION = "receipts.use" as const;
-const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
 
 const openTx = async (tx: Tx, actor: UserActor) => can(actor, "receipts.use");
 

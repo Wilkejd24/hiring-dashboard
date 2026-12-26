@@ -6,7 +6,9 @@ import { Trash2 } from "@/components/icons/icons";
 import { button, iconButton } from "@/components/controls/styles";
 import { forgetKept } from "@/components/unsaved-work/kept-copies";
 import { deleteDraftRoleAction } from "./role-actions";
-import { announceSaved, Dialog, ErrorBox } from "./ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
 
 const DELETED_MESSAGE = "Draft deleted";
 

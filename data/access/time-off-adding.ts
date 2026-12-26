@@ -5,14 +5,16 @@ import { churchDate } from "@/data/core/church-date";
 import { NotPermittedError } from "@/data/core/errors";
 import { type ActionResult } from "@/data/core/result";
 import { type Tx } from "@/data/platform/db";
-import { AHEAD_MAX, daysWords, firstName, meets, parts, type Days, type Off, type Part } from "@/data/time-off/model";
+import { AHEAD_MAX, daysWords, meets, parts, type Days, type Off, type Part } from "@/data/time-off/model";
 import { activePerson, listActive, lockPerson, lockTimeOff, lockWaitingChange, ownerOf, readEveryone, readOwnBetween, type Locked } from "@/data/time-off/queries";
 import { timeOff } from "@/data/time-off/schema";
 import { Refusal } from "./communications";
 import { withAccess, type Actor, type UserActor } from "./index";
 import { dropTx } from "./time-off-after-yes";
 import { ownYes } from "./time-off-agreed";
-import { after, approverTx, change, CHANGED, CHECK, closed, decides, GONE, isId, stampOf, text, USE } from "./time-off-change";
+import { after, approverTx, change, CHANGED, CHECK, closed, decides, GONE, stampOf, text, USE } from "./time-off-change";
+import { firstNameOrAll } from "@/data/core/first-name";
+import { isId } from "@/data/core/ids";
 
 /**
  * Time off put in for somebody (stories 24.4 and 24.5), by the approver. It counts as a yes and sends no email, and the
@@ -44,7 +46,7 @@ function clean(input: DaysInput, today: string, own: boolean) {
 
 async function assertFreeTx(tx: Tx, personId: string, name: string, days: Days, today: string, except: string[]) {
   const met = (await readOwnBetween(tx, personId, days.first, days.last, except)).find((o) => meets(days, o));
-  if (met) throw new Refusal("invalid_input", CHECK, { days: `${firstName(name)} already ${met.state === "yes" ? `has ${daysWords(met, today)} off` : `asked for ${daysWords(met, today)}`}.` });
+  if (met) throw new Refusal("invalid_input", CHECK, { days: `${firstNameOrAll(name)} already ${met.state === "yes" ? `has ${daysWords(met, today)} off` : `asked for ${daysWords(met, today)}`}.` });
 }
 
 export type AddForm = { today: string; earliest: string; me: string; people: { id: string; name: string }[]; others: Off[] };
@@ -79,7 +81,7 @@ export async function addTimeOff(actor: Actor | null, personId: string, input: D
     const at = new Date();
     const yes = own ? ownYes(a.userId, at) : { state: "yes" as const, answeredBy: a.userId, answeredAt: at };
     await tx.insert(timeOff).values({ id, personId: forId, ...values, ...yes, addedBy: a.userId, createdAt: at, updatedAt: at });
-    return { id, personId: forId, name: firstName(person.name) };
+    return { id, personId: forId, name: firstNameOrAll(person.name) };
   }, (r) => ({ personId: r.personId }));
 }
 
@@ -107,7 +109,7 @@ export async function correctAdded(actor: Actor | null, id: string, stamp: strin
     const waiting = await lockWaitingChange(tx, id);
     await assertFreeTx(tx, row.personId, person.name, { first: values.firstDay, last: values.lastDay, part: values.part }, today, waiting ? [id, waiting.id] : [id]);
     await tx.update(timeOff).set({ ...values, answeredBy: a.userId, answerSeenAt: own ? new Date() : null, updatedAt: after(row) }).where(eq(timeOff.id, id));
-    return { id, personId: row.personId, name: firstName(person.name) };
+    return { id, personId: row.personId, name: firstNameOrAll(person.name) };
   }, (r) => ({ personId: r.personId }));
 }
 

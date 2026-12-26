@@ -4,10 +4,11 @@ import { revalidatePath } from "next/cache";
 import { actorFromSession, assertAccess } from "@/data/access";
 import { draftMessage, sendMessage } from "@/data/access/messages";
 import { declineApplication, moveStage } from "@/data/access/moves";
-import { errorFields } from "@/data/core/log";
-import { fail, type ActionResult } from "@/data/core/result";
+import { type ActionResult } from "@/data/core/result";
 import type { MessageStatus } from "@/data/comms/model";
 import { requireStaffSession } from "@/data/identity/session";
+import { actor } from "@/data/access/staff-actor";
+import { guardedBy } from "@/data/access/guarded-action";
 
 /**
  * Story 16.4: actions on several candidates. The page calls these once per
@@ -19,18 +20,7 @@ import { requireStaffSession } from "@/data/identity/session";
 
 const FAILED = "Couldn't save just now. Try this candidate again from their profile.";
 
-async function actor() {
-  return actorFromSession(await requireStaffSession());
-}
-
-async function guarded<T>(call: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
-  try {
-    return await call();
-  } catch (error) {
-    console.error("bulk action failed", errorFields(error));
-    return fail("save_failed", FAILED);
-  }
-}
+const guarded = guardedBy("bulk action failed", FAILED);
 
 export async function bulkMoveAction(applicationId: string, input: { stageId: string; reason: string }): Promise<ActionResult<{ stageId: string }>> {
   const who = await actor();

@@ -9,7 +9,7 @@ import { WEEKDAY_NAMES, addDays, longDay, monthDay, shortDay, weekdayOf } from "
 import { REQUEST_STATUS_WORDS } from "@/data/communications/model";
 import { JOB_KINDS, JOB_NAMES } from "@/data/communications/request";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { load } from "../../load";
 import { AnswerForm } from "../answer-form";
 import { AddJob } from "../add-job";

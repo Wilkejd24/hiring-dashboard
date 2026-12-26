@@ -5,9 +5,9 @@ import { link } from "@/components/controls/styles";
 import Link from "@/components/controls/link";
 import type { TodayInterview } from "@/data/access/today";
 import { formatChurchClock } from "@/data/hiring/slots";
-import { DocumentViewer } from "../roles/[roleId]/applications/[applicationId]/document-viewer";
-import { downloadDocument } from "../roles/[roleId]/applications/[applicationId]/overview-document";
-import { ErrorBox } from "../roles/ui";
+import { DocumentViewer } from "@/components/files/document-viewer";
+import { downloadDocument } from "@/components/files/overview-document";
+import { ErrorBox } from "@/components/forms/form-messages";
 import { CHURCH_TIME_ZONE } from "@/components/formatting/format";
 import { actionClass, primaryClass } from "./looks";
 

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { applicationRatings, ratingLabel, type ApplicationRating } from "@/data/hiring/model";
 import { setRatingAction } from "../rating-actions";
-import { RatingBadge } from "../badges";
+import { RatingBadge } from "@/components/candidate/badges";
 
 /**
  * Story 17.3: the rating in a list row, chosen in place. The badge is what

@@ -8,7 +8,7 @@ import { ASSIGNEE_LABELS, dueDayLabel, HIRE_TASK_KIND_LABELS } from "@/data/hiri
 import { onboardingTemplateIdSchema, type TemplateTaskItem } from "@/data/hiring/onboarding-templates";
 import { requireStaffSession } from "@/data/identity/session";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { RenameTemplateButton, RetireRestoreButton } from "../template-controls";
 import { MoveTaskButtons } from "./move-task-buttons";
 import { RemoveTaskButton } from "./remove-task-button";

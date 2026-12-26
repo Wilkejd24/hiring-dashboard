@@ -6,10 +6,9 @@ import { resetAutomaticEmail, saveAutomaticEmail } from "@/data/access/automatic
 import { errorFields } from "@/data/core/log";
 import { fail, type ActionResult } from "@/data/core/result";
 import { requireStaffSession } from "@/data/identity/session";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 /** Server actions for the Automatic emails section of Settings → Message templates. */
-
-const FAILED_MESSAGE = "Couldn't reach the dashboard. Check your connection and try again.";
 
 export type AutomaticSaveResult = ActionResult<{ updatedAt: string; warnings: string[] }>;
 export type AutomaticResetResult = ActionResult<{ key: string }>;
@@ -23,7 +22,7 @@ export async function saveAutomaticEmailAction(key: string, input: { subject: st
     return { ok: true, data: { updatedAt: result.data.item.updatedAt ?? "", warnings: result.data.warnings } };
   } catch (error) {
     console.error("automatic email save failed", errorFields(error));
-    return fail("save_failed", FAILED_MESSAGE);
+    return fail("save_failed", CONNECTION);
   }
 }
 
@@ -36,6 +35,6 @@ export async function resetAutomaticEmailAction(key: string): Promise<AutomaticR
     return { ok: true, data: { key } };
   } catch (error) {
     console.error("automatic email reset failed", errorFields(error));
-    return fail("save_failed", FAILED_MESSAGE);
+    return fail("save_failed", CONNECTION);
   }
 }

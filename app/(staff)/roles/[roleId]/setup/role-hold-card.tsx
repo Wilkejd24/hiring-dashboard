@@ -2,7 +2,7 @@
 import Link from "@/components/controls/link";
 import type { getRoleHold } from "@/data/access/records";
 import { formatDay } from "@/components/formatting/format";
-import { PlaceHoldButton, ReleaseHoldButton } from "../../../records/hold-controls";
+import { PlaceHoldButton, ReleaseHoldButton } from "@/components/records/hold-controls";
 
 export function RoleHoldCard({ hold, role }: { hold: Awaited<ReturnType<typeof getRoleHold>>["hold"]; role: { id: string; title: string } }) {
   return (

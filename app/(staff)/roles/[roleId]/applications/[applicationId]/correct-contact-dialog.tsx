@@ -5,9 +5,12 @@ import type { ContactItem } from "@/data/access/messages";
 import { churchDate, CONTACT_MAX_AGE_DAYS, contactWayLabel, CORRECTION_REASON_MAX_LENGTH, shiftChurchDate } from "@/data/comms/model";
 import { formatChurchDate } from "@/components/formatting/format";
 import { correctContactAction, type CorrectContactResult } from "../../../message-actions";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";
-
-const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, textButton } from "@/components/controls/styles";
+import { useUnsavedGuard, useChanged } from "@/components/unsaved-work/leaving";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 type Fields = { contactedOn?: string; isDecision?: string; reason?: string };
 

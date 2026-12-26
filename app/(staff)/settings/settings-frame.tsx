@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { ChevronLeft } from "@/components/icons/icons";
 import Link from "@/components/controls/link";
-import { currentSetting, SETTINGS_GROUPS, settingsGroupOf, type Setting } from "./list";
+import { currentSetting, SETTINGS_GROUPS, settingsGroupOf, type Setting } from "@/components/menu/settings-list";
 
 /**
  * Story 19.7: around every settings page, "‹ All settings" and, for a module's pages, its title and the short list of

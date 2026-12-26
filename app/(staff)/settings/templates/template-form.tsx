@@ -4,7 +4,11 @@ import { useRef, useState, useTransition } from "react";
 import { FILL_INS, FILL_IN_MEANINGS } from "@/data/comms/fill-ins";
 import { BODY_MAX_LENGTH, messageKindLabel, SUBJECT_MAX_LENGTH, type TemplateKind } from "@/data/comms/model";
 import { TEMPLATE_NAME_MAX_LENGTH, templateFieldErrors } from "@/data/comms/template-schema";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useChanged, useUnsavedGuard } from "../../roles/ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import {
   createTemplateAction,
   restoreTemplateAction,
@@ -14,15 +18,14 @@ import {
   type TemplateFields,
 } from "./actions";
 import { LIST_HEADING_IDS, retireButtonId } from "./ids";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 /** The Templates page's controls (story 5.2, E05-UJ-2): New template, Edit, Retire and Restore. */
 
-const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
 const EMPTY: TemplateFields = { name: "", kind: "update", subject: "", body: "" };
 
 /** `updatedAt` (ISO) goes back with every change, so a template changed since the page loaded is refused. */
 export type EditableTemplate = { id: string; name: string; kind: TemplateKind; subject: string; body: string; updatedAt: string };
-
 
 /**
  * After Retire or Restore moves the row, focus its counterpart button once the

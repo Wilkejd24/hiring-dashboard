@@ -11,12 +11,15 @@ import {
 import { AUTO_FIELD_INFO } from "@/data/comms/automatic-emails/fields";
 import { checkAutoEmail } from "@/data/comms/automatic-emails/checks";
 import { renderAutoEmail } from "@/data/comms/automatic-emails/render";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useChanged, useUnsavedGuard } from "../../roles/ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { resetAutomaticEmailAction, saveAutomaticEmailAction } from "./automatic-actions";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 /** One automatic email on the Message templates page: its row, and the editor (subject, message, fields, live preview, Reset to default). */
-
-const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
 
 export type AutomaticRow = { key: AutoEmailKey; subject: string; body: string; custom: boolean };
 

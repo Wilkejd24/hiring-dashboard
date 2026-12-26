@@ -1,14 +1,15 @@
 import { Check, TriangleAlert } from "@/components/icons/icons";
 import type { ToAnswer } from "@/data/access/time-off-views";
-import { firstName, listWords, overlapWords, weeksToShow } from "@/data/time-off/model";
+import { listWords, overlapWords, weeksToShow } from "@/data/time-off/model";
 import { WeekStrip } from "./week-strip";
+import { firstNameOrAll } from "@/data/core/first-name";
 
 const WEEKS = 4;
 
 /** Story 24.2: who else is off on the days of a request, beside its Yes. */
 export function RequestOthers({ r, today }: { r: ToAnswer; today: string }) {
   const off = overlapWords(r, r.others);
-  const asked = [...new Set(r.others.filter((o) => o.asked).map((o) => firstName(o.name)))];
+  const asked = [...new Set(r.others.filter((o) => o.asked).map((o) => firstNameOrAll(o.name)))];
   const weeks = weeksToShow(r, r.others);
   const own = { ...r, who: r.personId, asked: true };
   return (

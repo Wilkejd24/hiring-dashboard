@@ -8,6 +8,7 @@ import * as hiringSchema from "@/data/hiring/schema";
 import { type Tx } from "@/data/platform/db";
 import { firstDayIcs, welcomeViewTx } from "@/data/hiring/hire-page";
 import { type Context, withApplicantAccess } from "./applicant-gate";
+import { firstNameOf } from "@/data/core/first-name";
 
 /**
  * Story 14.4 (E14-REQ-33): one interview the applicant sees. No address, event id or other
@@ -84,7 +85,7 @@ export async function applicantInterviewsTx(tx: Tx, applicationId: string, now: 
             // Re-checked here: a video link must be https whatever wrote it.
             place: r.placeKind === "video" && !(r.place ?? "").startsWith("https://") ? null : r.place,
             meetUrl: r.meetUrl,
-            interviewers: people.filter((p) => p.interviewId === r.id).map((p) => p.name.trim().split(/\s+/)[0]).filter(Boolean),
+            interviewers: people.filter((p) => p.interviewId === r.id).map((p) => firstNameOf(p.name)).filter(Boolean),
             note: r.note,
           },
         ]

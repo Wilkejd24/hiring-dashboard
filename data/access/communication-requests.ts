@@ -1,6 +1,5 @@
 import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
-import * as z from "zod";
 import { churchDate } from "@/data/core/church-date";
 import { fail, ok, type ActionResult } from "@/data/core/result";
 import { can, type Permission } from "@/data/identity/permissions";
@@ -22,6 +21,7 @@ import { shownAttachmentsTx } from "./attachment-views";
 import { assertOpen, Refusal } from "./communications";
 import { isAccessRefused, withAccess, withCountAccess, type Actor, type UserActor } from "./index";
 import { viewerOfTx } from "./request-viewer";
+import { isId } from "@/data/core/ids";
 
 /**
  * Staff requests through the data access layer (story 22.3). Asking and reading one's own need `communications.view`;
@@ -38,7 +38,6 @@ export const REQUEST_GONE = "This request isn't there any more.";
 export const ALREADY_ANSWERED = "This has already been answered. Reload the page to see how.";
 export const REQUEST_CHANGED = "This request changed since you opened it. Reload the page to see it.";
 
-const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
 /** The version of a request as a person saw it. */

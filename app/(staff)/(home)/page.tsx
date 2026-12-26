@@ -13,7 +13,7 @@ import { requireStaffSession, type StaffSession } from "@/data/identity/session"
 import { readProgress } from "@/data/access/getting-started";
 import { communicationRows } from "../communications/home-rows";
 import { GettingStartedCard } from "../getting-started/card";
-import { cardFor, stepsFor } from "../getting-started/steps";
+import { cardFor, stepsFor } from "@/components/getting-started/steps";
 import { greeting, longDate } from "@/components/formatting/greeting";
 import { modulesFor, type PortalModule } from "@/components/menu/modules";
 import { readReceiptsHome, receiptsNeedChecking, ReceiptsHome, ReceiptsHomeSkeleton } from "../receipts/home-card";

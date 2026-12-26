@@ -4,7 +4,9 @@
 
 import { useState } from "react";
 import type { Stage } from "@/data/hiring/setup-definition";
-import { Dialog, inputClass, primaryButton, useUnsavedGuard } from "../ui";
+import { Dialog } from "@/components/dialogs/dialog";
+import { inputClass, primaryButton } from "@/components/controls/styles";
+import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { bulkMoveAction } from "./bulk-actions";
 import { Footer } from "./bulk-footer";
 import { Names } from "./bulk-name-list";

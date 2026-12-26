@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { button } from "@/components/controls/styles";
-import type { SaveError } from "../communications/use-save";
-import { ErrorBox } from "../roles/ui";
+import type { SaveError } from "@/components/forms/use-save";
+import { ErrorBox } from "@/components/forms/form-messages";
 
 /** Why nothing was saved. When the request changed or went since the page was drawn, a button shows it as it is now. */
 export function Problem({ error, onReload }: { error: SaveError; onReload: () => void }) {

@@ -2,29 +2,33 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { button as buttonLook } from "@/components/controls/styles";
+import { button as buttonLook, secondaryButton, textButton } from "@/components/controls/styles";
 import type { RowDialog, RowDialogData } from "@/data/access/row-actions";
 import type { RowActionKey } from "@/data/hiring/row-actions";
-import { announceSaved, Dialog, ErrorBox, secondaryButton, textButton } from "../ui";
-import { ArchiveDialog } from "./applications/[applicationId]/archive-controls";
-import { DocumentViewer } from "./applications/[applicationId]/document-viewer";
-import { HiredDialog } from "./applications/[applicationId]/hired-dialog";
-import { SendMessageDialog } from "./applications/[applicationId]/send-message-dialog";
-import { moves, type Candidate, type Move } from "./applications/[applicationId]/move-wording";
-import { ReasonDialog } from "./applications/[applicationId]/reason-dialog";
-import { NoteDialog } from "./applications/[applicationId]/note-dialog";
-import { downloadDocument } from "./applications/[applicationId]/overview-document";
-import { ScheduleInterviewDialog } from "./applications/[applicationId]/schedule-interview-dialog";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { ArchiveDialog } from "./archive-controls";
+import { DocumentViewer } from "@/components/files/document-viewer";
+import { HiredDialog } from "@/components/candidate/hired-dialog";
+import { SendMessageDialog } from "@/components/messages/send-message-dialog";
+import { moves, type Candidate, type Move } from "@/components/candidate/move-wording";
+import { ReasonDialog } from "@/components/candidate/reason-dialog";
+import { NoteDialog } from "@/components/candidate/note-dialog";
+import { downloadDocument } from "@/components/files/overview-document";
+import { ScheduleInterviewDialog } from "@/components/interviews/schedule-interview-dialog";
 import { MoveToDialog, stageMove, type StageOption } from "./move-to-dialog";
 import type { RowPerson } from "./row-actions";
 import { openRowDialogAction } from "./row-actions-server";
+import { firstNameOf } from "@/data/core/first-name";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 /** Story 17.3: the candidate page's own dialogs, opened over the list. */
 
 const candidateOf = (person: RowPerson): Candidate => ({
   applicationId: person.id,
   name: person.name,
-  firstName: person.name.trim().split(/\s+/)[0] ?? person.name,
+  firstName: firstNameOf(person.name),
   stageText: person.stageText,
 });
 
@@ -109,7 +113,7 @@ function Fetched({
         setError(result.error.message);
         router.refresh();
       },
-      () => setError("Couldn't reach the dashboard. Check your connection and try again."),
+      () => setError(CONNECTION),
     );
   }, [roleId, person.id, dialog, router]);
 

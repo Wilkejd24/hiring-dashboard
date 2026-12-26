@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { TripView } from "@/data/access/receipts-mileage";
 import type { ActionResult } from "@/data/core/result";
 import { formatCents } from "@/data/receipts/money";
-import { ErrorBox } from "../../roles/ui";
+import { ErrorBox } from "@/components/forms/form-messages";
 import { deleteTripAction, repeatTripAction } from "./actions";
 import { big } from "./trip-styles";
 

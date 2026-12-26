@@ -33,10 +33,11 @@ import { interview } from "@/data/hiring/schema";
 import { runAfterResponse } from "@/data/http/after-response";
 import { patchEvent } from "@/data/platform/google-calendar/events";
 import { automaticTemplateTx } from "@/data/comms/automatic-templates";
-import { type StaffSend, icalUidFor, firstWord, sendStaffInvites } from "./interview-invites";
+import { type StaffSend, icalUidFor, sendStaffInvites } from "./interview-invites";
 import { INTERVIEW_GONE, INTERVIEW_CHANGE_CLOSED, INTERVIEW_NEEDS_RECONNECT, INTERVIEW_NOT_CONNECTED } from "./interview-refusals";
 import { calendarStateTx } from "./interview-calendar-state";
 import { dropSilently, googleFailure } from "./interview-google-events";
+import { firstNameOf } from "@/data/core/first-name";
 
 // ---------------------------------------------------------------------------
 // Story 14.3: change (E14-REQ-20), cancel (E14-REQ-21), the Reconnect rule (E14-REQ-22)
@@ -175,9 +176,9 @@ export async function changeInterview(actor: Actor | null, interviewId: string, 
             {
               ...facts,
               meetUrl,
-              firstName: firstWord(context.personName),
+              firstName: firstNameOf(context.personName),
               interviewerNames: names,
-              schedulerFirstName: firstWord(scheduler?.name ?? a.name),
+              schedulerFirstName: firstNameOf(scheduler?.name ?? a.name),
               via,
               ownerEmail: calendar.googleEmail,
               base: baseUrl,

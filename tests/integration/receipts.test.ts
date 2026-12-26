@@ -12,7 +12,7 @@ import { staffSessionFrom } from "@/data/identity/session";
 import { can, type AppRole } from "@/data/identity/permissions";
 import { receiptsOpenTo } from "@/data/receipts/model";
 import { modulesFor } from "@/components/menu/modules";
-import { settingsFor } from "@/app/(staff)/settings/list";
+import { settingsFor } from "@/components/menu/settings-list";
 import { accessFor, actorFor, addUser, auditEvents, giveReceiptsTo, type OpenTo, ownerDb, resetDatabase, setFinance, signIn, textOf } from "./helpers";
 
 const request = vi.hoisted(() => ({ cookie: "" }));

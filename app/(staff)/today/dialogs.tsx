@@ -3,11 +3,12 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { defaultDecisionTemplate } from "@/data/comms/model";
 import type { TodayPerson } from "@/data/hiring/today";
-import { HiredDialog } from "../roles/[roleId]/applications/[applicationId]/hired-dialog";
-import { SendMessageDialog } from "../roles/[roleId]/applications/[applicationId]/send-message-dialog";
-import { NoteDialog } from "../roles/[roleId]/applications/[applicationId]/note-dialog";
-import { ScheduleInterviewDialog } from "../roles/[roleId]/applications/[applicationId]/schedule-interview-dialog";
-import { ErrorBox, SavedMessage } from "../roles/ui";
+import { HiredDialog } from "@/components/candidate/hired-dialog";
+import { SendMessageDialog } from "@/components/messages/send-message-dialog";
+import { NoteDialog } from "@/components/candidate/note-dialog";
+import { ScheduleInterviewDialog } from "@/components/interviews/schedule-interview-dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { SavedMessage } from "@/components/display/saved-message";
 import { todayDialogAction, type TodayDialogData } from "./actions";
 
 /**

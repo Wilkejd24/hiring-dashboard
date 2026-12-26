@@ -6,6 +6,7 @@ import { recordAssessment } from "@/data/access/assessments";
 import { errorFields } from "@/data/core/log";
 import { fail, ok, type ActionResult } from "@/data/core/result";
 import { requireStaffSession } from "@/data/identity/session";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /** Story 4.4: the profile's Assessments card records or corrects one result (E04-REQ-35). */
 export async function recordAssessmentAction(
@@ -23,6 +24,6 @@ export async function recordAssessmentAction(
     return ok(null);
   } catch (error) {
     console.error("assessment record failed", errorFields(error));
-    return fail("save_failed", "Couldn't save. Check your connection and try again.");
+    return fail("save_failed", COULD_NOT_SAVE);
   }
 }

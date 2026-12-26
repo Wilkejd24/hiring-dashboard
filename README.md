@@ -10,27 +10,51 @@ How the code is organized, and the rules every file follows: [CLAUDE.md](CLAUDE.
 
 ```text
 components/appearance/     the light and dark choice, and the color of each module and section
-components/controls/       buttons and links (their looks), the link that prefetches on intent, phone and email fields, the segmented control
-components/display/        cards, chips, callouts, avatars, empty states, the stepper, job description text, the "Not allowed" page
-components/files/          opening a file inside the installed app, and shrinking a photo before upload
+components/assessments/    the assessment fields, as the applicant fills them in and staff enter them
+components/candidate/      what is done with a candidate from more than one screen: notes, moves, hire, offered times, the badges
+components/communications/ the icon of each place in the church communications plan
+components/controls/       buttons and links (their looks), the link that prefetches on intent, phone and email fields, the segmented control, the More menu
+components/dialogs/        the dialog every form dialog is built on
+components/display/        cards, chips, callouts, avatars, empty states, the stepper, job description text, the saved message, the "Not allowed" page
+components/files/          showing and replacing documents, opening a file inside the installed app, and shrinking a photo before upload
 components/formatting/     dates and times in church time, and the greeting
+components/forms/          running a form's action, keeping what was typed, and saying what was refused
 components/frame/          around every staff page: sidebar, top bar, phone tab bar, header menu and search, keeping the session alive
+components/getting-started/ the getting-started steps and how they look
 components/icons/          every icon, the church mark and the staff app's icon
-components/menu/           what the menu lists, the modules, and the numbers beside them
+components/interviews/     the dialog that schedules an interview
+components/keep-in-mind/   the "Keep in mind" and "Add to another role" dialogs
+components/menu/           what the menu and Settings list, the modules, and the numbers beside them
+components/messages/       writing a message to a candidate
 components/motion/         the soft changes between pages and dialogs
+components/onboarding/     onboarding pieces that Settings and other screens use too
 components/page-changes/   between pressing a link and seeing the page: progress, kept pictures of pages, fetching code ahead
+components/receipts/       adding a receipt and its upload queue, and receipt pieces that Settings and other screens use too
+components/records/        legal hold controls
 components/unsaved-work/   keeping what was typed, asking before it is lost, and saying why a save failed
-data/access/               the permission check and the access log, and every read or change behind it
-data/comms/                email to candidates and staff
-data/communications/       the church communications plan and its requests
-data/core/                 people, documents, audit, dates and the other shared records and rules
-data/hiring/               roles, applications, interviews and onboarding
-data/http/                 request and response rules (hosts, caching, headers)
-data/identity/             sign-in, sessions and permissions
-data/platform/             the only code that talks to the database, email, files and outside services
-data/receipts/             receipts and mileage
-data/records/              exports of the records kept
-data/time-off/             time off
+data/access/             the data access layer: the permission check and the access log (withAccess), and every read or change behind it; the link holders' gate (withLinkAccess, review.ts), staff share links, the public intake gate (public.ts, withPublicIntake), the applicant gate (applicant.ts, withApplicantAccess), gated users, access log, roles, candidates, notes, moves, documents, messages, search, text extraction (system actor)
+data/comms/              email to candidates and staff: messages to applicants (schema, starter templates, fill-ins, plain email body, record/send/settle operations, E04's system send), logged contacts and the no-contact flag, the decision readout and batch (`decisions.ts`, `business-days.ts`)
+data/communications/     the church communications plan and its requests
+data/core/               people, documents, audit, dates and the other shared records and rules
+data/core/schema.ts      shared database schema (Drizzle): users, sessions, audit, person, document, document_text; `portal-schema.ts`: the portal home's tables
+data/core/text-extraction.ts reads document text for search: .txt, .docx (mammoth), PDF (unpdf) with OCR for scanned pages
+data/core/job-token.ts   signs and checks the cron's 60-second job tokens (HMAC-SHA256, FILE_LINK_SECRET, own message prefix)
+data/core/document-types.ts allowed file types and the 25 MB limit (one rule set for browser and server)
+data/core/import-format.ts the import columns and reading the CSV (browser and server); `csv.ts`, `import-values.ts` (stages, outcomes, dates, screening sorts), `import-file-matching.ts`, `import-zip-rules.ts`
+data/core/import-zip.ts  lists the import ZIP and inflates one entry at a time (fflate)
+data/core/html-text.ts   Indeed HTML pages to their visible text (pure, no DOM)
+data/core/file-link.ts   signs and checks the 5-minute file links (HMAC-SHA256, FILE_LINK_SECRET)
+data/core/audit.ts       append an audit event (no update or delete exists)
+data/core/log.ts         what a log line may say about an error (`errorFields`: kind and code only) and the log guard that applies it to every console line, Next.js's own included
+data/hiring/             roles, applications, interviews and onboarding (schema + operations): role, setup versions, application, history, notes, ratings, moves and application documents
+data/hiring/intake.ts    public application intake: the intake transaction; `public-roles.ts` the listed roles, `intake-rate-limits.ts` the rate limits (`intake_attempt`); `intake-form.ts` is the form schema shared with the apply page
+data/hiring/applicant-links.ts personal links (`applicant_link`: token hash, link rule, the applicant view)
+data/http/               request and response rules (hosts, caching, headers): HTTP-to-HTTPS redirect used by the Worker entry; which address answers which page (staff-host.ts); same-origin check; Content-Disposition
+data/identity/           sign-in, sessions and permissions: auth setup, first admin, levels, user operations
+data/platform/           the only code that talks to Postgres, Resend, file storage, OCR, Turnstile or Claude (`ai.ts` and the `ai-*.ts` files beside it) (AD-11; files.ts: R2 on Workers, disk locally, memory in tests; ocr.ts: Google Cloud Vision; captcha.ts: Cloudflare Turnstile)
+data/receipts/           receipts and mileage
+data/records/            exports of the records kept
+data/time-off/           time off
 app/(staff)/            signed-in staff pages (portal home, Today, roles, settings); inside Hiring the header holds the candidate search box
 app/r/, app/(review)/   share links: `/r#<token>` (static opener), `/r/open` (POST), the link holders' pages `/review/<linkId>/…` (no sign-in)
 app/(apply)/jobs/       public job list and apply pages (no sign-in); `jobs/[roleId]/apply/route.ts` is the application intake (one multipart POST)
@@ -49,32 +73,14 @@ app/internal/posts-write/  writes the posts of listed roles that are due, at mos
 app/internal/purge/       the daily purge (story 6.7), started by the Worker's daily cron with a 60-second `purge` job token (404 without one)
 app/sign-in/            sign-in page and form
 app/api/auth/[...all]/  Better Auth routes (link request, link verify, session, sign-out)
-data/core/schema.ts      shared database schema (Drizzle): users, sessions, audit, person, document, document_text; `portal-schema.ts`: the portal home's tables
-data/core/text-extraction.ts  reads document text for search: .txt, .docx (mammoth), PDF (unpdf) with OCR for scanned pages
-data/core/job-token.ts   signs and checks the cron's 60-second job tokens (HMAC-SHA256, FILE_LINK_SECRET, own message prefix)
-data/core/document-types.ts  allowed file types and the 25 MB limit (one rule set for browser and server)
-data/core/import-format.ts   the import columns and reading the CSV (browser and server); `csv.ts`, `import-values.ts` (stages, outcomes, dates, screening sorts), `import-file-matching.ts`, `import-zip-rules.ts`
-data/core/import-zip.ts      lists the import ZIP and inflates one entry at a time (fflate)
-data/core/html-text.ts       Indeed HTML pages to their visible text (pure, no DOM)
-data/core/file-link.ts   signs and checks the 5-minute file links (HMAC-SHA256, FILE_LINK_SECRET)
-data/comms/              messages to applicants (schema, starter templates, fill-ins, plain email body, record/send/settle operations, E04's system send), logged contacts and the no-contact flag, the decision readout and batch (`decisions.ts`, `business-days.ts`)
-data/hiring/intake.ts    public application intake: the intake transaction; `public-roles.ts` the listed roles, `intake-rate-limits.ts` the rate limits (`intake_attempt`); `intake-form.ts` is the form schema shared with the apply page
-data/hiring/applicant-links.ts  personal links (`applicant_link`: token hash, link rule, the applicant view)
-data/hiring/             hiring domain: role, setup versions, application, history, notes, ratings, moves and application documents (schema + operations)
-data/core/audit.ts       append an audit event (no update or delete exists)
-data/core/log.ts         what a log line may say about an error (`errorFields`: kind and code only) and the log guard that applies it to every console line, Next.js's own included
 instrumentation.ts      installs the log guard under `next start` (worker.ts installs it on Cloudflare)
-data/access/             data access layer: permission check + audit (withAccess), the link holders' gate (withLinkAccess, review.ts), staff share links, the public intake gate (public.ts, withPublicIntake), the applicant gate (applicant.ts, withApplicantAccess), gated users, access log, roles, candidates, notes, moves, documents, messages, search, text extraction (system actor)
-data/identity/           auth setup, first admin, sign-in, sessions, levels and permissions, user operations
-data/platform/           the only code that talks to Postgres, Resend, file storage, OCR, Turnstile or Claude (`ai.ts` and the `ai-*.ts` files beside it) (AD-11; files.ts: R2 on Workers, disk locally, memory in tests; ocr.ts: Google Cloud Vision; captcha.ts: Cloudflare Turnstile)
-data/http/               HTTP-to-HTTPS redirect used by the Worker entry; which address answers which page (staff-host.ts); same-origin check; Content-Disposition
 worker.ts               Worker entry: HTTPS redirect, then the OpenNext app; `scheduled` starts the text sweep
 db/migrations/          SQL migrations generated by drizzle-kit
 tests/integration/      Vitest against a local Postgres
 tests/e2e/              Playwright against a local production build
 ```
 
-Lint fails if code outside `data/platform/` imports `pg`, `resend` or the Drizzle Postgres driver; if anything under `app/` or `components/` imports `data/platform/db`, `data/core/schema`, `data/core/portal-schema`, `data/hiring/schema`, `data/comms/schema` or `data/core/audit` (by alias or relative path; pages go through `data/access/` or `data/identity/`); and if `data/core/`, `data/identity/`, `data/hiring/`, `data/comms/` or `data/platform/` imports `data/access/` (dependencies point down: pages -> Access -> Comms -> Hiring/Identity -> Core -> Platform).
+Lint fails if code outside `data/platform/` imports `pg`, `resend` or the Drizzle Postgres driver; if anything under `app/` or `components/` imports `data/platform/db`, `data/core/schema`, `data/core/portal-schema`, `data/hiring/schema`, `data/comms/schema`, a `data/communications/` schema or `data/core/audit` (by alias or relative path; pages go through `data/access/` or `data/identity/`); and if `data/core/`, `data/identity/`, `data/hiring/`, `data/comms/` or `data/platform/` imports `data/access/` (dependencies point down: pages -> Access -> Comms -> Hiring/Identity -> Core -> Platform).
 
 ## People, what each can use, and the access log
 

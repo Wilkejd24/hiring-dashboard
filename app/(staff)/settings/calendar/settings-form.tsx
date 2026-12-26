@@ -1,11 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { announceSaved, ErrorBox, FieldError, inputClass, primaryButton, useChanged, useUnsavedGuard } from "../../roles/ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton } from "@/components/controls/styles";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import type { SchedulingSettings } from "@/data/hiring/scheduling-settings";
 import { saveSchedulingSettingsAction } from "./actions";
-
-const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 const DAYS = [
   { key: "mon", label: "Monday" },

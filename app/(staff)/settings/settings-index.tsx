@@ -6,7 +6,7 @@ import { ChevronRight, LOGO, Search } from "@/components/icons/icons";
 import Link from "@/components/controls/link";
 import { input } from "@/components/controls/styles";
 import type { SettingValue } from "@/data/access/settings-values";
-import { matchesSetting, SETTINGS_GROUPS, type Setting } from "./list";
+import { matchesSetting, SETTINGS_GROUPS, type Setting } from "@/components/menu/settings-list";
 
 type Row = Pick<Setting, "group" | "href" | "name" | "line" | "words"> & { value?: SettingValue };
 

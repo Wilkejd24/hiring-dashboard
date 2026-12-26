@@ -25,4 +25,3 @@ export function ago(at: Date, now: Date): string {
 
 /** A calendar date (`YYYY-MM-DD`) as "Dec 19"; noon UTC is that day in church time. */
 export const formatDay = (date: string) => dateWords.format(new Date(`${date}T12:00:00Z`));
-export const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;

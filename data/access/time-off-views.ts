@@ -2,12 +2,13 @@ import { eq } from "drizzle-orm";
 import { addDays } from "@/data/communications/days";
 import { churchDate } from "@/data/core/church-date";
 import { getDb } from "@/data/platform/db";
-import { AHEAD_MAX, firstName, meets, readersWords, waitingWords, waitsFor, type Days, type Off, type Person } from "@/data/time-off/model";
+import { AHEAD_MAX, meets, readersWords, waitingWords, waitsFor, type Days, type Off, type Person } from "@/data/time-off/model";
 import { countWaitingFor, readForHome, readOthers, readOwn, type Row } from "@/data/time-off/queries";
 import { timeOffSettings } from "@/data/time-off/schema";
 import { SOON_DAYS, whosOff, type WhosOff } from "@/data/time-off/whos-off";
 import { assertAccess, withAccess, withCountAccess, type Actor } from "./index";
 import { closed, decides, stampOf, USE } from "./time-off-change";
+import { firstNameOrAll } from "@/data/core/first-name";
 
 /**
  * What time off shows (epic 24). Asking and seeing one's own is everyone's (`time_off.use`), once an admin has chosen
@@ -43,7 +44,7 @@ const insteadOf = (r: Row, rows: Row[]) => daysOf(r.state === "yes" ? undefined 
 /** `rows`: what was read with it, where the days it replaces and a change of it are. */
 function mine(r: Row, approver: Person, rows: Row[], today: string): MyTimeOff {
   // Days nobody else said yes to (the approver's own) have no "from".
-  const by = r.answeredBy && r.answeredById !== r.personId ? firstName(r.answeredBy) : "";
+  const by = r.answeredBy && r.answeredById !== r.personId ? firstNameOrAll(r.answeredBy) : "";
   return {
     id: r.id,
     stamp: stampOf(r),
@@ -134,7 +135,7 @@ export async function getAskForm(actor: Actor | null, now: Date = new Date()): P
     const found = await readOthers(tx, a.userId, today, addDays(today, AHEAD_MAX));
     if (!found) throw closed();
     const to = waitsFor(a.userId, found.approver);
-    return { today, readers: readersWords(a.userId, found.approver), to: to ? firstName(to.name) : null, own: decides(found.approver, a.userId), others: found.rows.map(offOf) };
+    return { today, readers: readersWords(a.userId, found.approver), to: to ? firstNameOrAll(to.name) : null, own: decides(found.approver, a.userId), others: found.rows.map(offOf) };
   });
 }
 

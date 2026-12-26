@@ -6,7 +6,8 @@ import { redirect } from "next/navigation";
 import { changeRoleStatus, createRole, deleteDraftRole, updateRole, updateRolePublic } from "@/data/access/roles";
 import type { ActionResult } from "@/data/core/result";
 import { checked, text } from "./form-values";
-import { actor, bare, guarded, revalidateHiring, type FormState } from "./hiring-action-guard";
+import { bare, guarded, revalidateHiring, type FormState } from "../../../data/access/hiring-action-guard";
+import { actor } from "@/data/access/staff-actor";
 
 /** E02-REQ-01, 02: + New role → Create draft, then the role's Setup tab (E02-UX-04). */
 export async function createRoleAction(

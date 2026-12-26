@@ -6,7 +6,7 @@ import { Avatar } from "@/components/display/avatar";
 import { chipClass } from "@/components/display/chip";
 import { TriangleAlert } from "@/components/icons/icons";
 import { dayCount, formatChurchDate, formatDay } from "@/components/formatting/format";
-import { NeedsYouChip, NO_CONTACT_CHIP, OutcomeBadge, RatingBadge, StageName } from "../badges";
+import { NeedsYouChip, NO_CONTACT_CHIP, OutcomeBadge, RatingBadge, StageName } from "@/components/candidate/badges";
 import { RatingCell } from "./rating-cell";
 import { CandidateActions, type RowPerson } from "./row-actions";
 import { RowCheck, SelectionBar, type BulkOptions } from "./selection";

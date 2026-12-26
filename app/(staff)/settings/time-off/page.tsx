@@ -3,7 +3,7 @@ import { actorFromSession, isAccessRefused } from "@/data/access";
 import { getTimeOffSetup, type TimeOffSetup } from "@/data/access/time-off-setup";
 import { requireStaffSession } from "@/data/identity/session";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { SetupForm } from "./setup-form";
 
 export const dynamic = "force-dynamic";

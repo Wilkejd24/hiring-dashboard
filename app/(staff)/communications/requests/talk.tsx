@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import { button, textarea } from "@/components/controls/styles";
 import type { ActionResult } from "@/data/core/result";
 import { REQUEST_NOTE_MAX } from "@/data/communications/model";
-import { ErrorBox, useUnsavedGuard } from "../../roles/ui";
-import { useSave } from "../use-save";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
+import { useSave } from "@/components/forms/use-save";
 import { markAnswersSeenAction, settleChangeAction, writeBackAction } from "./actions";
 
 /** The asker has opened their answer. */

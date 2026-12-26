@@ -1,6 +1,6 @@
 import type { FormAnswer, StepView } from "@/data/access/candidates";
 import { Card } from "@/components/display/card";
-import { AddedBy, Answers, StepFile } from "./steps-card";
+import { AddedBy, Answers, StepFile } from "../../steps-card";
 
 /**
  * E07-REQ-22, 23: what the applicant wrote. The application form's answers

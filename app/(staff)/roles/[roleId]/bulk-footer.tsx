@@ -2,7 +2,7 @@
 
 // The bottom row of a bulk dialog: how far it has got, Cancel and the confirming button.
 
-import { textButton } from "../ui";
+import { textButton } from "@/components/controls/styles";
 
 export function Footer({ progress, verb, onClose, children }: { progress: { at: number; of: number } | null; verb: string; onClose: () => void; children: React.ReactNode }) {
   return (

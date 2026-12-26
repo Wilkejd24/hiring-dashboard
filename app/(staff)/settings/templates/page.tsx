@@ -8,7 +8,7 @@ import { AutomaticEmailRow } from "./automatic-emails";
 import { messageKindLabel } from "@/data/comms/model";
 import { requireStaffSession } from "@/data/identity/session";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { LIST_HEADING_IDS } from "./ids";
 import { EditTemplateButton, NewTemplateButton, RetireButton } from "./template-form";
 

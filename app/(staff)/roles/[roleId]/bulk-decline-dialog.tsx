@@ -4,8 +4,9 @@
 
 import { useState } from "react";
 import Link from "@/components/controls/link";
-import { button, link } from "@/components/controls/styles";
-import { Dialog, inputClass, useUnsavedGuard } from "../ui";
+import { button, link, inputClass } from "@/components/controls/styles";
+import { Dialog } from "@/components/dialogs/dialog";
+import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { bulkDeclineAction } from "./bulk-actions";
 import { Footer } from "./bulk-footer";
 import { Names } from "./bulk-name-list";

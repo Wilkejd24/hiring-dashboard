@@ -3,7 +3,8 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, doublePrecision, index, integer, jsonb, pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
 import { paidByValues, readingStates, receiptFileKinds, receiptStates, type PaidBy, type ReadingState, type ReceiptFileKind, type ReceiptState } from "./model";
-import { createdAt, day, id, listOf, oldId, owner, updatedAt, utc } from "./schema-columns";
+import { utc } from "../core/column-types";
+import { createdAt, day, id, listOf, oldId, owner, updatedAt } from "./schema-columns";
 import { receiptAccount } from "./chart-schema";
 
 export const receipt = pgTable(

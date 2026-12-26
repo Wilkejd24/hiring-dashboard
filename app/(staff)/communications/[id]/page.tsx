@@ -9,7 +9,7 @@ import { getItemDesign } from "@/data/access/communications-design";
 import { longDay, monthDay } from "@/data/communications/days";
 import { LEVEL_NAMES, type Level } from "@/data/communications/model";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { load } from "../load";
 import { DesignLink } from "./design-link";
 import { Places } from "./places";

@@ -8,6 +8,7 @@ import { getUserTx, userIdSchema, type UserSummary } from "@/data/identity/users
 import { getDb, type Tx } from "@/data/platform/db";
 import { sendEmail } from "@/data/platform/email";
 import { assertAccess, isAccessRefused, withAccess, type Actor } from "./index";
+import { firstNameOf } from "@/data/core/first-name";
 
 /** Story 19.24: the welcome email, through the data access layer. Needs `user.manage`. */
 
@@ -71,7 +72,7 @@ export async function sendWelcome(actor: Actor | null, id: string, areasFor: (pe
         await sendEmail(
           welcomeEmail({
             to: person.email,
-            firstName: person.name.trim().split(/\s+/)[0]!,
+            firstName: firstNameOf(person.name),
             addedBy: (await addedByTx(tx, id)) ?? allowed.name,
             portalUrl,
             areas: await areasFor(person),

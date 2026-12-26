@@ -3,10 +3,9 @@
 import { useState } from "react";
 import type { ShareLinkItem } from "@/data/access/share-links";
 import { chipClass } from "@/components/display/chip";
-import { button } from "@/components/controls/styles";
+import { button, secondaryButton } from "@/components/controls/styles";
 import { formatDay, formatDayTime } from "@/components/formatting/format";
 import { emailedAttachmentsText, openedThroughLinkText } from "./share-link-text";
-import { secondaryButton } from "../ui";
 import { CreateDialog } from "./create-share-link-dialog";
 import { EditDialog } from "./edit-share-link-dialog";
 import { RevokeDialog } from "./revoke-share-link-dialog";

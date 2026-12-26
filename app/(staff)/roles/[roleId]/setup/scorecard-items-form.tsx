@@ -2,8 +2,12 @@
 
 import { useState, useTransition } from "react";
 import { SCORECARD_ITEMS_MAX } from "@/data/hiring/scorecard-text";
-import { announceSaved, ErrorBox, inputClass, secondaryButton, useUnsavedGuard } from "../../ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { inputClass, secondaryButton } from "@/components/controls/styles";
+import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { saveScorecardItemsAction } from "./scorecard-actions";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /** Epic 16 story 5: the things interviewers rate for this role. Closed until asked for. */
 export function ScorecardItemsForm({ roleId, items }: { roleId: string; items: string[] }) {
@@ -27,7 +31,7 @@ export function ScorecardItemsForm({ roleId, items }: { roleId: string; items: s
             if (result?.ok) {
               setKept(text);
               announceSaved("Scorecard saved");
-            } else setError(result?.error.message ?? "Couldn't save. Check your connection and try again.");
+            } else setError(result?.error.message ?? COULD_NOT_SAVE);
           });
         }}
       >

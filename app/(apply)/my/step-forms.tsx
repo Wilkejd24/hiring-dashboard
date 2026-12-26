@@ -7,10 +7,10 @@ import { VIDEO_FIELDS, VIDEO_NOTE_MAX, VIDEO_URL_MAX } from "@/data/hiring/answe
 import { assessmentFileField, assessmentKeys } from "@/data/hiring/assessments";
 import { BODY_TOO_LARGE, filesTooLarge } from "@/data/hiring/intake-form";
 import { FILE_UNREADABLE, unreadableFileFields } from "@/data/hiring/form-files";
-import { AssessmentFields, assessmentValues, dropEmptyFiles } from "../assessment-fields";
+import { AssessmentFields, assessmentValues, dropEmptyFiles } from "@/components/assessments/assessment-fields";
 import { readDraft, writeDraft } from "./drafts";
-import { FieldError } from "../field-error";
-import { control as input } from "../field-styles";
+import { FieldError } from "@/components/assessments/field-error";
+import { control as input } from "@/components/assessments/field-styles";
 
 /**
  * E04-REQ-30, 33, 34: the intro video and assessments steps on the

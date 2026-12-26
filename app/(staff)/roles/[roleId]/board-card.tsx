@@ -5,7 +5,7 @@
 import Link from "@/components/controls/link";
 import { Avatar } from "@/components/display/avatar";
 import { chipClass } from "@/components/display/chip";
-import { NeedsYouChip, OutcomeBadge, RatingBadge } from "../badges";
+import { NeedsYouChip, OutcomeBadge, RatingBadge } from "@/components/candidate/badges";
 import { CandidateActions } from "./row-actions";
 import type { BoardCard } from "./board-types";
 

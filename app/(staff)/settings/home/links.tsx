@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Card } from "@/components/display/card";
 import { ChevronDown, ChevronUp } from "@/components/icons/icons";
 import { PortalGlyph } from "@/components/icons/portal-icon";
-import { iconButton } from "@/components/controls/styles";
+import { iconButton, inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
 import {
   PORTAL_ICON_LABELS,
   PORTAL_LINE_MAX,
@@ -17,10 +17,12 @@ import {
   type PortalLinkItem,
   type PortalPlace,
 } from "@/data/core/portal-model";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useChanged, useUnsavedGuard } from "../../roles/ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { deletePortalLinkAction, movePortalLinkAction, savePortalLinkAction } from "./actions";
-
-const OFFLINE = "Couldn't save. Check your connection and try again.";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 type Editing = { link: PortalLinkItem | null; place: PortalPlace };
 
@@ -34,7 +36,7 @@ export function Links({ links }: { links: PortalLinkItem[] }) {
     startTransition(async () => {
       const result = await call().catch(() => null);
       if (result?.ok) announceSaved(done);
-      else setError(result ? result.error.message : OFFLINE);
+      else setError(result ? result.error.message : COULD_NOT_SAVE);
     });
   }
 
@@ -132,7 +134,7 @@ function LinkForm({ editing: { link, place: startPlace }, onClose }: { editing: 
           if (result?.ok) {
             announceSaved("Link saved");
             onClose();
-          } else setError({ message: result?.error.message ?? OFFLINE, fields: result?.error.fields ?? {} });
+          } else setError({ message: result?.error.message ?? COULD_NOT_SAVE, fields: result?.error.fields ?? {} });
         });
       }}
     >

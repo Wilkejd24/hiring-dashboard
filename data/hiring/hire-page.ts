@@ -9,6 +9,7 @@ import { quickWordCardTx, type QuickWordCard } from "./quick-word";
 import * as schema from "./schema";
 import { wallToUtc } from "./slots";
 import { addDays } from "./start-date";
+import { firstNameOf } from "@/data/core/first-name";
 
 /**
  * The new hire's page (Epic 8 story 8.5, story 20.1). Each operation takes an open transaction and checks no
@@ -89,7 +90,7 @@ export async function welcomeViewTx(tx: Tx, applicationId: string, options: { be
 
   return {
     roleTitle: row.roleTitle,
-    firstName: row.personName.trim().split(/\s+/)[0] ?? row.personName,
+    firstName: firstNameOf(row.personName),
     startDate: row.startDate,
     arrivalTime: row.arrivalTime ? row.arrivalTime.slice(0, 5) : null,
     place: row.place,

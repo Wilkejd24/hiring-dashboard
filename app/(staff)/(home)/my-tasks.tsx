@@ -2,7 +2,7 @@ import type { MyTasks } from "@/data/access/my-tasks";
 import Link from "@/components/controls/link";
 import { addDays } from "@/data/hiring/start-date";
 import { TaskList } from "../my-tasks/task-list";
-import { SavedMessage } from "../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 
 /** The one line for someone nothing needs. */
 export const NOTHING = "Nothing needs you right now.";

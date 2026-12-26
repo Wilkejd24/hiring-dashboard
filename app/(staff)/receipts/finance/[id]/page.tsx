@@ -9,12 +9,12 @@ import { getFinanceHandIn } from "@/data/access/receipts-hand-in";
 import { countWords, handInTotals } from "@/data/receipts/hand-in-model";
 import { formatMiles, formatRate } from "@/data/receipts/mileage";
 import { formatCents } from "@/data/receipts/money";
-import { SavedMessage } from "../../../roles/ui";
-import { accountLine, instantWords, receiptTitle, tripTitle } from "../../hand-in/words";
-import { dayWords } from "../../words";
+import { SavedMessage } from "@/components/display/saved-message";
+import { accountLine, instantWords, receiptTitle, tripTitle } from "@/components/receipts/hand-in-words";
+import { dayWords } from "@/components/receipts/words";
 import { MarkButton, SendBack, UndoButton } from "../buttons";
 import { financeActor } from "../load";
-import { OpenPdf } from "../pdf-viewer";
+import { OpenPdf } from "../../pdf-viewer";
 import { OpenReceipt, ReceiptViewer, type ViewerReceipt } from "../viewer";
 
 export const dynamic = "force-dynamic";

@@ -5,15 +5,17 @@ import { Avatar } from "@/components/display/avatar";
 import { button } from "@/components/controls/styles";
 import Link from "@/components/controls/link";
 import type { TodayAction, TodayRow } from "@/data/hiring/today";
-import { OfferedMoveButton } from "../roles/[roleId]/applications/[applicationId]/offered-move-button";
+import { OfferedMoveButton } from "@/components/candidate/offered-move-button";
 import { answerRequestAction, confirmRequestAction } from "../roles/[roleId]/applications/[applicationId]/offer-actions";
-import { confirmedMessage } from "../roles/[roleId]/applications/[applicationId]/offered-actions";
+import { confirmedMessage } from "@/components/candidate/offered-actions";
 import { DismissAlertButton } from "../needs-you/dismiss-alert-button";
-import { announceSaved, ErrorBox } from "../roles/ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { ErrorBox } from "@/components/forms/form-messages";
 import { menuCountsChanged } from "@/components/menu/menu-counts";
 import { laterAction } from "./actions";
 import { useTodayDialogs } from "./dialogs";
 import { actionClass, primaryClass } from "./looks";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /** "Waiting on you": one row per person, their most urgent line first, each with its own buttons and "Later". */
 export function WaitingList({ rows }: { rows: TodayRow[] }) {
@@ -49,7 +51,7 @@ export function WaitingRow({ row, lead, from }: { row: TodayRow; lead?: ReactNod
         // Nothing is redrawn, so the menu's number is asked for again here.
         menuCountsChanged();
       } catch {
-        setError("Couldn't save. Check your connection and try again.");
+        setError(COULD_NOT_SAVE);
       }
     });
   }
@@ -126,7 +128,7 @@ function Actions({ row, actions, small = false }: { row: TodayRow; actions: Toda
       try {
         setError(await work());
       } catch {
-        setError("Couldn't save. Check your connection and try again.");
+        setError(COULD_NOT_SAVE);
       }
     });
   }
