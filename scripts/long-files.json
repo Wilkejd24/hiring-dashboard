@@ -5,7 +5,6 @@
   "app/(staff)/communications/requests/design-card.tsx": 315,
   "app/(staff)/kept-changes.tsx": 311,
   "app/(staff)/motion.tsx": 329,
-  "app/(staff)/onboarding/[applicationId]/person-view.tsx": 480,
   "app/(staff)/receipts/(mine)/check/[id]/check-form.tsx": 461,
   "app/(staff)/receipts/(mine)/receipt-list.tsx": 356,
   "app/(staff)/receipts/finance/viewer.tsx": 415,
