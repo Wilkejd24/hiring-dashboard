@@ -15,7 +15,6 @@
   "tests/e2e/unsaved-forms.spec.ts": 323,
   "tests/e2e/usability.spec.ts": 481,
   "tests/e2e/writeup.spec.ts": 311,
-  "tests/integration/messages.test.ts": 744,
   "tests/integration/moves.test.ts": 411,
   "tests/integration/onboarding-templates.test.ts": 451,
   "tests/integration/receipts-add.test.ts": 464,
