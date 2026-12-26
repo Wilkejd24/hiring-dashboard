@@ -7,7 +7,7 @@ import { BookOpen, BriefcaseBusiness, Calendar, Car, ChartPie, Inbox, List, List
 import { AddReceipt, quickAdd } from "./receipts/add-receipt";
 import { countLabel, countOf } from "./menu-count";
 import { CountBadge, useMenuCounts } from "./menu-counts";
-import { useFramePath } from "./frame-path";
+import { useFramePath, useOnePress } from "./frame-path";
 import { isActive, isPractice, sectionOf, type NavItem, type NavKey } from "./nav-items";
 import { outerTabs } from "./outer-tabs";
 
@@ -51,6 +51,7 @@ export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) 
   const framed = useFramePath();
   const section = sectionOf(framed);
   const counts = useMenuCounts();
+  const onePress = useOnePress();
   const shown = barFor(items, section).filter((i): i is NavItem & { key: keyof typeof ICON } => i.key in ICON);
   const inReceipts = section === "receipts" && shown.some((i) => i.key === "receipts");
   // Story 19.8: inside Receipts its own tab counts only what has no tab of its own (My receipts, Finance).
@@ -78,7 +79,7 @@ export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) 
   const basis = (at: number) => (inReceipts ? { flex: `0 0 ${40 / (at < left ? left : tabs.length - left)}%` } : undefined);
   return (
     <>
-      <nav data-frame aria-label="Sections" className="fixed inset-x-0 bottom-0 z-30 border-t border-border ui-glass pb-[env(safe-area-inset-bottom)] min-[760px]:hidden">
+      <nav data-frame onClickCapture={onePress} aria-label="Sections" className="fixed inset-x-0 bottom-0 z-30 border-t border-border ui-glass pb-[env(safe-area-inset-bottom)] min-[760px]:hidden">
         <ul className="flex h-16">
           {inReceipts ? <li aria-hidden="true" className="order-2 basis-1/5" /> : null}
           {/* One list, so that a tab keeps its link when it goes out of sight. */}

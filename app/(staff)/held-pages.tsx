@@ -62,6 +62,8 @@ export function HeldPages({ userId }: { userId: string }) {
     let shown: { to: string; close: (real?: boolean) => void } | null = null;
     /** The address last asked for. */
     let asked: string | null = null;
+    /** A press was called off: the frame dissolves back, unless another press follows at once. */
+    let calledOff: { asked: string | null } | null = null;
     /** A link pressed in a picture: the page change it starts is told from here, until that page is here. */
     let pictured: { from: string } | null = null;
     /** When the page on screen was asked for: an old one is not kept longer for being looked at. */
@@ -176,12 +178,26 @@ export function HeldPages({ userId }: { userId: string }) {
       const to = change.to;
       // Does this press turn the frame to another section (story 19.12)? It dissolves once, now.
       const on = window.location.pathname;
-      const turns = to !== null && sectionOf(framePath(on, to)) !== sectionOf(framePath(on, asked));
+      // The last press ended only because this one began: the frame still wears that one's colors.
+      if (calledOff) asked = calledOff.asked;
+      calledOff = null;
+      const turns = sectionOf(framePath(on, to)) !== sectionOf(framePath(on, asked));
+      if (to === null) {
+        const off = { asked };
+        calledOff = off;
+        const back = turns ? frameDissolves() : null;
+        queueMicrotask(() => {
+          if (calledOff !== off) return;
+          calledOff = null;
+          if (turns) frameTurned(null);
+          back?.();
+        });
+      }
       asked = to;
-      if (turns) frameTurned(sectionOf(framePath(on, to)));
+      if (turns && to) frameTurned(sectionOf(framePath(on, to)));
       // Said again after a moment, to show a spinner: the picture on screen stays as it is.
       if (!to || to === here.current || shown?.to === to) {
-        if (turns) frameDissolves()();
+        if (turns && to) frameDissolves()();
         return;
       }
       // Over another picture the frame still wears its colors: the page under it was kept at the first press.

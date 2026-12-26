@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { useRef, type MouseEvent } from "react";
 import { usePageChange } from "@/app/ui/page-change";
 import { sectionOf } from "./nav-items";
 
@@ -17,4 +18,26 @@ export function framePath(pathname: string, to: string | null): string {
 export function useFramePath(): string {
   const pathname = usePathname();
   return framePath(pathname, usePageChange().to);
+}
+
+/** A second tap this soon in the same place belongs to the first. */
+const DOUBLE_TAP_MS = 500;
+
+/**
+ * For a menu's `onClickCapture`. A press changes what is under the finger or the pointer: a second one in the same place,
+ * meant for the first, opens nothing else.
+ */
+export function useOnePress() {
+  const last = useRef({ at: -Infinity, x: 0, y: 0 });
+  return (event: MouseEvent) => {
+    // A key press has no place, and is meant.
+    if (event.detail === 0) return;
+    const { at, x, y } = last.current;
+    if (event.timeStamp - at < DOUBLE_TAP_MS && Math.hypot(event.clientX - x, event.clientY - y) < 24) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    last.current = { at: event.timeStamp, x: event.clientX, y: event.clientY };
+  };
 }

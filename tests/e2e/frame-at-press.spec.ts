@@ -150,3 +150,40 @@ test("no connection and unsaved work leave the frame as it is, and no answer giv
   await expect(page.getByTestId("home")).toBeVisible();
   await context.close();
 });
+
+test("a double tap stays on the page tapped, and a press called off dissolves back", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  await signIn(page);
+  await page.goto("/", { waitUntil: "networkidle" });
+  const home = (await colors(page)).frame;
+  const bar = page.getByRole("navigation", { name: "Sections" });
+  const spot = (await bar.getByRole("link", { name: /^Receipts/ }).boundingBox())!;
+  const tap = () => page.touchscreen.tap(spot.x + spot.width / 2, spot.y + spot.height / 2);
+
+  const answer = await holdBack(page);
+  await tap();
+  await expect.poll(async () => (await colors(page)).frame).toBe(RECEIPTS);
+  // Another tab is under the finger now.
+  await tap();
+  await answer();
+  await expect(page).toHaveURL(/\/receipts$/);
+  await expect(page.locator("[data-pressed]")).toHaveCount(0);
+
+  await page.goto("/", { waitUntil: "networkidle" });
+  await holdBack(page);
+  await bar.getByRole("link", { name: /^Comms/ }).click();
+  await expect.poll(async () => (await colors(page)).frame).not.toBe(home);
+  await expect(page.locator("[data-leave]")).toHaveCount(0);
+  const copies = () => page.evaluate(() => (window as unknown as { copies: number }).copies);
+  await page.evaluate(() => {
+    const w = window as unknown as { copies: number };
+    w.copies = 0;
+    new MutationObserver((records) => records.forEach((r) => r.addedNodes.forEach((n) => n instanceof HTMLElement && n.matches("header[data-leave]") && w.copies++))).observe(document.querySelector("[data-staff]")!, { childList: true });
+  });
+  await bar.getByRole("link", { name: /^Home/ }).click();
+  await expect.poll(async () => (await colors(page)).frame).toBe(home);
+  expect(await copies()).toBe(1);
+  await context.close();
+});

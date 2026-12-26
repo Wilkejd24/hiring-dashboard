@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
 import { Bookmark, BookOpen, BriefcaseBusiness, Calendar, Car, ChartColumn, ChartPie, ExternalLink, Inbox, List, ListChecks, LOGO, Receipt, Settings, Users, Wallet } from "@/app/ui/icons";
 import { countLabel, countOf } from "./menu-count";
 import { CountBadge, useMenuCounts } from "./menu-counts";
-import { useFramePath } from "./frame-path";
+import { useFramePath, useOnePress } from "./frame-path";
 import { frameSection, moduleAccent, moduleTint, SECTION_COLORS } from "./module-colors";
 import { isActive, sectionOf, type NavItem } from "./nav-items";
 
@@ -25,6 +25,7 @@ export function Sidebar({ items, jobs }: { items: NavItem[]; jobs: string }) {
   // Only a press on one of the menu's own entries moves the mark: a link inside the page leaves it where it is.
   const to = items.some((i) => i.href === asked || i.pages?.some((p) => p.href === asked)) ? asked : undefined;
   const counts = useMenuCounts();
+  const onePress = useOnePress();
   // Story 19.2: a module's pages show under it while one of them is open.
   const section = sectionOf(framed);
   const inHiring = section === "hiring" && items.some((i) => i.key === "hiring");
@@ -41,7 +42,7 @@ export function Sidebar({ items, jobs }: { items: NavItem[]; jobs: string }) {
       </Link>
       {/* Scrolls when a menu is longer than a short window, clear of the user menu at the foot. */}
       <div className="min-h-0 flex-1 overflow-y-auto pb-[76px]">
-      <nav aria-label="Main" className="px-3 py-0.5">
+      <nav onClickCapture={onePress} aria-label="Main" className="px-3 py-0.5">
         <ul className="flex flex-col gap-0.5">
           {items.map((item) => (
             <li key={item.key}>
