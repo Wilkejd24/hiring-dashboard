@@ -285,3 +285,5 @@ Checks: `hq/tools/specs-lanes.sh` runs named browser specs in two lanes, each wi
 2026-12-26: #376 (attachments, 0092) merged as 4b238f0b, releasing; tell the hiring manager when live. #378 (profile, board and role actions split) in full check with 33 specs, then merge. Then #375. Epic 25 part D (Communications) may start once attachments are live; part C (Receipts, Settings) may start now that time off step 1 is in, but keep off app/(staff)/time-off.
 
 2026-12-26: #379 (time off step 2: Who's off, everyone's calendar, changing, cancelling, adding; no migration; head 73816278) is read and approved; full check runs after #378's. Once live, tell the hiring manager, and that days still in Planning Center are added by hand once.
+
+2026-12-26, hiring manager: "For time off there is no need for a backup. The approved approved their own requests." Story 24.5, migration 0093, goes into #379 before it is released (so the "backup" in the line above no longer holds). Next free migration is 0094. Later: a migration that drops `time_off_settings.backup_id`.

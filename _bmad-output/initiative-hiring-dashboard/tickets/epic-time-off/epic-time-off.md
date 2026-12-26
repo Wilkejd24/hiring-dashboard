@@ -1,5 +1,7 @@
 # Epic 24: Time off
 
+**Changed 2026-12-26:** one approver and no backup; the approver's own days count as a yes at once. The hiring manager: "For time off there is no need for a backup. The approved approved their own requests." Story 24.5 wins over anything about a backup below and in stories 24.1 to 24.4.
+
 The hiring manager, 2026-12-26: "right now staff just send an email, but there is no real tracking and it's not always clear to solmeone who is off when and if htere is overlap." And, shown the small version below: "Draw time off". Nothing is built before they have agreed on what they see.
 
 Background: `research-portal-needs/research-portal-needs.md`, "Time off in detail", with the case against building it.
