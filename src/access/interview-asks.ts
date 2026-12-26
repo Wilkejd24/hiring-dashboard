@@ -8,7 +8,7 @@ import type { Tx } from "@/src/platform/db";
 import { requestedTimeEmail } from "@/src/comms/interview-emails/to-staff";
 import { errorFields } from "@/src/core/log";
 import { confirmExpiry, signConfirmToken } from "@/src/hiring/confirm-token";
-import type { StaffChoice } from "@/src/hiring/interviews";
+import type { StaffChoice } from "@/src/hiring/interview-staff";
 import { sendEmail } from "@/src/platform/email";
 
 /**

@@ -2,7 +2,7 @@
 
 import { errorFields } from "@/src/core/log";
 import { type ActionResult } from "@/src/core/result";
-import { storageDeletedTx, storageDeleteFailedTx } from "@/src/hiring/purge";
+import { storageDeletedTx, storageDeleteFailedTx } from "@/src/hiring/storage-deletions";
 import { getDb } from "@/src/platform/db";
 import { getFileStore } from "@/src/platform/files";
 import { lockMove } from "@/src/receipts/move/apply";

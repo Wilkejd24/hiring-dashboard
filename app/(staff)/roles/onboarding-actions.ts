@@ -2,7 +2,17 @@
 
 // Server actions for a hire's onboarding: start date, checklist tasks, welcome and cancelling.
 
-import { addOnboardingTask, cancelOnboarding, changeStartDate, completeOnboardingTask, editOnboardingTask, saveWelcomeDetails, sendWelcome, skipOnboardingTask, startOnboarding } from "@/src/access/onboarding";
+import {
+  addOnboardingTask,
+  cancelOnboarding,
+  changeStartDate,
+  completeOnboardingTask,
+  editOnboardingTask,
+  saveWelcomeDetails,
+  skipOnboardingTask,
+  startOnboarding,
+} from "@/src/access/onboarding";
+import { sendWelcome } from "@/src/access/onboarding-welcome-send";
 import type { ActionResult } from "@/src/core/result";
 import { actor, bare, guarded, revalidateHiring, type FormState } from "./hiring-action-guard";
 

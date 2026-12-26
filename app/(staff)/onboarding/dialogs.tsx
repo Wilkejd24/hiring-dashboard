@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import type { TaskView } from "@/src/hiring/onboarding";
+import type { TaskView } from "@/src/hiring/onboarding-view";
 import { ASSIGNEE_LABELS, HIRE_TASK_KIND_LABELS, assigneeKinds, hireTaskKinds } from "@/src/hiring/onboarding-labels";
 import { addOnboardingTaskAction, editOnboardingTaskAction, startOnboardingAction, type ChecklistTaskForm } from "../roles/onboarding-actions";
 import type { FormState } from "../roles/hiring-action-guard";

@@ -1,6 +1,6 @@
 import { recordAuditEvent, type DbOrTx } from "@/src/core/audit";
 import { NotPermittedError } from "@/src/core/errors";
-import { linkStateTx, applicationOnLinkTx, touchViewerTx, type LinkState } from "@/src/hiring/share-links";
+import { linkStateTx, applicationOnLinkTx, touchViewerTx, type LinkState } from "@/src/hiring/share-link-review";
 import { can, type Access, type Permission } from "@/src/identity/permissions";
 import { getActorStateTx } from "@/src/identity/users";
 import type { StaffSession } from "@/src/identity/session";

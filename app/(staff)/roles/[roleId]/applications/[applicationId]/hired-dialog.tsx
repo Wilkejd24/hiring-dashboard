@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import type { HirePrep } from "@/src/hiring/onboarding";
+import type { HirePrep } from "@/src/hiring/hire-start-date";
 import { formatChurchDate } from "../../../../format";
 import { hirePrepAction, moveAction } from "../../../move-actions";
 import { StatusDialog, type Item } from "../../status-dialog";

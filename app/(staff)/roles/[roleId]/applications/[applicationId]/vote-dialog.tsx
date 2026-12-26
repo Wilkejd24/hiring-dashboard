@@ -4,7 +4,15 @@
 
 import { useState, useTransition } from "react";
 import { churchDate } from "@/src/core/church-date";
-import { VOTE_CORRECTION_REASON_MAX, VOTE_NOTE_MAX, VOTE_OUTCOMES_BY_BODY, voteBodyLabel, voteOutcomeLabel, type VoteBody, type VoteOutcome } from "@/src/hiring/model";
+import {
+  VOTE_CORRECTION_REASON_MAX,
+  VOTE_NOTE_MAX,
+  VOTE_OUTCOMES_BY_BODY,
+  voteBodyLabel,
+  voteOutcomeLabel,
+  type VoteBody,
+  type VoteOutcome,
+} from "@/src/hiring/vote-model";
 import { formatChurchDate } from "../../../../format";
 import { recordVoteAction, type VoteResult } from "../../../committee-actions";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";

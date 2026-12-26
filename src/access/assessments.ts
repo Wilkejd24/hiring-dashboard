@@ -1,6 +1,7 @@
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { correctResultTx, recordResultsTx } from "@/src/hiring/assessment-results";
-import { checkAssessments, isAssessmentKey, type AssessmentKey } from "@/src/hiring/assessments";
+import { checkAssessments } from "@/src/hiring/assessment-form";
+import { isAssessmentKey, type AssessmentKey } from "@/src/hiring/assessments";
 import { applicationIdSchema } from "@/src/hiring/candidates";
 import { HiringInputError } from "@/src/hiring/errors";
 import * as schema from "@/src/hiring/schema";

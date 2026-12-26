@@ -1,5 +1,5 @@
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { completeCalendarConnection } from "@/src/access/calendar";
+import { completeCalendarConnection } from "@/src/access/calendar-connect";
 import { completeOwnCalendarConnection } from "@/src/access/staff-calendar";
 import { errorFields } from "@/src/core/log";
 import { staffSessionFrom } from "@/src/identity/session";

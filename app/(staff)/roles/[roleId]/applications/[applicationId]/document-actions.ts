@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { actorFromSession } from "@/src/access";
-import { eraseDocument, issueDocumentLink, removeDocument } from "@/src/access/documents";
+import { eraseDocument, removeDocument } from "@/src/access/documents";
+import { issueDocumentLink } from "@/src/access/document-links";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { requireStaffSession } from "@/src/identity/session";
 import { errorFields } from "@/src/core/log";

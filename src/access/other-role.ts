@@ -13,7 +13,7 @@ import {
   type FileCopy,
   type OtherRoleSource,
 } from "@/src/hiring/other-role";
-import { listRolesTx } from "@/src/hiring/roles";
+import { listRolesTx } from "@/src/hiring/role-list";
 import { can } from "@/src/identity/permissions";
 import { getDb } from "@/src/platform/db";
 import { getFileStore } from "@/src/platform/files";

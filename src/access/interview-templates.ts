@@ -1,7 +1,7 @@
 import * as z from "zod";
 import { fieldErrors, isUniqueViolation } from "@/src/core/errors";
 import { fail, ok, type ActionResult } from "@/src/core/result";
-import { activeStaffTx } from "@/src/hiring/interviews";
+import { activeStaffTx } from "@/src/hiring/interview-staff";
 import { DUPLICATE_TEMPLATE_NAME, interviewTemplateSchema, type InterviewTemplate } from "@/src/hiring/interview-template-model";
 import { deleteInterviewTemplateTx, listInterviewTemplatesTx, saveInterviewTemplateTx } from "@/src/hiring/interview-templates";
 import { getDb } from "@/src/platform/db";

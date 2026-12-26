@@ -5,7 +5,7 @@ import { recordAuditEvent } from "@/src/core/audit";
 import { errorFields } from "@/src/core/log";
 import { ok, type ActionResult } from "@/src/core/result";
 import { calendarConnection, staffCalendarConnection } from "@/src/hiring/schema";
-import { activeStaffTx } from "@/src/hiring/interviews";
+import { activeStaffTx } from "@/src/hiring/interview-staff";
 import { getDb } from "@/src/platform/db";
 import { exchangeAuthorizationCode, revoke } from "@/src/platform/google-calendar/authorization";
 import { FREEBUSY_SCOPE } from "@/src/platform/google-calendar/scopes";
@@ -14,7 +14,7 @@ import { googleErrorFields, googleErrorKind } from "@/src/platform/google-calend
 import { sameText, verifyOAuthCookie } from "@/src/platform/google-calendar/oauth-handshake";
 import { staffConnectionAad } from "@/src/platform/google-calendar/free-busy";
 import { open, seal } from "@/src/platform/secret-box";
-import type { CallbackInput } from "./calendar";
+import type { CallbackInput } from "./calendar-connect";
 
 /**
  * Epic 15, story 15.1 (E15-REQ-02, 04): a staff member's own calendar

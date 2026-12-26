@@ -5,7 +5,8 @@ import { document, person, user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
 import { HiringInputError } from "./errors";
 import { appendHistoryTx } from "./history";
-import { deleteApplicationDataTx, deletePersonIfEmptyTx, type DeletedRows } from "./purge";
+import { deleteApplicationDataTx, deletePersonIfEmptyTx } from "./purge-delete";
+import { type DeletedRows } from "./purge-rows";
 import * as schema from "./schema";
 
 /**

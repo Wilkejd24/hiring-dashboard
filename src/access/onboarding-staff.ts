@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { churchDate } from "@/src/core/church-date";
-import { getOnboardingViewTx, type OnboardingView } from "@/src/hiring/onboarding";
+import { getOnboardingViewTx, type OnboardingView } from "@/src/hiring/onboarding-view";
 import { markQuickWordReadTx, quickWordAnswersTx, type QuickWordAnswer } from "@/src/hiring/quick-word";
 import { quickWordKeys } from "@/src/hiring/quick-word-model";
 import { fail, ok, type ActionResult } from "@/src/core/result";
-import { isMyTask } from "@/src/hiring/needs-you";
+import { isMyTask } from "@/src/hiring/onboarding-needs-you";
 import { lateTaskRowsTx, newHireHeaderTx, newHireRowsTx, openedPageAtTx, type NewHireHeader, type NewHireRow } from "@/src/hiring/onboarding-staff";
 import { can } from "@/src/identity/permissions";
 import type { Tx } from "@/src/platform/db";

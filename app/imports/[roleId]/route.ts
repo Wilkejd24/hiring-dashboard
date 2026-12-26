@@ -1,12 +1,12 @@
 import { actorFromSession } from "@/src/access";
 import {
   checkImportAccess,
-  confirmImport,
   IMPORT_FAILED_MESSAGE,
   IMPORT_MAY_HAVE_SAVED,
   importStepSchema,
   previewImport,
 } from "@/src/access/import";
+import { confirmImport } from "@/src/access/import-confirm";
 import { MAX_CSV_BYTES } from "@/src/core/import-format";
 import { MAX_ZIP_BYTES, ZIP_LIMIT_LABEL } from "@/src/core/import-zip-rules";
 import { extractDocumentText } from "@/src/access/text-extraction";

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { Tx } from "@/src/platform/db";
-import { staffByIdsTx, type StaffChoice } from "./interviews";
+import { staffByIdsTx, type StaffChoice } from "./interview-staff";
 import * as schema from "./schema";
 
 /**

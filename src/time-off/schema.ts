@@ -8,17 +8,18 @@ import type { Part, State } from "./model";
  * note and a reason are personal: never in a log line, a search or an email.
  */
 
-/** One row (id 1), written when an admin has chosen both. With no row staff see nothing of time off. */
+/** One row (id 1), written when an admin has chosen the approver. With no row staff see nothing of time off. */
 export const timeOffSettings = pgTable(
   "time_off_settings",
   {
     id: smallint("id").primaryKey().default(1),
     approverId: uuid("approver_id").notNull().references(() => user.id),
-    backupId: uuid("backup_id").notNull().references(() => user.id),
+    /** Not read and saved empty since story 24.5. Dropped by a later migration: the version before still reads it while a release goes out. */
+    backupId: uuid("backup_id").references(() => user.id),
     updatedBy: uuid("updated_by").references(() => user.id),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [check("time_off_settings_one_row", sql`${t.id} = 1`), check("time_off_settings_two_people", sql`${t.approverId} <> ${t.backupId}`)],
+  (t) => [check("time_off_settings_one_row", sql`${t.id} = 1`)],
 );
 
 export const timeOff = pgTable(

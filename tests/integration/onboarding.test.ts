@@ -8,10 +8,10 @@ import {
   changeStartDate,
   completeOnboardingTask,
   editOnboardingTask,
-  getOnboarding,
   skipOnboardingTask,
   startOnboarding,
 } from "@/src/access/onboarding";
+import { getOnboarding } from "@/src/access/onboarding-reads";
 import { placeLegalHold } from "@/src/access/records";
 import { changeRoleStatus } from "@/src/access/roles";
 import { historyKinds } from "@/src/hiring/model";
