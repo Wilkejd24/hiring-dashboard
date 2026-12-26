@@ -244,3 +244,5 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-26: the longer `page_timing` line (#369, 51cff931): `connectMs`, `firstAnswerMs`, `slowestStatementMs`, `sinceLastAskedS`. `hq/tools/pt.py` prints each page that took 2 s or more in full. In HQ's run migrations.test.ts "releases its advisory lock" failed once with "permission denied to terminate process": DROP DATABASE ... FORCE met a background process of Postgres in the scratch database. Passed 5 of 5 alone; not from the change. If it comes back, retry the drop in the test.
 
 2026-12-26: the hiring manager confirmed the menu at the press: "Changes right away". Still open: the back swipe from a half-filled form on their iPhone (19.29).
+
+2026-12-26: the hiring manager tried the back swipe on their iPhone: "Words stayed". 19.29 is done. Its thread and the sign-in code's (confirmed earlier) are finished. Next in the build order: staff records and directory, then time off.
