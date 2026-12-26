@@ -5,7 +5,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { strFromU8, unzipSync } from "fflate";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UserActor } from "@/src/access";
-import { cancelOffer, copySchedulingLink, offerInterview } from "@/src/access/interview-offers";
+import { cancelOffer } from "@/src/access/interview-offer-withdraw"; import { copySchedulingLink } from "@/src/access/interview-scheduling-link"; import { offerInterview } from "@/src/access/interview-offers";
 import { confirmRequestedInterview } from "@/src/access/interview-confirm"; import { confirmWithToken } from "@/src/access/interview-confirm-link";
 import { answerRequest } from "@/src/access/interview-answers"; import { answerWithToken } from "@/src/access/interview-answer-link"; import { listMyInterviewAsks } from "@/src/access/interview-my-asks"; import { replaceInterviewer } from "@/src/access/interview-replace";
 import { GET as declineGet } from "@/app/(staff)/interviews/decline/[token]/route";

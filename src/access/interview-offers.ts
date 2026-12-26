@@ -9,12 +9,13 @@ import { hiringResult, permissionFirst } from "./roles";
 import { EMAIL_NOT_CONFIGURED } from "./steps";
 import { recordAuditEvent } from "@/src/core/audit";
 import { fail, ok, type ActionResult } from "@/src/core/result";
-import { offerInterviewEmail, withdrawnInterviewEmail } from "@/src/comms/interview-emails/to-candidate";
+import { offerInterviewEmail } from "@/src/comms/interview-emails/to-candidate";
 import { queueSystemMessageTx, SystemMessageInputError } from "@/src/comms/messages/system-send";
 import { assertNotArchivedTx } from "@/src/hiring/archive";
 import { HiringInputError } from "@/src/hiring/errors";
 import { issueLinkTx } from "@/src/hiring/applicant-links";
-import { INTERVIEW_NOTE_MAX } from "@/src/hiring/interview-input"; import { interviewContextTx } from "@/src/hiring/interviews"; import { staffByIdsTx } from "@/src/hiring/interview-staff";
+import { interviewContextTx } from "@/src/hiring/interviews";
+import { staffByIdsTx } from "@/src/hiring/interview-staff";
 import { lockInterviewTx, parseOfferInput, replaceSlotsTx, type OfferInput, type OfferMode } from "@/src/hiring/interview-offers";
 import { interviewTypeLabel, readSchedulingSettingsTx } from "@/src/hiring/scheduling-settings";
 import { applicationIdSchema } from "@/src/hiring/candidates";
@@ -34,7 +35,7 @@ import { automaticTemplateTx } from "@/src/comms/automatic-templates";
  */
 
 const OFFER_ACTION = "interview.times_offered";
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const APPLICATION_NOT_FOUND = "This candidate isn't available.";
 export const OFFER_CLOSED = "This application has an outcome, so an interview can't be scheduled.";
 export const OFFER_NO_EMAIL = "This candidate has no email address, so times can't be offered.";
@@ -241,85 +242,4 @@ function emailFacts(input: OfferInput, roleTitle: string, personName: string, sc
     windowDays: input.windowDays,
     slots: input.slots,
   };
-}
-
-export type OfferCancelled = { interviewId: string; applicationId: string };
-
-/** E14-REQ-46: withdraws an Offered interview. Emails only the candidate "Your interview times are withdrawn" with the note. No `.ics`, no Google call. */
-export async function cancelOffer(actor: Actor | null, interviewId: string, rawNote: unknown): Promise<ActionResult<OfferCancelled>> {
-  if (!UUID.test(interviewId)) return fail("not_found", "This interview isn't available.");
-  const refused = await permissionFirst<OfferCancelled>(actor, "message.send", "interview.offer_cancelled", { type: "interview", id: interviewId });
-  if (refused) return refused;
-  const note = typeof rawNote === "string" ? rawNote.trim() : "";
-  if ([...note].length > INTERVIEW_NOTE_MAX) return fail("invalid_input", "Check the highlighted fields.", { note: `Use ${INTERVIEW_NOTE_MAX.toLocaleString("en-US")} characters or fewer.` });
-  try {
-    const result = await withAccess<(OfferCancelled & { queued: Awaited<ReturnType<typeof queueSystemMessageTx>> }) | null>(
-      actor,
-      {
-        permission: "message.send",
-        action: "interview.offer_cancelled",
-        record: { type: "interview", id: interviewId },
-        details: (r) => ({ applicationId: r.applicationId, hasNote: note.length > 0 }),
-      },
-      async (tx, a) => {
-        const [found] = await tx.select({ applicationId: interview.applicationId }).from(interview).where(eq(interview.id, interviewId));
-        if (!found) return null;
-        const locked = await lockInterviewTx(tx, found.applicationId, interviewId);
-        if (!locked || (locked.status !== "offered" && locked.status !== "requested")) throw new HiringInputError("not_offered", OFFER_GONE);
-        const context = await interviewContextTx(tx, found.applicationId);
-        if (!context) return null;
-        const at = new Date();
-        await tx.update(interview).set({ status: "cancelled", cancelledAt: at, cancelledBy: a.userId, cancelNote: note || null, updatedAt: at }).where(eq(interview.id, interviewId));
-        const mail = withdrawnInterviewEmail({ firstName: firstWord(context.personName), roleTitle: context.roleTitle, note: note || null }, await automaticTemplateTx(tx, "interview_offer_withdrawn"));
-        const queued = await queueSystemMessageTx(tx, { kind: "system", job: "comms" }, { applicationId: found.applicationId, kind: "interview", subject: mail.subject, body: mail.body, replyTo: a.email });
-        return { interviewId, applicationId: found.applicationId, queued };
-      },
-    );
-    if (!result) return fail("not_found", "This interview isn't available.");
-    sendAfterResponse([result.queued]);
-    return ok({ interviewId: result.interviewId, applicationId: result.applicationId });
-  } catch (error) {
-    if (error instanceof SystemMessageInputError) return fail("invalid_input", "The email to the candidate is too long. Shorten the note.", { note: "Shorten the note." });
-    return hiringResult(error);
-  }
-}
-
-/**
- * "Copy scheduling link": the candidate's personal `/my` link for staff to paste into a text or an
- * email. It is a new personal link of the existing kind (the older ones keep working), returned
- * once to the signed-in staff member and never stored or logged in the clear (only its hash is
- * stored). Audit `interview.link_copied` and `applicant_link.issued` with ids only.
- */
-export async function copySchedulingLink(actor: Actor | null, interviewId: string): Promise<ActionResult<{ url: string }>> {
-  if (!UUID.test(interviewId)) return fail("not_found", "This interview isn't available.");
-  const refused = await permissionFirst<{ url: string }>(actor, "message.send", "interview.link_copied", { type: "interview", id: interviewId });
-  if (refused) return refused;
-  if (!canEmailLinks()) return fail("email_unavailable", EMAIL_NOT_CONFIGURED);
-  try {
-    const link = await withAccess<{ url: string; applicationId: string } | null>(
-      actor,
-      { permission: "message.send", action: "interview.link_copied", record: { type: "interview", id: interviewId }, details: (r) => ({ applicationId: r.applicationId }) },
-      async (tx, a) => {
-        const [found] = await tx.select({ applicationId: interview.applicationId, status: interview.status }).from(interview).where(eq(interview.id, interviewId));
-        if (!found) return null;
-        if (found.status !== "offered" && found.status !== "requested") throw new HiringInputError("not_offered", OFFER_GONE);
-        await assertNotArchivedTx(tx, found.applicationId);
-        const issued = await issueLinkTx(tx, found.applicationId);
-        if (!issued) return null;
-        await recordAuditEvent(tx, {
-          actorUserId: a.userId,
-          action: "applicant_link.issued",
-          outcome: "allowed",
-          recordType: "application",
-          recordId: found.applicationId,
-          details: { applicationId: found.applicationId, linkId: issued.linkId, reason: "interview_copy", messageId: null, actor: "user" },
-        });
-        return { url: applicantLinkUrl(issued.token), applicationId: found.applicationId };
-      },
-    );
-    if (!link) return fail("not_found", "This interview isn't available.");
-    return ok({ url: link.url });
-  } catch (error) {
-    return hiringResult(error);
-  }
 }
