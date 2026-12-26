@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { writeNoteAction, type FormState } from "../../../actions";
+import { writeNoteAction } from "../../../note-actions";
+import type { FormState } from "../../../hiring-action-guard";
 import { announceSaved, ErrorBox, FieldError, primaryButton, textButton, Dialog, useUnsavedGuard } from "../../../ui";
 import { mentionedIds, type Mentionable } from "@/src/hiring/mention-text";
 import { MentionTextarea } from "./mention-textarea";

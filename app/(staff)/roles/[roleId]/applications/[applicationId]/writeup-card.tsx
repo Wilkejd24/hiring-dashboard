@@ -7,7 +7,7 @@ import { useState, useTransition } from "react";
 import type { WriteupView } from "@/src/access/candidates";
 import { WRITEUP_PART_LABELS, writeupParts, type WriteupPart } from "@/src/hiring/model";
 import { formatDayTime } from "../../../../format";
-import { draftWriteupAction, saveWriteupAction, type WriteupDraftResult, type WriteupResult } from "../../../actions";
+import { draftWriteupAction, saveWriteupAction, type WriteupDraftResult, type WriteupResult } from "../../../writeup-actions";
 import { announceSaved, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../../ui";
 
 const SAVE_FAILED = "Couldn't save. Check your connection and try again.";

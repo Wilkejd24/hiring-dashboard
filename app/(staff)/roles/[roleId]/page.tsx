@@ -19,7 +19,7 @@ import { SavedMessage } from "../ui";
 import { CandidateList, LastContactCell } from "./candidate-list";
 import { ColumnsMenu, ColumnsShell, SelectToggle, ViewPanes, ViewSwitch } from "./columns-shell";
 import { LazyStageBoard } from "./lazy-stage-board";
-import type { BoardCard } from "./stage-board";
+import type { BoardCard } from "./board-types";
 import { viewCookieName } from "./view-cookie";
 import { listFor, type Sort } from "./list-order";
 import { RowActionsProvider, type RowPerson } from "./row-actions";
