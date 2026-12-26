@@ -2,7 +2,7 @@ import { sendAsks, whoMaySeeTx, type Ask } from "./interview-asks";
 import { requiredInterviewersTx } from "@/src/hiring/interview-answers";
 import { eq } from "drizzle-orm";
 import { errorFields } from "@/src/core/log";
-import { placeLine } from "@/src/comms/interview-emails";
+import { placeLine } from "@/src/comms/interview-emails/event-words";
 import { runAfterResponse } from "@/src/http/after-response";
 import { interviewContextTx, lockInterviewersTx, staffByIdsTx, type StaffChoice } from "@/src/hiring/interviews";
 import {

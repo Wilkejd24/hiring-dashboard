@@ -1,4 +1,4 @@
-import { phoneLine } from "@/src/comms/interview-emails";
+import { phoneLine } from "@/src/comms/interview-emails/event-words";
 import { Chip } from "@/app/ui/chip";
 import { Card } from "@/app/ui/card";
 import type { InterviewsView } from "@/src/access/interviews";

@@ -4,7 +4,7 @@ import { person, user } from "@/src/core/schema";
 import * as hiring from "@/src/hiring/schema";
 import type { Tx } from "@/src/platform/db";
 import { withinBusinessDays } from "./business-days";
-import { BODY_TOO_LONG, SUBJECT_ONE_LINE, SUBJECT_TOO_LONG } from "./messages";
+import { BODY_TOO_LONG, SUBJECT_ONE_LINE, SUBJECT_TOO_LONG } from "./messages/refusals";
 import {
   BODY_MAX_LENGTH,
   CHURCH_TIME_ZONE,

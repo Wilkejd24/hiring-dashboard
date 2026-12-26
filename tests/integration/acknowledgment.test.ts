@@ -18,8 +18,8 @@ vi.mock("@/src/platform/email", async (importOriginal) => {
 
 const queue = vi.hoisted(() => ({ fail: false }));
 
-vi.mock("@/src/comms/messages", async (importOriginal) => {
-  const real = await importOriginal<typeof import("@/src/comms/messages")>();
+vi.mock("@/src/comms/messages/system-send", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/src/comms/messages/system-send")>();
   return {
     ...real,
     queueSystemMessageTx: vi.fn(async (...args: Parameters<typeof real.queueSystemMessageTx>) => {

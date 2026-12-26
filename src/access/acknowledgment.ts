@@ -1,5 +1,6 @@
 import { errorFields, type ErrorFields } from "@/src/core/log";
-import { CHURCH_NAME, renderAutoEmail } from "@/src/comms/automatic-emails";
+import { CHURCH_NAME } from "@/src/comms/automatic-emails/fields";
+import { renderAutoEmail } from "@/src/comms/automatic-emails/render";
 import { automaticTemplateTx } from "@/src/comms/automatic-templates";
 import { linkTargetTx } from "@/src/hiring/applicant-links";
 import { appendHistoryTx } from "@/src/hiring/history";

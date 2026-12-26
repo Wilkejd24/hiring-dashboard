@@ -37,7 +37,7 @@ const {
 } = await import("@/src/access/messages");
 const { declineApplication, reopenApplication } = await import("@/src/access/moves");
 const { changeRoleStatus, getRole } = await import("@/src/access/roles");
-const { messageHoldMs } = await import("@/src/comms/messages");
+const { messageHoldMs } = await import("@/src/comms/messages/input");
 const { message } = await import("@/src/comms/schema");
 const { STARTER_TEMPLATES } = await import("@/src/comms/starter-templates");
 const { application, applicationHistory } = await import("@/src/hiring/schema");

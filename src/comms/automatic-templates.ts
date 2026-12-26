@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { Tx } from "@/src/platform/db";
-import { AUTO_EMAIL_KEYS, defaultTemplate, type AutoEmailKey } from "./automatic-emails";
+import { AUTO_EMAIL_KEYS, defaultTemplate, type AutoEmailKey } from "./automatic-emails/wording";
 import * as schema from "./schema";
 
 /**

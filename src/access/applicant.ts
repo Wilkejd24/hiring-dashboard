@@ -1,5 +1,5 @@
 import { emailSchema as emailAddressSchema } from "@/src/core/email";
-import { locationText } from "@/src/comms/interview-emails";
+import { locationText } from "@/src/comms/interview-emails/event-words";
 import { and, asc, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { recordAuditEvent } from "@/src/core/audit";
 import { NotPermittedError } from "@/src/core/errors";
@@ -24,7 +24,7 @@ import {
 import { applicantStepsTx, type ApplicantStep } from "@/src/hiring/steps";
 import { applyKeys, checkLinkAgainRateTx, countRefusalTx, linkAgainKeys, RECORDED_REFUSALS_PER_ADDRESS_PER_HOUR } from "@/src/hiring/intake";
 import { runAfterResponse } from "@/src/http/after-response";
-import { CHURCH_NAME, renderAutoEmail } from "@/src/comms/automatic-emails";
+import { CHURCH_NAME } from "@/src/comms/automatic-emails/fields"; import { renderAutoEmail } from "@/src/comms/automatic-emails/render";
 import { automaticTemplateTx } from "@/src/comms/automatic-templates";
 import { getDb, type Db, type Tx } from "@/src/platform/db";
 import { APPLICANT_LINK_ACTOR, PUBLIC_ACTOR, type ApplicantActor } from "./index";

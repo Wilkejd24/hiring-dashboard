@@ -1,4 +1,4 @@
-import { phoneLine } from "@/src/comms/interview-emails";
+import { phoneLine } from "@/src/comms/interview-emails/event-words";
 import Link from "@/app/ui/link";
 import { Card } from "@/app/ui/card";
 import { churchDate } from "@/src/core/church-date";

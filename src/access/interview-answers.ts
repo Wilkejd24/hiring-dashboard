@@ -6,9 +6,9 @@ import { confirmRequestedInterview, REQUEST_GONE, REQUEST_PASSED } from "./inter
 import { calendarStateTx, firstWord } from "./interviews";
 import { hiringResult, permissionFirst } from "./roles";
 import { automaticTemplateTx } from "@/src/comms/automatic-templates";
-import { pickAgainEmail } from "@/src/comms/interview-emails";
+import { pickAgainEmail } from "@/src/comms/interview-emails/to-candidate";
 import { messageEmail } from "@/src/comms/email-body";
-import type { QueuedSystemMessage } from "@/src/comms/messages";
+import type { QueuedSystemMessage } from "@/src/comms/messages/system-send";
 import { staffBaseUrl } from "@/src/core/addresses";
 import { NotPermittedError } from "@/src/core/errors";
 import { errorFields } from "@/src/core/log";
