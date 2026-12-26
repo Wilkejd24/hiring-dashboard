@@ -23,9 +23,9 @@ export const ROUTES: Record<string, RouteDecision> = {
   "app/(staff)/receipts/files/[fileId]/route.ts": { method: "GET", status: 404 },
   "app/(staff)/receipts/read/route.ts": { method: "POST", status: 404 },
   "app/(staff)/receipts/upload/route.ts": { method: "POST", status: 404 },
-  // Story 21.4: the PDF and spreadsheet, and handed-in files for finance (receipts-hand-in.test.ts opens them).
+  // Story 21.4: the PDF and spreadsheet, and handed-in files for finance (receipts-hand-in-views.test.ts opens them).
   "app/(staff)/receipts/export/route.ts": { method: "GET", status: 404 },
-  // Story 21.11: the mileage report (receipts-report.test.ts opens it).
+  // Story 21.11: the mileage report (receipts-report-mileage.test.ts opens it).
   "app/(staff)/receipts/mileage/report/route.ts": { method: "GET", status: 404 },
   "app/(staff)/receipts/finance/export/route.ts": { method: "GET", status: 404 },
   "app/(staff)/receipts/finance/files/[fileId]/route.ts": { method: "GET", status: 404 },
