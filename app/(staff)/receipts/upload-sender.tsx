@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { requestReading, send, waitingFor } from "./queue";
+import { requestReading, send, waitingFor } from "@/components/receipts/queue";
 
 /**
  * Sends the signed-in person's photos still on this phone from whatever page is open (story 21.12, item 9), as the old

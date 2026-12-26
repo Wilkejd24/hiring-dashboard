@@ -6,8 +6,8 @@ import type { TemplateOption } from "@/data/access/messages";
 import type { NewHire } from "@/data/access/onboarding-staff";
 import type { TaskView } from "@/data/hiring/onboarding-view";
 import { cancelOnboardingAction, completeOnboardingTaskAction, skipOnboardingTaskAction } from "../../roles/onboarding-actions";
-import { ChangeStartDateDialog } from "../../roles/[roleId]/applications/[applicationId]/change-start-date-dialog";
-import { SendMessageDialog } from "../../roles/[roleId]/applications/[applicationId]/send-message-dialog";
+import { ChangeStartDateDialog } from "@/components/candidate/change-start-date-dialog";
+import { SendMessageDialog } from "@/components/messages/send-message-dialog";
 import { pageWarning, SendDialog } from "../../roles/[roleId]/applications/[applicationId]/welcome-editor";
 import { ReasonDialog, StartDialog, TaskDialog } from "../dialogs";
 

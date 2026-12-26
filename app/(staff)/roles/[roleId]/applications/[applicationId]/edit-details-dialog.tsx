@@ -3,7 +3,7 @@
 import Link from "@/components/controls/link";
 import { useActionState, useState } from "react";
 import { updateApplicantAction } from "../../../candidate-actions";
-import type { FormState } from "../../../hiring-action-guard";
+import type { FormState } from "../../../../../../data/access/hiring-action-guard";
 import { EmailInput, PhoneInput } from "@/components/controls/contact-inputs";
 import { formatPhone } from "@/data/core/phone-format";
 import { Dialog } from "@/components/dialogs/dialog";

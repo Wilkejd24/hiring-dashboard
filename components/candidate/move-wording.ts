@@ -1,6 +1,6 @@
 // What each kind of move is called: the dialog title, the question it asks, its button and its saved notice.
 
-import type { MoveKind } from "../../../move-actions";
+import type { MoveKind } from "@/app/(staff)/roles/move-actions";
 import type { Stage } from "@/data/hiring/setup-definition";
 
 export type Candidate = { applicationId: string; name: string; firstName: string; stageText: string };

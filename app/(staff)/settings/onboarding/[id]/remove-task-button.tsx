@@ -6,7 +6,7 @@ import { useState, useTransition } from "react";
 import { announceSaved } from "@/components/display/saved-message";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { secondaryButton } from "@/components/controls/styles";
-import { CONNECTION } from "../../../roles/[roleId]/applications/[applicationId]/connection-error";
+import { CONNECTION } from "@/components/forms/connection-error";
 import { removeTaskAction } from "../actions";
 
 export function RemoveTaskButton({ taskId, title }: { taskId: string; title: string }) {

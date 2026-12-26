@@ -9,9 +9,9 @@ import type { Stage } from "@/data/hiring/setup-definition";
 import { moveAction } from "../../move-actions";
 import { announceSaved } from "@/components/display/saved-message";
 import { ErrorBox } from "@/components/forms/form-messages";
-import { moves, type Candidate, type Move } from "../applications/[applicationId]/move-wording";
-import { ReasonDialog, type TellInfo } from "../applications/[applicationId]/reason-dialog";
-import { NoteDialog } from "../applications/[applicationId]/note-dialog";
+import { moves, type Candidate, type Move } from "@/components/candidate/move-wording";
+import { ReasonDialog, type TellInfo } from "@/components/candidate/reason-dialog";
+import { NoteDialog } from "@/components/candidate/note-dialog";
 
 /**
  * Story 18.2: what can be done with the person on screen, then on to the next. Moving forward needs no reason and sends

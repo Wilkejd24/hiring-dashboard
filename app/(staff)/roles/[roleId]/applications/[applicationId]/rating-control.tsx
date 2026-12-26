@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react";
 import { applicationRatings, ratingLabel, type ApplicationRating } from "@/data/hiring/model";
 import { setRatingAction } from "../../../rating-actions";
-import type { FormState } from "../../../hiring-action-guard";
-import { RatingBadge } from "../../../badges";
+import type { FormState } from "../../../../../../data/access/hiring-action-guard";
+import { RatingBadge } from "@/components/candidate/badges";
 import { select, inputClass } from "@/components/controls/styles";
 import { announceSaved } from "@/components/display/saved-message";
 import { ErrorBox } from "@/components/forms/form-messages";

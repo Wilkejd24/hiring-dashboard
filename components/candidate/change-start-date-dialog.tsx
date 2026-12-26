@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { startDateRange } from "@/data/hiring/start-date";
-import { changeStartDateAction } from "../../../onboarding-actions";
+import { changeStartDateAction } from "@/app/(staff)/roles/onboarding-actions";
 import { announceSaved } from "@/components/display/saved-message";
 import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";

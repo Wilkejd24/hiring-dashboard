@@ -1,7 +1,7 @@
 import { listFeedJobs } from "@/data/access/public";
 import { CHURCH } from "@/data/core/church";
 import { jobFeedXml } from "@/data/hiring/job-feed";
-import { appOrigin } from "../og/origin";
+import { appOrigin } from "../../../../data/platform/origin";
 
 export const dynamic = "force-dynamic";
 

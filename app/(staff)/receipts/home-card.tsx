@@ -7,7 +7,7 @@ import type { StaffSession } from "@/data/identity/session";
 import { countWords, many, needsWords } from "@/data/receipts/hand-in-model";
 import { formatCents } from "@/data/receipts/money";
 import { SpendingCard } from "./home-spending";
-import { dayWords } from "./words";
+import { dayWords } from "@/components/receipts/words";
 
 /** While the reads are on their way: the height of the spending card. */
 export function ReceiptsHomeSkeleton() {

@@ -6,8 +6,8 @@ import { answerField } from "@/data/hiring/answers";
 import { LONG_ANSWER_MAX, SHORT_ANSWER_MAX } from "@/data/hiring/setup-text";
 import type { StepQuestion } from "@/data/hiring/setup-definition";
 import { readDraft, writeDraft } from "./drafts";
-import { FieldError } from "../field-error";
-import { control as input } from "../field-styles";
+import { FieldError } from "@/components/assessments/field-error";
+import { control as input } from "@/components/assessments/field-styles";
 
 type Answer = { ok: true } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
 

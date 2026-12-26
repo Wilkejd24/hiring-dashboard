@@ -12,7 +12,7 @@ import { completeOnboardingTaskAction } from "../../roles/onboarding-actions";
 import { announceSaved } from "@/components/display/saved-message";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { primaryButton, secondaryButton } from "@/components/controls/styles";
-import { type MoreItem } from "../../roles/[roleId]/applications/[applicationId]/more-menu";
+import { type MoreItem } from "@/components/controls/more-menu";
 import { WelcomeEditor } from "../../roles/[roleId]/applications/[applicationId]/welcome-editor";
 import { firstNameOf } from "./first-name";
 import { PersonDialogs, type Open } from "./person-dialogs";

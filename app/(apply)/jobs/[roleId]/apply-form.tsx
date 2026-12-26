@@ -3,7 +3,7 @@
 import Script from "next/script";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BODY_TOO_LARGE, filesTooLarge, INTAKE_CONFIRMATION, INTAKE_FIELDS, PRIVACY_NOTICE } from "@/data/hiring/intake-form";
-import { AssessmentFields } from "../../assessment-fields";
+import { AssessmentFields } from "@/components/assessments/assessment-fields";
 import { readStoredSource } from "../source-capture";
 import { FILE_UNREADABLE, SEND_FAILED, unreadableFileFields } from "@/data/hiring/form-files";
 import { answerField } from "@/data/hiring/answers";

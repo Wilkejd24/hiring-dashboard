@@ -6,16 +6,16 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { v7 as uuidv7 } from "uuid";
 import type { TemplateOption } from "@/data/access/messages";
 import { defaultDecisionTemplate } from "@/data/comms/model";
-import { moveAction } from "../../../move-actions";
-import type { FormState } from "../../../hiring-action-guard";
-import { draftMessageAction, retryMessageAction, sendMessageAction } from "../../../message-actions";
+import { moveAction } from "@/app/(staff)/roles/move-actions";
+import type { FormState } from "../../data/access/hiring-action-guard";
+import { draftMessageAction, retryMessageAction, sendMessageAction } from "@/app/(staff)/roles/message-actions";
 import { announceDecision, announceStageMove } from "./move-announcements";
 import { button, inputClass, primaryButton, textButton } from "@/components/controls/styles";
 import { announceSaved } from "@/components/display/saved-message";
 import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
-import { CONNECTION } from "./connection-error";
+import { CONNECTION } from "@/components/forms/connection-error";
 import type { Candidate, Move } from "./move-wording";
 
 /** Story 13: what the Decline dialog needs to tell the candidate in the same step. */

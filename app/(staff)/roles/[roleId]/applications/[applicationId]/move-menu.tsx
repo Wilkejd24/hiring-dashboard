@@ -4,10 +4,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Stage } from "@/data/hiring/setup-definition";
-import { openProfileDialog } from "./profile-dialogs";
+import { openProfileDialog } from "@/components/candidate/profile-dialogs";
 import { menu as menuLook, menuItem, primaryButton } from "@/components/controls/styles";
-import { moves, type Candidate, type Move } from "./move-wording";
-import { ReasonDialog, type TellInfo } from "./reason-dialog";
+import { moves, type Candidate, type Move } from "@/components/candidate/move-wording";
+import { ReasonDialog, type TellInfo } from "@/components/candidate/reason-dialog";
 
 /**
  * E02-UX-65, 66: Move ▾ for an active application: the role's stages (the

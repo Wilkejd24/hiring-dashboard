@@ -8,7 +8,7 @@ import { sendWelcomeAction } from "../../../onboarding-actions";
 import { announceSaved } from "@/components/display/saved-message";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { secondaryButton } from "@/components/controls/styles";
-import { CONNECTION } from "./connection-error";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 /**
  * E07-REQ-41, 42: a message that held a personal link and was never confirmed is not resent. Its row says so and,

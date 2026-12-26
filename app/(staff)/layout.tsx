@@ -6,7 +6,7 @@ import { staffAppMetadata } from "@/components/icons/staff-icon";
 import { signOutAction } from "@/data/identity/actions";
 import { can } from "@/data/identity/permissions";
 import { isLaunchChecked, requireStaffSession } from "@/data/identity/session";
-import { settingsFor, type SettingsGroupKey } from "./settings/list";
+import { settingsFor, type SettingsGroupKey } from "@/components/menu/settings-list";
 import { financePage, receiptPages } from "./receipts/menu";
 import { FileOpener } from "@/components/files/file-opener";
 import { UploadSender } from "./receipts/upload-sender";

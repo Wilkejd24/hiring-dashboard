@@ -5,7 +5,7 @@ import { STAFF_APP_NAME, StaffIcon } from "@/components/icons/staff-icon";
 import { staffBaseUrl } from "@/data/core/addresses";
 import { requireStaffSession } from "@/data/identity/session";
 import { phoneDoneAction, phoneSkippedAction } from "../actions";
-import { darkButton, quietButton } from "../looks";
+import { darkButton, quietButton } from "@/components/getting-started/looks";
 import { PhoneSteps } from "./phone-steps";
 
 export const dynamic = "force-dynamic";

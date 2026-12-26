@@ -8,14 +8,14 @@ import { mentionedIds, type Mentionable } from "@/data/hiring/mention-text";
 import { noteThreads, type NoteThread } from "@/data/hiring/note-threads";
 import { formatDay, formatDayTime } from "@/components/formatting/format";
 import { editNoteAction, replyToNoteAction } from "../../../note-actions";
-import type { FormState } from "../../../hiring-action-guard";
+import type { FormState } from "../../../../../../data/access/hiring-action-guard";
 import { announceSaved } from "@/components/display/saved-message";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { primaryButton, textButton } from "@/components/controls/styles";
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { mayDiscard } from "@/components/unsaved-work/leaving";
-import { MentionTextarea } from "./mention-textarea";
-import { openProfileDialog } from "./profile-dialogs";
+import { MentionTextarea } from "@/components/candidate/mention-textarea";
+import { openProfileDialog } from "@/components/candidate/profile-dialogs";
 
 const SAVE_FAILED = "Couldn't save. Check your connection and try again.";
 const DISCARD = "Discard your unsaved note?";

@@ -4,7 +4,7 @@
 
 import { formatPhone } from "@/data/core/phone-format";
 import { useEffect } from "react";
-import { loadScheduleDataAction } from "./interview-actions";
+import { loadScheduleDataAction } from "@/app/(staff)/roles/[roleId]/applications/[applicationId]/interview-actions";
 import { kindFor } from "./interview-place";
 import type { EditInterview } from "./schedule-interview-dialog";
 import type { ScheduleFields } from "./use-schedule-fields";

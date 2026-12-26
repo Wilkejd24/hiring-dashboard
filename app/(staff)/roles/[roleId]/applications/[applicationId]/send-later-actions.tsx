@@ -8,8 +8,8 @@ import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
 import { useUnsavedGuard, useChanged } from "@/components/unsaved-work/leaving";
-import { CONNECTION } from "./connection-error";
-import { SendTimeFields } from "./send-time-fields";
+import { CONNECTION } from "@/components/forms/connection-error";
+import { SendTimeFields } from "@/components/messages/send-time-fields";
 
 // What can be done with a message that is waiting to be sent: send it now, change its time, or cancel it.
 

@@ -11,9 +11,9 @@ import { countWords, handInTotals, problemWords, type HandInReceipt } from "@/da
 import { formatCents } from "@/data/receipts/money";
 import { AccountPicker } from "../(mine)/check/[id]/account-picker";
 import { PdfLink } from "../open-pdf";
-import { dayWords } from "../words";
+import { dayWords } from "@/components/receipts/words";
 import { setReceiptAccountAction } from "./actions";
-import { accountLine, instantWords, receiptTitle } from "./words";
+import { accountLine, instantWords, receiptTitle } from "@/components/receipts/hand-in-words";
 
 /** What handing in to Finance (./hand-in), handing in as the old app did (./create-pdf) and Mileage share. */
 

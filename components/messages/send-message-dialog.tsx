@@ -10,13 +10,13 @@ import { AttachmentPicker } from "./attachment-picker";
 import { SendTimeFields } from "./send-time-fields";
 import type { AttachmentRef } from "@/data/comms/attachment-limits";
 import { defaultSendLater, sendLaterLabel, type SendLaterTime } from "@/data/comms/send-later";
-import { draftMessageAction, sendMessageAction, type SendResult } from "../../../message-actions";
+import { draftMessageAction, sendMessageAction, type SendResult } from "@/app/(staff)/roles/message-actions";
 import { announceSaved } from "@/components/display/saved-message";
 import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { inputClass, primaryButton, textButton } from "@/components/controls/styles";
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
-import { CONNECTION } from "./connection-error";
+import { CONNECTION } from "@/components/forms/connection-error";
 import { STATUS_ANNOUNCEMENT } from "./message-status-announcement";
 
 type Fields = { subject?: string; body?: string; kind?: string; templateId?: string; messageId?: string; attachments?: string; sendLater?: string };

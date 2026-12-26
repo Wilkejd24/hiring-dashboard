@@ -4,11 +4,11 @@ import Link from "@/components/controls/link";
 import { TriangleAlert } from "@/components/icons/icons";
 import { ReasonChip } from "@/components/display/reason-chip";
 import { link as linkLook } from "@/components/controls/styles";
-import { NO_CONTACT_CHIP } from "../../../badges";
+import { NO_CONTACT_CHIP } from "@/components/candidate/badges";
 import type { NeedsYouReason } from "@/data/access/needs-you";
-import { OfferedMoveButton, type OfferedMove } from "./offered-move-button";
-import { type Candidate } from "./move-wording";
-import { openProfileDialog } from "./profile-dialogs";
+import { OfferedMoveButton, type OfferedMove } from "@/components/candidate/offered-move-button";
+import { type Candidate } from "@/components/candidate/move-wording";
+import { openProfileDialog } from "@/components/candidate/profile-dialogs";
 
 /** What to do about each reason, in a few words. */
 const TODO: Record<NeedsYouReason["key"], string> = {

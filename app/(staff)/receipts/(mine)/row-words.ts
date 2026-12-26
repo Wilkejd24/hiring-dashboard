@@ -3,7 +3,7 @@
 import type { ReceiptListRow } from "@/data/access/receipts-add";
 import { formatCents } from "@/data/receipts/money";
 import { shownState } from "@/data/receipts/model";
-import { dayWords } from "../words";
+import { dayWords } from "@/components/receipts/words";
 
 export type Tab = "to_hand_in" | "handed_in" | "paid_back";
 

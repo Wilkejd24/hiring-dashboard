@@ -6,7 +6,7 @@ import { isValidElement, type ReactNode } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { Refused } from "@/components/display/refused";
 import { SettingsIndex } from "@/app/(staff)/settings/settings-index";
-import { currentSetting, matchesSetting, SETTINGS, settingsFor, settingsGroupOf } from "@/app/(staff)/settings/list";
+import { currentSetting, matchesSetting, SETTINGS, settingsFor, settingsGroupOf } from "@/components/menu/settings-list";
 import { isActive, sectionOf } from "@/components/menu/nav-items";
 import { readSettingValues } from "@/data/access/settings-values";
 import { accessFor, actorFor, addUser, auditEvents, resetDatabase, setCommunicationsManager, setFinance, signIn } from "./helpers";

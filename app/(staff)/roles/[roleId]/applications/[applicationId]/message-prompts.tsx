@@ -7,7 +7,7 @@ import type { TemplateOption } from "@/data/access/messages";
 import { defaultDecisionTemplate, type SendableMessageKind } from "@/data/comms/model";
 import { Dialog } from "@/components/dialogs/dialog";
 import { primaryButton, textButton } from "@/components/controls/styles";
-import { DECISION_EVENT, STAGE_MOVE_EVENT, type DecisionAnnounced, type StageMoveAnnounced } from "./move-announcements";
+import { DECISION_EVENT, STAGE_MOVE_EVENT, type DecisionAnnounced, type StageMoveAnnounced } from "@/components/candidate/move-announcements";
 import type { ProfileActionsProps } from "./profile-actions-props";
 
 export function useMessagePrompts(latest: RefObject<ProfileActionsProps>) {

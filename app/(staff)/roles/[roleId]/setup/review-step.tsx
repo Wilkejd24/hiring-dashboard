@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import type { RoleStatus } from "@/data/hiring/model";
 import { link as linkClass, primaryButton } from "@/components/controls/styles";
 import { changeRoleStatusAction } from "../../role-actions";
-import { RoleStatusBadge } from "../../badges";
+import { RoleStatusBadge } from "@/components/candidate/badges";
 import { announceSaved } from "@/components/display/saved-message";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { stepHref } from "./setup-model";

@@ -9,7 +9,7 @@ import { emailsWords } from "@/data/receipts/report-emails";
 import { SavedMessage } from "@/components/display/saved-message";
 import { financeInUse } from "@/components/menu/receipts-open";
 import { setMyReportEmailsAction } from "../hand-in/actions";
-import { ReportEmailsForm } from "./form";
+import { ReportEmailsForm } from "@/components/receipts/send-to-form";
 
 export const dynamic = "force-dynamic";
 

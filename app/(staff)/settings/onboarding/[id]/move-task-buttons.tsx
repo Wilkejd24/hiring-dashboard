@@ -5,7 +5,7 @@
 import { useState, useTransition } from "react";
 import { announceSaved } from "@/components/display/saved-message";
 import { ErrorBox } from "@/components/forms/form-messages";
-import { CONNECTION } from "../../../roles/[roleId]/applications/[applicationId]/connection-error";
+import { CONNECTION } from "@/components/forms/connection-error";
 import { moveTaskAction } from "../actions";
 
 const iconButton =

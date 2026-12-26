@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import type { AttachableFile } from "@/data/access/messages";
 import { fileSizeLabel, MAX_ATTACHMENTS, MAX_ATTACHMENTS_BYTES, type AttachmentRef } from "@/data/comms/attachment-limits";
 import { acceptsByName, DOCUMENT_ACCEPT } from "@/data/core/document-types";
-import { attachableFilesAction } from "../../../message-actions";
+import { attachableFilesAction } from "@/app/(staff)/roles/message-actions";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { secondaryButton, textButton } from "@/components/controls/styles";
-import { CONNECTION } from "./connection-error";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 // Choosing the files a message carries, and uploading one to add to them.
 

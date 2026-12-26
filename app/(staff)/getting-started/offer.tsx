@@ -1,5 +1,5 @@
 import { receiptsOfferLaterAction, receiptsOfferShowAction } from "./actions";
-import { darkButton, plainButton } from "./looks";
+import { darkButton, plainButton } from "@/components/getting-started/looks";
 
 /** Story 19.10: at the top of a module's first page, the first time someone opens it. Either answer ends it. */
 export function ReceiptsOffer() {

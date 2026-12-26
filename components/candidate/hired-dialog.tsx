@@ -3,8 +3,8 @@
 import { useEffect, useState, useTransition } from "react";
 import type { HirePrep } from "@/data/hiring/hire-start-date";
 import { formatChurchDate } from "@/components/formatting/format";
-import { hirePrepAction, moveAction } from "../../../move-actions";
-import { StatusDialog, type Item } from "../../status-dialog";
+import { hirePrepAction, moveAction } from "@/app/(staff)/roles/move-actions";
+import { StatusDialog, type Item } from "./status-dialog";
 import { announceSaved } from "@/components/display/saved-message";
 import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";

@@ -7,7 +7,7 @@ import { ErrorBox } from "@/components/forms/form-messages";
 import { primaryButton, textButton } from "@/components/controls/styles";
 import { removeDocumentAction } from "./document-actions";
 import type { CardDocument } from "./documents-card";
-import { FORBIDDEN } from "./send-file";
+import { FORBIDDEN } from "@/components/files/send-file";
 
 export function RemoveDocumentForm({
   doc,

@@ -4,7 +4,7 @@
 
 import { editFeedback, recordFeedback, recordVote, type VoteSaved } from "@/data/access/committee";
 import type { ActionResult } from "@/data/core/result";
-import { actor, bare, guarded, revalidateHiring, type FormState } from "./hiring-action-guard";
+import { actor, bare, guarded, revalidateHiring, type FormState } from "../../../data/access/hiring-action-guard";
 
 export type FeedbackForm = { receivedOn: string; source: string; body: string };
 

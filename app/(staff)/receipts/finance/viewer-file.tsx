@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Download } from "@/components/icons/icons";
 import { button } from "@/components/controls/styles";
-import { PdfPages, Zoomable } from "../pages-view";
+import { PdfPages, Zoomable } from "@/components/files/pages-view";
 import type { ViewerReceipt } from "./viewer";
 
 type ViewerFile = ViewerReceipt["files"][number];

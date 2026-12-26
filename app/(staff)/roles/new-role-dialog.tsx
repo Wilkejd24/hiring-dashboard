@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { createRoleAction } from "./role-actions";
-import type { FormState } from "./hiring-action-guard";
+import type { FormState } from "../../../data/access/hiring-action-guard";
 import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { inputClass, primaryButton, textButton } from "@/components/controls/styles";

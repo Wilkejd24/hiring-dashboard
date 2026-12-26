@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { cancelOfferAction, confirmRequestAction, copySchedulingLinkAction } from "./offer-actions";
-import { ScheduleInterviewDialog } from "./schedule-interview-dialog";
+import { cancelOfferAction, confirmRequestAction, copySchedulingLinkAction } from "@/app/(staff)/roles/[roleId]/applications/[applicationId]/offer-actions";
+import { ScheduleInterviewDialog } from "@/components/interviews/schedule-interview-dialog";
 import { announceSaved } from "@/components/display/saved-message";
 import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";

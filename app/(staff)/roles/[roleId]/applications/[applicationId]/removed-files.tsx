@@ -7,7 +7,7 @@ import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { primaryButton, textButton } from "@/components/controls/styles";
 import { eraseDocumentAction } from "./document-actions";
-import { FORBIDDEN } from "./send-file";
+import { FORBIDDEN } from "@/components/files/send-file";
 
 export type RemovedFile = { id: string; fileName: string; removedAt: Date };
 

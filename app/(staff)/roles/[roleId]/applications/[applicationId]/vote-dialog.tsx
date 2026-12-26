@@ -21,7 +21,7 @@ import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { inputClass, primaryButton, textButton } from "@/components/controls/styles";
 import { useUnsavedGuard, useChanged } from "@/components/unsaved-work/leaving";
 import { startDateRange } from "@/data/hiring/start-date";
-import { COULD_NOT_SAVE } from "./connection-error";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 import { runFollowUp, type FollowPlan } from "./vote-follow-up";
 import { VoteFollowUpFields } from "./vote-follow-up-fields";
 import type { FollowUp, Saved, VoteItem } from "./vote-next-steps";

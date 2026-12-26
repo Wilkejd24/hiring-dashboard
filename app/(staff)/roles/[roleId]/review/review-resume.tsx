@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { button } from "@/components/controls/styles";
 import { documentLinkAction } from "../applications/[applicationId]/document-actions";
-import { DocumentViewer, type ViewerDocument } from "../applications/[applicationId]/document-viewer";
-import { downloadDocument } from "../applications/[applicationId]/overview-document";
+import { DocumentViewer, type ViewerDocument } from "@/components/files/document-viewer";
+import { downloadDocument } from "@/components/files/overview-document";
 
 /**
  * Story 18.2: the first document (the resume, when there is one). From 760px a PDF or an image shows in the page; on a

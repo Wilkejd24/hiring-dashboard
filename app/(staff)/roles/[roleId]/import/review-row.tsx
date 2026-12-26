@@ -2,7 +2,7 @@
 import type { PreviewRow } from "@/data/access/import";
 import { chipClass } from "@/components/display/chip";
 import { formatDay } from "@/components/formatting/format";
-import { OutcomeBadge, RatingBadge } from "../../badges";
+import { OutcomeBadge, RatingBadge } from "@/components/candidate/badges";
 import { td } from "./table-cells";
 
 /** "May 1, 2025" from "2025-05-01" (stored at 12:00 UTC, so the day never shifts). */

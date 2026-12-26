@@ -4,7 +4,7 @@ import { Card } from "@/components/display/card";
 import { useEffect, useState } from "react";
 import { formatFileSize } from "@/data/core/document-types";
 import { secondaryButton } from "@/components/controls/styles";
-import { documentLinkAction } from "./document-actions";
+import { documentLinkAction } from "@/app/(staff)/roles/[roleId]/applications/[applicationId]/document-actions";
 import { DocumentViewer, type ViewerDocument } from "./document-viewer";
 import { AddResumeButton, ReplaceDocumentButton } from "./replace-document";
 

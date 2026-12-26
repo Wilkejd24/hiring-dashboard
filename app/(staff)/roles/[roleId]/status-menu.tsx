@@ -5,14 +5,14 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import type { RoleStatus } from "@/data/hiring/model";
 import { changeRoleStatusAction } from "../role-actions";
-import type { FormState } from "../hiring-action-guard";
+import type { FormState } from "../../../../data/access/hiring-action-guard";
 import { DeleteDraftDialog } from "../delete-draft";
 import type { StageList } from "./use-stage-changes";
 import { Ellipsis } from "@/components/icons/icons";
 import { iconButton, menu, menuItem } from "@/components/controls/styles";
 import { announceSaved } from "@/components/display/saved-message";
 import { ErrorBox } from "@/components/forms/form-messages";
-import { StatusDialog, type Item } from "./status-dialog";
+import { StatusDialog, type Item } from "@/components/candidate/status-dialog";
 
 const EditStagesDialog = dynamic(() => import("./edit-stages-dialog").then((m) => m.EditStagesDialog));
 

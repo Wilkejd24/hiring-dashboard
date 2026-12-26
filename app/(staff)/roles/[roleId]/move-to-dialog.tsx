@@ -2,7 +2,7 @@
 
 import { menuItem, textButton } from "@/components/controls/styles";
 import { Dialog } from "@/components/dialogs/dialog";
-import { moves, type Candidate, type Move } from "./applications/[applicationId]/move-wording";
+import { moves, type Candidate, type Move } from "@/components/candidate/move-wording";
 
 /**
  * Story 17.1: "Move to stage" for a board card or a list row: the role's

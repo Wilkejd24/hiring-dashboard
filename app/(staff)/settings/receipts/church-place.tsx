@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Card } from "@/components/display/card";
 import type { SavedPlace } from "@/data/access/receipts-setup";
-import { PlaceField } from "../../receipts/mileage/place-field";
+import { PlaceField } from "@/components/receipts/place-field";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { searchChurchPlacesAction, setChurchPlaceAction } from "./actions";
 import { useSave } from "./use-save";

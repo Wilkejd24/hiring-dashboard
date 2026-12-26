@@ -11,8 +11,8 @@ import {
   isAssessmentKey,
   type AssessmentKey,
 } from "@/data/hiring/assessments";
-import { assessmentValues } from "../../../../../(apply)/assessment-fields";
-import { OneAssessment } from "../../../../../(apply)/one-assessment";
+import { assessmentValues } from "@/components/assessments/assessment-fields";
+import { OneAssessment } from "@/components/assessments/one-assessment";
 import { formatDay } from "@/components/formatting/format";
 import { recordAssessmentAction } from "../../../assessment-actions";
 import { announceSaved } from "@/components/display/saved-message";

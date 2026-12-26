@@ -10,12 +10,12 @@ import { formatDay } from "@/components/formatting/format";
 import { Dialog } from "@/components/dialogs/dialog";
 import { secondaryButton, textButton } from "@/components/controls/styles";
 import { DocumentProblems } from "./document-problems";
-import { DocumentViewer, type ViewerDocument } from "./document-viewer";
+import { DocumentViewer, type ViewerDocument } from "@/components/files/document-viewer";
 import { NotSearchableBadge } from "./not-searchable-badge";
-import { downloadDocument } from "./overview-document";
+import { downloadDocument } from "@/components/files/overview-document";
 import { RemoveDocumentForm } from "./remove-document-form";
 import { RemovedFiles, type RemovedFile } from "./removed-files";
-import { ReplaceDocumentButton } from "./replace-document";
+import { ReplaceDocumentButton } from "@/components/files/replace-document";
 import { useDocumentUploads } from "./use-document-uploads";
 
 export type CardDocument = ViewerDocument & {

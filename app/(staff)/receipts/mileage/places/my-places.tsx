@@ -10,7 +10,7 @@ import { ErrorBox } from "@/components/forms/form-messages";
 import { announceSaved } from "@/components/display/saved-message";
 import { saveMyPlaceAction } from "../actions";
 import { currentPoint, lookupHere, lookupPlaces } from "../lookup";
-import { PlaceField } from "../place-field";
+import { PlaceField } from "@/components/receipts/place-field";
 
 const SEARCH_DOWN = "Place search isn’t answering. Try again in a minute.";
 const NEEDS_STREET = "Pick your street address. A town alone can go in “Search near”.";

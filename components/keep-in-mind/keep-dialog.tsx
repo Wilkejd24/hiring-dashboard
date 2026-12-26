@@ -7,7 +7,7 @@ import { announceSaved } from "@/components/display/saved-message";
 import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
-import { keepInMindAction, removeFromKeepInMindAction } from "./actions";
+import { keepInMindAction, removeFromKeepInMindAction } from "@/app/(staff)/keep-in-mind/actions";
 
 /** Story 16.8: mark a person to keep in mind, change the note, or take them off the list. */
 

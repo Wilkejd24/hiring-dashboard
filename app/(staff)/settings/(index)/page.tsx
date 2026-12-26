@@ -3,7 +3,7 @@ import { actorFromSession, assertAccess, isAccessRefused } from "@/data/access";
 import { readSettingValues } from "@/data/access/settings-values";
 import { requireStaffSession } from "@/data/identity/session";
 import { Refused } from "@/components/display/refused";
-import { settingsFor } from "../list";
+import { settingsFor } from "@/components/menu/settings-list";
 import { SettingsIndex } from "../settings-index";
 
 export const dynamic = "force-dynamic";

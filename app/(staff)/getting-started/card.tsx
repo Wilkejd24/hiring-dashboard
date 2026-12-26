@@ -2,8 +2,8 @@ import { Car, Check, ChevronRight, Receipt, Smartphone, Upload } from "@/compone
 import Link from "@/components/controls/link";
 import type { Progress } from "@/data/core/getting-started-model";
 import { allSetReadAction, hideCardAction } from "./actions";
-import { darkButton, Mark, plainButton, quietButton } from "./looks";
-import { cardFor, type Step } from "./steps";
+import { darkButton, Mark, plainButton, quietButton } from "@/components/getting-started/looks";
+import { cardFor, type Step } from "@/components/getting-started/steps";
 
 const STEP_ICON = { phone: Smartphone, receipt: Receipt, trip: Car, "hand-in": Upload } as const;
 const card = "rounded-(--radius-lg) border border-border bg-surface shadow-card";

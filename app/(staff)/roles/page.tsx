@@ -15,7 +15,7 @@ import { can } from "@/data/identity/permissions";
 import { requireStaffSession } from "@/data/identity/session";
 import { formatDay } from "@/components/formatting/format";
 import { Refused } from "@/components/display/refused";
-import { FlagBadges, NO_CONTACT_CHIP, NOT_OPENED_CHIP, RoleStatusBadge } from "./badges";
+import { FlagBadges, NO_CONTACT_CHIP, NOT_OPENED_CHIP, RoleStatusBadge } from "@/components/candidate/badges";
 import { Card } from "@/components/display/card";
 import { Bookmark, BriefcaseBusiness, ChartColumn, ChevronRight, ExternalLink } from "@/components/icons/icons";
 import { button } from "@/components/controls/styles";

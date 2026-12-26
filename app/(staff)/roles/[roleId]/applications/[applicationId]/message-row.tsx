@@ -22,9 +22,9 @@ import { retryMessageAction, type SendResult } from "../../../message-actions";
 import { announceSaved } from "@/components/display/saved-message";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { secondaryButton } from "@/components/controls/styles";
-import { CONNECTION } from "./connection-error";
+import { CONNECTION } from "@/components/forms/connection-error";
 import { BASE } from "./message-chip-class";
-import { STATUS_ANNOUNCEMENT } from "./message-status-announcement";
+import { STATUS_ANNOUNCEMENT } from "@/components/messages/message-status-announcement";
 import { NewStepEmail, NewWelcomeEmail } from "./new-link-email-buttons";
 import { ResendDialog } from "./resend-message-dialog";
 

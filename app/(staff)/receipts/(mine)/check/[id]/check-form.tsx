@@ -17,7 +17,7 @@ import { normalizeVendor } from "@/data/receipts/vendor";
 import { FieldError } from "@/components/forms/form-messages";
 import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { useSave } from "../../../../settings/receipts/use-save";
-import { AddReceipt } from "../../../add-receipt";
+import { AddReceipt } from "@/components/receipts/add-receipt";
 import { WaitingUploads } from "../../../waiting-uploads";
 import { readReceiptAgainAction, saveReceiptAction } from "./actions";
 import { Pictures } from "./pictures";

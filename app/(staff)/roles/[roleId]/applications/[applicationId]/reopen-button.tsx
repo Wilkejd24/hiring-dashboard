@@ -4,8 +4,8 @@
 
 import { useRef, useState } from "react";
 import { secondaryButton } from "@/components/controls/styles";
-import { moves, type Candidate, type Move } from "./move-wording";
-import { ReasonDialog } from "./reason-dialog";
+import { moves, type Candidate, type Move } from "@/components/candidate/move-wording";
+import { ReasonDialog } from "@/components/candidate/reason-dialog";
 
 /** E02-UX-71: Reopen… in place of Move ▾ for a Declined or Withdrew application in an Open or On Hold role. */
 export function ReopenButton({ candidate }: { candidate: Candidate }) {

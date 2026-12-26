@@ -13,7 +13,7 @@ import {
 import { assessmentKeys, assessmentTitle, type AssessmentKey } from "@/data/hiring/assessments";
 import { formatDay } from "@/components/formatting/format";
 import { documentLinkAction } from "./document-actions";
-import { DocumentViewer, type ViewerDocument } from "./document-viewer";
+import { DocumentViewer, type ViewerDocument } from "@/components/files/document-viewer";
 
 const DISC_VARIANT = { D: "danger", I: "warning", S: "success", C: "info" } as const;
 const DOMAIN_VARIANT: Record<CliftonDomain, ChipVariant> = { Executing: "info", Influencing: "warning", "Relationship Building": "success", "Strategic Thinking": "accent" };

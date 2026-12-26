@@ -8,8 +8,8 @@ import { link, inputClass, secondaryButton, textButton } from "@/components/cont
 import { announceSaved } from "@/components/display/saved-message";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { removeFromKeepInMindAction } from "./actions";
-import { AddToRoleDialog } from "./add-to-role-dialog";
-import { KeepDialog } from "./keep-dialog";
+import { AddToRoleDialog } from "@/components/keep-in-mind/add-to-role-dialog";
+import { KeepDialog } from "@/components/keep-in-mind/keep-dialog";
 
 /** Story 16.8: the one keep-in-mind list, searched in the browser (no names in the address). */
 

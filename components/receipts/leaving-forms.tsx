@@ -8,14 +8,14 @@ import type { LeftFile, LeftReceipt } from "@/data/access/leaving";
 import type { ActionResult } from "@/data/core/result";
 import { pickChartYear, yearOfDate } from "@/data/receipts/chart-year";
 import { centsToInput, formatCents } from "@/data/receipts/money";
-import { PdfPages, Zoom, Zoomable } from "../../../receipts/pages-view";
-import { dayWords } from "../../../receipts/words";
-import { revokeShareLinkAction } from "../../../roles/share-link-actions";
+import { PdfPages, Zoom, Zoomable } from "@/components/files/pages-view";
+import { dayWords } from "./words";
+import { revokeShareLinkAction } from "@/app/(staff)/roles/share-link-actions";
 import { announceSaved } from "@/components/display/saved-message";
 import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
-import { fillLeftReceiptAction, handInForAction } from "./leaving-actions";
+import { fillLeftReceiptAction, handInForAction } from "@/app/(staff)/settings/users/[id]/leaving-actions";
 
 function useAct() {
   const router = useRouter();

@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { CancelInterviewDialog } from "./cancel-interview-dialog";
-import { ScheduleInterviewDialog, type EditInterview } from "./schedule-interview-dialog";
+import { ScheduleInterviewDialog, type EditInterview } from "@/components/interviews/schedule-interview-dialog";
 import { secondaryButton, textButton } from "@/components/controls/styles";
 
 /**

@@ -12,7 +12,7 @@ import path from "node:path";
 const { isAccessRefused } = await import("@/data/access");
 const access = { ...(await import("@/data/access/onboarding-templates")), ...(await import("@/data/access/onboarding-company-files")), ...(await import("@/data/access/good-to-know")) };
 const { can } = await import("@/data/identity/permissions");
-const { settingsFor } = await import("@/app/(staff)/settings/list");
+const { settingsFor } = await import("@/components/menu/settings-list");
 const model = await import("@/data/hiring/onboarding-template-model");
 const { companyFile, onboardingTemplate, onboardingTemplateTask } = await import("@/data/hiring/schema");
 const { getDb } = await import("@/data/platform/db");

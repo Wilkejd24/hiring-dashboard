@@ -10,7 +10,7 @@ import { DETAIL_MAX, type ItemPlaceState, type PlaceRule } from "@/data/communic
 import { mayDiscard, useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { addPlaceAction, changePlaceAction, removePlaceAction } from "../actions";
-import { PlaceGlyph } from "../place-icon";
+import { PlaceGlyph } from "@/components/communications/place-icon";
 import { StateChip } from "../state-chip";
 import { useSave } from "../use-save";
 

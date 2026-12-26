@@ -9,7 +9,7 @@ import { announceSaved } from "@/components/display/saved-message";
 import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { useUnsavedGuard, useChanged } from "@/components/unsaved-work/leaving";
-import { addToOtherRoleAction, otherRoleOptionsAction } from "./actions";
+import { addToOtherRoleAction, otherRoleOptionsAction } from "@/app/(staff)/keep-in-mind/actions";
 
 /**
  * Story 16.8: "Add to another role". A new application for the same person in

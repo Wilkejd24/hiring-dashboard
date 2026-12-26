@@ -5,7 +5,7 @@ import { ChevronDown, ChevronUp } from "@/components/icons/icons";
 import { button, iconButton, input } from "@/components/controls/styles";
 import { WEEKDAY_NAMES } from "@/data/communications/days";
 import { LEVEL_NAMES, LEVELS, PLACE_NAME_MAX, type PlaceRule } from "@/data/communications/model";
-import { PlaceGlyph } from "../../communications/place-icon";
+import { PlaceGlyph } from "@/components/communications/place-icon";
 import { useSave } from "../../communications/use-save";
 import { mayDiscard, useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { ErrorBox } from "@/components/forms/form-messages";

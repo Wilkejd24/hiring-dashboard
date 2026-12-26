@@ -7,7 +7,7 @@ import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
-import { placeLegalHoldAction, releaseLegalHoldAction } from "./actions";
+import { placeLegalHoldAction, releaseLegalHoldAction } from "@/app/(staff)/records/actions";
 
 /** E06-REQ-10: the longest hold reason (mirrors `LEGAL_HOLD_REASON_MAX`; the server checks it). */
 const REASON_MAX = 1000;

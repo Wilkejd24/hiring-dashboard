@@ -3,7 +3,7 @@
 // The server action that sets or clears a candidate's rating.
 
 import { setRating } from "@/data/access/moves";
-import { actor, bare, guarded, revalidateHiring, type FormState } from "./hiring-action-guard";
+import { actor, bare, guarded, revalidateHiring, type FormState } from "../../../data/access/hiring-action-guard";
 
 /** E02-REQ-25, E02-UX-57, 58: one click sets the rating; null clears it. */
 export async function setRatingAction(applicationId: string, rating: string | null, note = "", { keepOrder = false } = {}): Promise<FormState> {

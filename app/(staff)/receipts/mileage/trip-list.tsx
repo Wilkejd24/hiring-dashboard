@@ -17,7 +17,7 @@ import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { announceSaved } from "@/components/display/saved-message";
 import { SwipeRow } from "../swipe-row";
-import { dayWords } from "../words";
+import { dayWords } from "@/components/receipts/words";
 import { Bar } from "../bar";
 import { deleteTripAction, repeatTripAction } from "./actions";
 import { miles, tripCount, unratedNote } from "./format";

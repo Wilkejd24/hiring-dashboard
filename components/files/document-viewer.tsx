@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { formatFileSize, isPreviewable } from "@/data/core/document-types";
 import { secondaryButton } from "@/components/controls/styles";
-import { documentLinkAction } from "./document-actions";
+import { documentLinkAction } from "@/app/(staff)/roles/[roleId]/applications/[applicationId]/document-actions";
 
 export type ViewerDocument = { id: string; fileName: string; mediaType: string; sizeBytes: number };
 

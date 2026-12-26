@@ -3,7 +3,7 @@
 import type { ApplicationProfile } from "@/data/access/candidates";
 import { OFFERED_STAGE_NAME } from "@/data/hiring/needs-you";
 import { formatChurchDate } from "@/components/formatting/format";
-import type { OfferedMove } from "./offered-move-button";
+import type { OfferedMove } from "@/components/candidate/offered-move-button";
 
 export function offeredMove(app: ApplicationProfile, moves: boolean, stageIndex: number) {
   // E07-REQ-115 / 32: the move a waiting vote offers, opened in the same reason dialog as Move ▾.

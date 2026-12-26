@@ -11,7 +11,7 @@ import { NO_FILTERS, activeFilters, matchesFilters, type ListFilters, type Saved
 import { formatCents } from "@/data/receipts/money";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { WaitingUploads } from "../waiting-uploads";
-import { dayWords } from "../words";
+import { dayWords } from "@/components/receipts/words";
 import { setReceiptPaidByAction } from "./check/[id]/actions";
 import { FilterSheet } from "./filter-sheet";
 import { DownloadList, HandInList, SavedFilters } from "./list-actions";

@@ -9,8 +9,8 @@ import { announceSaved } from "@/components/display/saved-message";
 import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { primaryButton, textButton } from "@/components/controls/styles";
-import { CONNECTION } from "./connection-error";
-import { STATUS_ANNOUNCEMENT } from "./message-status-announcement";
+import { CONNECTION } from "@/components/forms/connection-error";
+import { STATUS_ANNOUNCEMENT } from "@/components/messages/message-status-announcement";
 
 /**
  * Story 6.10: a stuck Sending message 23 hours or more old may have reached the

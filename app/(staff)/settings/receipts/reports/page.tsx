@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { actorFromSession, isAccessRefused } from "@/data/access";
 import { getChurchReportEmails } from "@/data/access/receipts-setup";
 import { requireStaffSession } from "@/data/identity/session";
-import { ReportEmailsForm } from "../../../receipts/send-to/form";
+import { ReportEmailsForm } from "@/components/receipts/send-to-form";
 import { Refused } from "@/components/display/refused";
 import { SavedMessage } from "@/components/display/saved-message";
 import { SettingHeading } from "../../setting-heading";

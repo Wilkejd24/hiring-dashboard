@@ -11,7 +11,7 @@ import { announceSaved } from "@/components/display/saved-message";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { addToPlanAction } from "./actions";
-import { PlaceGlyph } from "./place-icon";
+import { PlaceGlyph } from "@/components/communications/place-icon";
 import { useSave } from "./use-save";
 
 // The form inside that window: what it is, where it goes and on which days.

@@ -4,7 +4,7 @@ import type { ApplicationVotes } from "@/data/access/candidates";
 import type { ApplicationOutcome } from "@/data/hiring/model";
 import type { VoteBody, VoteOutcome } from "@/data/hiring/vote-model";
 import type { Stage } from "@/data/hiring/setup-definition";
-import type { OfferedMove } from "./offered-move-button";
+import type { OfferedMove } from "@/components/candidate/offered-move-button";
 
 /** E03-REQ-47: the stage a Recommended committee vote offers to move to, when the role has it. */
 const CONSISTORY_STAGE = "consistory vote";

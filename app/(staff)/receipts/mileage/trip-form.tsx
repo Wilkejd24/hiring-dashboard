@@ -12,7 +12,7 @@ import { formatRate, parseMilesX100, rateForDate, tripCents } from "@/data/recei
 import { formatCents } from "@/data/receipts/money";
 import { PURPOSE_MAX, USUAL_NAME_MAX, type TripEnd, type TripInput } from "@/data/receipts/trip-model";
 import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
-import { dayWords } from "../words";
+import { dayWords } from "@/components/receipts/words";
 import { addTripAction, changeTripAction, putBackTripAction } from "./actions";
 import { miles as milesText } from "./format";
 import { lookupPlaces, lookupRoute } from "./lookup";

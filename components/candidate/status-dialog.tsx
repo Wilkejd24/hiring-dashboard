@@ -4,8 +4,8 @@
 
 import { useActionState } from "react";
 import type { RoleStatus } from "@/data/hiring/model";
-import { changeRoleStatusAction } from "../role-actions";
-import type { FormState } from "../hiring-action-guard";
+import { changeRoleStatusAction } from "@/app/(staff)/roles/role-actions";
+import type { FormState } from "../../data/access/hiring-action-guard";
 import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { inputClass, primaryButton, textButton } from "@/components/controls/styles";

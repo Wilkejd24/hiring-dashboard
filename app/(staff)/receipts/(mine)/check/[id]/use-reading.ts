@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { ReceiptView } from "@/data/access/receipts-add";
-import { requestReading } from "../../../queue";
+import { requestReading } from "@/components/receipts/queue";
 
 /** Asks for the reading while the receipt waits for one, then shows what came back. */
 export function useReading(view: ReceiptView) {

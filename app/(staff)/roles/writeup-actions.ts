@@ -5,7 +5,7 @@
 import { AI_DRAFT_FAILED, draftWriteup, saveWriteup, type WriteupDraftTexts, type WriteupSaveResult } from "@/data/access/writeups";
 import { errorFields } from "@/data/core/log";
 import { fail, type ActionResult } from "@/data/core/result";
-import { actor, guarded, revalidateHiring } from "./hiring-action-guard";
+import { actor, guarded, revalidateHiring } from "../../../data/access/hiring-action-guard";
 
 export type WriteupResult = ActionResult<WriteupSaveResult>;
 

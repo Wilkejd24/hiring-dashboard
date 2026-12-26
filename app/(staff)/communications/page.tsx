@@ -12,7 +12,7 @@ import { SavedMessage } from "@/components/display/saved-message";
 import { AddButton, AddWindow } from "./add-window";
 import { load, one } from "./load";
 import { OverNote } from "./over-note";
-import { PlaceGlyph } from "./place-icon";
+import { PlaceGlyph } from "@/components/communications/place-icon";
 import { ReadyButton } from "./ready-button";
 import { AskButton } from "./requests/ask-button";
 import { channelsOf, moveOptions, type Channel, type Line } from "./week";

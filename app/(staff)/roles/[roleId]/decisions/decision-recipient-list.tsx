@@ -5,7 +5,7 @@ import { outcomeLabel } from "@/data/hiring/model";
 import { chipClass } from "@/components/display/chip";
 import { TriangleAlert } from "@/components/icons/icons";
 import { button, primaryButton } from "@/components/controls/styles";
-import { OutcomeBadge } from "../../badges";
+import { OutcomeBadge } from "@/components/candidate/badges";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { sendable, type Recipient } from "./decision-batch-model";
 

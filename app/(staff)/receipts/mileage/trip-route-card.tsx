@@ -2,7 +2,7 @@
 
 import { button } from "@/components/controls/styles";
 import { miles as milesText } from "./format";
-import { PlaceField } from "./place-field";
+import { PlaceField } from "@/components/receipts/place-field";
 import type { TripRoute } from "./use-trip-route";
 
 const dot = (tone: string) => <span aria-hidden="true" className={`absolute left-4 top-5 size-3 rounded-full ${tone}`} />;

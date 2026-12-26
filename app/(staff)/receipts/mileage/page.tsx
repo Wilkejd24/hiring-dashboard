@@ -8,7 +8,7 @@ import { requireStaffSession } from "@/data/identity/session";
 import { sendsTo } from "@/data/receipts/report-emails";
 import { SavedMessage } from "@/components/display/saved-message";
 import { financeInUse } from "@/components/menu/receipts-open";
-import { AddReceipt } from "../add-receipt";
+import { AddReceipt } from "@/components/receipts/add-receipt";
 import { HandInBar } from "../hand-in-bar";
 import { loadMileage } from "./load";
 import { TripList } from "./trip-list";

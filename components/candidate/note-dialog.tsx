@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { writeNoteAction } from "../../../note-actions";
-import type { FormState } from "../../../hiring-action-guard";
+import { writeNoteAction } from "@/app/(staff)/roles/note-actions";
+import type { FormState } from "../../data/access/hiring-action-guard";
 import { announceSaved } from "@/components/display/saved-message";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { primaryButton, textButton } from "@/components/controls/styles";

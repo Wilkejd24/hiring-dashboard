@@ -11,11 +11,11 @@ import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { inputClass, primaryButton, textButton } from "@/components/controls/styles";
 import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
-import { StaffNote } from "../../../onboarding/staff-note";
-import { CONNECTION } from "../../../roles/[roleId]/applications/[applicationId]/connection-error";
+import { StaffNote } from "@/components/onboarding/staff-note";
+import { CONNECTION } from "@/components/forms/connection-error";
 import { addTaskAction, discardCompanyFileAction, updateTaskAction } from "../actions";
 import { CompanyFileField, type UploadState } from "./company-file-field";
-import { uploadCompanyFile } from "./company-file-upload";
+import { uploadCompanyFile } from "@/components/onboarding/company-file-upload";
 
 export type TaskFormValues = {
   title: string;

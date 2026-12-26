@@ -4,9 +4,9 @@
 
 import { announceSaved } from "@/components/display/saved-message";
 import { churchDateTime } from "./church-date-time";
-import { bookInterviewAction, changeInterviewAction } from "./interview-actions";
+import { bookInterviewAction, changeInterviewAction } from "@/app/(staff)/roles/[roleId]/applications/[applicationId]/interview-actions";
 import type { PlaceKind } from "./interview-place";
-import { offerInterviewAction } from "./offer-actions";
+import { offerInterviewAction } from "@/app/(staff)/roles/[roleId]/applications/[applicationId]/offer-actions";
 import type { EditInterview } from "./schedule-interview-dialog";
 import type { ScheduleFields } from "./use-schedule-fields";
 

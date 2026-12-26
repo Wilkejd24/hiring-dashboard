@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { Download } from "@/components/icons/icons";
 import { button } from "@/components/controls/styles";
-import { Zoom } from "../pages-view";
+import { Zoom } from "@/components/files/pages-view";
 import { Shell, useViewer } from "./viewer-shell";
 import { FileView, useFiles } from "./viewer-file";
 
