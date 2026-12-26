@@ -10,7 +10,7 @@ import { inputClass, primaryButton, secondaryButton } from "@/components/control
 import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { label } from "./field-label";
 import { confirmMileageRateAction, saveMileageRateAction, setRateCheckMonthsAction } from "./actions";
-import { useSave } from "./use-save";
+import { useSave } from "@/components/forms/use-save";
 
 /** A church day written out, without the time zone moving it. */
 const written = (day: string) => new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));

@@ -5,7 +5,7 @@ import { SegmentedControl } from "@/components/controls/segmented-control";
 import { button, select } from "@/components/controls/styles";
 import type { AddForm } from "@/data/access/time-off-adding";
 import { daysWords, firstName, type Days, type Part } from "@/data/time-off/model";
-import { useSave } from "../communications/use-save";
+import { useSave } from "@/components/forms/use-save";
 import { announceSaved } from "@/components/display/saved-message";
 import { Dialog } from "@/components/dialogs/dialog";
 import { FieldError } from "@/components/forms/form-messages";

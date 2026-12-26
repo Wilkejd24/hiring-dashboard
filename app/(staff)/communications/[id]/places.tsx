@@ -12,7 +12,7 @@ import { ErrorBox } from "@/components/forms/form-messages";
 import { addPlaceAction, changePlaceAction, removePlaceAction } from "../actions";
 import { PlaceGlyph } from "@/components/communications/place-icon";
 import { StateChip } from "../state-chip";
-import { useSave } from "../use-save";
+import { useSave } from "@/components/forms/use-save";
 
 type ItemPlace = ItemView["itemPlaces"][number];
 

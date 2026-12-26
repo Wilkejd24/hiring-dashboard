@@ -4,7 +4,7 @@ import { button } from "@/components/controls/styles";
 import type { Spot } from "@/data/communications/attachment-kinds";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
-import { useSave } from "../../use-save";
+import { useSave } from "@/components/forms/use-save";
 import { addAttachmentsAction } from "../actions";
 import { SpotEditor } from "./spot-editor";
 import { useAttachments } from "./use-attachments";

@@ -8,7 +8,7 @@ import type { ReceiptView } from "@/data/access/receipts-add";
 import { shownState } from "@/data/receipts/model";
 import { formatCents } from "@/data/receipts/money";
 import { ErrorBox } from "@/components/forms/form-messages";
-import type { useSave } from "../../../../settings/receipts/use-save";
+import type { useSave } from "@/components/forms/use-save";
 import { dayWords } from "@/components/receipts/words";
 import { putBackReceiptAction } from "./actions";
 import type { useReading } from "./use-reading";

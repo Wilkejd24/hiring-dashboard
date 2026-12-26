@@ -8,7 +8,7 @@ import { button } from "@/components/controls/styles";
 import type { PersonYear, Stretch } from "@/data/access/time-off-everyone";
 import { daysWords } from "@/data/time-off/model";
 import { shortWords } from "@/data/time-off/month";
-import { useSave } from "../communications/use-save";
+import { useSave } from "@/components/forms/use-save";
 import { announceSaved } from "@/components/display/saved-message";
 import { Dialog } from "@/components/dialogs/dialog";
 import type { Correcting } from "./add-sheet";

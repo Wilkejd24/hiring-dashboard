@@ -11,7 +11,7 @@ import { inputClass, primaryButton, secondaryButton } from "@/components/control
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { applyImportAction, previewImportAction } from "./actions";
 import { label } from "./field-label";
-import { useSave } from "./use-save";
+import { useSave } from "@/components/forms/use-save";
 
 function Changes({ title, rows }: { title: string; rows: { number: string; text: string }[] }) {
   if (rows.length === 0) return null;

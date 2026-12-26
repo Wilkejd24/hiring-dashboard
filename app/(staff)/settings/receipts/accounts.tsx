@@ -14,7 +14,7 @@ import { setAccountRetiredAction } from "./actions";
 import { YearForm } from "./chart-year-form";
 import { label } from "./field-label";
 import { ImportForm } from "./import-accounts-form";
-import { useSave } from "./use-save";
+import { useSave } from "@/components/forms/use-save";
 
 type Open = { kind: "add" } | { kind: "rename"; account: Account } | { kind: "year" } | { kind: "import" };
 

@@ -5,7 +5,7 @@ import { Callout } from "@/components/display/callout";
 import { Card } from "@/components/display/card";
 import { button, select } from "@/components/controls/styles";
 import type { TimeOffSetup } from "@/data/access/time-off-setup";
-import { useSave } from "../../communications/use-save";
+import { useSave } from "@/components/forms/use-save";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { saveTimeOffSetupAction } from "./actions";

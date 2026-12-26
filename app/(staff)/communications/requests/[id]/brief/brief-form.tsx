@@ -11,7 +11,7 @@ import { announceSaved } from "@/components/display/saved-message";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { saveBriefAction } from "../../actions";
-import { useSave } from "../../../use-save";
+import { useSave } from "@/components/forms/use-save";
 
 const tall = `${input} min-h-11 text-base`;
 const area = `${textarea} text-base`;

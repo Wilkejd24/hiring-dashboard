@@ -8,7 +8,7 @@ import { monthDay } from "@/data/communications/days";
 import type { ShownJob } from "@/data/access/communication-answers";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
-import { useSave } from "../use-save";
+import { useSave } from "@/components/forms/use-save";
 import { removeJobAction, setJobDoneAction } from "./actions";
 import { DesignChip } from "./design-chip";
 

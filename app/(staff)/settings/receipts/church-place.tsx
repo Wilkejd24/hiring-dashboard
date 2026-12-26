@@ -6,7 +6,7 @@ import type { SavedPlace } from "@/data/access/receipts-setup";
 import { PlaceField } from "@/components/receipts/place-field";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { searchChurchPlacesAction, setChurchPlaceAction } from "./actions";
-import { useSave } from "./use-save";
+import { useSave } from "@/components/forms/use-save";
 
 /** Story 21.3: the church's address, the "Church" shortcut everyone gets when logging a trip. */
 export function ChurchPlace({ church }: { church: SavedPlace | null }) {

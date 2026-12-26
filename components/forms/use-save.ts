@@ -1,12 +1,16 @@
 "use client";
 
+// Running a server action from a form: what is said when it saved, and the error kept to show when it did not.
+
 import { useState, useTransition } from "react";
 import type { ActionResult } from "@/data/core/result";
 import { announceSaved } from "@/components/display/saved-message";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 export type SaveError = { message: string; fields: Record<string, string>; code?: string };
 
-const OFFLINE: SaveError = { message: "Couldn't save. Check your connection and try again.", fields: {} };
+/** "offline" is no server's code: the request never got an answer. */
+const OFFLINE: SaveError = { code: "offline", message: COULD_NOT_SAVE, fields: {} };
 
 /** Runs a server action: says what was saved, or keeps the error to show. */
 export function useSave() {
@@ -30,5 +34,5 @@ export function useSave() {
       return Object.keys(fields).length > 0 ? { ...was, fields } : null;
     });
   }
-  return { save, pending, error, fixed, clear: () => setError(null) };
+  return { save, pending, error, setError, fixed, clear: () => setError(null) };
 }

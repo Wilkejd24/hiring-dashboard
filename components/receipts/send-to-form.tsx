@@ -7,7 +7,7 @@ import type { ActionResult } from "@/data/core/result";
 import { parseReportEmails } from "@/data/receipts/report-emails";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
-import { useSave } from "@/app/(staff)/settings/receipts/use-save";
+import { useSave } from "@/components/forms/use-save";
 
 /** "Send reports to" (story 21.11): the same form for one's own addresses and, in Settings, the church's. */
 export function ReportEmailsForm({ emails, hint, save: send }: { emails: string[]; hint: string; save: (emails: string) => Promise<ActionResult<{ count: number }>> }) {

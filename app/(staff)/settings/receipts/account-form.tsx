@@ -11,7 +11,7 @@ import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { addAccountAction, renameAccountAction } from "./actions";
 import { label } from "./field-label";
 import { Buttons } from "./form-buttons";
-import { useSave } from "./use-save";
+import { useSave } from "@/components/forms/use-save";
 
 export function AccountForm({ year, account, close }: { year: number; account: Account | null; close: () => void }) {
   const [number, setNumber] = useState(account?.number ?? "");

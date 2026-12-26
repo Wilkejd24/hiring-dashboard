@@ -9,7 +9,7 @@ import type { MyRequestRow } from "@/data/access/communication-requests";
 import { longDay, monthDay } from "@/data/communications/days";
 import { REQUEST_STATUS_WORDS } from "@/data/communications/model";
 import { ErrorBox } from "@/components/forms/form-messages";
-import { useSave } from "../use-save";
+import { useSave } from "@/components/forms/use-save";
 import { STATUS_CHIP } from "./status";
 import { markAnswersSeenAction, takeBackRequestAction } from "./actions";
 

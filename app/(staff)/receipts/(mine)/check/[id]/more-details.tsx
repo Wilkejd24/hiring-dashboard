@@ -8,7 +8,7 @@ import type { ReceiptView } from "@/data/access/receipts-add";
 import { PAYMENT_MAX, PURPOSE_MAX } from "@/data/receipts/model";
 import { formatCents } from "@/data/receipts/money";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";
-import type { useSave } from "../../../../settings/receipts/use-save";
+import type { useSave } from "@/components/forms/use-save";
 import { Label, type Field } from "./check-fields";
 
 export function MoreDetails({ view, locked, handedIn, practising, checkMore, errors, value, set, unsure, text, again, readNote, readAgain, onDelete }: {

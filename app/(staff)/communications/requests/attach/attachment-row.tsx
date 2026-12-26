@@ -6,7 +6,7 @@ import { button, iconButton, link as linkStyle } from "@/components/controls/sty
 import { opensInPlace } from "@/data/communications/attachment-kinds";
 import type { ShownAttachment } from "@/data/communications/attachment-model";
 import { ErrorBox } from "@/components/forms/form-messages";
-import { useSave } from "../../use-save";
+import { useSave } from "@/components/forms/use-save";
 import { removeAttachmentAction } from "../actions";
 import { Tile } from "./tile";
 

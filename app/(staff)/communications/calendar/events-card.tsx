@@ -8,7 +8,7 @@ import type { CalendarView, EventLine } from "@/data/access/communications-calen
 import { longDay } from "@/data/communications/days";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { skipEventAction } from "../actions";
-import { useSave } from "../use-save";
+import { useSave } from "@/components/forms/use-save";
 
 const FIRST = 5;
 const row = "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-divider px-4 py-3";
