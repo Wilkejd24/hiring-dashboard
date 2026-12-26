@@ -1,7 +1,9 @@
 // What keeps the sign-in with Google safe: state and PKCE, the signed cookie, and the address Google returns.
 
-import { toBase64Url, encoder, fromBase64Url } from "./base64url";
+import { fromBase64Url, toBase64Url } from "@/src/core/base64url";
 import { MIN_SECRET_LENGTH, appUrlIsHttps } from "./settings";
+
+const encoder = new TextEncoder();
 
 /** 32 random bytes as base64url: 43 characters, which RFC 7636 allows for a `code_verifier` and which also serves as `state`. */
 export function randomUrlToken(): string {

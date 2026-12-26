@@ -7,6 +7,8 @@
  * no link is signed and no link is accepted.
  */
 
+import { toBase64Url } from "./base64url";
+
 export const FILE_LINK_SECONDS = 300;
 
 export const dispositions = ["inline", "attachment"] as const;
@@ -44,12 +46,6 @@ function secretFrom(value: string | undefined): string {
 }
 
 const encoder = new TextEncoder();
-
-function toBase64Url(bytes: Uint8Array): string {
-  let binary = "";
-  for (const b of bytes) binary += String.fromCharCode(b);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
 
 function fromBase64Url(text: string): Uint8Array | null {
   if (!/^[A-Za-z0-9_-]*$/.test(text)) return null;

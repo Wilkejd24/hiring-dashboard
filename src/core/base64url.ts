@@ -1,9 +1,4 @@
-// Bytes to base64url text and back.
-
-// ---------------------------------------------------------------------------
-// PKCE and the signed OAuth cookie (E14-REQ-02)
-
-export const encoder = new TextEncoder();
+// Bytes to base64url text and back, for signed tokens and links (browser, server and Worker).
 
 export function toBase64Url(bytes: Uint8Array): string {
   let binary = "";
@@ -11,6 +6,7 @@ export function toBase64Url(bytes: Uint8Array): string {
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+/** Null when `text` is empty or not base64url. */
 export function fromBase64Url(text: string): Uint8Array<ArrayBuffer> | null {
   if (!/^[A-Za-z0-9_-]+$/.test(text)) return null;
   try {

@@ -1,7 +1,9 @@
 // The fake Google's state file, shared by the server and the tests.
 
 import { GOOGLE_SCOPES } from "./scopes";
-import { toBase64Url, encoder } from "./base64url";
+import { toBase64Url } from "@/src/core/base64url";
+
+const encoder = new TextEncoder();
 
 // ---------------------------------------------------------------------------
 // The fake (tests and end-to-end): state in a file, so the server and the test share it
