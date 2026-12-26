@@ -9,7 +9,7 @@ import { InterviewsCard } from "./interviews-card";
 import type { Candidate } from "@/components/candidate/move-wording";
 import { NotesCard } from "./notes-card";
 import { OnboardingSection } from "./onboarding-section";
-import { OverviewAssessments } from "./overview-assessments";
+import { OverviewAssessments } from "../../overview-assessments";
 import { OverviewDocument } from "@/components/files/overview-document";
 import type { ProfileData } from "./profile-reads";
 import { PropertiesCard } from "./properties-card";

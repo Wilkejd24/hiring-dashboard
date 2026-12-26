@@ -10,7 +10,7 @@ import { ErrorBox } from "@/components/forms/form-messages";
 import { announceSaved } from "@/components/display/saved-message";
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { handInAction } from "../hand-in/actions";
-import { MAX_EXPORT, exportUrl } from "../hand-in/parts";
+import { MAX_EXPORT, exportUrl } from "../hand-in-parts";
 import { PdfLink } from "../open-pdf";
 import { deleteFilterAction, saveFilterAction } from "./filter-actions";
 import { big, choice } from "./filter-sheet";

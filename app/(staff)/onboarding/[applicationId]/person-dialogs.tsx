@@ -8,7 +8,7 @@ import type { TaskView } from "@/data/hiring/onboarding-view";
 import { cancelOnboardingAction, completeOnboardingTaskAction, skipOnboardingTaskAction } from "../../roles/onboarding-actions";
 import { ChangeStartDateDialog } from "@/components/candidate/change-start-date-dialog";
 import { SendMessageDialog } from "@/components/messages/send-message-dialog";
-import { pageWarning, SendDialog } from "../../roles/[roleId]/applications/[applicationId]/welcome-editor";
+import { pageWarning, SendDialog } from "./welcome-editor";
 import { ReasonDialog, StartDialog, TaskDialog } from "../dialogs";
 
 export type Open =

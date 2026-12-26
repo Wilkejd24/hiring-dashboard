@@ -7,7 +7,7 @@ import { button } from "@/components/controls/styles";
 import type { ItemDesign } from "@/data/access/communications-design";
 import { mayLeave } from "@/components/unsaved-work/leaving";
 import { ErrorBox } from "@/components/forms/form-messages";
-import { DesignChip } from "../requests/design-chip";
+import { DesignChip } from "../design-chip";
 import { addDesignToItemAction } from "../actions";
 import { useSave } from "@/components/forms/use-save";
 

@@ -14,7 +14,7 @@ import { load, one } from "./load";
 import { OverNote } from "./over-note";
 import { PlaceGlyph } from "@/components/communications/place-icon";
 import { ReadyButton } from "./ready-button";
-import { AskButton } from "./requests/ask-button";
+import { AskButton } from "./ask-button";
 import { channelsOf, moveOptions, type Channel, type Line } from "./week";
 
 export const dynamic = "force-dynamic";

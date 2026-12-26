@@ -3,7 +3,7 @@
 import Link from "@/components/controls/link";
 import type { ApplicationProfile } from "@/data/access/candidates";
 import { formatDay } from "@/components/formatting/format";
-import { UnarchiveButton } from "./archive-controls";
+import { UnarchiveButton } from "../../archive-controls";
 import { AddEmailButton } from "./details-edit-button";
 
 /** Story 14.5: what the one-click Confirm link in the "time requested" email says on the profile. */

@@ -7,7 +7,7 @@ import { formatCents } from "@/data/receipts/money";
 import type { suggestAccounts } from "@/data/receipts/suggest";
 import type { ReceiptView } from "@/data/access/receipts-add";
 import { yearOfDate } from "@/data/receipts/chart-year";
-import { AccountPicker } from "./account-picker";
+import { AccountPicker } from "../../../account-picker";
 import type { Part } from "./check-fields";
 
 const chipClass = (on: boolean) =>

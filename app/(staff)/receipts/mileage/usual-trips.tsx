@@ -10,7 +10,7 @@ import { ErrorBox } from "@/components/forms/form-messages";
 import { announceSaved } from "@/components/display/saved-message";
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { addUsualTripAction, removeUsualTripAction, renameUsualTripAction } from "./actions";
-import { miles } from "./format";
+import { miles } from "../mileage-format";
 
 const detail = (u: UsualTrip) => [routeLine(u.from, u.to), miles(u.miles * (u.roundTrip ? 2 : 1)), u.roundTrip ? "round trip" : ""].filter(Boolean).join(" · ");
 

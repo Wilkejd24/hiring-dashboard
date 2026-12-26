@@ -12,8 +12,8 @@ import { formatCents } from "@/data/receipts/money";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { useOpenPdf } from "../open-pdf";
 import { emailReceiptsAction, handInAction, takeBackAction } from "./actions";
-import { EMAIL_GONE, EmailButton, emailedWords, NO_ANSWER, SendsTo, usePressKey } from "./email-press";
-import { big, exportUrl, HandInList, JustDone, MAX_EXPORT, ReceiptRow, Undone, type HandInPractice } from "./parts";
+import { EMAIL_GONE, EmailButton, emailedWords, NO_ANSWER, SendsTo, usePressKey } from "../email-press";
+import { big, exportUrl, HandInList, JustDone, MAX_EXPORT, ReceiptRow, Undone, type HandInPractice } from "../hand-in-parts";
 
 /**
  * Handing in as the old app did (story 21.11), while Finance is not in use. Receipts only: Create PDF or Email it, and

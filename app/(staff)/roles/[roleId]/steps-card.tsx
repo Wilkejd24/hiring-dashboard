@@ -6,11 +6,11 @@ import type { StepView } from "@/data/access/candidates";
 import { assessmentSummary, assessmentTitle } from "@/data/hiring/assessments";
 import { stepKindLabel } from "@/data/hiring/setup-text";
 import { formatDay } from "@/components/formatting/format";
-import { stepAction } from "../../../step-actions";
+import { stepAction } from "../step-actions";
 import { announceSaved } from "@/components/display/saved-message";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { secondaryButton, textButton } from "@/components/controls/styles";
-import { documentLinkAction } from "./document-actions";
+import { documentLinkAction } from "./applications/[applicationId]/document-actions";
 import { StaffStepButton } from "./staff-step-dialog";
 import Link from "@/components/controls/link";
 

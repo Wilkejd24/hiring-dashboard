@@ -5,7 +5,7 @@ import type { TaskView } from "@/data/hiring/onboarding-view";
 import { ASSIGNEE_LABELS, HIRE_TASK_KIND_LABELS, assigneeKinds, hireTaskKinds } from "@/data/hiring/onboarding-labels";
 import { addOnboardingTaskAction, editOnboardingTaskAction, startOnboardingAction, type ChecklistTaskForm } from "../roles/onboarding-actions";
 import type { FormState } from "../../../data/access/hiring-action-guard";
-import { TaskFileField } from "../roles/[roleId]/applications/[applicationId]/task-file-field";
+import { TaskFileField } from "./task-file-field";
 import { StaffNote } from "@/components/onboarding/staff-note";
 import { announceSaved } from "@/components/display/saved-message";
 import { Dialog } from "@/components/dialogs/dialog";

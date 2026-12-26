@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { acceptsByName, DOCUMENT_ACCEPT, DOCUMENT_HINT, formatFileSize } from "@/data/core/document-types";
 import type { TaskView } from "@/data/hiring/onboarding-view";
-import { discardCompanyFileAction } from "../../../../settings/onboarding/actions";
+import { discardCompanyFileAction } from "../settings/onboarding/actions";
 import { uploadCompanyFile } from "@/components/onboarding/company-file-upload";
 import { FieldError } from "@/components/forms/form-messages";
 import { secondaryButton, textButton } from "@/components/controls/styles";

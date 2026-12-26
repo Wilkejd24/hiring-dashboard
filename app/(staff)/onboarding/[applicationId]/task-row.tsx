@@ -11,7 +11,7 @@ import { HIRE_TASK_KIND_LABELS } from "@/data/hiring/onboarding-labels";
 import { dayWords, dueChip } from "@/data/hiring/onboarding-model";
 import { formatDay } from "@/components/formatting/format";
 import { MoreMenu } from "@/components/controls/more-menu";
-import { hasNothingToRead } from "../../roles/[roleId]/applications/[applicationId]/welcome-editor";
+import { hasNothingToRead } from "./welcome-editor";
 import { firstNameOf } from "./first-name";
 
 const SIGNED: Record<NonNullable<TaskView["hireTaskKind"]>, string> = {

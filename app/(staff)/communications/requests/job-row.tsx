@@ -10,7 +10,7 @@ import { ErrorBox } from "@/components/forms/form-messages";
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { useSave } from "@/components/forms/use-save";
 import { removeJobAction, setJobDoneAction } from "./actions";
-import { DesignChip } from "./design-chip";
+import { DesignChip } from "../design-chip";
 
 /** One thing being made: who has it, by when, and for them a way to say it is done. */
 export function JobItem({ job, name, today, canChange, canRemove = false, showOwner }: { job: ShownJob; name: string; today: string; canChange: boolean; canRemove?: boolean; showOwner: boolean }) {

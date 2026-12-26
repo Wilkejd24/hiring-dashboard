@@ -8,7 +8,7 @@ import type { RowActionKey } from "@/data/hiring/row-actions";
 import { announceSaved } from "@/components/display/saved-message";
 import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox } from "@/components/forms/form-messages";
-import { ArchiveDialog } from "./applications/[applicationId]/archive-controls";
+import { ArchiveDialog } from "./archive-controls";
 import { DocumentViewer } from "@/components/files/document-viewer";
 import { HiredDialog } from "@/components/candidate/hired-dialog";
 import { SendMessageDialog } from "@/components/messages/send-message-dialog";

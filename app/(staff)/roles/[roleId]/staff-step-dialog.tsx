@@ -5,7 +5,7 @@ import type { StepView } from "@/data/access/candidates";
 import { acceptsByName, formatFileSize, MAX_DOCUMENT_BYTES } from "@/data/core/document-types";
 import { answerField, VIDEO_NOTE_MAX, VIDEO_URL_MAX } from "@/data/hiring/answers";
 import { LONG_ANSWER_MAX, SHORT_ANSWER_MAX } from "@/data/hiring/setup-text";
-import { recordStepAction } from "../../../step-actions";
+import { recordStepAction } from "../step-actions";
 import { announceSaved } from "@/components/display/saved-message";
 import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";

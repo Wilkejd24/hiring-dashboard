@@ -14,7 +14,7 @@ import { ErrorBox } from "@/components/forms/form-messages";
 import { PdfLink } from "../open-pdf";
 import { dayWords } from "@/components/receipts/words";
 import { handInAction, takeBackAction } from "./actions";
-import { big, exportUrl, HandInList, JustDone, MAX_EXPORT, ReceiptRow, Row, Undone, type HandInPractice } from "./parts";
+import { big, exportUrl, HandInList, JustDone, MAX_EXPORT, ReceiptRow, Row, Undone, type HandInPractice } from "../hand-in-parts";
 import { tripTitle } from "@/components/receipts/hand-in-words";
 
 /**

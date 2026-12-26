@@ -10,7 +10,7 @@ import { Refused } from "@/components/display/refused";
 import { SavedMessage } from "@/components/display/saved-message";
 import { AddButton, AddSpot, AddWindow } from "../add-window";
 import { load, one } from "../load";
-import { AskButton } from "../requests/ask-button";
+import { AskButton } from "../ask-button";
 import { firstName, type PlanRow } from "../week";
 import { WeekNav } from "../week-nav";
 import { EventsCard } from "./events-card";

@@ -13,7 +13,7 @@ import { SavedMessage } from "@/components/display/saved-message";
 import { instantWords } from "@/components/receipts/hand-in-words";
 import { CarriedMessage, MarkButton, UndoButton } from "./buttons";
 import { financeActor } from "./load";
-import { OpenPdf } from "./pdf-viewer";
+import { OpenPdf } from "../pdf-viewer";
 
 export const dynamic = "force-dynamic";
 

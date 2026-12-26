@@ -20,7 +20,7 @@ import { SwipeRow } from "../swipe-row";
 import { dayWords } from "@/components/receipts/words";
 import { Bar } from "../bar";
 import { deleteTripAction, repeatTripAction } from "./actions";
-import { miles, tripCount, unratedNote } from "./format";
+import { miles, tripCount, unratedNote } from "../mileage-format";
 import { MakeReport, type ReportSetup } from "./make-report";
 
 /**

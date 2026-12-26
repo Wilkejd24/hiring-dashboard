@@ -14,7 +14,7 @@ import { accountLine, instantWords, receiptTitle, tripTitle } from "@/components
 import { dayWords } from "@/components/receipts/words";
 import { MarkButton, SendBack, UndoButton } from "../buttons";
 import { financeActor } from "../load";
-import { OpenPdf } from "../pdf-viewer";
+import { OpenPdf } from "../../pdf-viewer";
 import { OpenReceipt, ReceiptViewer, type ViewerReceipt } from "../viewer";
 
 export const dynamic = "force-dynamic";

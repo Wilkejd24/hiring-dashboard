@@ -12,7 +12,7 @@ import {
 } from "@/data/hiring/assessment-display";
 import { assessmentKeys, assessmentTitle, type AssessmentKey } from "@/data/hiring/assessments";
 import { formatDay } from "@/components/formatting/format";
-import { documentLinkAction } from "./document-actions";
+import { documentLinkAction } from "./applications/[applicationId]/document-actions";
 import { DocumentViewer, type ViewerDocument } from "@/components/files/document-viewer";
 
 const DISC_VARIANT = { D: "danger", I: "warning", S: "success", C: "info" } as const;

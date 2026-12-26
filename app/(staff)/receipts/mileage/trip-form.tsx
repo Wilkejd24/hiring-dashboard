@@ -14,7 +14,7 @@ import { PURPOSE_MAX, USUAL_NAME_MAX, type TripEnd, type TripInput } from "@/dat
 import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { dayWords } from "@/components/receipts/words";
 import { addTripAction, changeTripAction, putBackTripAction } from "./actions";
-import { miles as milesText } from "./format";
+import { miles as milesText } from "../mileage-format";
 import { lookupPlaces, lookupRoute } from "./lookup";
 import { useTripRoute } from "./use-trip-route";
 import { TripRouteCard } from "./trip-route-card";

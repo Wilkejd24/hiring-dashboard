@@ -7,7 +7,7 @@ import { formatDay } from "@/components/formatting/format";
 import { Refused } from "@/components/display/refused";
 import { requireStaffSession } from "@/data/identity/session";
 import { OutcomeBadge, RatingBadge } from "@/components/candidate/badges";
-import { OverviewAssessments } from "../applications/[applicationId]/overview-assessments";
+import { OverviewAssessments } from "../overview-assessments";
 import { NotAvailable } from "../role-header";
 import { CompareColumns, type CompareSection } from "./compare-columns";
 import { CompareFiles } from "./compare-files";

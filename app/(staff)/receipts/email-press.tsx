@@ -6,7 +6,7 @@ import type { Emailed } from "@/data/access/receipts-report";
 import type { ActionResult } from "@/data/core/result";
 import { many } from "@/data/receipts/hand-in-model";
 import { emailsWords } from "@/data/receipts/report-emails";
-import { big } from "./parts";
+import { big } from "./hand-in-parts";
 
 /** "Email it" (story 21.11), the same on Hand in and in Make report. */
 

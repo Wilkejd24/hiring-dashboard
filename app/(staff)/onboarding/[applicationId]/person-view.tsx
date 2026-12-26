@@ -13,7 +13,7 @@ import { announceSaved } from "@/components/display/saved-message";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { primaryButton, secondaryButton } from "@/components/controls/styles";
 import { type MoreItem } from "@/components/controls/more-menu";
-import { WelcomeEditor } from "../../roles/[roleId]/applications/[applicationId]/welcome-editor";
+import { WelcomeEditor } from "./welcome-editor";
 import { firstNameOf } from "./first-name";
 import { PersonDialogs, type Open } from "./person-dialogs";
 import { PersonHead } from "./person-head";

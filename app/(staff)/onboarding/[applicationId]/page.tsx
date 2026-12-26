@@ -7,7 +7,7 @@ import { can } from "@/data/identity/permissions";
 import { requireStaffSession } from "@/data/identity/session";
 import { Refused } from "@/components/display/refused";
 import { SavedMessage } from "@/components/display/saved-message";
-import { OnboardingSubmissions } from "../../roles/[roleId]/applications/[applicationId]/onboarding-submissions";
+import { OnboardingSubmissions } from "./onboarding-submissions";
 import { PersonView } from "./person-view";
 
 export const dynamic = "force-dynamic";

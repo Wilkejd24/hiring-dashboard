@@ -3,7 +3,7 @@
 import { button, inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { deleteCandidateAction, setArchivedAction } from "../../../candidate-actions";
+import { deleteCandidateAction, setArchivedAction } from "../candidate-actions";
 import { announceSaved } from "@/components/display/saved-message";
 import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";

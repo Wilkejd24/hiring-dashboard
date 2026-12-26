@@ -2,7 +2,7 @@
 
 // The dialogs that ⋯ More opens about the whole record: its panels, Archive and Delete.
 
-import { ArchiveDialog, DeleteDialog } from "./archive-controls";
+import { ArchiveDialog, DeleteDialog } from "../../archive-controls";
 import { PanelDialog } from "@/components/controls/more-menu";
 import type { ProfileActionsProps } from "./profile-actions-props";
 
