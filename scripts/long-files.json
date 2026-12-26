@@ -62,7 +62,6 @@
   "src/access/roles.ts": 509,
   "src/access/steps.ts": 422,
   "src/access/today.ts": 582,
-  "src/comms/automatic-emails.ts": 420,
   "src/comms/interview-emails.ts": 367,
   "src/communications/schema.ts": 321,
   "src/hiring/assessments.ts": 333,

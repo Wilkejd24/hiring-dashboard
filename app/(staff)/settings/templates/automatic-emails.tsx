@@ -4,13 +4,13 @@ import { useRef, useState, useTransition } from "react";
 import { Chip } from "@/app/ui/chip";
 import {
   AUTO_EMAILS,
-  AUTO_FIELD_INFO,
-  checkAutoEmail,
   defaultTemplate,
-  renderAutoEmail,
   sampleValues,
   type AutoEmailKey,
-} from "@/src/comms/automatic-emails";
+} from "@/src/comms/automatic-emails/wording";
+import { AUTO_FIELD_INFO } from "@/src/comms/automatic-emails/fields";
+import { checkAutoEmail } from "@/src/comms/automatic-emails/checks";
+import { renderAutoEmail } from "@/src/comms/automatic-emails/render";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useChanged, useUnsavedGuard } from "../../roles/ui";
 import { resetAutomaticEmailAction, saveAutomaticEmailAction } from "./automatic-actions";
 

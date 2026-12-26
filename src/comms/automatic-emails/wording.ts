@@ -1,3 +1,7 @@
+// Each automatic email: when it goes out, which fields it has and the built-in text (browser and server).
+
+import { type AutoField, type AutoValues, AUTO_FIELD_INFO } from "./fields";
+
 /**
  * The automatic emails to candidates, as editable templates. Pure and client-safe (the editor uses it for the live
  * preview and the checks). Each email has a key, a default subject and body (the text the app has always sent) and the
@@ -8,11 +12,6 @@
  * `{note_section}`): empty when there is nothing to say, and then a line holding only such fields (or a label such as
  * "Who: {interviewers}") is left out, with the blank line around it, so a default never shows an empty label.
  */
-
-export const CHURCH_NAME = "Christ Community Church";
-
-export const AUTO_EMAIL_SUBJECT_MAX = 200;
-export const AUTO_EMAIL_BODY_MAX = 10_000;
 
 export const AUTO_EMAIL_KEYS = [
   "application_acknowledgment",
@@ -29,72 +28,6 @@ export const AUTO_EMAIL_KEYS = [
 export type AutoEmailKey = (typeof AUTO_EMAIL_KEYS)[number];
 
 export const isAutoEmailKey = (value: unknown): value is AutoEmailKey => typeof value === "string" && (AUTO_EMAIL_KEYS as readonly string[]).includes(value);
-
-export const AUTO_FIELD_NAMES = [
-  "first_name",
-  "role",
-  "church_name",
-  "applicant_link",
-  "step_title",
-  "interview_date",
-  "interview_time",
-  "interview_length",
-  "interview_type",
-  "interview_line",
-  "location",
-  "phone",
-  "video_link",
-  "meet_link",
-  "address",
-  "interviewers",
-  "who_line",
-  "scheduler_first_name",
-  "note",
-  "note_section",
-  "calendar_line",
-  "page_line",
-  "previous_date",
-  "previous_time",
-  "previous_length",
-  "offer_times",
-  "todo_line",
-  "reply_line",
-] as const;
-export type AutoField = (typeof AUTO_FIELD_NAMES)[number];
-export type AutoValues = Partial<Record<AutoField, string>>;
-
-export const AUTO_FIELD_INFO: Readonly<Record<AutoField, { meaning: string; sample: string }>> = {
-  first_name: { meaning: "The candidate's first name", sample: "Jordan" },
-  role: { meaning: "The role's title", sample: "Youth Pastor" },
-  church_name: { meaning: "The church's name", sample: CHURCH_NAME },
-  applicant_link: { meaning: "The candidate's personal page link", sample: "https://example.org/my/open/abc123" },
-  step_title: { meaning: "The title of the step being sent", sample: "Tell us about yourself" },
-  interview_date: { meaning: "The interview's day, e.g. Tuesday, March 9, 2027", sample: "Tuesday, March 9, 2027" },
-  interview_time: { meaning: "The interview's start time in Central Time", sample: "2:00 PM CST" },
-  interview_length: { meaning: "The length in minutes (a number)", sample: "30" },
-  interview_type: { meaning: "Phone, Video or In person", sample: "In person" },
-  interview_line: { meaning: 'A line such as "Interview: Phone, 30 minutes" (empty with no type)', sample: "Interview: In person, 30 minutes" },
-  location: { meaning: "Where it is, worded for the type: call-in line, video link, address or Meet", sample: "123 Main Street, Springfield" },
-  phone: { meaning: "The phone number we'll call (Phone interviews)", sample: "(555) 010-1234" },
-  video_link: { meaning: "The video call link (Video interviews)", sample: "https://meet.example.org/abc" },
-  meet_link: { meaning: "The Google Meet link, when there is one", sample: "https://meet.google.com/abc-defg-hij" },
-  address: { meaning: "The address (In person interviews)", sample: "123 Main Street, Springfield" },
-  interviewers: { meaning: "The interviewers' names, separated by commas", sample: "Pat Lee, Sam Rivera" },
-  who_line: { meaning: 'A line such as "Who: Pat Lee, Sam Rivera" (empty with no interviewers)', sample: "Who: Pat Lee, Sam Rivera" },
-  scheduler_first_name: { meaning: "The first name of whoever scheduled it", sample: "Alex" },
-  note: { meaning: "The note written for the candidate (empty when none)", sample: "Please bring a photo ID." },
-  note_section: { meaning: 'The note with its heading, e.g. "A note from Alex:" (empty when none)', sample: "A note from Alex:\nPlease bring a photo ID." },
-  calendar_line: { meaning: "The sentence about the calendar invite", sample: "A calendar invite is attached. Open it to add the interview to your calendar." },
-  page_line: { meaning: 'A line such as "Your page: <link>" (empty when the app has no address)', sample: "Your page: https://example.org/my" },
-  previous_date: { meaning: "The day it was before it moved", sample: "Monday, March 8, 2027" },
-  previous_time: { meaning: "The time it was before it moved", sample: "10:00 AM CST" },
-  previous_length: { meaning: "The length before it moved, in minutes", sample: "45" },
-  offer_times: { meaning: "The times offered, or how to see the open times", sample: "The times we can offer (Central Time):\n- Tuesday, March 9, 2027 at 2:00 PM CST\n- Wednesday, March 10, 2027 at 9:30 AM CST" },
-  todo_line: { meaning: "A sentence when there is something to do on the page (empty otherwise)", sample: "There is something for you to do on your application page." },
-  reply_line: { meaning: '"Questions? Reply to this email." when replies reach the church (empty otherwise)', sample: "Questions? Reply to this email." },
-};
-
-const LOCATION_FIELDS: AutoField[] = ["location", "phone", "video_link", "address", "meet_link"];
 
 const INTERVIEW_COMMON: AutoField[] = [
   "first_name", "role", "church_name", "interview_date", "interview_time", "interview_length", "interview_type", "interview_line",
@@ -323,98 +256,4 @@ export const defaultTemplate = (key: AutoEmailKey): { subject: string; body: str
 /** Sample values for the editor's preview: every field of that email, filled in. */
 export function sampleValues(key: AutoEmailKey): AutoValues {
   return Object.fromEntries(AUTO_EMAILS[key].fields.map((f) => [f, AUTO_FIELD_INFO[f].sample])) as AutoValues;
-}
-
-// ---------------------------------------------------------------------------
-// Rendering
-
-const FIELD_TOKEN = /\{([a-z_]+)\}/g;
-
-function valueOf(values: AutoValues, name: string): string {
-  return Object.hasOwn(values, name) ? ((values as Record<string, string | undefined>)[name] ?? "") : "";
-}
-
-/**
- * Fills the fields in one pass: a missing or unknown field is blank, and a value is never read for fields itself
- * (a note holding "{role}" stays as typed). When a line holds only empty fields, or is a label ending in a colon
- * whose fields are all empty, the line is left out and the blank lines left next to each other become one.
- */
-export function renderAutoText(text: string, values: AutoValues): string {
-  let dropped = false;
-  const out: string[] = [];
-  for (const line of text.replace(/\r\n?/g, "\n").split("\n")) {
-    const names = [...line.matchAll(FIELD_TOKEN)].map((m) => m[1]);
-    if (names.length === 0) {
-      out.push(line);
-      continue;
-    }
-    const rest = line.replace(FIELD_TOKEN, "").trim();
-    if (names.every((n) => valueOf(values, n) === "") && (rest === "" || rest.endsWith(":"))) {
-      dropped = true;
-      continue;
-    }
-    out.push(line.replace(FIELD_TOKEN, (_, n: string) => valueOf(values, n)));
-  }
-  let result = out.join("\n");
-  if (dropped) result = result.replace(/\n{3,}/g, "\n\n");
-  return result.replace(/\n+$/, "");
-}
-
-/** A subject on one line (any run of whitespace is one space), at most 200 characters (cut with "…"). */
-export function renderAutoSubject(text: string, values: AutoValues): string {
-  const subject = renderAutoText(text, values).replace(/\s+/g, " ").trim();
-  const chars = [...subject];
-  return chars.length <= AUTO_EMAIL_SUBJECT_MAX ? subject : `${chars.slice(0, AUTO_EMAIL_SUBJECT_MAX - 1).join("").trimEnd()}…`;
-}
-
-/** The email for `key`: the saved override or, with none, the default, filled with `values`. */
-export function renderAutoEmail(key: AutoEmailKey, template: { subject: string; body: string } | null | undefined, values: AutoValues): { subject: string; body: string } {
-  const t = template ?? defaultTemplate(key);
-  const d = defaultTemplate(key);
-  // Wording that fills in to nothing (every field blank) falls back to the default, so a message is never empty.
-  return { subject: renderAutoSubject(t.subject, values) || renderAutoSubject(d.subject, values), body: renderAutoText(t.body, values) || renderAutoText(d.body, values) };
-}
-
-// ---------------------------------------------------------------------------
-// Checks on save
-
-export function unknownAutoFields(text: string, key: AutoEmailKey): string[] {
-  const allowed = new Set<string>(AUTO_EMAILS[key].fields.map((f) => `{${f}}`));
-  const found = text.match(/\{[^{}\n]{1,40}\}/g) ?? [];
-  return [...new Set(found)].filter((t) => !allowed.has(t));
-}
-
-export function unknownAutoFieldMessage(tokens: string[]): string {
-  return tokens.length === 1 ? `${tokens[0]} isn't a field for this email. Use only the fields listed.` : `${tokens.join(", ")} aren't fields for this email. Use only the fields listed.`;
-}
-
-export const AUTO_LINK_MISSING = "This email must include {applicant_link}, or the candidate has no way to open their page.";
-export const AUTO_LOCATION_WARNING =
-  "This email has no location field ({location}, {phone}, {video_link}, {address} or {meet_link}). Candidates for Phone, Video and In person interviews won't be told where it is.";
-
-export type AutoChecks = { errors: { subject?: string; body?: string }; warnings: string[] };
-
-/** The errors that block a save and the warnings that don't. */
-export function checkAutoEmail(key: AutoEmailKey, input: { subject: string; body: string }): AutoChecks {
-  const def = AUTO_EMAILS[key];
-  const errors: AutoChecks["errors"] = {};
-  const warnings: string[] = [];
-  const subject = input.subject.trim();
-  const body = input.body.trim();
-  if (subject === "") errors.subject = "Enter a subject.";
-  else if (/[\r\n]/.test(subject)) errors.subject = "Keep the subject on one line.";
-  else if ([...subject].length > AUTO_EMAIL_SUBJECT_MAX) errors.subject = "Keep the subject to 200 characters or fewer.";
-  else {
-    const unknown = unknownAutoFields(subject, key);
-    if (unknown.length > 0) errors.subject = unknownAutoFieldMessage(unknown);
-  }
-  if (body === "") errors.body = "Write the message.";
-  else if ([...body].length > AUTO_EMAIL_BODY_MAX) errors.body = "Keep the message to 10,000 characters or fewer.";
-  else {
-    const unknown = unknownAutoFields(body, key);
-    if (unknown.length > 0) errors.body = unknownAutoFieldMessage(unknown);
-    else if (def.needsLink && !body.includes("{applicant_link}")) errors.body = AUTO_LINK_MISSING;
-  }
-  if (def.hasLocation && !errors.body && !LOCATION_FIELDS.some((f) => body.includes(`{${f}}`))) warnings.push(AUTO_LOCATION_WARNING);
-  return { errors, warnings };
 }

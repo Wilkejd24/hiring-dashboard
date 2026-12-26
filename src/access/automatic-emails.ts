@@ -1,5 +1,6 @@
 import { fail, ok, type ActionResult } from "@/src/core/result";
-import { checkAutoEmail, isAutoEmailKey, type AutoEmailKey } from "@/src/comms/automatic-emails";
+import { checkAutoEmail } from "@/src/comms/automatic-emails/checks";
+import { isAutoEmailKey, type AutoEmailKey } from "@/src/comms/automatic-emails/wording";
 import {
   listAutomaticTemplatesTx,
   resetAutomaticTemplateTx,

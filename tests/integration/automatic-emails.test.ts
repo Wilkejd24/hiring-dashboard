@@ -7,13 +7,14 @@ import { stepEmailBody } from "@/src/access/steps";
 import {
   AUTO_EMAILS,
   AUTO_EMAIL_KEYS,
+  sampleValues,
+} from "@/src/comms/automatic-emails/wording";
+import {
   AUTO_LINK_MISSING,
   AUTO_LOCATION_WARNING,
   checkAutoEmail,
-  renderAutoText,
-  sampleValues,
-  renderAutoEmail,
-} from "@/src/comms/automatic-emails";
+} from "@/src/comms/automatic-emails/checks";
+import { renderAutoText, renderAutoEmail } from "@/src/comms/automatic-emails/render";
 import { automaticTemplateTx } from "@/src/comms/automatic-templates";
 import { messageEmail } from "@/src/comms/email-body";
 import * as now from "@/src/comms/interview-emails";

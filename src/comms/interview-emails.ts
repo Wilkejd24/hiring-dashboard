@@ -1,7 +1,7 @@
 import { plainButton, plainEmailHtml, plainParagraph } from "@/src/core/email-html";
 import { formatPhone } from "@/src/core/phone";
 import { formatChurchWhen } from "@/src/hiring/slots";
-import { CHURCH_NAME, renderAutoEmail, type AutoEmailKey, type AutoValues } from "./automatic-emails";
+import { CHURCH_NAME, type AutoValues } from "./automatic-emails/fields"; import { renderAutoEmail } from "./automatic-emails/render"; import { type AutoEmailKey } from "./automatic-emails/wording";
 
 /** The church's saved wording for an email, or null for the built-in text (see `./automatic-emails`). */
 export type AutoTemplate = { subject: string; body: string } | null;
