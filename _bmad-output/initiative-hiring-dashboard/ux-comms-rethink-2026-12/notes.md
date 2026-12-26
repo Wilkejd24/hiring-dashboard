@@ -141,7 +141,8 @@ Hiring manager: "Build deadlines page", as drawn. Built as story 22.12.
 - How soon a request is answered: 3 working days unless changed.
 - For the build: the form, the "short notice" mark on Requests and the answer day all read these. A request already sent keeps the times it was sent under.
 
-## Inspiration and additional attachments on a request (drawn, not agreed yet)
+## Inspiration and additional attachments on a request (design settled, not built)
+Story 22.13: `story-attachments-on-a-request.md` has the rules for the build.
 `attachments-1-form.jpg`, `attachments-2-request.jpg`. A first drawing had files for any request, each marked "Use this one" or "Only an example". Hiring manager: "how aobut you can uplaod an attachemtn for design inspieration and it's optional to tell us what you like about the inspiration".
 - Part of "Design something", after the look. It takes the place of "A link to something you like". All of it is optional.
 - A picture, a file (PDF or Word) or a link, up to 10, files up to 25 MB each. Each has its own optional "What do you like about it?".
@@ -149,5 +150,5 @@ Hiring manager: "Build deadlines page", as drawn. Built as story 22.12.
 - On the design card: the same words are in the description, and Download all gets the files for the design team's own form. Nothing is sent there by itself.
 - Seen by the asker, whoever handles requests, and whoever has a job on it.
 - For the build: a link already given on an earlier request still shows. A new table and stored files, so one migration and the file cleanup that receipts have.
-- Then: "there shoudl really be two attahcment spots. One for design inspriation and one for additonal attachments (think templates, brand docs, etc)". So a second spot, last on the form, for any kind of request: files only, up to 10 of its own, each with an optional "What is it for?". Besides pictures, PDF and Word it takes the usual design files (Illustrator, Photoshop, InDesign, SVG, a zip), since templates and logos come that way.
+- Then: "there shoudl really be two attahcment spots. One for design inspriation and one for additonal attachments (think templates, brand docs, etc)". So a second spot, last on the form, for any kind of request: files or links ("for addtional attachments also allow someone to add a link"), up to 10 of its own, each with an optional "What is it for?". Besides pictures, PDF and Word it takes the usual design files (Illustrator, Photoshop, InDesign, SVG, a zip), since templates and logos come that way.
 - The two stay apart on the request, and in the design description as "What we like" and "Files to use". Download all has both.
