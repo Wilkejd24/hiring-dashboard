@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { utc } from "@/data/core/column-types";
 import { document, user } from "@/data/core/schema";
 import { application, companyFile } from "@/data/hiring/schema";
 import { contactWays, messageKinds, messageStatuses, type ReplyFile } from "./model";
@@ -7,8 +8,6 @@ import { contactWays, messageKinds, messageStatuses, type ReplyFile } from "./mo
 // The Comms module's tables (E05 arch-epic, AD-24). IDs are UUID v7 generated
 // in the app; times are stored in UTC. `message` is applicant data that E06
 // purges with its application; `message_template` is church content.
-
-const utc = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
 export const messageKind = pgEnum("message_kind", messageKinds);
 export const messageStatus = pgEnum("message_status", messageStatuses);

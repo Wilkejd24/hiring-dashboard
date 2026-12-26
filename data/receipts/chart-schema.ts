@@ -2,7 +2,8 @@
 
 import { sql } from "drizzle-orm";
 import { check, integer, pgTable, text, unique } from "drizzle-orm/pg-core";
-import { createdAt, day, id, oldId, updatedAt, utc } from "./schema-columns";
+import { utc } from "../core/column-types";
+import { createdAt, day, id, oldId, updatedAt } from "./schema-columns";
 
 /** A year that has a chart of accounts, so that an empty one can be started. */
 export const receiptChartYear = pgTable(

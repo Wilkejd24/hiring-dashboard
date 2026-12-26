@@ -4,7 +4,8 @@ import { sql } from "drizzle-orm";
 import { check, foreignKey, index, integer, pgTable, text, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { user } from "../core/schema";
 import { handInStates, type HandInState } from "./model";
-import { id, listOf, owner, utc } from "./schema-columns";
+import { utc } from "../core/column-types";
+import { id, listOf, owner } from "./schema-columns";
 import { receipt } from "./receipt-schema";
 import { receiptTrip } from "./trip-schema";
 
