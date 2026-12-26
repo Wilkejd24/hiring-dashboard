@@ -15,7 +15,7 @@ import {
 } from "@/data/comms/model";
 import { formatDayTime } from "@/components/formatting/format";
 import { HeldMessageActions } from "../../../held-controls";
-import { SendLaterActions } from "./message-compose";
+import { SendLaterActions } from "./send-later-actions";
 import { fileSizeLabel } from "@/data/comms/attachment-limits";
 import { sendLaterLabel } from "@/data/comms/send-later";
 import { retryMessageAction, type SendResult } from "../../../message-actions";
