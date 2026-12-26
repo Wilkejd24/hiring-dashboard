@@ -72,7 +72,7 @@ export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) 
   // Only a press on one of these tabs moves the mark: a link inside the page leaves it where it is.
   const pressed = tabs.find((t) => t.href === to);
   // The pressed tab may not be in the new bar. It stays, unseen, so its link can still say when the page is there.
-  const gone = barFor(items, sectionOf(pathname)).filter((i) => i.href === to && !pressed && !shown.some((s) => s.key === i.key));
+  const gone = barFor(items, sectionOf(pathname)).filter((i) => i.href === to && !shown.some((s) => s.key === i.key));
   // The + has a fifth of the bar in the very middle; each side shares its two fifths, however many tabs it has.
   const left = inReceipts ? Math.ceil(tabs.length / 2) : 0;
   const basis = (at: number) => (inReceipts ? { flex: `0 0 ${40 / (at < left ? left : tabs.length - left)}%` } : undefined);
