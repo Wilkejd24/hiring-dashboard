@@ -148,8 +148,8 @@ describe("the access log", () => {
         else if (/\.tsx?$/.test(name) && readFileSync(file, "utf8").includes("withCountAccess")) users.push(file);
       }
     };
-    for (const dir of ["app", "src"]) walk(dir);
-    expect(users.filter((f) => !f.startsWith(path.join("src", "access")))).toEqual([]);
+    for (const dir of ["app", "components", "data"]) walk(dir);
+    expect(users.filter((f) => !f.startsWith(path.join("data", "access")))).toEqual([]);
   });
 });
 

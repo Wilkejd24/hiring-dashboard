@@ -452,7 +452,7 @@ No control sets `outline: none` without replacing it.
 
 ## Components
 
-Shared pieces live in `app/ui/`. Class-string helpers (for links and buttons that must
+Shared pieces live in `components/`, in folders by job (README.md, "Layout"). Class-string helpers (for links and buttons that must
 stay `<a>` or `<button>`) live in `components/controls/styles.ts`. `app/(staff)/roles/ui.tsx` keeps
 its behaviour helpers (`Dialog`, `SavedMessage`, `submitKeepingText`, guards) and takes
 its looks from `components/controls/styles.ts`.

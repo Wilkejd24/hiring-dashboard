@@ -131,8 +131,8 @@ describe("source scan: no log line passes an error's message or the error itself
     expect(leaks(`"x", { status: response.status }`)).toBeNull();
   });
 
-  it("src/, app/ and worker.ts log errors only through errorFields", () => {
-    const files = [...sourceFiles("src"), ...sourceFiles("app"), "worker.ts"];
+  it("data/, app/, components/ and worker.ts log errors only through errorFields", () => {
+    const files = [...sourceFiles("data"), ...sourceFiles("app"), ...sourceFiles("components"), "worker.ts"];
     const found = files.flatMap((file) => consoleCalls(file).map((c) => ({ where: `${file}:${c.line}`, why: leaks(c.args) })));
     expect(found.length).toBeGreaterThan(15);
     expect(found.filter((f) => f.why)).toEqual([]);

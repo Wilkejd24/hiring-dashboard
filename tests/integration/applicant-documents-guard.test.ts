@@ -13,9 +13,9 @@ const APPLICANT_UPLOADS = ["data/access/inbound-reply-keep.ts", "data/hiring/int
 
 describe("INV-8: a document with no uploader is one the applicant sent", () => {
   it("only the applicant's own upload paths attach a document with no actor", () => {
-    const callers = readdirSync("src", { recursive: true, encoding: "utf8" })
+    const callers = readdirSync("data", { recursive: true, encoding: "utf8" })
       .filter((f) => f.endsWith(".ts"))
-      .map((f) => join("src", f))
+      .map((f) => join("data", f))
       .filter((f) => /attachDocumentTx\([^;]*actorUserId: null/.test(readFileSync(f, "utf8")))
       .sort();
     expect(callers).toEqual(APPLICANT_UPLOADS);

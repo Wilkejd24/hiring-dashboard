@@ -178,7 +178,7 @@ describe("staff screens", () => {
   const FINE = [/\bbg-(?:sage|danger-solid|charcoal)\b[^"`]*\btext-white\b/, /TONES\[link\.icon\]/, /backdrop:bg-black\/60/, /<iframe [^>]*bg-white/];
 
   it("have no color of their own", () => {
-    const files = [...globSync("app/(staff)/**/*.{ts,tsx}"), ...globSync("app/ui/**/*.{ts,tsx}")].filter((f) => !NOT_SCREENS.includes(f));
+    const files = [...globSync("app/(staff)/**/*.{ts,tsx}"), ...globSync("components/**/*.{ts,tsx}")].filter((f) => !NOT_SCREENS.includes(f));
     expect(files.length).toBeGreaterThan(100);
     const found = files.flatMap((file) =>
       readFileSync(file, "utf8")

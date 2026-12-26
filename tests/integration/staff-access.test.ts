@@ -1,5 +1,5 @@
 // Story 19.1: the Staff role signs in and sees nothing of hiring. This file
-// reads app/ and src/ from disk, so a new page, route or server action fails
+// reads app/, components/ and data/ from disk, so a new page, route or server action fails
 // here until someone decides whether Staff may reach it.
 import { DEFAULT_DEADLINES } from "@/data/communications/deadlines";
 import { readdirSync, readFileSync } from "node:fs";
@@ -615,7 +615,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
 };
 
 describe("server actions, as Staff", () => {
-  const found = [...files("app"), ...files("src")].filter((f) => /\.tsx?$/.test(f) && /^\s*["']use server["']/m.test(readFileSync(path.join(root, f), "utf8")));
+  const found = [...files("app"), ...files("components"), ...files("data")].filter((f) => /\.tsx?$/.test(f) && /^\s*["']use server["']/m.test(readFileSync(path.join(root, f), "utf8")));
 
   it("every server action file has a decision", () => {
     expect(found.sort()).toEqual(Object.keys(ACTIONS).sort());

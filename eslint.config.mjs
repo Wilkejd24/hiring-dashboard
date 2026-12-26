@@ -42,7 +42,7 @@ const ACCESS_MESSAGE =
   "Dependencies point down: data/access/ composes domain modules; they never import it. Expose an operation that takes a transaction instead.";
 const notAccess = [
   { group: ["@/data/access", "@/data/access/*"], message: ACCESS_MESSAGE },
-  { regex: "^(\\.\\.?/)+(src/)?access(/.*)?$", message: ACCESS_MESSAGE },
+  { regex: "^(\\.\\.?/)+(data/)?access(/.*)?$", message: ACCESS_MESSAGE },
 ];
 
 const config = [
@@ -52,12 +52,12 @@ const config = [
     ignores: [".next/**", ".open-next/**", ".wrangler/**", "node_modules/**", "_bmad/**", "_bmad-output/**", "next-env.d.ts", "cloudflare-env.d.ts", "playwright-report/**", "test-results/**", "public/pdfjs/**", "public/sqljs/**"],
   },
   {
-    files: ["app/**", "data/**", "middleware.ts"],
+    files: ["app/**", "components/**", "data/**", "middleware.ts"],
     ignores: ["data/platform/**"],
     rules: { "no-restricted-imports": ["error", platformOnly] },
   },
   {
-    files: ["app/**"],
+    files: ["app/**", "components/**"],
     rules: { "no-restricted-imports": ["error", pagesThroughAccess] },
   },
   {

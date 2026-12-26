@@ -19,7 +19,7 @@ describe("browser bundle", () => {
       "hiring/scorecard-text",
       "hiring/setup-text",
     ]) {
-      const source = readFileSync(path.join(process.cwd(), "src", `${file}.ts`), "utf8");
+      const source = readFileSync(path.join(process.cwd(), "data", `${file}.ts`), "utf8");
       expect(source, file).not.toMatch(/^import (?!type )/m);
     }
   });

@@ -9,6 +9,28 @@ Planning documents live in `_bmad-output/`; the architecture is in `_bmad-output
 How the code is organized, and the rules every file follows: [CLAUDE.md](CLAUDE.md).
 
 ```text
+components/appearance/     the light and dark choice, and the color of each module and section
+components/controls/       buttons and links (their looks), the link that prefetches on intent, phone and email fields, the segmented control
+components/display/        cards, chips, callouts, avatars, empty states, the stepper, job description text, the "Not allowed" page
+components/files/          opening a file inside the installed app, and shrinking a photo before upload
+components/formatting/     dates and times in church time, and the greeting
+components/frame/          around every staff page: sidebar, top bar, phone tab bar, header menu and search, keeping the session alive
+components/icons/          every icon, the church mark and the staff app's icon
+components/menu/           what the menu lists, the modules, and the numbers beside them
+components/motion/         the soft changes between pages and dialogs
+components/page-changes/   between pressing a link and seeing the page: progress, kept pictures of pages, fetching code ahead
+components/unsaved-work/   keeping what was typed, asking before it is lost, and saying why a save failed
+data/access/               the permission check and the access log, and every read or change behind it
+data/comms/                email to candidates and staff
+data/communications/       the church communications plan and its requests
+data/core/                 people, documents, audit, dates and the other shared records and rules
+data/hiring/               roles, applications, interviews and onboarding
+data/http/                 request and response rules (hosts, caching, headers)
+data/identity/             sign-in, sessions and permissions
+data/platform/             the only code that talks to the database, email, files and outside services
+data/receipts/             receipts and mileage
+data/records/              exports of the records kept
+data/time-off/             time off
 app/(staff)/            signed-in staff pages (portal home, Today, roles, settings); inside Hiring the header holds the candidate search box
 app/r/, app/(review)/   share links: `/r#<token>` (static opener), `/r/open` (POST), the link holders' pages `/review/<linkId>/…` (no sign-in)
 app/(apply)/jobs/       public job list and apply pages (no sign-in); `jobs/[roleId]/apply/route.ts` is the application intake (one multipart POST)
@@ -52,7 +74,7 @@ tests/integration/      Vitest against a local Postgres
 tests/e2e/              Playwright against a local production build
 ```
 
-Lint fails if code outside `data/platform/` imports `pg`, `resend` or the Drizzle Postgres driver; if anything under `app/` imports `data/platform/db`, `data/core/schema`, `data/core/portal-schema`, `data/hiring/schema`, `data/comms/schema` or `data/core/audit` (by alias or relative path; pages go through `data/access/` or `data/identity/`); and if `data/core/`, `data/identity/`, `data/hiring/`, `data/comms/` or `data/platform/` imports `data/access/` (dependencies point down: pages -> Access -> Comms -> Hiring/Identity -> Core -> Platform).
+Lint fails if code outside `data/platform/` imports `pg`, `resend` or the Drizzle Postgres driver; if anything under `app/` or `components/` imports `data/platform/db`, `data/core/schema`, `data/core/portal-schema`, `data/hiring/schema`, `data/comms/schema` or `data/core/audit` (by alias or relative path; pages go through `data/access/` or `data/identity/`); and if `data/core/`, `data/identity/`, `data/hiring/`, `data/comms/` or `data/platform/` imports `data/access/` (dependencies point down: pages -> Access -> Comms -> Hiring/Identity -> Core -> Platform).
 
 ## People, what each can use, and the access log
 
