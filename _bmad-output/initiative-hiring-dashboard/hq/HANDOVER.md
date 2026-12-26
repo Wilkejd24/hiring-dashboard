@@ -52,6 +52,7 @@ One real applicant's name was used in import examples, tests and planning notes.
 - 2026-12-24: "start on receipts and mileage next". Moving the receipt app in is now chosen; purchases still are not. Plan: `tickets/epic-receipts-and-mileage/`, mockups `ux-receipts-2026-12/`, approved the same day: "Build it like that, with the Finance page". Still to ask: who in finance gets access.
 - 2026-12-23: "you have full permission to execute any action you need to. You do not need to ask me to proceed. Only ask me on design decisions or functionality decisions or priotirity decisions". So merges and releases go ahead without asking. Things they ruled out earlier (rewriting git history, making the repository private, moving the receipt app in, purchases) stay out unless they choose them.
 - HQ merges PRs itself. Builders run on **Sonnet**, with tests limited to what they change: typecheck, lint, touched tests, touched e2e specs once in the foreground, never the full e2e suite, no polling loops, at most one edge-case review, screenshots only for UX work. Full vitest once for migrations or access-layer work. HQ may make small changes itself.
+- Which model, hiring manager, 2026-12-26: "make sure new threads run on sonnet not opus. Only the HQ thread runs on opus", then "yes design threads cna use this model but  then they need to open a build thread using sonnet." So: a **design** thread may leave `model` out (it copies HQ's). It stops once the design is agreed and the stories are pushed. The **build** is always a new thread with `model: "sonnet"`, risky work included, with its own branch. The design thread doesn't build. HQ opens the build thread, because it gives the migration number and the order; the design thread sends HQ the head and the exact words of the agreement. Every design brief says this.
 - No paid services. The database sleeps after hours by choice: no keep-warm pings.
 - Candidates never see hiring steps or stages, never get copies of their replies. No email goes out unless a person presses Send, except the agreed automatic ones. No AI scoring of people. The AI post writer gets public job text only.
 - No SSN, bank, tax or health data.
@@ -262,3 +263,12 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-26: `research-portal-needs/research-portal-needs.md` is in: time off (small version), then getting the staff in a few at a time, then three things without building. Shown to the hiring manager, no answer yet. Open: whether to draw time off, who approves it, and what holds back inviting staff. Epic number for time off: 24.
 
 2026-12-26, hiring manager: "Draw time off". Epic 24 (`tickets/epic-time-off/epic-time-off.md`), with its own design thread.
+
+2026-12-26, hiring manager on who approves time off: "Right now it's one person for all." Passed to the Time off thread.
+
+2026-12-26, time off: the hiring manager agreed to the drawings, one backup beside the approver, and two automatic emails ("you have a request", "you have an answer"): "Yes to all of it". Building in the Time off thread, migration 0091, two PRs: 24.1 with 24.2, then 24.3 with 24.4. Next free migration 0093 (0092 is for story 22.13, attachments on a communications request). After release an admin chooses the approver and the backup in Settings; until then nothing shows.
+
+2026-12-26, hiring manager: "also your builds are taking longer and longer". Measured: a release on GitHub takes about 7 to 8 minutes, no longer than before (13 to 15 for a stretch on 2026-12-24). What went wrong in the time off build: `playwright test home` ran all 173 browser tests, since "home" matches `/home/user/`. Every brief from now on names `hq/tools/specs.sh <exact names>`. Every check stays; what may be saved is running the wrong ones, building the app once per spec, and running parts one after another.
+
+2026-12-26: epic 25, readable code (the owner's rules, `CLAUDE.md`). Every brief says: read CLAUDE.md first. No PR may add a file to `scripts/long-files.json` or raise a number.
+2026-12-26: story 22.13 attachments: "Ready to build". Own Sonnet build thread, migration 0092.
