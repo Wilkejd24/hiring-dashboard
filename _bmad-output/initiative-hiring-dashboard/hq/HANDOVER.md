@@ -246,3 +246,5 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-26: the hiring manager confirmed the menu at the press: "Changes right away". Still open: the back swipe from a half-filled form on their iPhone (19.29).
 
 2026-12-26: the hiring manager tried the back swipe on their iPhone: "Words stayed". 19.29 is done. Its thread and the sign-in code's (confirmed earlier) are finished. Next in the build order: staff records and directory, then time off.
+
+2026-12-26, hiring manager: "Start the drawings" for the staff directory and records. Epic 23 (`tickets/epic-people/epic-people.md`), with its own design thread. Permanent staff files wait for the lawyer (OQ-4); the directory does not.

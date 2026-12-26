@@ -177,3 +177,12 @@ description = "Onboarding becomes its own module in the staff portal: a warm pag
 covers = ["CAP-11"]
 okrs = ["OKR-4"]
 after = [{ epic = 19, needs = "the portal home, menu and Staff access level" }]
+
+[[epic]]
+id = 23
+slug = "epic-people"
+title = "People: staff directory and records"
+description = "All staff can look each other up; the few people the hiring manager chooses keep job history, documents and notes for each staff member after onboarding."
+covers = []
+okrs = []
+after = [{ epic = 20, needs = "what onboarding already knows about a new staff member" }]
