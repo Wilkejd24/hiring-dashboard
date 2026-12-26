@@ -5,7 +5,7 @@ import { heldMessageApplicationsTx, notForwardedTx, unopenedReplyApplicationsTx 
 import { needsDecisionTx, type DecisionRecipient } from "@/src/comms/decisions";
 import { listApplicationsByRoleTx, type ApplicationListItem } from "@/src/hiring/candidates";
 import { votesByApplicationTx } from "@/src/hiring/committee";
-import type { CurrentVotes } from "@/src/hiring/model";
+import type { CurrentVotes } from "@/src/hiring/vote-model";
 import { needsYouFactsTx, needsYouReasons, notesToWriteTx, interviewsThisWeekTx, jobPostsNeedsYouTx, onboardingNeedsYouTx, type HiringFacts, type InterviewThisWeek, type JobPostReminder, type NeedsYouReason, type NoteToWrite, type OnboardingNeedsYou } from "@/src/hiring/needs-you";
 import { churchDate, CHURCH_TIME_ZONE } from "@/src/core/church-date";
 import { withinBusinessDays } from "@/src/comms/business-days";

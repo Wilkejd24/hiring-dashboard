@@ -17,11 +17,8 @@ import {
   type ApplicationRating,
   type HistoryKind,
   type RoleStatus,
-  type VoteBody,
-  type VoteOutcome,
-  voteOutcomeLabel,
-  voteOutcomes,
 } from "./model";
+import { type VoteBody, type VoteOutcome, voteOutcomeLabel, voteOutcomes } from "./vote-model";
 import { currentVersionTx } from "./roles";
 import { safeguardItemLabel, safeguardStateLabel } from "./safeguard-checklist";
 import * as schema from "./schema";

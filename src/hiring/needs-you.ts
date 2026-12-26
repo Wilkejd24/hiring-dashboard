@@ -4,7 +4,7 @@ import type { Tx } from "@/src/platform/db";
 import * as schema from "./schema";
 import type { SetupDefinition } from "./setup-definition";
 import { STAGE_REMOVED_REASON } from "./stage-removal";
-import type { ApplicationOutcome, ApplicationRating, CurrentVotes } from "./model";
+import type { ApplicationOutcome, ApplicationRating } from "./model"; import type { CurrentVotes } from "./vote-model";
 import { addDays } from "./start-date";
 import { isListed, type RoleStatus } from "./model";
 import { boardByKey } from "./job-boards";

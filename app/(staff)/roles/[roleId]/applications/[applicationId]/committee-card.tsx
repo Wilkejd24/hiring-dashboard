@@ -13,10 +13,10 @@ import {
   voteBodies,
   voteBodyLabel,
   voteOutcomeLabel,
-  type ApplicationOutcome,
   type VoteBody,
   type VoteOutcome,
-} from "@/src/hiring/model";
+} from "@/src/hiring/vote-model";
+import { type ApplicationOutcome } from "@/src/hiring/model";
 import type { Stage } from "@/src/hiring/setup-definition";
 import { formatChurchDate, formatDay } from "../../../../format";
 import { editFeedbackAction, moveAction, recordFeedbackAction, recordVoteAction, type FormState, type MoveKind, type VoteResult } from "../../../actions";

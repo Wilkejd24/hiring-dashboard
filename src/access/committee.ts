@@ -15,7 +15,7 @@ import {
   type VoteItem,
   type VoteRecorded,
 } from "@/src/hiring/committee";
-import type { VoteBody, VoteOutcome } from "@/src/hiring/model";
+import type { VoteBody, VoteOutcome } from "@/src/hiring/vote-model";
 import { APPLICATION_NOT_FOUND } from "./candidates";
 import { withAccess, type Actor } from "./index";
 import { hiringResult, permissionFirst } from "./roles";

@@ -18,7 +18,7 @@ import {
   type CurrentVotes,
   type VoteBody,
   type VoteOutcome,
-} from "./model";
+} from "./vote-model";
 import * as schema from "./schema";
 
 /**

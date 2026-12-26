@@ -17,7 +17,7 @@ import { Refused } from "../../../../refused";
 import { NO_CONTACT_CHIP, OutcomeBadge, StageName } from "../../../badges";
 import { Avatar } from "@/app/ui/avatar";
 import { Card } from "@/app/ui/card";
-import { voteBodies, voteBodyLabel, voteOutcomeLabel } from "@/src/hiring/model";
+import { voteBodies, voteBodyLabel, voteOutcomeLabel } from "@/src/hiring/vote-model";
 import { Mail, Phone } from "@/app/ui/icons";
 import { SavedMessage } from "../../../ui";
 import { NotAvailable } from "../../role-header";

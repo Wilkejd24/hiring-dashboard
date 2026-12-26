@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
-import type { CurrentVotes } from "@/src/hiring/model";
+import type { CurrentVotes } from "@/src/hiring/vote-model";
 import { reviewHref } from "@/src/hiring/review-queue";
 import { lastContactByApplicationTx } from "@/src/comms/contacts";
 import { notForwardedTx } from "@/src/comms/inbound";

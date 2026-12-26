@@ -28,9 +28,8 @@ import {
   applicationRatings,
   historyKinds,
   roleStatuses,
-  voteBodies,
-  voteOutcomes,
 } from "./model";
+import { voteBodies, voteOutcomes } from "./vote-model";
 import type { AssessmentFields, AssessmentKey, AssessmentSource } from "./assessments";
 import { assigneeKinds, hireTaskKinds, type AssigneeKind, type HireTaskKind } from "./onboarding-labels";
 import type { SchedulingWorkingHours } from "./scheduling-settings";

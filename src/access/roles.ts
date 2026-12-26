@@ -33,7 +33,7 @@ import {
 import { changeStageTx, stageChangeSchema, type StageChangeSave } from "@/src/hiring/stage-changes";
 import { getRoleTeamTx, listStaffTx, type RoleTeam } from "@/src/hiring/role-team";
 import { previewRoleTx, type PublicRoleDetail } from "@/src/hiring/intake";
-import type { CurrentVotes, RoleStatus } from "@/src/hiring/model";
+import type { CurrentVotes } from "@/src/hiring/vote-model"; import type { RoleStatus } from "@/src/hiring/model";
 import { setupDefinitionSchema, stageSchema } from "@/src/hiring/setup-definition";
 import { stepCountsTx } from "@/src/hiring/steps";
 import { needsYouReasonsTx, type NeedsYouReason } from "./needs-you";
