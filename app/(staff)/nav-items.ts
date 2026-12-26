@@ -15,7 +15,7 @@ const within = (p: string, base: string) => p === base || p.startsWith(`${base}/
  * which is Hiring. Story 19.7: a module's settings pages belong to their module; the rest of `/settings` is Settings.
  */
 export function sectionOf(pathname: string): "home" | "settings" | "onboarding" | "receipts" | "communications" | "hiring" {
-  if (pathname === "/" || within(pathname, "/my-tasks") || within(pathname, "/getting-started")) return "home";
+  if (pathname === "/" || within(pathname, "/my-tasks") || within(pathname, "/time-off") || within(pathname, "/getting-started")) return "home";
   if (within(pathname, "/settings")) {
     const group = settingsGroupOf(pathname);
     return group && group !== "portal" ? group : "settings";

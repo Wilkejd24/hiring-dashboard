@@ -1,8 +1,10 @@
+import { eq, sql } from "drizzle-orm";
 import * as z from "zod";
 import { churchDate } from "@/src/core/church-date";
 import { fieldErrors } from "@/src/core/errors";
 import { deletePortalLinkTx, listPortalLinks, movePortalLinkTx, readPortalNotice, removePortalNoticeTx, savePortalLinkTx, savePortalNoticeTx } from "@/src/core/portal";
 import { httpsAddress, portalLinkSchema, portalNoticeSchema, type PortalLinkItem, type PortalNotice } from "@/src/core/portal-model";
+import { portalNotice } from "@/src/core/schema";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { getDb } from "@/src/platform/db";
 import { assertAccess, isAccessRefused, withAccess, type Actor, type UserActor } from "./index";
@@ -19,10 +21,19 @@ export const NOTICE_PAST = "Choose today or a later day.";
 const PERMISSION = "portal.manage" as const;
 
 /** What Home shows the signed-in person: no notice past its last day, and no address that is not `https`. */
-export async function readPortal(_actor: UserActor, now: Date = new Date()): Promise<Portal> {
+export async function readPortal(_actor: UserActor, now: Date = new Date()): Promise<Portal & { timeOff: boolean }> {
   const db = getDb();
-  const [links, notice] = await Promise.all([listPortalLinks(db), readPortalNotice(db)]);
+  const [links, [row]] = await Promise.all([
+    listPortalLinks(db),
+    // Whether time off is set up (epic 24) comes with the notice, so Home asks nothing more until it is.
+    db
+      .select({ timeOff: sql<boolean>`exists (select 1 from time_off_settings)`, title: portalNotice.title, line: portalNotice.line, lastDay: portalNotice.lastDay })
+      .from(sql`(select 1) as home`)
+      .leftJoin(portalNotice, eq(portalNotice.id, 1)),
+  ]);
+  const notice = row?.title ? { title: row.title, line: row.line ?? "", lastDay: row.lastDay } : null;
   return {
+    timeOff: row?.timeOff === true,
     links: links.filter((l) => httpsAddress(l.url) !== null),
     notice: notice && (!notice.lastDay || notice.lastDay >= churchDate(now)) ? notice : null,
   };
