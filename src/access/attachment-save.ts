@@ -6,7 +6,7 @@ import { SPOTS, type Spot } from "@/src/communications/attachment-kinds";
 import { ATTACHMENT_NOTE_MAX, BAD_LINK, cleanLink, FILE_GONE, PER_SPOT, SPOT_FULL, type AttachmentsInput } from "@/src/communications/attachment-model";
 import { dropAttachmentsTx, listAttachments, onRequest } from "@/src/communications/attachments";
 import type { Tx } from "@/src/platform/db";
-import { Refusal } from "./communications";
+import { handles, Refusal } from "./communications";
 import type { UserActor } from "./index";
 
 /**
@@ -32,7 +32,9 @@ export async function saveAttachmentsTx(tx: Tx, actor: UserActor, requestId: str
   const removed = (Array.isArray(input.removed) ? input.removed.slice(0, MOST_SENT) : []).filter(isId);
   const mineUnsent = (id: string) => and(eq(communicationAttachment.id, id), eq(communicationAttachment.addedBy, actor.userId), isNull(communicationAttachment.requestId));
   const dropped: string[] = [];
-  if (removed.length > 0) dropped.push(...(await dropAttachmentsTx(tx, onRequest(requestId, removed))));
+  // The request page's rule too: whoever added it, or whoever handles requests. Anything else stays.
+  const theirs = handles(actor) ? undefined : eq(communicationAttachment.addedBy, actor.userId);
+  if (removed.length > 0) dropped.push(...(await dropAttachmentsTx(tx, and(onRequest(requestId, removed), theirs))));
   if (!rules.design) {
     dropped.push(...(await dropAttachmentsTx(tx, and(onRequest(requestId), eq(communicationAttachment.spot, "inspiration")))));
     for (const item of given) if (item.spot === "inspiration" && isId(item.id)) dropped.push(...(await dropAttachmentsTx(tx, mineUnsent(item.id))));

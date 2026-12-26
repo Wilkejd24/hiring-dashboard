@@ -175,6 +175,17 @@ describe("the form", () => {
 });
 
 describe("what a page or a request claims", () => {
+  it("removes through Change it only what that person added", async () => {
+    const own = await picked(p.sam);
+    const request = await sent(p.sam, [item(own)]);
+    await addAttachments(p.lead, request, [linkTo("example.org/lead")]);
+    const theirs = (await attachmentRows()).find((r) => r.link)!.id;
+    const form = await getAskForm(p.sam, request, NOW);
+    expect(form.attachments.map((a) => a.canRemove)).toEqual([true, false]);
+    expect(await changeRequest(p.sam, request, await stampFor(p.sam, request), ask({ attachments: { items: [], removed: [own, theirs] } }), NOW)).toMatchObject({ ok: true });
+    expect((await attachmentRows()).map((r) => r.id)).toEqual([theirs]);
+  });
+
   it("is not believed about the spot a file went up to", async () => {
     const file = await picked(p.sam, { spot: "inspiration" });
     const request = await sent(p.sam);

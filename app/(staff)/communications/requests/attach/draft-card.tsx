@@ -19,9 +19,11 @@ export function DraftCard({ draft, problem, note, remove, retry }: { draft: Draf
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex items-start justify-between gap-2">
           <span className="min-w-0 truncate pt-1 text-[13px] text-text-muted">{draft.name}</span>
-          <button type="button" className={`${iconButton({ variant: "ghost" })} -mt-1 -mr-1 shrink-0`} aria-label={`Remove ${draft.name}`} onClick={remove}>
-            <X size={18} />
-          </button>
+          {draft.keep ? null : (
+            <button type="button" className={`${iconButton({ variant: "ghost" })} -mt-1 -mr-1 shrink-0`} aria-label={`Remove ${draft.name}`} onClick={remove}>
+              <X size={18} />
+            </button>
+          )}
         </div>
         {draft.state === "ready" ? (
           <label className="flex flex-col gap-1 text-sm font-semibold">

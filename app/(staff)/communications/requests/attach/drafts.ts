@@ -14,13 +14,15 @@ export type Draft = {
   hasSmall: boolean;
   /** Already on the request when the form opened. */
   there: boolean;
+  /** Already there and added by someone else: not theirs to take out. */
+  keep?: boolean;
   state: "ready" | "sending" | "failed";
   problem?: string;
   /** Kept while it can be tried again. */
   file?: File;
 };
 
-export const fromShown = (a: ShownAttachment): Draft => ({ key: a.id, spot: a.spot, id: a.id, link: a.link ?? undefined, name: a.name, note: a.note, mediaType: a.mediaType, hasSmall: a.hasSmall, there: true, state: "ready" });
+export const fromShown = (a: ShownAttachment): Draft => ({ key: a.id, spot: a.spot, id: a.id, link: a.link ?? undefined, name: a.name, note: a.note, mediaType: a.mediaType, hasSmall: a.hasSmall, there: true, keep: !a.canRemove, state: "ready" });
 
 export const linkDraft = (spot: Spot, link: string): Draft => ({ key: crypto.randomUUID(), spot, link, name: shownLink(link), note: "", mediaType: null, hasSmall: false, there: false, state: "ready" });
 
