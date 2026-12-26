@@ -43,7 +43,6 @@
   "tests/integration/migrations.test.ts": 391,
   "tests/integration/moves.test.ts": 411,
   "tests/integration/onboarding-templates.test.ts": 451,
-  "tests/integration/purge.test.ts": 706,
   "tests/integration/receipts-add.test.ts": 464,
   "tests/integration/receipts-hand-in.test.ts": 461,
   "tests/integration/receipts-mileage.test.ts": 375,
