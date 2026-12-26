@@ -8,7 +8,8 @@ import type { Mentionable } from "@/src/hiring/mention-text";
 import type { Stage } from "@/src/hiring/setup-definition";
 import { moveAction } from "../../actions";
 import { announceSaved, ErrorBox } from "../../ui";
-import { moves, ReasonDialog, type Candidate, type Move, type TellInfo } from "../applications/[applicationId]/move-menu";
+import { moves, type Candidate, type Move } from "../applications/[applicationId]/move-wording";
+import { ReasonDialog, type TellInfo } from "../applications/[applicationId]/reason-dialog";
 import { NoteDialog } from "../applications/[applicationId]/note-dialog";
 
 /**

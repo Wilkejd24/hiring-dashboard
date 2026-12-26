@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import type { TemplateOption } from "@/src/access/messages";
 import type { Mentionable } from "@/src/hiring/mention-text";
 import type { Stage } from "@/src/hiring/setup-definition";
-import type { Candidate } from "./move-menu";
+import type { Candidate } from "./move-wording";
 
 export type ProfileActionsProps = {
   applicationId: string;

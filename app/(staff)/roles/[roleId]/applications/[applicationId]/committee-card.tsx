@@ -9,7 +9,8 @@ import { voteBodies, voteBodyLabel, voteOutcomeLabel, type ApplicationOutcome, t
 import type { Stage } from "@/src/hiring/setup-definition";
 import { formatChurchDate, formatDay } from "../../../../format";
 import { secondaryButton } from "../../../ui";
-import { OfferedMoveButton, type Candidate } from "./move-menu";
+import { OfferedMoveButton } from "./offered-move-button";
+import { type Candidate } from "./move-wording";
 import { FeedbackDialog } from "./feedback-dialog";
 import { VoteDialog } from "./vote-dialog";
 import { offerFor, voteFollowUp, type Saved } from "./vote-next-steps";

@@ -10,7 +10,8 @@ import { NeedsYouChip, OutcomeBadge, RatingBadge } from "../badges";
 import { moveAction } from "../actions";
 import { announceSaved, ErrorBox } from "../ui";
 import { HiredDialog } from "./applications/[applicationId]/hired-dialog";
-import { moves, ReasonDialog, type Candidate, type Move } from "./applications/[applicationId]/move-menu";
+import { moves, type Candidate, type Move } from "./applications/[applicationId]/move-wording";
+import { ReasonDialog } from "./applications/[applicationId]/reason-dialog";
 import { MoveToDialog, stageMove } from "./move-to-dialog";
 import { CandidateActions, useRowActions, type RowPerson } from "./row-actions";
 import { ColumnMenu, StageDialogs, StageNotice, useStageChanges, type StageDialog } from "./stage-tools";
@@ -48,7 +49,6 @@ const CONNECTION = "Couldn't reach the dashboard.";
 const DRAG_AFTER_PX = 6;
 const DECLINE = "decline";
 const HIRE = "hire";
-
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
 export function StageBoard({
