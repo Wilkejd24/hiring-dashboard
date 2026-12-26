@@ -2,7 +2,7 @@
 
 import Link from "@/app/ui/link";
 import { useRef, useState, type DragEvent } from "react";
-import type { ImportOutcome, ImportPreview, PreviewRow } from "@/src/access/import";
+import type { ImportOutcome } from "@/src/access/import-confirm"; import type { ImportPreview, PreviewRow } from "@/src/access/import";
 import { formatFileSize } from "@/src/core/document-types";
 import {
   distinctValues,

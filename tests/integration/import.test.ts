@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as importRoute } from "@/app/imports/[roleId]/route";
 import { getApplication } from "@/src/access/candidates";
 import { uploadDocument, listDocuments } from "@/src/access/documents";
-import { confirmImport, IMPORT_FAILED_MESSAGE, IMPORT_MAY_HAVE_SAVED, openImport, previewImport } from "@/src/access/import";
+import { confirmImport } from "@/src/access/import-confirm"; import { IMPORT_FAILED_MESSAGE, IMPORT_MAY_HAVE_SAVED, openImport, previewImport } from "@/src/access/import";
 import { searchCandidates } from "@/src/access/search";
 import { changeRoleStatus, createRole, getRole, saveStages } from "@/src/access/roles";
 import { AccessRefusedError } from "@/src/access";
@@ -39,8 +39,8 @@ vi.mock("@/src/core/html-text", async (importOriginal) => {
     },
   };
 });
-vi.mock("@/src/access/import", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/src/access/import")>();
+vi.mock("@/src/access/import-confirm", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/src/access/import-confirm")>();
   return {
     ...actual,
     confirmImport: async (...args: Parameters<typeof actual.confirmImport>) => {

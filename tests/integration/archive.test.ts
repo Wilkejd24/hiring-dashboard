@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getApplicantPage, openApplicantLink, requestLinkAgain } from "@/src/access/applicant";
-import { confirmImport, previewImport } from "@/src/access/import";
+import { confirmImport } from "@/src/access/import-confirm"; import { previewImport } from "@/src/access/import";
 import { declineApplication, moveStage, recordHire, reopenApplication, setRating } from "@/src/access/moves";
 import { sendMessage } from "@/src/access/messages";
 import { saveStages } from "@/src/access/roles";

@@ -7,7 +7,7 @@ import { addCandidate, archiveCandidate, getApplication, updateApplicant } from 
 import { recordFeedback, recordVote } from "@/src/access/committee";
 import { issueDocumentLink } from "@/src/access/document-links"; import { listDocuments, uploadDocument } from "@/src/access/documents";
 import { exportCandidate } from "@/src/access/exports";
-import { confirmImport, openImport, previewImport } from "@/src/access/import";
+import { confirmImport } from "@/src/access/import-confirm"; import { openImport, previewImport } from "@/src/access/import";
 import { listInterviewAlerts } from "@/src/access/interview-alerts";
 import { listInterviews, loadScheduleData } from "@/src/access/interviews";
 import { keepInMind, listKeepInMind, removeFromKeepInMind } from "@/src/access/keep-in-mind";
