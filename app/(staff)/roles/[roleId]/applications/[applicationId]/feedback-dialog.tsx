@@ -6,7 +6,8 @@ import { useState, useTransition } from "react";
 import type { FeedbackItem } from "@/src/access/candidates";
 import { churchDate } from "@/src/core/church-date";
 import { FEEDBACK_BODY_MAX, FEEDBACK_SOURCE_MAX } from "@/src/hiring/model";
-import { editFeedbackAction, recordFeedbackAction, type FormState } from "../../../actions";
+import { editFeedbackAction, recordFeedbackAction } from "../../../committee-actions";
+import type { FormState } from "../../../hiring-action-guard";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";
 import { COULD_NOT_SAVE } from "./connection-error";
 

@@ -6,7 +6,7 @@ import { useState, useTransition } from "react";
 import { churchDate } from "@/src/core/church-date";
 import { VOTE_CORRECTION_REASON_MAX, VOTE_NOTE_MAX, VOTE_OUTCOMES_BY_BODY, voteBodyLabel, voteOutcomeLabel, type VoteBody, type VoteOutcome } from "@/src/hiring/model";
 import { formatChurchDate } from "../../../../format";
-import { recordVoteAction, type VoteResult } from "../../../actions";
+import { recordVoteAction, type VoteResult } from "../../../committee-actions";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";
 import { startDateRange } from "@/src/hiring/start-date";
 import { COULD_NOT_SAVE } from "./connection-error";

@@ -5,7 +5,7 @@ import Link from "@/app/ui/link";
 import { useRouter } from "next/navigation";
 import type { RoleStatus } from "@/src/hiring/model";
 import { link as linkClass } from "@/app/ui/styles";
-import { changeRoleStatusAction } from "../../actions";
+import { changeRoleStatusAction } from "../../role-actions";
 import { RoleStatusBadge } from "../../badges";
 import { announceSaved, ErrorBox, primaryButton } from "../../ui";
 import { stepHref } from "./setup-model";

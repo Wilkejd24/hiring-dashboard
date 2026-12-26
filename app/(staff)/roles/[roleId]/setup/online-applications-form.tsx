@@ -2,7 +2,7 @@
 
 import { Fragment, useRef, useState } from "react";
 import { OlderCopyNote, RestoredNote, SaveProblemText, saveProblem, useKeptChanges, type SaveProblem } from "../../../kept-changes";
-import { updateRolePublicAction } from "../../actions";
+import { updateRolePublicAction } from "../../role-actions";
 import { ErrorBox, FieldError, useUnsavedGuard } from "../../ui";
 import { DescriptionEditor, FormattingHelp } from "./description-editor";
 import { useReportDirty, useStepSaver } from "./setup-steps";

@@ -7,7 +7,7 @@ import { iconButton, menu as menuLook, menuItem, select as selectClass } from "@
 import type { StageChange } from "@/src/hiring/stage-changes";
 import { MAX_STAGE_NAME, MAX_STAGES } from "@/src/hiring/setup-text";
 import { mayDiscard } from "../../leaving";
-import { changeStageAction } from "../actions";
+import { changeStageAction } from "../stage-actions";
 import { Dialog, ErrorBox, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../ui";
 
 /**

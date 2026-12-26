@@ -4,7 +4,8 @@
 
 import { useActionState } from "react";
 import type { RoleStatus } from "@/src/hiring/model";
-import { changeRoleStatusAction, type FormState } from "../actions";
+import { changeRoleStatusAction } from "../role-actions";
+import type { FormState } from "../hiring-action-guard";
 import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton, useUnsavedGuard, useFormChanged } from "../ui";
 
 export type Item =

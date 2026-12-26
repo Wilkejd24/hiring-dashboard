@@ -4,7 +4,7 @@
 
 import { useState, useTransition } from "react";
 import { stepAction } from "../../../step-actions";
-import { sendWelcomeAction } from "../../../actions";
+import { sendWelcomeAction } from "../../../onboarding-actions";
 import { announceSaved, ErrorBox, secondaryButton } from "../../../ui";
 import { CONNECTION } from "./connection-error";
 

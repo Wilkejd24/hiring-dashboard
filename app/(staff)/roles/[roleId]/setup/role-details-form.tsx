@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { OlderCopyNote, RestoredNote, SaveProblemText, saveProblem, useKeptChanges, type SaveProblem } from "../../../kept-changes";
-import { updateRoleAction } from "../../actions";
+import { updateRoleAction } from "../../role-actions";
 import { ErrorBox, FieldError, inputClass, useUnsavedGuard } from "../../ui";
 import { useStepSaver } from "./setup-steps";
 

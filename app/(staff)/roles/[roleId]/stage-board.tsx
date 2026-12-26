@@ -7,7 +7,7 @@ import { Avatar } from "@/app/ui/avatar";
 import { chipClass } from "@/app/ui/chip";
 import type { ApplicationOutcome, ApplicationRating } from "@/src/hiring/model";
 import { NeedsYouChip, OutcomeBadge, RatingBadge } from "../badges";
-import { moveAction } from "../actions";
+import { moveAction } from "../move-actions";
 import { announceSaved, ErrorBox } from "../ui";
 import { HiredDialog } from "./applications/[applicationId]/hired-dialog";
 import { moves, type Candidate, type Move } from "./applications/[applicationId]/move-wording";

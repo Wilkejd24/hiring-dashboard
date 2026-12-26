@@ -1,6 +1,6 @@
 // Runs the move or hire that was ticked in the vote dialog, after the vote itself is saved.
 
-import { moveAction, type MoveKind } from "../../../actions";
+import { moveAction, type MoveKind } from "../../../move-actions";
 import { announceDecision, announceStageMove } from "./move-announcements";
 import { COULD_NOT_SAVE } from "./connection-error";
 

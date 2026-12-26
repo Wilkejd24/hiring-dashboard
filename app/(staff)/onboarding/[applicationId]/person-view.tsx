@@ -8,7 +8,7 @@ import type { NewHire } from "@/src/access/onboarding-staff";
 import type { TaskView } from "@/src/hiring/onboarding";
 import { PHASES, phaseOf, type PhaseKey } from "@/src/hiring/onboarding-model";
 import { formatDay } from "../../format";
-import { completeOnboardingTaskAction } from "../../roles/actions";
+import { completeOnboardingTaskAction } from "../../roles/onboarding-actions";
 import { announceSaved, ErrorBox, primaryButton, secondaryButton } from "../../roles/ui";
 import { type MoreItem } from "../../roles/[roleId]/applications/[applicationId]/more-menu";
 import { WelcomeEditor } from "../../roles/[roleId]/applications/[applicationId]/welcome-editor";
