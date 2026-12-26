@@ -34,6 +34,7 @@ export type Setting = {
 export const SETTINGS: readonly Setting[] = [
   { group: "portal", href: "/settings/users", name: "People", line: "Who can sign in, and what each person can use", words: "users staff invite add email accounts login roles access modules admin who can use it open to finance deactivate", permission: "user.manage", value: "people" },
   { group: "portal", href: "/settings/home", name: "Home page", line: "Links, guides and the notice everyone sees", words: "portal quick links resources announcement pinned notice news", permission: "portal.manage" },
+  { group: "portal", href: "/settings/time-off", name: "Time off", line: "Who says yes or no, and the backup", words: "vacation days off leave pto holiday approve approver request absence sick", permission: "time_off.set_up", value: "timeOff" },
   { group: "portal", href: "/settings/access-log", name: "Access log", line: "Who signed in, looked at or changed what", words: "audit history activity security events", permission: "access_log.read" },
 
   { group: "hiring", href: "/settings/templates", name: "Message templates", line: "Emails to candidates, yours and the automatic ones", words: "email wording letters welcome reminder acknowledgment decline", permission: "message.send", value: "messageTemplates" },

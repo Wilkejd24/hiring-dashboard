@@ -12,6 +12,8 @@ import { Refused } from "@/app/(staff)/refused";
 import { ROLE_PERMISSIONS } from "@/src/identity/permissions";
 import { accessFor, actorFor, addCandidateOk, addUser, auditEvents, openRole, ownerDb, resetDatabase, signIn } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
+import { snapshot } from "./staff-access-snapshot";
+import { TIME_OFF_PAGES, timeOffActions } from "./staff-access-time-off";
 
 const request = vi.hoisted(() => ({ cookie: "", kept: [] as unknown[][] }));
 vi.mock("next/headers", () => ({
@@ -58,19 +60,6 @@ beforeAll(async () => {
   request.cookie = await signIn("sam@example.org");
 });
 
-/** Every row of every table but the sign-in ones and the audit log. */
-async function snapshot() {
-  const tables = await ownerDb().execute(
-    sql`SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('audit_event', 'session', 'verification') ORDER BY tablename`,
-  );
-  const out: Record<string, string> = {};
-  for (const { tablename } of tables.rows as { tablename: string }[]) {
-    const rows = await ownerDb().execute(sql.raw(`SELECT md5(coalesce(string_agg(t::text, '|' ORDER BY t::text), '')) AS h FROM "${tablename}" t`));
-    out[tablename] = String(rows.rows[0].h);
-  }
-  return out;
-}
-
 const staffEvents = async () => (await auditEvents()).filter((e) => e.actorUserId === staffId);
 
 // Pages -------------------------------------------------------------------
@@ -84,6 +73,7 @@ const staffEvents = async () => (await auditEvents()).filter((e) => e.actorUserI
  */
 type PageDecision = "refused" | "home" | "own" | "closed" | "public" | { redirect: string };
 const PAGES: Record<string, PageDecision> = {
+  ...TIME_OFF_PAGES,
   "app/(staff)/(home)/page.tsx": "home",
   "app/(staff)/today/page.tsx": "refused",
   "app/(staff)/access-log/page.tsx": { redirect: "/settings/access-log" },
@@ -552,6 +542,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     setDesignUrlAction: () => ["https://example.org"],
     saveDeadlinesAction: () => [DEFAULT_DEADLINES],
   },
+  ...timeOffActions({ X, AT, staffId: () => staffId, otherId: () => real.id }),
   [`${APP}/settings/home/actions.ts`]: {
     savePortalLinkAction: () => [null, { place: "tool", name: "Made by staff", line: "", url: "https://example.org", icon: "link" }],
     deletePortalLinkAction: () => [X()],

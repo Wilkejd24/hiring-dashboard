@@ -1,42 +1,29 @@
 // "minimal" leaves out Kysely and its adapter, which a Drizzle database never uses (start-up time).
 import { betterAuth } from "better-auth/minimal";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { createAuthEndpoint, createAuthMiddleware } from "better-auth/api";
-import { setSessionCookie } from "better-auth/cookies";
-import { revokeUnprovenAccountAccess } from "better-auth/db";
+import { createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink } from "better-auth/plugins/magic-link";
-import type { BetterAuthPlugin } from "better-auth";
 import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
-import * as z from "zod";
 import { staffUrl } from "@/src/core/addresses";
 import { recordAuditEventSafely } from "@/src/core/audit";
 import { maskEmail } from "@/src/core/mask";
 import * as schema from "@/src/core/schema";
 import { getDb, type Db } from "@/src/platform/db";
 import { sendEmail } from "@/src/platform/email";
-import { clientAddress } from "@/src/http/client-address";
 import { signInEmail } from "./email-templates";
 import { SESSION_TTL_SECONDS, SESSION_UPDATE_AGE_SECONDS } from "./session-times";
 import { ensureFirstAdmin } from "./first-admin";
-import { endSignInRequests, SIGN_IN_REQUEST_COOKIE, startCode, takeCode, type CodeRefusal } from "./sign-in-code";
+import { endSignInRequests, SIGN_IN_REQUEST_COOKIE, startCode } from "./sign-in-code";
 import { maySendSignInLink } from "./sign-in-limit";
 import { errorFields } from "@/src/core/log";
+import { findActiveUser, recordInactiveUserRefusal, isActiveUserAfterPendingChanges, findUserForLink } from "./sign-in-users";
+import { CODE_PATH, signInCode } from "./sign-in-code-endpoint";
 
 export { SESSION_TTL_SECONDS, SESSION_UPDATE_AGE_SECONDS };
 /** Sign-in links, and the code beside each, last 15 minutes and work once (AD-2, E01-REQ-04, story 19.21). */
 export const SIGN_IN_LINK_TTL_SECONDS = 15 * 60;
-
-/** The user with this (lowercased) address, active or not, or null. */
-async function findUserForLink(db: Db, email: string) {
-  const [found] = await db
-    .select({ id: schema.user.id, active: schema.user.active })
-    .from(schema.user)
-    .where(eq(schema.user.email, email.trim().toLowerCase()))
-    .limit(1);
-  return found ?? null;
-}
 
 /** Where a refused link's redirect points, when it carries `error=` (E01-REQ-17). */
 function refusedLinkError(returned: unknown, responseHeaders: Headers | undefined): string | null {
@@ -59,39 +46,6 @@ function refusedLinkError(returned: unknown, responseHeaders: Headers | undefine
 /** Better Auth's redirect error when `session.create.before` refused (already recorded). */
 const SESSION_REFUSED_ERROR = "failed_to_create_session";
 
-async function findActiveUser(db: Db, userId: string) {
-  const [found] = await db
-    .select({ active: schema.user.active, email: schema.user.email })
-    .from(schema.user)
-    .where(eq(schema.user.id, userId))
-    .limit(1);
-  return found?.active === true ? found : null;
-}
-
-/**
- * Like `findActiveUser`, but waits for a deactivation still holding the row's
- * lock and then reads its committed result (retro A8).
- */
-async function isActiveUserAfterPendingChanges(db: Db, userId: string) {
-  const [found] = await db
-    .select({ active: schema.user.active })
-    .from(schema.user)
-    .where(eq(schema.user.id, userId))
-    .for("share");
-  return found?.active === true;
-}
-
-async function recordInactiveUserRefusal(db: Db, userId: string) {
-  await recordAuditEventSafely(db, {
-    actorUserId: userId,
-    action: "sign_in.refused",
-    outcome: "refused",
-    recordType: "user",
-    recordId: userId,
-    details: { reason: "inactive_user" },
-  });
-}
-
 /** The browser that asked for a code, and only that one, holds this (story 19.21). Never readable by a page's script. */
 const requestCookieOptions = () => ({ path: "/", httpOnly: true, sameSite: "lax" as const, secure: staffUrl()?.startsWith("https:") ?? true });
 
@@ -100,61 +54,6 @@ async function linkIdentifier(token: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
   return `magic-link:${Buffer.from(digest).toString("base64url")}`;
 }
-
-const CODE_PATH = "/sign-in/code";
-
-/** What the code form is told. Refusals over a limit are warned about, not recorded, so nobody can fill the permanent log. */
-async function recordRefusedCode(db: Db, refusal: CodeRefusal, email: string | null) {
-  if (refusal === "limit_email" || refusal === "limit_address") {
-    console.warn("sign_in_code.rate_limited", { limit: refusal });
-    return;
-  }
-  const found = email ? await findUserForLink(db, email) : null;
-  await recordAuditEventSafely(db, {
-    actorUserId: null,
-    action: "sign_in.refused",
-    outcome: "refused",
-    recordType: "user",
-    ...(found ? { recordId: found.id } : {}),
-    details: { reason: "code_refused", error: refusal, ...(!found && email ? { email: maskEmail(email) } : {}) },
-  });
-}
-
-/**
- * Signing in with the emailed code (story 19.21). For the sign-in form's server action only: `SERVER_ONLY` keeps it off
- * Better Auth's router, and `auth-routes.ts` does not list it. Better Auth's own code plugin is not used: its codes
- * have no tie to the browser that asked or to the emailed link. After `takeCode`, the steps are the link's.
- */
-const signInCode = (db: Db) =>
-  ({
-    id: "sign-in-code",
-    endpoints: {
-      signInCode: createAuthEndpoint(
-        CODE_PATH,
-        { method: "POST", requireHeaders: true, body: z.object({ code: z.string().regex(/^\d{6}$/) }), metadata: { SERVER_ONLY: true } },
-        async (ctx): Promise<{ ok: true } | { ok: false; reason: CodeRefusal | "not_allowed" }> => {
-          const taken = await takeCode(db, {
-            cookie: ctx.getCookie(SIGN_IN_REQUEST_COOKIE) ?? null,
-            code: ctx.body.code,
-            ip: ctx.headers ? clientAddress(ctx.headers) : null,
-            secret: ctx.context.secret,
-          });
-          if (!taken.ok) {
-            await recordRefusedCode(db, taken.reason, taken.email);
-            return { ok: false, reason: taken.reason };
-          }
-          let user = (await ctx.context.internalAdapter.findUserByEmail(taken.email))?.user ?? null;
-          // As for the link: the first proof that the address is theirs.
-          if (user && !user.emailVerified) user = await revokeUnprovenAccountAccess(ctx, user.id);
-          // Someone turned off since asking gets no session; the session hook below refuses and records it.
-          const session = user ? await ctx.context.internalAdapter.createSession(user.id) : null;
-          if (!user || !session) return { ok: false, reason: "not_allowed" };
-          await setSessionCookie(ctx, { session, user });
-          return { ok: true };
-        },
-      ),
-    },
-  }) satisfies BetterAuthPlugin;
 
 /** `rateLimit` is for tests; left out, Better Auth limits in production only. */
 export function createAuth(db: Db, { rateLimit }: { rateLimit?: { enabled: boolean } } = {}) {
