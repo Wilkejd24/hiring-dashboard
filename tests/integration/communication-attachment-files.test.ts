@@ -6,9 +6,9 @@ import { GET as downloadAll } from "@/app/(staff)/communications/requests/[id]/f
 import { GET as getFile } from "@/app/(staff)/communications/requests/files/[id]/route";
 import { POST as postFile } from "@/app/(staff)/communications/requests/upload/route";
 import { removeUnsentUploads } from "@/data/access/attachment-uploads";
-import { addAttachments } from "@/data/access/communication-attachments";
-import { getRequest } from "@/data/access/communication-answers";
-import { changeRequest, takeBackRequest } from "@/data/access/communication-requests";
+import { addAttachments } from "@/data/access/communications-attachments";
+import { getRequest } from "@/data/access/communications-answers";
+import { changeRequest, takeBackRequest } from "@/data/access/communications-requests";
 import { getBrief, markSent, saveBrief } from "@/data/access/communications-design";
 import { keptName, sniffAttachment } from "@/data/communications/attachment-kinds";
 import { ATTACHMENT_MAX_BYTES, TOO_LARGE, UNSENT_MAX, WRONG_KIND } from "@/data/communications/attachment-model";

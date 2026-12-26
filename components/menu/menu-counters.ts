@@ -1,5 +1,5 @@
 import { actorFromSession, isAccessRefused, type UserActor } from "@/data/access";
-import { countRequestsForMenu } from "@/data/access/communication-requests";
+import { countRequestsForMenu } from "@/data/access/communications-requests";
 import { countLateTasksForMenu } from "@/data/access/onboarding-staff";
 import { countSentBackForMenu, countWaitingForMenu } from "@/data/access/receipts-hand-in";
 import { countTimeOffForMenu } from "@/data/access/time-off-views";

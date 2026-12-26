@@ -178,7 +178,7 @@ describe("onboarding templates", () => {
     const events = await templateEvents();
     expect(events.length).toBeGreaterThanOrEqual(8);
     const text = JSON.stringify(events);
-    for (const secret of ["Secret", "Private handbook", "justin@example.org", "Pat Staff"]) expect(text).not.toContain(secret);
+    for (const secret of ["Secret", "Private handbook", "quincy@example.org", "Pat Staff"]) expect(text).not.toContain(secret);
     for (const e of events) expect(nonIdDetails((e.details ?? {}) as Record<string, unknown>, ENUMS)).toEqual([]);
   });
 

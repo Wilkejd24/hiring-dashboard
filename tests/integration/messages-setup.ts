@@ -33,7 +33,7 @@ export const ENUMS = new Set(["update", "decision", "acknowledgment", "applicant
 export type Captured = { to: string; subject: string; text: string; html: string; replyTo?: string; idempotencyKey?: string };
 
 export async function setup() {
-  const hmRow = await addUser({ email: "justin@example.org", name: "Justin Wilke", appRole: "hiring_manager" });
+  const hmRow = await addUser({ email: "quincy@example.org", name: "Quincy Holt", appRole: "hiring_manager" });
   const hm = actorFor(hmRow);
   const chad = actorFor(await addUser({ email: "chad@example.org", name: "Chad Interviewer", appRole: "interviewer" }));
   const role = await openRole(hm, "Youth Pastor");
@@ -41,7 +41,7 @@ export async function setup() {
   return { hm, hmRow, chad, role, sam };
 }
 
-export const EDITED = { templateId: APPLICATION_UPDATE, kind: "update", subject: "Your application, Sam", body: "Hi Sam,\n\nStill reviewing.\n\nJustin" };
+export const EDITED = { templateId: APPLICATION_UPDATE, kind: "update", subject: "Your application, Sam", body: "Hi Sam,\n\nStill reviewing.\n\nQuincy" };
 
 /** One opened dialog's Send: its own message id. */
 export const edited = () => ({ messageId: uuidv7(), ...EDITED });

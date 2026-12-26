@@ -66,13 +66,13 @@ vi.mock("@/data/hiring/history", async (importOriginal) => {
 describe("messages", () => {
   suiteHooks({ email });
 
-  it("E05-REQ-02: the draft fills Sam, Youth Pastor and Justin from the server's data; kind from the template", async () => {
+  it("E05-REQ-02: the draft fills Sam, Youth Pastor and Quincy from the server's data; kind from the template", async () => {
     const { hm, sam, role } = await setup();
     const result = await draftMessage(hm, sam, APPLICATION_UPDATE);
     expect(result).toMatchObject({ ok: true, data: { templateId: APPLICATION_UPDATE, kind: "update", subject: "Your application for Youth Pastor" } });
     if (!result.ok) return;
     expect(result.data.body).toMatch(/^Hi Sam,\n\nThank you for your interest in the Youth Pastor position/);
-    expect(result.data.body).toMatch(/\n\nJustin Wilke\nChrist Community Church$/);
+    expect(result.data.body).toMatch(/\n\nQuincy Holt\nChrist Community Church$/);
     expect(result.data.body).not.toMatch(/\{/);
 
     const [drafted] = (await auditEvents()).filter((e) => e.action === "message.drafted");
@@ -115,7 +115,7 @@ describe("messages", () => {
       kind: "update",
       templateId: APPLICATION_UPDATE,
       toEmail: "sam@example.org",
-      replyTo: "justin@example.org",
+      replyTo: "quincy@example.org",
       subject: EDITED.subject,
       body: EDITED.body,
       status: "sent",
@@ -127,12 +127,12 @@ describe("messages", () => {
     expect(row.sentAt).toBeInstanceOf(Date);
 
     const [mail] = await captured();
-    expect(mail).toMatchObject({ to: "sam@example.org", subject: EDITED.subject, text: EDITED.body, replyTo: "justin@example.org", idempotencyKey: id });
+    expect(mail).toMatchObject({ to: "sam@example.org", subject: EDITED.subject, text: EDITED.body, replyTo: "quincy@example.org", idempotencyKey: id });
 
     const history = await historyOf(sam);
     expect(history.at(-1)).toMatchObject({ kind: "message_sent", actorUserId: hm.userId, toValue: "update", subjectId: id, reason: null, fromValue: null });
     const profile = (await getApplication(hm, sam))!;
-    expect(profile.history[0]).toMatchObject({ kind: "message_sent", actorName: "Justin Wilke", to: "Update", reason: null });
+    expect(profile.history[0]).toMatchObject({ kind: "message_sent", actorName: "Quincy Holt", to: "Update", reason: null });
 
     const events = (await auditEvents()).filter((e) => e.action.startsWith("message."));
     expect(events.map((e) => [e.action, e.outcome, e.actorUserId, e.recordId])).toEqual([
@@ -143,7 +143,7 @@ describe("messages", () => {
     expect(events[1].details).toEqual({ applicationId: sam, kind: "update", status: "sent", attempts: 1 });
     for (const e of events) {
       expect(nonIdDetails(e.details, ENUMS)).toEqual([]);
-      expect(JSON.stringify(e.details)).not.toMatch(/example\.org|Sam|Justin|Still reviewing/);
+      expect(JSON.stringify(e.details)).not.toMatch(/example\.org|Sam|Quincy|Still reviewing/);
     }
   });
 

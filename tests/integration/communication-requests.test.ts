@@ -14,10 +14,10 @@ import {
   REQUEST_GONE,
   sendRequest,
   takeBackRequest,
-} from "@/data/access/communication-requests";
-import { listWaitingRequests } from "@/data/access/communication-waiting";
+} from "@/data/access/communications-requests";
+import { listWaitingRequests } from "@/data/access/communications-waiting";
 import { getItem } from "@/data/access/communications";
-import { askTheAsker, getRequest, listAllJobs, listDoneThisMonth, listMyJobs, sayYes, setJobDone, settleChange, writeBack } from "@/data/access/communication-answers";
+import { askTheAsker, getRequest, listAllJobs, listDoneThisMonth, listMyJobs, sayYes, setJobDone, settleChange, writeBack } from "@/data/access/communications-answers";
 import { auditEvents } from "./helpers";
 import { NOW, admin, lead, sam, riley, open, ask, sent, own, yes, put, rows, count, failed, setUpFile } from "./communication-requests-setup";
 

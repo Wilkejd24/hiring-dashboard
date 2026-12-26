@@ -34,7 +34,7 @@ export const ENUMS = new Set(["decision", "declined", "hired", "sending", "sent"
 export type Actor = ReturnType<typeof actorFor>;
 
 export async function setup() {
-  const hm = actorFor(await addUser({ email: "justin@example.org", name: "Justin Wilke", appRole: "hiring_manager" }));
+  const hm = actorFor(await addUser({ email: "quincy@example.org", name: "Quincy Holt", appRole: "hiring_manager" }));
   const chad = actorFor(await addUser({ email: "chad@example.org", name: "Chad Interviewer", appRole: "interviewer" }));
   const r = await openRole(hm, "Youth Pastor");
   return { hm, chad, roleId: r.id };

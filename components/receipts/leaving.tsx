@@ -12,7 +12,7 @@ import { formatMiles } from "@/data/receipts/mileage";
 import { formatCents } from "@/data/receipts/money";
 import { formatDayTime } from "@/components/formatting/format";
 import { SavedMessage } from "@/components/display/saved-message";
-import { tripTitle } from "./hand-in-words";
+import { tripTitle } from "./hand-in-names";
 import { dayWords } from "./words";
 import { financeInUse } from "@/components/menu/receipts-open";
 import { HandInForButton, LeftReceiptRow, TurnOffLink } from "./leaving-forms";

@@ -5,7 +5,7 @@ import { Chip } from "@/components/display/chip";
 import Link from "@/components/controls/link";
 import { button, link } from "@/components/controls/styles";
 import { JOB_NAMES, NEED_LABELS } from "@/data/communications/request";
-import type { MyRequestRow } from "@/data/access/communication-requests";
+import type { MyRequestRow } from "@/data/access/communications-requests";
 import { longDay, monthDay } from "@/data/communications/days";
 import { REQUEST_STATUS_WORDS } from "@/data/communications/model";
 import { ErrorBox } from "@/components/forms/form-messages";

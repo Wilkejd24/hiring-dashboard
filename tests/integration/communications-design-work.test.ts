@@ -1,8 +1,8 @@
 // The asker's say on the draft, and adding and removing jobs.
 
 import { describe, expect, it, vi } from "vitest";
-import { listMyJobs } from "@/data/access/communication-answers";
-import { countRequestsForMenu, listMyRequests, listUnseenAnswers, markAnswersSeen } from "@/data/access/communication-requests";
+import { listMyJobs } from "@/data/access/communications-answers";
+import { countRequestsForMenu, listMyRequests, listUnseenAnswers, markAnswersSeen } from "@/data/access/communications-requests";
 import { addItem, deleteItem, getItem, getToDo, markReady } from "@/data/access/communications";
 import { addDesignToItem, addJob, getItemDesign, listMyDrafts, removeJob } from "@/data/access/communications-design";
 import { getDesignSite, setDesignUrl } from "@/data/access/communications-settings";

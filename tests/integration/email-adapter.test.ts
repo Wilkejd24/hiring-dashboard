@@ -13,7 +13,7 @@ vi.mock("resend", () => ({
 
 const { EmailKeyUsedError, EmailRefusedError, sendEmail, sendToSeveral } = await import("@/data/platform/email");
 
-const message = { to: "sam@example.org", subject: "Hi", text: "Hello", html: "<p>Hello</p>", replyTo: "justin@example.org", idempotencyKey: "key-1" };
+const message = { to: "sam@example.org", subject: "Hi", text: "Hello", html: "<p>Hello</p>", replyTo: "quincy@example.org", idempotencyKey: "key-1" };
 
 describe("Resend transport", () => {
   let saved: Record<string, string | undefined>;
@@ -58,7 +58,7 @@ describe("Resend transport", () => {
     resend.send.mockResolvedValue({ data: { id: "re_123" }, error: null });
     expect(await sendEmail(message)).toEqual({ id: "re_123" });
     const [payload, options] = resend.send.mock.calls[0];
-    expect(payload).toMatchObject({ to: "sam@example.org", subject: "Hi", text: "Hello", html: "<p>Hello</p>", replyTo: "justin@example.org", from: "Hiring dashboard <test@example.org>" });
+    expect(payload).toMatchObject({ to: "sam@example.org", subject: "Hi", text: "Hello", html: "<p>Hello</p>", replyTo: "quincy@example.org", from: "Hiring dashboard <test@example.org>" });
     expect(payload).not.toHaveProperty("idempotencyKey");
     expect(options).toEqual({ idempotencyKey: "key-1" });
   });
@@ -75,7 +75,7 @@ describe("Resend transport", () => {
       from: "Hiring dashboard <test@example.org>",
       to: ["a@example.org", "b@example.org"],
       cc: ["sam@example.org"],
-      reply_to: "justin@example.org",
+      reply_to: "quincy@example.org",
       subject: "Kościół “report”",
       text: "Hello",
       html: "<p>Hello</p>",

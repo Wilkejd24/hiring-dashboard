@@ -5,7 +5,7 @@
 import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { type UserActor } from "@/data/access";
-import { sendRequest } from "@/data/access/communication-requests";
+import { sendRequest } from "@/data/access/communications-requests";
 import { connectPlanningCenter, getCalendar } from "@/data/access/communications-calendar";
 import { blankAnswers } from "@/data/communications/request";
 import { setPlanningCenterForTests } from "@/data/platform/planning-center";

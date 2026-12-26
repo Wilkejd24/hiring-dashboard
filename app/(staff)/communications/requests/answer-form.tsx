@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { button, input, textarea } from "@/components/controls/styles";
-import type { RequestView, YesInput } from "@/data/access/communication-answers";
+import type { RequestView, YesInput } from "@/data/access/communications-answers";
 import { chosenPlaces, planDates } from "@/data/communications/dates";
 import { isDay, monthDay } from "@/data/communications/days";
 import { LEVEL_NAMES, LEVELS, REASON_MAX, WEEKS_MAX, type Level, type Timing } from "@/data/communications/model";

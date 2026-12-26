@@ -19,6 +19,7 @@ import { saveAttachmentsTx } from "./attachment-save";
 import { deleteAttachmentFiles } from "./attachment-uploads";
 import { shownAttachmentsTx } from "./attachment-views";
 import { assertOpen, Refusal } from "./communications";
+import { MANAGE, VIEW } from "./communications-rules";
 import { isAccessRefused, withAccess, withCountAccess, type Actor, type UserActor } from "./index";
 import { viewerOfTx } from "./request-viewer";
 import { isId } from "@/data/core/ids";
@@ -29,8 +30,6 @@ import { isId } from "@/data/core/ids";
  * request answers like one that isn't there. Events hold ids and counts only. Nothing is emailed.
  */
 
-const VIEW: Permission = "communications.view";
-const MANAGE: Permission = "communications.manage";
 /** Reading or changing a job one was given. `run` itself checks whose it is, and what else the person may see. */
 const OWN_JOB: Permission = "communications.own_job";
 

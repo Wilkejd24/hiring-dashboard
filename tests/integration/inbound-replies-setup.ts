@@ -88,7 +88,7 @@ export async function receive(to: string, mail: Mail = {}, opts: { id?: string; 
 }
 
 export async function setup() {
-  const hm = actorFor(await addUser({ email: "justin@example.org", name: "Justin Wilke", appRole: "hiring_manager" }));
+  const hm = actorFor(await addUser({ email: "quincy@example.org", name: "Quincy Holt", appRole: "hiring_manager" }));
   const role = await openRole(hm, "Youth Pastor");
   const sam = await addCandidateOk(hm, role.id, { name: "Sam Rivera", email: "sam@example.org" });
   return { hm, role, sam };

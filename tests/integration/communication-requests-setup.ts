@@ -5,9 +5,9 @@
 import { sql } from "drizzle-orm";
 import { beforeEach } from "vitest";
 import { type UserActor } from "@/data/access";
-import { listMyRequests, sendRequest } from "@/data/access/communication-requests";
+import { listMyRequests, sendRequest } from "@/data/access/communications-requests";
 import { getAddForm } from "@/data/access/communications";
-import { sayYes, type YesInput } from "@/data/access/communication-answers";
+import { sayYes, type YesInput } from "@/data/access/communications-answers";
 import type { RequestInput } from "@/data/communications/model";
 import { blankAnswers, type Answers } from "@/data/communications/request";
 import { actorFor, addUser, giveCommunicationsTo, type OpenTo, ownerDb, resetDatabase, setCommunicationsManager } from "./helpers";

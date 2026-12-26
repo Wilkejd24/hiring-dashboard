@@ -1,6 +1,6 @@
 import { actorFromSession, isAccessRefused } from "@/data/access";
 import { uploadAttachment } from "@/data/access/attachment-uploads";
-import { REQUEST_GONE } from "@/data/access/communication-requests";
+import { REQUEST_GONE } from "@/data/access/communications-requests";
 import { ATTACHMENT_MAX_BYTES, SMALL_PICTURE_MAX_BYTES, TOO_LARGE } from "@/data/communications/attachment-model";
 import { errorFields } from "@/data/core/log";
 import { fail } from "@/data/core/result";

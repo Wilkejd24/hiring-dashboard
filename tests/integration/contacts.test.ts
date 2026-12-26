@@ -25,7 +25,7 @@ const daysAgo = (n: number) => new Date(NOW.getTime() - n * DAY);
 const ENUMS = new Set(["phone", "outside_email", "in_person", "other", "message.send"]);
 
 async function setup() {
-  const hm = actorFor(await addUser({ email: "justin@example.org", name: "Justin Wilke", appRole: "hiring_manager" }));
+  const hm = actorFor(await addUser({ email: "quincy@example.org", name: "Quincy Holt", appRole: "hiring_manager" }));
   const chad = actorFor(await addUser({ email: "chad@example.org", name: "Chad Interviewer", appRole: "interviewer" }));
   const roleA = await openRole(hm, "Youth Pastor");
   return { hm, chad, roleA };
@@ -152,13 +152,13 @@ describe("no-contact flag and Log contact", () => {
 
     const { contacts } = await listContacts(hm, sam, NOW);
     expect(contacts).toEqual([
-      expect.objectContaining({ id: result.data.contactId, contactedOn: "2026-12-15", way: "phone", note: "Left voicemail", isDecision: false, loggedByName: "Justin Wilke" }),
+      expect.objectContaining({ id: result.data.contactId, contactedOn: "2026-12-15", way: "phone", note: "Left voicemail", isDecision: false, loggedByName: "Quincy Holt" }),
     ]);
 
     const [entry] = await getDb().select().from(applicationHistory).where(eq(applicationHistory.kind, "contact_logged"));
     expect(entry).toMatchObject({ applicationId: sam, actorUserId: hm.userId, toValue: "phone", subjectId: result.data.contactId, reason: null, fromValue: null });
     const profile = (await getApplication(hm, sam))!;
-    expect(profile.history[0]).toMatchObject({ kind: "contact_logged", actorName: "Justin Wilke", to: "phone" });
+    expect(profile.history[0]).toMatchObject({ kind: "contact_logged", actorName: "Quincy Holt", to: "phone" });
 
     const [event] = (await auditEvents()).filter((e) => e.action === "contact.logged");
     expect(event).toMatchObject({ outcome: "allowed", actorUserId: hm.userId, recordType: "logged_contact", recordId: result.data.contactId });

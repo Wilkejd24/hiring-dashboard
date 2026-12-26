@@ -49,7 +49,7 @@ export const INVITE = {
 };
 
 export async function setup() {
-  const hm = actorFor(await addUser({ email: "justin@example.org", name: "Justin Wilke", appRole: "hiring_manager" }));
+  const hm = actorFor(await addUser({ email: "quincy@example.org", name: "Quincy Holt", appRole: "hiring_manager" }));
   const chad = actorFor(await addUser({ email: "chad@example.org", name: "Chad Interviewer", appRole: "interviewer" }));
   const role = await openRole(hm, "Youth Pastor");
   const sam = await addCandidateOk(hm, role.id, { name: "Sam Rivera", email: "sam@example.org" });

@@ -25,6 +25,7 @@ components/icons/          every icon, the church mark and the staff app's icon
 components/interviews/     the dialog that schedules an interview
 components/keep-in-mind/   the "Keep in mind" and "Add to another role" dialogs
 components/menu/           what the menu and Settings list, the modules, and the numbers beside them
+                           a new item in Settings starts in `settings-list.ts`
 components/messages/       writing a message to a candidate
 components/motion/         the soft changes between pages and dialogs
 components/onboarding/     onboarding pieces that Settings and other screens use too
@@ -33,7 +34,9 @@ components/receipts/       adding a receipt and its upload queue, and receipt pi
 components/records/        legal hold controls
 components/unsaved-work/   keeping what was typed, asking before it is lost, and saying why a save failed
 data/access/             the data access layer: the permission check and the access log (withAccess), and every read or change behind it; the link holders' gate (withLinkAccess, review.ts), staff share links, the public intake gate (public.ts, withPublicIntake), the applicant gate (applicant.ts, withApplicantAccess), gated users, access log, roles, candidates, notes, moves, documents, messages, search, text extraction (system actor)
+                         Every area's saves and reads for its screens are here, not only hiring's, mostly named <area>-<job>.ts (`receipts-save.ts`, `time-off-asking.ts`); the area's own folder in data/ holds its tables and rules
 data/comms/              email to candidates and staff: messages to applicants (schema, starter templates, fill-ins, plain email body, record/send/settle operations, E04's system send), logged contacts and the no-contact flag, the decision readout and batch (`decisions.ts`, `business-days.ts`)
+                         The wording emails are sent with is in the database (Settings, Message templates); `starter-templates.ts` only fills in a starter that is missing
 data/communications/     the church communications plan and its requests
 data/core/               people, documents, audit, dates and the other shared records and rules
 data/core/schema.ts      shared database schema (Drizzle): users, sessions, audit, person, document, document_text; `portal-schema.ts`: the portal home's tables
@@ -51,11 +54,16 @@ data/hiring/intake.ts    public application intake: the intake transaction; `pub
 data/hiring/applicant-links.ts personal links (`applicant_link`: token hash, link rule, the applicant view)
 data/http/               request and response rules (hosts, caching, headers): HTTP-to-HTTPS redirect used by the Worker entry; which address answers which page (staff-host.ts); same-origin check; Content-Disposition
 data/identity/           sign-in, sessions and permissions: auth setup, first admin, levels, user operations
+data/identity/permissions.ts who may do what: every permission, and which role or level has it
 data/platform/           the only code that talks to Postgres, Resend, file storage, OCR, Turnstile or Claude (`ai.ts` and the `ai-*.ts` files beside it) (AD-11; files.ts: R2 on Workers, disk locally, memory in tests; ocr.ts: Google Cloud Vision; captcha.ts: Cloudflare Turnstile)
 data/receipts/           receipts and mileage
 data/records/            exports of the records kept
 data/time-off/           time off
 app/(staff)/            signed-in staff pages (portal home, Today, roles, settings); inside Hiring the header holds the candidate search box
+app/(staff)/time-off/   time off: who is off, asking, and answering
+app/(staff)/receipts/   receipts and mileage: your own, handing in, finance, spending
+app/(staff)/communications/ the church communications plan, its calendar and its requests
+app/(staff)/onboarding/ new hires and their onboarding tasks
 app/r/, app/(review)/   share links: `/r#<token>` (static opener), `/r/open` (POST), the link holders' pages `/review/<linkId>/…` (no sign-in)
 app/(apply)/jobs/       public job list and apply pages (no sign-in); `jobs/[roleId]/apply/route.ts` is the application intake (one multipart POST)
 app/(apply)/my/         the applicant's own page: `open/[token]/route.ts` (personal link → cookie → /my), `expired/`, `forget/route.ts` (clears a stale cookie), `link-again/route.ts`

@@ -86,7 +86,7 @@ describe("E05-REQ-47..49: correct a logged contact", () => {
       reason: "Wrong day picked",
     });
     const profile = (await getApplication(hm, sam, roleId))!;
-    expect(profile.history[0]).toMatchObject({ kind: "contact_corrected", actorName: "Justin Wilke", reason: "Wrong day picked" });
+    expect(profile.history[0]).toMatchObject({ kind: "contact_corrected", actorName: "Quincy Holt", reason: "Wrong day picked" });
 
     // INV-9: ids, enums and the changed fields' names only: never the reason or the note.
     const [event] = (await auditEvents()).filter((e) => e.action === "contact.corrected");

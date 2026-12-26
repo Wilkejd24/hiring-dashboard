@@ -92,7 +92,7 @@ describe("close the loop", () => {
     expect(rows).toHaveLength(2);
     const ana = rows.find((m) => m.applicationId === a)!;
     expect(ana).toMatchObject({ kind: "decision", status: "sent", toEmail: "ana@example.org", subject: "Your application for Youth Pastor", templateId: NOT_MOVING_FORWARD.id });
-    expect(ana.body).toBe("Hi Ana,\n\nThank you. We chose someone else for Youth Pastor.\n\nJustin Wilke");
+    expect(ana.body).toBe("Hi Ana,\n\nThank you. We chose someone else for Youth Pastor.\n\nQuincy Holt");
     const cal = rows.find((m) => m.applicationId === c)!;
     expect(cal).toMatchObject({ status: "failed", failure: "refused", toEmail: "cal@example.org" });
     expect(cal.body).toContain("Hi Cal,");

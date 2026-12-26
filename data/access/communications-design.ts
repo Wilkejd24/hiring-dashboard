@@ -23,7 +23,8 @@ import { blankAnswers, JOB_KINDS, LINES_MAX, type JobKind } from "@/data/communi
 import { findJob, listDraftsToCheck, lockRequestTx, requestForItem, type RequestRow } from "@/data/communications/request-queries";
 import { communicationDesignWork, communicationJob, communicationRequest } from "@/data/communications/schema";
 import { listDesignJobs, stepOf, type DesignJobNow } from "@/data/communications/work";
-import { change, read, REQUEST_GONE } from "./communication-requests";
+import { MANAGE, VIEW } from "./communications-rules";
+import { change, read, REQUEST_GONE } from "./communications-requests";
 import { changed, handles, invalid, ITEM_GONE, Refusal } from "./communications";
 import type { Actor, UserActor } from "./index";
 import { isId } from "@/data/core/ids";
@@ -34,8 +35,6 @@ import { isId } from "@/data/core/ids";
  * here. If they like, they ask the asker whether the facts on a draft are right. Nothing is sent anywhere. Events hold ids and counts only, never the brief's words.
  */
 
-const VIEW: Permission = "communications.view";
-const MANAGE: Permission = "communications.manage";
 /** For what the person who has the job does, module or not (story 19.22). */
 const OWN_JOB: Permission = "communications.own_job";
 const LINK_MAX = 500;

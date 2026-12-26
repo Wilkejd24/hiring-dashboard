@@ -2,8 +2,8 @@
 import { sql } from "drizzle-orm";
 import type { UserActor } from "@/data/access";
 import { uploadAttachment } from "@/data/access/attachment-uploads";
-import { sayYes } from "@/data/access/communication-answers";
-import { declineRequest, listMyRequests, sendRequest } from "@/data/access/communication-requests";
+import { sayYes } from "@/data/access/communications-answers";
+import { declineRequest, listMyRequests, sendRequest } from "@/data/access/communications-requests";
 import type { AttachmentInput } from "@/data/communications/attachment-model";
 import type { RequestInput } from "@/data/communications/model";
 import { blankAnswers, type Answers } from "@/data/communications/request";

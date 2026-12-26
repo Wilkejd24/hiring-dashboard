@@ -3,9 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { actorFromSession, isAccessRefused } from "@/data/access";
 import { discardUpload } from "@/data/access/attachment-uploads";
-import { addAttachments, removeAttachment } from "@/data/access/communication-attachments";
-import { changeRequest, declineRequest, markAnswersSeen, sendRequest, takeBackRequest } from "@/data/access/communication-requests";
-import { askTheAsker, sayYes, setJobDone, settleChange, writeBack, type YesInput } from "@/data/access/communication-answers";
+import { addAttachments, removeAttachment } from "@/data/access/communications-attachments";
+import { changeRequest, declineRequest, markAnswersSeen, sendRequest, takeBackRequest } from "@/data/access/communications-requests";
+import { askTheAsker, sayYes, setJobDone, settleChange, writeBack, type YesInput } from "@/data/access/communications-answers";
 import { addJob, askForFacts, checkFacts, markSent, removeJob, saveBrief } from "@/data/access/communications-design";
 import type { AttachmentInput } from "@/data/communications/attachment-model";
 import type { BriefValues } from "@/data/communications/design";

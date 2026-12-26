@@ -1,10 +1,10 @@
 // Seeing the answer, the form, one request and asking back.
 
 import { describe, expect, it } from "vitest";
-import { declineRequest, getAskForm, listMyRequests, listUnseenAnswers, markAnswersSeen, REQUEST_GONE, sendRequest } from "@/data/access/communication-requests";
-import { listWaitingRequests } from "@/data/access/communication-waiting";
+import { declineRequest, getAskForm, listMyRequests, listUnseenAnswers, markAnswersSeen, REQUEST_GONE, sendRequest } from "@/data/access/communications-requests";
+import { listWaitingRequests } from "@/data/access/communications-waiting";
 import { deleteItem, getAddForm, getItem } from "@/data/access/communications";
-import { askTheAsker, getRequest, sayYes, settleChange, writeBack } from "@/data/access/communication-answers";
+import { askTheAsker, getRequest, sayYes, settleChange, writeBack } from "@/data/access/communications-answers";
 import type { RequestInput } from "@/data/communications/model";
 import { blankAnswers, type Answers } from "@/data/communications/request";
 import { NOW, PLACES, lead, sam, riley, TELL, ALL, ask, sent, own, yes, put, count, failed, setUpFile } from "./communication-requests-setup";

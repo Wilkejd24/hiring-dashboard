@@ -47,7 +47,7 @@ export const fast = { intervalMs: 0 };
 export type Actor = ReturnType<typeof actorFor>;
 
 export async function setup() {
-  const hm = actorFor(await addUser({ email: "justin@example.org", name: "Justin Wilke", appRole: "hiring_manager" }));
+  const hm = actorFor(await addUser({ email: "quincy@example.org", name: "Quincy Holt", appRole: "hiring_manager" }));
   const hm2 = actorFor(await addUser({ email: "maria@example.org", name: "Maria Other", appRole: "hiring_manager" }));
   const admin = actorFor(await addUser({ email: "admin@example.org", name: "Ada Admin", appRole: "admin" }));
   const chad = actorFor(await addUser({ email: "chad@example.org", name: "Chad Interviewer", appRole: "interviewer" }));
