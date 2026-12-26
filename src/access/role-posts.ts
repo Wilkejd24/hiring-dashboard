@@ -18,7 +18,8 @@ import { checkDraft, mergeDrafts, missInExtra, otherSchema, pieceFields, type Dr
 import { OTHER_REQUEST_MAX, PIECE_TEXT_MAX, POST_PIECES, WRITTEN_PIECES, type PostPiece, type WrittenPiece, type WrittenPosts } from "@/src/hiring/role-posts-model";
 import { roleIdSchema } from "@/src/hiring/roles";
 import { runAfterResponse } from "@/src/http/after-response";
-import { AiDraftError, aiPostsAvailable, getAiPostsService } from "@/src/platform/ai";
+import { AiDraftError } from "@/src/platform/ai";
+import { aiPostsAvailable, getAiPostsService } from "@/src/platform/ai-job-posts";
 import { getDb } from "@/src/platform/db";
 import { markPublicPagesChanged } from "@/src/platform/public-version";
 import { POSTS_WRITE_ACTOR, recordSystemEvent, withAccess, type Actor, type UserActor } from "./index";

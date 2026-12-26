@@ -3,7 +3,7 @@ import { and, eq, gte, sql } from "drizzle-orm";
 import { churchDate } from "@/src/core/church-date";
 import { CHURCH } from "@/src/core/church";
 import { auditEvent } from "@/src/core/schema";
-import type { PostsInput } from "@/src/platform/ai";
+import type { PostsInput } from "@/src/platform/ai-job-posts";
 import type { Tx } from "@/src/platform/db";
 import { employmentTypeLabel, formatDate, formatPay, isListed } from "./model";
 import type { PostEdits, PostPiece, WrittenPosts } from "./role-posts-model";
