@@ -1,10 +1,11 @@
 import { fillContact } from "./apply-contact";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
-import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL } from "../../playwright.config";
 import { expectNoSeriousA11yIssues } from "./axe";
+import { signInToRoles as signIn } from "./sign-in-by-link";
 
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
 const HM_EMAIL = "careers.manager@example.org";
@@ -13,38 +14,6 @@ const FIXTURES = ".data/e2e-fixtures";
 const WORSHIP = "Worship and Arts";
 const KIDS = "Children and Youth";
 const MAIN = "Main campus";
-
-type Captured = { to: string; text: string };
-
-async function emailsTo(address: string): Promise<Captured[]> {
-  try {
-    const raw = await readFile(E2E_EMAIL_FILE, "utf8");
-    return raw
-      .split("\n")
-      .filter(Boolean)
-      .map((l) => JSON.parse(l) as Captured)
-      .filter((m) => m.to === address);
-  } catch {
-    return [];
-  }
-}
-
-async function signIn(page: Page, email: string) {
-  const before = (await emailsTo(email)).length;
-  await page.goto("/sign-in");
-  await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a code" }).click();
-  await expect(page.getByRole("status")).toContainText(CONFIRMATION);
-  await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
-  const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
-  for (let attempt = 0; attempt < 15; attempt++) {
-    const response = await page.goto(link);
-    if (response?.status() !== 429) break;
-    await page.waitForTimeout(5_000);
-  }
-  await expect(page).toHaveURL(/\/(roles)?$/);
-  await page.goto("/roles");
-}
 
 async function createOpenRole(hm: Page, title: string): Promise<string> {
   await hm.goto("/roles");
