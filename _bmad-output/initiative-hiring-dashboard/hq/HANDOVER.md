@@ -279,3 +279,5 @@ Threads open 2026-12-26 (Sonnet): attachments build `claude/request-attachments`
 Checks: `hq/tools/specs-lanes.sh` runs named browser specs in two lanes, each with its own database; `specs-alone.sh` one after the other. Several specs on one database fail for lack of an admin or a sign-in email. A lane without a network card makes the browser say offline, and then links do nothing.
 
 2026-12-26: time off step 1 is live (0091 applied); told the hiring manager to choose approver and backup in Settings, Time off. #373 merged as d2fa83d3, releasing.
+
+2026-12-26: #373 live. #377 (apply form, role setup split) merged after a full check together with #376. #376 waits only for Home's script to come back under 225 kB (it reached 226). Then #375. Part B's next splits (comms, hiring, access) are ready locally.
