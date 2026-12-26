@@ -1,6 +1,6 @@
 # Time off: drawings, December 2026
 
-Epic 24, step 1. Not agreed yet; nothing is built. Everyone and every date in the pictures is made up.
+Epic 24, step 1. Agreed by the hiring manager on 2026-12-26 ("Yes to all of it"), with the backup and the two emails below. The backup setting is not in the pictures. Everyone and every date in the pictures is made up.
 Drawn with the portal's own components and colors.
 
 | Picture | Shows |
@@ -12,9 +12,9 @@ Drawn with the portal's own components and colors.
 | `5-changing.jpg` | Change, cancel, add for someone |
 | `6-home-laptop.jpg`, `7-the-page-laptop.jpg` | The same on a laptop |
 
-## Recommended for the open points
+## Agreed with them
 - **Who approves:** settled by the hiring manager on 2026-12-26, passed on by HQ: "Right now it's one person for all." An admin sets that person in one place. The data keeps room for a different approver per person; no such setting is drawn or built.
-- **The approver's own time off, and when the approver is away (open):** one backup, set in the same place. The backup answers the approver's own requests, and everyone's while the approver is off.
+- **The approver's own time off, and when the approver is away:** one backup, set in the same place. The backup answers the approver's own requests, and everyone's while the approver is off.
 - **Where it lives:** Home and "Needs you today", with one page behind them. No menu entry and no new color. The number shows on Home.
 - **Emails:** two automatic ones, "you have a request" and "you have an answer". They never contain the note or the reason for a no.
 - **Changing after a yes:** new days need a new yes; the old days stay until then. Cancelling needs no yes; whoever approved is told.
