@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
@@ -67,7 +68,11 @@ export type DesignView = {
   work: { values: BriefValues; designUrl: string } | null;
 };
 
-const versionOf = (d: DesignJobNow) => d.stored?.updatedAt.toISOString() ?? "";
+// Adding or removing an attachment changes the brief without touching the design's own row.
+const versionOf = (d: DesignJobNow) => {
+  const saved = d.stored?.updatedAt.toISOString() ?? "";
+  return d.attached === "[]" ? saved : `${saved} ${createHash("sha1").update(d.attached).digest("base64url")}`;
+};
 
 async function asksAbout(tx: Tx, askerId: string) {
   const [asker] = await tx.select().from(user).where(eq(user.id, askerId));
@@ -204,7 +209,8 @@ export async function markSent(actor: Actor | null, jobId: string, version: stri
     const { values } = d.now;
     // What was on screen when it went is what was sent.
     if (sent) await writeTx(tx, d, { sentOn: today, firstDraftOn: values.firstDraftOn, finalOn: values.finalOn, brief: { ...d.stored?.brief, values, sentAt: new Date().toISOString() } });
-    else await writeTx(tx, d, { sentOn: null, firstDraftOn: null, finalOn: null, draftLink: "", facts: null, factsNote: "" });
+    // A brief nobody typed in follows the request again, attachments added since included.
+    else await writeTx(tx, d, { sentOn: null, firstDraftOn: null, finalOn: null, draftLink: "", facts: null, factsNote: "", ...(d.stored?.brief.touched?.length ? {} : { brief: { ...d.stored?.brief, values: undefined, sentAt: undefined } }) });
     return row.id;
   });
 }

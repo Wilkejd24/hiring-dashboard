@@ -14,7 +14,7 @@ import { communicationDesignWork, communicationItem, communicationItemDate, comm
  */
 
 export type DesignRow = DesignStored & { updatedAt: Date };
-export type DesignJobNow = { jobId: string; requestId: string; itemId: string | null; doneOn: string | null; stored: DesignRow | null; from: BriefFrom; now: DesignNow };
+export type DesignJobNow = { jobId: string; requestId: string; itemId: string | null; doneOn: string | null; stored: DesignRow | null; from: BriefFrom; attached: string; now: DesignNow };
 
 /** Design jobs with where each is today: of these requests, of these plan items, or every one still open. */
 export async function listDesignJobs(db: Db | Tx, of: { requestIds: string[] } | { itemIds: string[] } | "open", today: string): Promise<DesignJobNow[]> {
@@ -31,7 +31,9 @@ export async function listDesignJobs(db: Db | Tx, of: { requestIds: string[] } |
   return rows.map(({ job, request, design }) => {
     const stored = design as DesignRow | null;
     const from = { what: request.what, audience: request.audience, onDate: request.onDate, answers: readAnswers(request.answers, request.onDate), attachments: attachments.filter((a) => a.requestId === request.id) as BriefFrom["attachments"] };
-    return { jobId: job.id, requestId: request.id, itemId: request.itemId, doneOn: job.doneOn, stored, from, now: designNow(stored, job, from, today) };
+    // Story 22.13: what is attached, so a page that was opened before it changed is known to be old.
+    const attached = JSON.stringify(attachments.filter((a) => a.requestId === request.id).map((a) => [a.id, a.note]));
+    return { jobId: job.id, requestId: request.id, itemId: request.itemId, doneOn: job.doneOn, stored, from, attached, now: designNow(stored, job, from, today) };
   });
 }
 

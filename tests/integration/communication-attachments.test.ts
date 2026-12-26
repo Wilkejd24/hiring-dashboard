@@ -6,6 +6,7 @@ import { discardUpload } from "@/src/access/attachment-uploads";
 import { addAttachments, listRequestFiles, openAttachment, removeAttachment } from "@/src/access/communication-attachments";
 import { getRequest } from "@/src/access/communication-answers";
 import { changeRequest, getAskForm } from "@/src/access/communication-requests";
+import { markSent } from "@/src/access/communications-design";
 import { setFileStoreForTests } from "@/src/platform/files";
 import { accept, ask, attachmentRows, decline, failed, item, linkTo, NOW, picked, sent, setUp, stampFor, type People } from "./fixtures/attachments";
 import { auditEvents, giveCommunicationsTo, ownerDb } from "./helpers";
@@ -170,5 +171,27 @@ describe("the form", () => {
     await listRequestFiles(p.lead, request);
     await removeAttachment(p.lead, file);
     expect(JSON.stringify(await auditEvents())).not.toMatch(/quiet-/);
+  });
+});
+
+describe("what a page or a request claims", () => {
+  it("is not believed about the spot a file went up to", async () => {
+    const file = await picked(p.sam, { spot: "inspiration" });
+    const request = await sent(p.sam);
+    expect(await addAttachments(p.sam, request, [item(file, "extra")])).toMatchObject(failed("invalid_input"));
+    expect((await attachmentRows())[0]!.request_id).toBeNull();
+  });
+
+  it("is out of date for the design once something is attached, and an untouched brief keeps up", async () => {
+    const request = await sent(p.sam);
+    await accept(p, request, p.lead);
+    const design = async () => (await getRequest(p.lead, request, NOW))!.design!;
+    const before = await design();
+    await addAttachments(p.sam, request, [linkTo("example.org/first")]);
+    expect(await markSent(p.lead, before.jobId, before.version, true, NOW)).toMatchObject(failed("conflict"));
+    expect(await markSent(p.lead, before.jobId, (await design()).version, true, NOW)).toMatchObject({ ok: true });
+    expect(await markSent(p.lead, before.jobId, (await design()).version, false, NOW)).toMatchObject({ ok: true });
+    await addAttachments(p.sam, request, [linkTo("example.org/second")]);
+    expect((await design()).work!.values.description).toContain("example.org/second");
   });
 });

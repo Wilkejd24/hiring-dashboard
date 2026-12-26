@@ -66,9 +66,9 @@ export async function saveAttachmentsTx(tx: Tx, actor: UserActor, requestId: str
       if (rules.notes && kept.note !== note) await tx.update(communicationAttachment).set({ note }).where(eq(communicationAttachment.id, kept.id));
       continue;
     }
-    // Only a file this person picked and has not sent. Its spot was settled when it went up, with its kind.
+    // Only a file this person picked and has not sent, in the spot it went up to: its kind was checked for that one.
     const [claimed] = isId(item.id)
-      ? await tx.update(communicationAttachment).set({ requestId, note, position: position++, createdAt: sql`clock_timestamp()` }).where(mineUnsent(item.id)).returning({ spot: communicationAttachment.spot })
+      ? await tx.update(communicationAttachment).set({ requestId, note, position: position++, createdAt: sql`clock_timestamp()` }).where(and(mineUnsent(item.id), eq(communicationAttachment.spot, item.spot))).returning({ spot: communicationAttachment.spot })
       : [];
     if (!claimed) problems[key] = FILE_GONE;
     else count[claimed.spot as Spot] += 1;
