@@ -18,7 +18,7 @@ type Query = Record<"view" | "month" | "year", string | string[] | undefined>;
 const one = (value: string | string[] | undefined) => (typeof value === "string" ? value : null);
 
 /**
- * One's own time off, by year (story 24.1), and for the approver and the backup everyone's (story 24.3). Days are
+ * One's own time off, by year (story 24.1), and for the approver everyone's (story 24.3). Days are
  * listed, not counted. Not there until time off is set up.
  */
 export default async function TimeOffPage({ searchParams }: { searchParams: Promise<Partial<Query>> }) {

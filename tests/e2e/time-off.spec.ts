@@ -8,7 +8,7 @@ import { E2E_DATABASE_URL } from "../../playwright.config";
 import { expectNoSeriousA11yIssues } from "./axe";
 import { emailsTo, nav, person, press, settled, sheet, shot, signedIn, toast } from "./time-off-helpers";
 
-/** Epic 24, stories 24.1 and 24.2: asking for time off and answering. Every person is made up. */
+/** Epic 24, stories 24.1, 24.2 and 24.5: asking for time off and answering. Every person is made up. */
 
 const AVERY = "avery.off.e2e@example.org";
 const MARLOW = "marlow.off.e2e@example.org";
@@ -31,7 +31,7 @@ test("asking for time off, and the answers", async ({ browser }) => {
   const avery = await person(pool, AVERY, "Avery Lane", "admin", ["manage", "setup", "manage"]);
   await person(pool, MARLOW, "Marlow Finch", "staff");
   await person(pool, ROBIN, "Robin Hale", "staff");
-  await person(pool, INDRA, "Indra Moss", "staff");
+  const indraId = await person(pool, INDRA, "Indra Moss", "staff");
   const della = await person(pool, DELLA, "Della Reyes", "staff");
 
   // Nothing of it for staff until an admin has chosen.
@@ -41,11 +41,10 @@ test("asking for time off, and the answers", async ({ browser }) => {
 
   const admin = await signedIn(browser, AVERY, { width: 1280 });
   await admin.goto("/settings/time-off");
-  await admin.getByLabel("Who approves time off").selectOption({ label: "Avery Lane" });
-  await admin.getByLabel("Backup").selectOption({ label: "Avery Lane" });
   await admin.getByRole("button", { name: "Save" }).click();
-  await expect(admin.getByText("Choose someone else as the backup.")).toBeVisible();
-  await admin.getByLabel("Backup").selectOption({ label: "Marlow Finch" });
+  await expect(admin.getByText("Choose who approves.")).toBeVisible();
+  await admin.getByLabel("Who approves time off").selectOption({ label: "Avery Lane" });
+  await expect(admin.getByLabel("Backup")).toHaveCount(0);
   await expectNoSeriousA11yIssues(admin);
   await admin.getByRole("button", { name: "Save" }).click();
   await expect(toast(admin)).toHaveText("Saved");
@@ -55,7 +54,7 @@ test("asking for time off, and the answers", async ({ browser }) => {
   // Asking: one press is a day, two are a stretch; the sheet asks before it loses them.
   await robin.goto("/");
   await robin.getByRole("button", { name: "Ask for time off" }).click();
-  await expect(sheet(robin)).toContainText("Only Avery sees it, or Marlow while Avery is off.");
+  await expect(sheet(robin)).toContainText("Only Avery sees it.");
   await expect(sheet(robin).getByRole("button", { name: "Choose your days" })).toBeDisabled();
   await press(robin, monday);
   await sheet(robin).getByRole("button", { name: "Morning" }).click();
@@ -158,29 +157,18 @@ test("asking for time off, and the answers", async ({ browser }) => {
   await expect(toast(indra)).toContainText("Sent to Avery");
   await expect(indra.getByTestId("time-off-answer")).toHaveCount(0);
 
-  // The backup, with no part in hiring, answers the approver's own. The message outlives the row.
+  // A request changed meanwhile: said, and Reload shows it as it is now, with what was written kept.
   await admin.goto("/");
-  await admin.getByRole("button", { name: "Ask for time off" }).click();
-  await expect(sheet(admin)).toContainText("Only Marlow sees it.");
-  await press(admin, addDays(monday, 8));
-  await sheet(admin).getByRole("button", { name: /^Ask for Tuesday/ }).click();
-  await expect(toast(admin)).toContainText("Sent to Marlow");
-  const marlow = await signedIn(browser, MARLOW, { dark: true });
-  await expect(marlow.getByTestId("time-off-request")).toHaveCount(1);
-  await settled(marlow);
-  await expectNoSeriousA11yIssues(marlow);
-  await marlow.getByTestId("time-off-request").getByRole("button", { name: "Yes" }).click();
-  await expect(toast(marlow).getByRole("button", { name: "Undo" })).toBeVisible();
-  await expect(marlow.getByTestId("time-off-request")).toHaveCount(0);
-  await expect(toast(marlow).getByRole("button", { name: "Undo" })).toBeVisible();
-  // So does a plain one, both ways.
-  await toast(marlow).getByRole("button", { name: "Undo" }).click();
-  await expect(toast(marlow)).toHaveText("Undone. The request is waiting again.");
-  const last = marlow.getByTestId("time-off-request");
+  const last = admin.getByTestId("time-off-request");
   await expect(last).toHaveCount(1);
-  await last.getByRole("button", { name: "No to Avery Lane" }).click();
-  // Changed meanwhile: said, and Reload shows it as it is now, with what was written kept.
-  const [held] = (await pool.query(`UPDATE time_off SET updated_at = updated_at + interval '1 second' WHERE state = 'asked' AND person_id = $1 RETURNING id`, [avery])).rows;
+  // A plain yes and its Undo first. The message outlives the row.
+  await last.getByRole("button", { name: "Yes" }).click();
+  await expect(last).toHaveCount(0);
+  await toast(admin).getByRole("button", { name: "Undo" }).click();
+  await expect(toast(admin)).toHaveText("Undone. The request is waiting again.");
+  await expect(last).toHaveCount(1);
+  await last.getByRole("button", { name: "No to Indra Moss" }).click();
+  const [held] = (await pool.query(`UPDATE time_off SET updated_at = updated_at + interval '1 second' WHERE state = 'asked' AND person_id = $1 RETURNING id`, [indraId])).rows;
   expect(held).toBeTruthy();
   await last.getByLabel(/^Why not/).fill("Two of us are out that day.");
   await last.getByRole("button", { name: "Send the no" }).click();
@@ -189,9 +177,36 @@ test("asking for time off, and the answers", async ({ browser }) => {
   await expect(last.getByLabel(/^Why not/)).toHaveValue("Two of us are out that day.");
   await expect(async () => {
     await last.getByRole("button", { name: "Send the no" }).click();
-    await expect(toast(marlow)).toHaveText("Sent to Avery", { timeout: 3000 });
+    await expect(toast(admin)).toHaveText("Sent to Indra", { timeout: 3000 });
   }).toPass({ timeout: 20_000 });
   await expect(last).toHaveCount(0);
+
+  // The approver's own count as a yes at once: no note, nothing to answer, nobody emailed.
+  const sent = async () => (await Promise.all([AVERY, MARLOW, ROBIN, INDRA].map(emailsTo))).flat().filter((m) => /time off/i.test(m.subject)).length;
+  const before = await sent();
+  // Their phone again.
+  const own = phone;
+  await own.goto("/");
+  await own.getByRole("button", { name: "Add my time off" }).click();
+  await expect(sheet(own).getByLabel(/^Note/)).toHaveCount(0);
+  await press(own, addDays(monday, 1));
+  await expect(sheet(own).getByRole("button", { name: /^Add Tuesday/ })).toBeVisible();
+  await expectNoSeriousA11yIssues(own);
+  await shot(own, "own-sheet-phone");
+  await sheet(own).getByRole("button", { name: /^Add Tuesday/ }).click();
+  await expect(toast(own)).toHaveText("Added");
+  const mine = own.getByTestId("home-own-time-off");
+  // Home shows the next four weeks: a day further off is on their own page.
+  if (addDays(monday, 1) <= addDays(today, 28)) {
+    await expect(mine).toContainText("You’re off Tuesday");
+    await expect(mine).toContainText("Yes");
+    await expect(mine).not.toContainText("from");
+    await shot(own, "own-row-phone");
+  }
+  await expect(own.getByTestId("time-off-request")).toHaveCount(0);
+  const marlow = await signedIn(browser, MARLOW, { dark: true });
+  await expect(marlow.getByTestId("time-off-request")).toHaveCount(0);
+  expect(await sent()).toBe(before);
 
   // Robin: one answer email for the yes said twice. None holds the days or the note.
   const about = async (to: string) => (await emailsTo(to)).filter((m) => /time off/i.test(m.subject));

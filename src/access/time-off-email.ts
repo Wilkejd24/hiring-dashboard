@@ -1,13 +1,12 @@
 import { eq } from "drizzle-orm";
 import { messageEmail } from "@/src/comms/email-body";
 import { staffBaseUrl } from "@/src/core/addresses";
-import { churchDate } from "@/src/core/church-date";
 import { errorFields } from "@/src/core/log";
 import { runAfterResponse } from "@/src/http/after-response";
 import { getDb, type Tx } from "@/src/platform/db";
 import { sendEmail } from "@/src/platform/email";
-import { answerers } from "@/src/time-off/model";
-import { activePerson, lockTimeOff, readDeciders } from "@/src/time-off/queries";
+import { waitsFor } from "@/src/time-off/model";
+import { activePerson, lockTimeOff, readApprover } from "@/src/time-off/queries";
 import { timeOff } from "@/src/time-off/schema";
 import { COMMS_ACTOR, recordSystemEvent } from "./index";
 
@@ -35,12 +34,12 @@ async function send(id: string, kind: "request" | "answer", find: (tx: Tx) => Pr
   }
 }
 
-/** To whoever it waits for now: the backup while the approver is off. */
-export const sendRequestEmail = (id: string, now: Date = new Date()) =>
+/** To whoever it waits for now. */
+export const sendRequestEmail = (id: string) =>
   send(id, "request", async (tx) => {
     const row = await lockTimeOff(tx, id);
-    const deciders = row?.state === "asked" ? await readDeciders(tx, churchDate(now)) : null;
-    const [to] = row && deciders ? answerers(row.personId, deciders) : [];
+    const approver = row?.state === "asked" ? await readApprover(tx) : null;
+    const to = row && approver ? waitsFor(row.personId, approver) : null;
     const [person, reader] = row && to ? [await activePerson(tx, row.personId), await activePerson(tx, to.id)] : [null, null];
     if (!to || !person || !reader) return null;
     return { to: reader.email, userId: to.id, subject: "You have a time off request", lines: [`${person.name} has asked for time off. You can answer on Home.`], key: `time-off-request:${id}:${to.id}` };

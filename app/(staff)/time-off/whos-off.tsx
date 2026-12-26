@@ -15,7 +15,7 @@ const NOBODY: WhosOff = { week: [], coming: [], next: null, selfOff: false };
  * Who's off on Home (stories 24.1 and 24.3): asking, one's own that waits or comes up in four weeks, then this week and
  * what is coming. `data` null: there is nothing to show.
  */
-export function WhosOffSection({ today, data, decides }: { today: string; data: TimeOffHome | null; /** The approver or the backup. */ decides: boolean }) {
+export function WhosOffSection({ today, data, decides }: { today: string; data: TimeOffHome | null; /** The approver. */ decides: boolean }) {
   const { week, coming, next, selfOff } = data?.off ?? NOBODY;
   return (
     <section className="flex flex-col gap-2.5" aria-labelledby="home-time-off" data-testid="home-time-off">
@@ -23,7 +23,7 @@ export function WhosOffSection({ today, data, decides }: { today: string; data: 
         <h2 id="home-time-off" className="m-0">
           Who’s off
         </h2>
-        <AskButton today={today} label="Ask for time off" plus />
+        <AskButton today={today} own={decides} label={decides ? "Add my time off" : "Ask for time off"} plus />
       </div>
       <div className="divide-y divide-divider overflow-hidden rounded-(--radius-lg) border border-border bg-surface shadow-card">
         {data?.mine.map((r) => (
@@ -33,7 +33,7 @@ export function WhosOffSection({ today, data, decides }: { today: string; data: 
               <p className="m-0 font-semibold break-words">
                 {r.state === "asked" ? "You asked for" : "You’re off"} {daysWords(r, today)}
               </p>
-              <p className="m-0 text-sm text-text-muted">{r.line}</p>
+              {r.line ? <p className="m-0 text-sm text-text-muted">{r.line}</p> : null}
             </div>
             <StateChip state={r.state} />
           </div>

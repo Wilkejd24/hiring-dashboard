@@ -45,7 +45,6 @@ export function ByPerson({ people, today, year }: { people: PersonYear[]; today:
                 key={d.id}
                 d={d}
                 today={today}
-                notSelf={person.notSelf}
                 onChange={() => {
                   setShown(null);
                   setCorrecting({ id: d.id, stamp: d.stamp, personId: person.id, name: person.name, first: d.first, last: d.last, part: d.part });
@@ -60,10 +59,10 @@ export function ByPerson({ people, today, year }: { people: PersonYear[]; today:
   );
 }
 
-function Day({ d, today, notSelf, onChange }: { d: Stretch; today: string; notSelf: boolean; onChange: () => void }) {
+function Day({ d, today, onChange }: { d: Stretch; today: string; onChange: () => void }) {
   const { save, pending, error, clear } = useSave();
   const days = daysWords(d, today);
-  const how = d.asked ? "Waiting for an answer" : d.added ? `Added by ${d.by}` : d.by ? `Yes from ${d.by}` : "";
+  const how = d.asked ? "Waiting for an answer" : !d.by ? "Yes" : d.added ? `Added by ${d.by}` : `Yes from ${d.by}`;
   return (
     <li className="flex flex-col gap-2 py-3" data-testid="person-day">
       <div>
@@ -71,7 +70,7 @@ function Day({ d, today, notSelf, onChange }: { d: Stretch; today: string; notSe
         <p className="m-0 text-sm text-text-muted">{how}</p>
         {d.note ? <p className="m-0 text-sm break-words whitespace-pre-line text-text-muted">“{d.note}”</p> : null}
       </div>
-      {d.added && notSelf ? (
+      {d.added ? (
         <div className="flex gap-2">
           <button type="button" className={`${button({ variant: "secondary" })} flex-1`} onClick={onChange}>
             Change the days<span className="sr-only">, {days}</span>

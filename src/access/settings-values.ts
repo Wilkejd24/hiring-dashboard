@@ -14,7 +14,7 @@ import { rateForDate } from "@/src/receipts/mileage";
 import { listRates } from "@/src/receipts/rates";
 import { readChurchReportEmails, readReceiptSettings } from "@/src/receipts/settings";
 import { readChurchPlace } from "@/src/receipts/trips";
-import { readDeciders } from "@/src/time-off/queries";
+import { readApprover } from "@/src/time-off/queries";
 
 /**
  * Story 19.7: what each row of the Settings page says is set now. Each is a count or one word, never a name or an
@@ -76,9 +76,9 @@ const READS: Record<SettingValueKey, (now: Date) => Promise<SettingValue>> = {
     const found = await readConnection(getDb());
     return !found ? { text: "Not connected" } : found.refused ? { text: "Needs connecting again", warn: true } : { text: "Connected" };
   },
-  timeOff: async (now) => {
-    const found = await readDeciders(getDb() as unknown as Tx, churchDate(now));
-    return !found ? notSet : found.approver.active && found.backup.active ? { text: "Set" } : { text: "Choose someone", warn: true };
+  timeOff: async () => {
+    const approver = await readApprover(getDb() as unknown as Tx);
+    return !approver ? notSet : approver.active ? { text: "Set" } : { text: "Choose someone", warn: true };
   },
   designSite: async () => ((await readDesignUrl(getDb())) ? { text: "Set" } : notSet),
 };

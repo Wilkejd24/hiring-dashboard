@@ -40,7 +40,7 @@ test("who's off, everyone's time off, and changing, cancelling and adding", asyn
   const della = await person(pool, email("della"), "Della Reyes", "staff");
   const tamsin = await person(pool, email("tamsin"), "Tamsin Orr", "staff");
   const jonah = await person(pool, email("jonah"), "Jonah Pike", "staff");
-  await pool.query("INSERT INTO time_off_settings (id, approver_id, backup_id) VALUES (1, $1, $2)", [avery, marlow]);
+  await pool.query("INSERT INTO time_off_settings (id, approver_id) VALUES (1, $1)", [avery]);
   const give = (who: string, first: string, last = first, state = "yes", note = "") =>
     pool.query(`INSERT INTO time_off (id, person_id, first_day, last_day, note, state, asked_of, answered_by, answered_at, answer_seen_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now())`, [
       uuidv7(), who, first, last, note, state, avery, state === "yes" ? avery : null, state === "yes" ? new Date() : null,

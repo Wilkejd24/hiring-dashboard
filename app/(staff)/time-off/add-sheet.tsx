@@ -16,7 +16,7 @@ import { Problem } from "./problem";
 export type Correcting = Days & { id: string; stamp: string; personId: string; name: string };
 type Props = { onClose: () => void; today: string; editing?: Correcting };
 
-/** Story 24.4: time off put in for somebody who still emails. */
+/** Stories 24.4 and 24.5: time off put in for somebody who still emails, or the approver's own of days past. */
 export function AddSheet({ open, ...props }: Props & { open: boolean }) {
   return (
     <Dialog open={open} onClose={props.onClose} title={props.editing ? `Change ${firstName(props.editing.name)}’s days` : "Add time off for someone"} testId="add-time-off">
@@ -95,7 +95,9 @@ function Add({ onClose, today, editing }: Props) {
         }}
       />
       {days && days.first === days.last ? <SegmentedControl block label="How much of the day" segments={PARTS} selected={days.part} onSelect={(part) => (setDays({ ...days, part: part as Part }), fixed("days"))} /> : null}
-      <p className="m-0 text-sm text-text-muted">This counts as a yes. {person ? `${firstName(person)} sees it too.` : "They see it too."}</p>
+      <p className="m-0 text-sm text-text-muted">
+        {known && personId === known.me ? "For days of yours that have begun. For later ones, use Add my time off." : `This counts as a yes. ${person ? `${firstName(person)} sees it too.` : "They see it too."}`}
+      </p>
       <FieldError id="add-days" message={error?.fields.days} />
       {error && Object.keys(error.fields).length === 0 ? <Problem error={error} onReload={onClose} /> : null}
       <button type="submit" className={`${button()} w-full whitespace-normal`} disabled={pending || !days || !personId || !changed}>

@@ -28,5 +28,5 @@ export const timeOffActions = ({ X, AT, staffId, otherId }: { X: () => string; A
     correctAddedAction: () => [X(), AT(), DAY],
     removeAddedAction: () => [X(), AT()],
   },
-  "app/(staff)/settings/time-off/actions.ts": { saveTimeOffSetupAction: () => [{ approverId: staffId(), backupId: otherId() }] },
+  "app/(staff)/settings/time-off/actions.ts": { saveTimeOffSetupAction: () => [{ approverId: staffId() }] },
 });

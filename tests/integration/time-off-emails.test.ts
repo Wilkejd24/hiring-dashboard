@@ -6,7 +6,7 @@ import { getMyTimeOff } from "@/src/access/time-off-views";
 import { setAfterResponseForTests } from "@/src/http/after-response";
 import * as email from "@/src/platform/email";
 import { auditEvents, readEmails } from "./helpers";
-import { NOW, NOTE, unwrap, input, ask, yes, no, waitingFor, runLater, setUp, makePeople, avery, marlow, robin, indra, dropLater } from "./time-off-people";
+import { NOW, NOTE, unwrap, input, ask, yes, no, waitingFor, runLater, setUp, makePeople, avery, robin, indra, dropLater } from "./time-off-people";
 
 
 beforeEach(makePeople);
@@ -28,16 +28,16 @@ describe("the two emails", () => {
     expect(JSON.stringify(emails)).not.toMatch(/Quillfeather|July|2027-07|Three of us/);
   });
 
-  it("goes to the backup while the approver is off, and nowhere when it was taken back first", async () => {
-    unwrap(await yes(marlow, await ask(avery, "2027-07-06")));
+  it("goes to the approver while they are off too, and nowhere when it was taken back first", async () => {
+    await ask(avery, "2027-07-06");
     dropLater();
     const { sendRequestEmail } = await import("@/src/access/time-off-email");
     const r = await ask(robin, "2027-07-12");
-    await sendRequestEmail(r.id, NOW);
-    expect((await readEmails()).map((e) => e.to)).toEqual(["marlow@example.org"]);
+    await sendRequestEmail(r.id);
+    expect((await readEmails()).map((e) => e.to)).toEqual(["avery@example.org"]);
     const gone = await ask(robin, "2027-07-13");
     unwrap(await takeBackAsked(robin, gone.id, gone.stamp));
-    await sendRequestEmail(gone.id, NOW);
+    await sendRequestEmail(gone.id);
     expect(await readEmails()).toHaveLength(1);
   });
 

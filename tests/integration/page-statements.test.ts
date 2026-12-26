@@ -94,11 +94,11 @@ let ready = false;
 async function setUpTimeOff() {
   if (ready) return;
   ready = true;
-  const [sam, backup] = [await ownerDb().query.user.findFirst({ where: (u, { eq }) => eq(u.email, "sam@example.org") }), await addUser({ email: "backup@example.org", name: "Bo Backup", appRole: "staff" })];
-  unwrap(await saveTimeOffSetup(admin, { approverId: admin.userId, backupId: backup.id }));
-  for (const who of [sam!, backup]) unwrap(await askForTimeOff(actorFor(who), { first: "2027-01-11", last: "2027-01-12", part: "all", note: "" }));
+  const [sam, other] = [await ownerDb().query.user.findFirst({ where: (u, { eq }) => eq(u.email, "sam@example.org") }), await addUser({ email: "bo@example.org", name: "Bo Other", appRole: "staff" })];
+  unwrap(await saveTimeOffSetup(admin, { approverId: admin.userId }));
+  for (const who of [sam!, other]) unwrap(await askForTimeOff(actorFor(who), { first: "2027-01-11", last: "2027-01-12", part: "all", note: "" }));
   // And days with a yes, this week and coming, so that Who's off has rows: a read for each would show here.
-  for (const [who, day] of [[sam!, "2027-01-06"], [backup, "2027-01-07"], [backup, "2027-01-20"]] as const) {
+  for (const [who, day] of [[sam!, "2027-01-06"], [other, "2027-01-07"], [other, "2027-01-20"]] as const) {
     await ownerDb().insert(timeOff).values({ id: uuidv7(), personId: who.id, firstDay: day, lastDay: day, state: "yes", answeredBy: admin.userId, answeredAt: new Date(), answerSeenAt: new Date() });
   }
 }

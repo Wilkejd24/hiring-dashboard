@@ -157,17 +157,17 @@ describe("adding for someone", () => {
 
   it("counts as a yes the person sees, for days past too, with no email", async () => {
     dropLater();
-    const added = unwrap(await addTimeOff(marlow, indra.userId, day("2027-03-01"), NOW));
+    const added = unwrap(await addTimeOff(avery, indra.userId, day("2027-03-01"), NOW));
     await runLater();
-    expect(await rowOf(added.id)).toMatchObject({ state: "yes", addedBy: marlow.userId, answeredBy: marlow.userId });
-    expect((await getTimeOffHome(indra, NOW))!.news).toMatchObject([{ added: true, by: "Marlow", first: "2027-03-01" }]);
+    expect(await rowOf(added.id)).toMatchObject({ state: "yes", addedBy: avery.userId, answeredBy: avery.userId });
+    expect((await getTimeOffHome(indra, NOW))!.news).toMatchObject([{ added: true, by: "Avery", first: "2027-03-01" }]);
     expect((await readEmails()).filter((m) => /time off/i.test(m.subject))).toEqual([]);
     expect((await auditEvents()).find((e) => e.action === "time_off.added")).toMatchObject({ recordId: added.id, details: { personId: indra.userId } });
   });
 
-  it("is for the approver and the backup, and never for themselves", async () => {
-    for (const who of [robin, otherAdmin]) expect(await addTimeOff(who, indra.userId, day("2027-07-08"), NOW)).toMatchObject({ ok: false, error: { code: "forbidden" } });
-    for (const who of [avery, marlow]) expect(await addTimeOff(who, who.userId, day("2027-07-08"), NOW)).toMatchObject({ ok: false, error: { fields: { personId: expect.any(String) } } });
+  it("is for the approver, and for themselves only for days that have begun", async () => {
+    for (const who of [robin, marlow, otherAdmin]) expect(await addTimeOff(who, indra.userId, day("2027-07-08"), NOW)).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    for (const first of ["2027-07-06", "2027-07-08"]) expect(await addTimeOff(avery, avery.userId, day(first), NOW)).toMatchObject({ ok: false, error: { fields: { days: "For today or later, use Add my time off." } } });
     expect(await ownerDb().$count(timeOff)).toBe(0);
   });
 
@@ -175,28 +175,28 @@ describe("adding for someone", () => {
     await ask(robin, "2027-07-12", "2027-07-13", { note: NOTE });
     expect(await addTimeOff(avery, robin.userId, day("2027-07-13"), NOW)).toMatchObject({ ok: false, error: { fields: { days: "Robin already asked for July 12 to 13." } } });
     unwrap(await addTimeOff(avery, robin.userId, day("2027-07-20"), NOW));
-    expect(await addTimeOff(marlow, robin.userId, day("2027-07-20"), NOW)).toMatchObject({ ok: false, error: { fields: { days: "Robin already has Tuesday, July 20 off." } } });
+    expect(await addTimeOff(avery, robin.userId, day("2027-07-20"), NOW)).toMatchObject({ ok: false, error: { fields: { days: "Robin already has Tuesday, July 20 off." } } });
   });
 
   it("twice at once leaves one", async () => {
-    const both = await Promise.all([addTimeOff(avery, robin.userId, day("2027-07-20"), NOW), addTimeOff(marlow, robin.userId, day("2027-07-20"), NOW)]);
+    const both = await Promise.all([addTimeOff(avery, robin.userId, day("2027-07-20"), NOW), addTimeOff(avery, robin.userId, day("2027-07-20"), NOW)]);
     expect(both.map((r) => r.ok).sort()).toEqual([false, true]);
   });
 
-  it("can be corrected and removed by the same two, and has no Undo of a yes", async () => {
+  it("can be corrected and removed by the approver, and has no Undo of a yes", async () => {
     const added = unwrap(await addTimeOff(avery, robin.userId, day("2027-07-20"), NOW));
     const stamp = (await rowOf(added.id))!.updatedAt.toISOString();
     expect(await undoYes(avery, added.id, stamp)).toMatchObject({ ok: false });
-    for (const who of [robin, otherAdmin]) expect((await removeAdded(who, added.id, stamp, NOW)).ok).toBe(false);
-    unwrap(await correctAdded(marlow, added.id, stamp, day("2027-07-20", "2027-07-21"), NOW));
-    expect(await removeAdded(avery, added.id, stamp, NOW)).toMatchObject({ ok: false, error: { code: "conflict" } });
-    unwrap(await removeAdded(avery, added.id, (await rowOf(added.id))!.updatedAt.toISOString(), NOW));
+    for (const who of [robin, marlow, otherAdmin]) expect((await removeAdded(who, added.id, stamp)).ok).toBe(false);
+    unwrap(await correctAdded(avery, added.id, stamp, day("2027-07-20", "2027-07-21"), NOW));
+    expect(await removeAdded(avery, added.id, stamp)).toMatchObject({ ok: false, error: { code: "conflict" } });
+    unwrap(await removeAdded(avery, added.id, (await rowOf(added.id))!.updatedAt.toISOString()));
     expect(await state(added.id)).toBe("cancelled");
-    expect((await getTimeOffHome(marlow, NOW))?.cancelled ?? []).toEqual([]);
+    expect((await getTimeOffHome(avery, NOW))?.cancelled ?? []).toEqual([]);
   });
 
   it("asked for by the person, cannot be corrected or removed by anyone else", async () => {
     const old = await agreed();
-    expect(await removeAdded(avery, old.id, old.stamp, NOW)).toMatchObject({ ok: false, error: { code: "not_found" } });
+    expect(await removeAdded(avery, old.id, old.stamp)).toMatchObject({ ok: false, error: { code: "not_found" } });
   });
 });

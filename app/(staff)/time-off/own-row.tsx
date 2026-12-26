@@ -15,7 +15,7 @@ import { Problem } from "./problem";
 const partLabel = { all: "", morning: "Morning", afternoon: "Afternoon" };
 
 /** One stretch of one's own time off. One that waits, or has more to read, opens. */
-export function OwnRow({ r, today, chip }: { r: MyTimeOff; today: string; chip: React.ReactNode }) {
+export function OwnRow({ r, today, own, chip }: { r: MyTimeOff; today: string; /** The viewer is the approver. */ own: boolean; chip: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [changing, setChanging] = useState(false);
   const { save, pending, error } = useSave();
@@ -25,7 +25,7 @@ export function OwnRow({ r, today, chip }: { r: MyTimeOff; today: string; chip: 
     <>
       <span className="min-w-0 flex-1">
         <span className="block font-semibold break-words">{rowWords(r)}</span>
-        <span className="block text-sm text-text-muted">{line}</span>
+        {line ? <span className="block text-sm text-text-muted">{line}</span> : null}
       </span>
       {chip}
     </>
@@ -55,7 +55,7 @@ export function OwnRow({ r, today, chip }: { r: MyTimeOff; today: string; chip: 
       )}
       <Dialog open={open} onClose={() => setOpen(false)} title={daysWords(r, today)} testId="own-time-off-sheet">
         <div className="flex flex-col gap-4">
-          <p className="m-0 text-sm text-text-muted">{r.state !== "yes" || !r.by ? r.line : r.added ? `${r.by} added this.` : `${r.by} said yes.`}</p>
+          {r.state !== "yes" || r.by ? <p className="m-0 text-sm text-text-muted">{r.state !== "yes" ? r.line : r.added ? `${r.by} added this.` : `${r.by} said yes.`}</p> : null}
           {r.changeTo ? <p className="m-0 text-sm text-text-muted">You asked to change these to {daysWords(r.changeTo, today)}. It’s waiting for an answer.</p> : null}
           {r.reason ? <p className="m-0 break-words whitespace-pre-line">{r.by}: “{r.reason}”</p> : null}
           {r.note ? <p className="m-0 break-words whitespace-pre-line">Your note: “{r.note}”</p> : null}
@@ -77,7 +77,7 @@ export function OwnRow({ r, today, chip }: { r: MyTimeOff; today: string; chip: 
                 Cancel this time off
               </button>
               <p className="m-0 text-sm text-text-muted">
-                If you cancel, it comes off Who’s off right away{r.by ? ` and ${r.by} is told` : ""}.{r.changeTo ? " Your request for other days still waits." : ""}
+                If you cancel, it comes off Who’s off right away{r.by && !own ? ` and ${r.by} is told` : ""}.{r.changeTo ? " Your request for other days still waits." : ""}
               </p>
             </div>
           ) : null}
@@ -101,7 +101,7 @@ export function OwnRow({ r, today, chip }: { r: MyTimeOff; today: string; chip: 
           ) : null}
         </div>
       </Dialog>
-      <AskSheet open={changing} onClose={() => setChanging(false)} today={today} editing={r} />
+      <AskSheet open={changing} onClose={() => setChanging(false)} today={today} own={own} editing={r} />
     </li>
   );
 }

@@ -47,6 +47,8 @@ export const nav = (page: Page) => page.getByRole("navigation", { name: (page.vi
 
 /** Presses a day in the open sheet, going on to its month first. */
 export async function press(page: Page, day: string, open = sheet(page)) {
+  // The sheet's code is fetched when first opened: count no months before its own is drawn.
+  await expect(open.locator("[data-day]").first()).toBeVisible();
   const button = open.locator(`[data-day="${day}"]`);
   for (let i = 0; i < 3 && (await button.count()) === 0; i++) await open.getByRole("button", { name: "Month after" }).click();
   await button.click();

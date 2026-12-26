@@ -8,7 +8,7 @@ import { button } from "@/app/ui/styles";
 /** The sheet with the month: its code is fetched when it is first opened, so Home does not carry it. */
 const AskSheet = dynamic(() => import("./ask-sheet").then((m) => m.AskSheet));
 
-export function AskButton({ today, label, plus = false, primary = false, onSent, className = "" }: { today: string; label: string; plus?: boolean; primary?: boolean; onSent?: () => void; className?: string }) {
+export function AskButton({ today, own = false, label, plus = false, primary = false, onSent, className = "" }: { today: string; /** The approver: what they put in is a yes. */ own?: boolean; label: string; plus?: boolean; primary?: boolean; onSent?: () => void; className?: string }) {
   const [open, setOpen] = useState(false);
   const [used, setUsed] = useState(false);
   const from = useRef<HTMLButtonElement>(null);
@@ -30,6 +30,7 @@ export function AskButton({ today, label, plus = false, primary = false, onSent,
         <AskSheet
           open={open}
           today={today}
+          own={own}
           onClose={() => setOpen(false)}
           onSent={onSent}
         />

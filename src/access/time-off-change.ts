@@ -2,8 +2,8 @@ import * as z from "zod";
 import { NotPermittedError } from "@/src/core/errors";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { type Tx } from "@/src/platform/db";
-import { type Deciders } from "@/src/time-off/model";
-import { readDeciders } from "@/src/time-off/queries";
+import { type Person } from "@/src/time-off/model";
+import { readApprover } from "@/src/time-off/queries";
 import { Refusal } from "./communications";
 import { isAccessRefused, withAccess, type Actor, type UserActor } from "./index";
 
@@ -23,11 +23,11 @@ export const after = (row: { updatedAt: Date }) => new Date(Math.max(Date.now(),
 
 const CLOSED = "Time off isn’t set up yet.";
 export const closed = () => new NotPermittedError("module_closed", CLOSED);
-/** Whether this person answers requests: the approver or the backup, and nobody else, admin or not. */
-export const decides = (d: Deciders, userId: string) => d.approver.id === userId || d.backup.id === userId;
+/** Whether this person answers requests: the approver, and nobody else, admin or not. */
+export const decides = (approver: Person, userId: string) => approver.id === userId;
 
-export async function decidersTx(tx: Tx, today: string): Promise<Deciders> {
-  const found = await readDeciders(tx, today);
+export async function approverTx(tx: Tx): Promise<Person> {
+  const found = await readApprover(tx);
   if (!found) throw closed();
   return found;
 }

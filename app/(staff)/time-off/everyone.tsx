@@ -5,7 +5,7 @@ import type { Everyone } from "@/src/access/time-off-everyone";
 import { ByPerson } from "./by-person";
 import { MonthCalendar } from "./month-calendar";
 
-/** Story 24.3: everyone's time off, for the approver and the backup. */
+/** Story 24.3: everyone's time off, for the approver. */
 export function EveryoneView({ data }: { data: Everyone }) {
   const { today, month, year, off, people } = data;
   const thisYear = Number(today.slice(0, 4));

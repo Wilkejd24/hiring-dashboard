@@ -3,13 +3,14 @@ import { v7 as uuidv7 } from "uuid";
 import { churchDate } from "@/src/core/church-date";
 import { type ActionResult } from "@/src/core/result";
 import { type Tx } from "@/src/platform/db";
-import { answerers, firstName } from "@/src/time-off/model";
+import { firstName, waitsFor } from "@/src/time-off/model";
 import { lockPerson, lockTimeOff, lockWaitingChange, type Locked } from "@/src/time-off/queries";
 import { timeOff } from "@/src/time-off/schema";
 import { Refusal } from "./communications";
 import { type Actor, type UserActor } from "./index";
 import { assertFreeTx, clean, SAME, sameDays, type AskInput, type Sent } from "./time-off-asking";
-import { after, change, CHANGED, CHECK, decidersTx, GONE, isId, stampOf } from "./time-off-change";
+import { giveWayTx, ownYes } from "./time-off-agreed";
+import { after, approverTx, change, CHANGED, CHECK, decides, GONE, isId, stampOf } from "./time-off-change";
 import { sendRequestEmailLater } from "./time-off-email";
 
 /** One's own time off after a yes (story 24.4): other days, cancelling, and putting a cancellation away. */
@@ -25,48 +26,46 @@ async function lockOwnYesTx(tx: Tx, actor: UserActor, id: string, stamp: string,
 
 /**
  * Other days for time off that has a yes: a new request that takes its place with its own yes. Until then, and after a
- * no, the old days stand. Asked again before an answer, the one that waits is changed, so there is only ever one.
+ * no, the old days stand. Asked again before an answer, the one that waits is changed, so there is only ever one. The
+ * approver's own take the old days' place at once.
  */
 export async function changeYes(actor: Actor | null, id: string, stamp: string, input: AskInput, now: Date = new Date()): Promise<ActionResult<Sent>> {
   let first = false;
   const result = await change<Sent>(actor, "time_off.change_asked", async (tx, a) => {
     const today = churchDate(now);
-    const deciders = await decidersTx(tx, today);
     await lockPerson(tx, a.userId);
+    const approver = await approverTx(tx);
+    const agreed = decides(approver, a.userId);
     const old = await lockOwnYesTx(tx, a, id, stamp, today);
-    const values = clean(input, today, old.firstDay);
+    const values = clean(agreed ? { ...input, note: "" } : input, today, old.firstDay);
     if (sameDays(old, values)) throw new Refusal("invalid_input", CHECK, { days: SAME });
     const waiting = await lockWaitingChange(tx, id);
     await assertFreeTx(tx, a.userId, { first: values.firstDay, last: values.lastDay, part: values.part }, today, waiting ? [id, waiting.id] : [id]);
-    const [to] = answerers(a.userId, deciders);
-    const sent = { to: to ? firstName(to.name) : null };
-    if (waiting) {
-      const at = after(waiting);
-      await tx.update(timeOff).set({ ...values, emailedState: null, updatedAt: at }).where(eq(timeOff.id, waiting.id));
-      return { id: waiting.id, stamp: at.toISOString(), ...sent };
-    }
-    const at = new Date();
-    const newId = uuidv7();
-    const askedOf = a.userId === deciders.approver.id ? deciders.backup.id : deciders.approver.id;
-    await tx.insert(timeOff).values({ id: newId, personId: a.userId, ...values, replaces: id, askedOf, createdAt: at, updatedAt: at });
-    first = true;
-    return { id: newId, stamp: at.toISOString(), ...sent };
+    if (agreed) await giveWayTx(tx, id);
+    const to = waitsFor(a.userId, approver);
+    const sent = { to: to ? firstName(to.name) : null, agreed };
+    const at = waiting ? after(waiting) : new Date();
+    const rowId = waiting?.id ?? uuidv7();
+    if (waiting) await tx.update(timeOff).set({ ...values, ...(agreed ? ownYes(a.userId, at) : {}), emailedState: null, updatedAt: at }).where(eq(timeOff.id, rowId));
+    else await tx.insert(timeOff).values({ id: rowId, personId: a.userId, ...values, replaces: id, ...(agreed ? ownYes(a.userId, at) : { askedOf: approver.id }), createdAt: at, updatedAt: at });
+    first = !waiting && !agreed;
+    return { id: rowId, stamp: at.toISOString(), ...sent };
   }, () => ({ replaces: id }));
   if (result.ok && first) sendRequestEmailLater(result.data.id);
   return result;
 }
 
 /**
- * Cancelling needs no yes: the days leave Who's off at once, and whoever said yes reads it on Home. A change that waits
- * stays, as a request of its own.
+ * Cancelling needs no yes: the days leave Who's off at once, and whoever said yes reads it on Home; for the approver's own
+ * there is nobody to tell. A change that waits stays, as a request of its own.
  */
 export async function cancelTimeOff(actor: Actor | null, id: string, stamp: string, now: Date = new Date()) {
   return change<{ id: string }>(actor, "time_off.cancelled", async (tx, a) => {
     const today = churchDate(now);
-    await decidersTx(tx, today);
     await lockPerson(tx, a.userId);
+    const approver = await approverTx(tx);
     const row = await lockOwnYesTx(tx, a, id, stamp, today);
-    await dropTx(tx, row, false);
+    await dropTx(tx, row, decides(approver, a.userId));
     return { id };
   });
 }
@@ -82,7 +81,7 @@ export async function dropTx(tx: Tx, row: Locked, seen: boolean) {
 /** “Got it” on a cancellation, by whoever had said yes. */
 export async function markCancelSeen(actor: Actor | null, id: string) {
   return change<{ id: string }>(actor, "time_off.cancel_seen", async (tx, a) => {
-    await decidersTx(tx, churchDate(new Date()));
+    await approverTx(tx);
     const [row] = isId(id)
       ? await tx
           .update(timeOff)

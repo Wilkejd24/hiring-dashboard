@@ -4,12 +4,13 @@ import { addDays, isDay } from "@/src/communications/days";
 import { churchDate } from "@/src/core/church-date";
 import { type ActionResult } from "@/src/core/result";
 import { type Tx } from "@/src/platform/db";
-import { AHEAD_MAX, answerers, daysWords, firstName, meets, NOTE_MAX, parts, type Days, type Part } from "@/src/time-off/model";
+import { AHEAD_MAX, daysWords, firstName, meets, NOTE_MAX, parts, waitsFor, type Days, type Part } from "@/src/time-off/model";
 import { lockPerson, lockTimeOff, readOwnBetween, type Locked } from "@/src/time-off/queries";
 import { timeOff } from "@/src/time-off/schema";
 import { Refusal } from "./communications";
 import { type Actor, type UserActor } from "./index";
-import { after, change, CHANGED, CHECK, decidersTx, GONE, isId, stampOf, text } from "./time-off-change";
+import { giveWayTx, ownYes } from "./time-off-agreed";
+import { after, approverTx, change, CHANGED, CHECK, decides, GONE, isId, stampOf, text } from "./time-off-change";
 import { sendRequestEmailLater } from "./time-off-email";
 
 /** Asking for time off, changing or taking back a request, and putting an answer away (story 24.1). */
@@ -41,23 +42,24 @@ export async function assertFreeTx(tx: Tx, userId: string, days: Days, today: st
   if (met) throw new Refusal("invalid_input", CHECK, { days: met.state === "yes" ? `You already have ${daysWords(met, today)} off.` : `You already asked for ${daysWords(met, today)}.` });
 }
 
-export type Sent = { id: string; stamp: string; /** Who it waits for, by first name. */ to: string | null };
+export type Sent = { id: string; stamp: string; /** Who it waits for, by first name. */ to: string | null; /** The approver's own: a yes already. */ agreed: boolean };
 
 export async function askForTimeOff(actor: Actor | null, input: AskInput, now: Date = new Date()): Promise<ActionResult<Sent>> {
   const result = await change<Sent>(actor, "time_off.asked", async (tx, a) => {
     const today = churchDate(now);
-    const deciders = await decidersTx(tx, today);
-    const values = clean(input, today, null);
+    // The person first: whoever is being made approver is asked nothing about themselves.
     await lockPerson(tx, a.userId);
+    const approver = await approverTx(tx);
+    const agreed = decides(approver, a.userId);
+    const values = clean(agreed ? { ...input, note: "" } : input, today, null);
     await assertFreeTx(tx, a.userId, { first: values.firstDay, last: values.lastDay, part: values.part }, today, []);
     const at = new Date();
     const id = uuidv7();
-    const askedOf = a.userId === deciders.approver.id ? deciders.backup.id : deciders.approver.id;
-    await tx.insert(timeOff).values({ id, personId: a.userId, ...values, askedOf, createdAt: at, updatedAt: at });
-    const [to] = answerers(a.userId, deciders);
-    return { id, stamp: at.toISOString(), to: to ? firstName(to.name) : null };
+    await tx.insert(timeOff).values({ id, personId: a.userId, ...values, ...(agreed ? ownYes(a.userId, at) : { askedOf: approver.id }), createdAt: at, updatedAt: at });
+    const to = waitsFor(a.userId, approver);
+    return { id, stamp: at.toISOString(), to: to ? firstName(to.name) : null, agreed };
   });
-  if (result.ok) sendRequestEmailLater(result.data.id);
+  if (result.ok && !result.data.agreed) sendRequestEmailLater(result.data.id);
   return result;
 }
 
@@ -74,24 +76,26 @@ export async function changeAsked(actor: Actor | null, id: string, stamp: string
   // A yes to the days before may have been emailed: the answer to these is a new one.
   return change<Sent>(actor, "time_off.ask_changed", async (tx, a) => {
     const today = churchDate(now);
-    const deciders = await decidersTx(tx, today);
     await lockPerson(tx, a.userId);
+    const approver = await approverTx(tx);
+    const agreed = decides(approver, a.userId);
     const row = await lockOwnTx(tx, a, id, stamp);
-    const values = clean(input, today, row.firstDay);
+    const values = clean(agreed ? { ...input, note: "" } : input, today, row.firstDay);
     const old = row.replaces ? await lockTimeOff(tx, row.replaces) : null;
     if (old && sameDays(old, values)) throw new Refusal("invalid_input", CHECK, { days: SAME });
     // The days a change would replace are not in its way.
     await assertFreeTx(tx, a.userId, { first: values.firstDay, last: values.lastDay, part: values.part }, today, old ? [id, old.id] : [id]);
     const at = after(row);
-    await tx.update(timeOff).set({ ...values, emailedState: null, updatedAt: at }).where(eq(timeOff.id, id));
-    const [to] = answerers(a.userId, deciders);
-    return { id, stamp: at.toISOString(), to: to ? firstName(to.name) : null };
+    const yes = agreed ? { ...ownYes(a.userId, at), replaces: await giveWayTx(tx, row.replaces) } : {};
+    await tx.update(timeOff).set({ ...values, ...yes, emailedState: null, updatedAt: at }).where(eq(timeOff.id, id));
+    const to = waitsFor(a.userId, approver);
+    return { id, stamp: at.toISOString(), to: to ? firstName(to.name) : null, agreed };
   });
 }
 
 export async function takeBackAsked(actor: Actor | null, id: string, stamp: string) {
   return change<{ id: string }>(actor, "time_off.taken_back", async (tx, a) => {
-    await decidersTx(tx, churchDate(new Date()));
+    await approverTx(tx);
     await lockOwnTx(tx, a, id, stamp);
     await tx.delete(timeOff).where(eq(timeOff.id, id));
     return { id };
@@ -101,7 +105,7 @@ export async function takeBackAsked(actor: Actor | null, id: string, stamp: stri
 /** “Got it”: the person has read the answer they were shown. */
 export async function markTimeOffSeen(actor: Actor | null, id: string, stamp: string) {
   return change<{ id: string }>(actor, "time_off.answer_seen", async (tx, a) => {
-    await decidersTx(tx, churchDate(new Date()));
+    await approverTx(tx);
     const row = isId(id) ? await lockTimeOff(tx, id) : null;
     if (!row || row.personId !== a.userId) throw new Refusal("not_found", GONE);
     // Answered again since: the new answer stays up.

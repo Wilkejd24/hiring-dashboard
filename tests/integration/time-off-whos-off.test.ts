@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { saveProgress } from "@/src/access/getting-started";
 import { getAddForm } from "@/src/access/time-off-adding";
 import { getEveryone } from "@/src/access/time-off-everyone";
-import { getAskForm, getMyTimeOff, getTimeOffHome } from "@/src/access/time-off-views";
+import { countTimeOffForMenu, getAskForm, getMyTimeOff, getTimeOffHome } from "@/src/access/time-off-views";
 import { setAfterResponseForTests } from "@/src/http/after-response";
 import { barNames } from "@/src/time-off/model";
 import { monthWeeks, shortWords } from "@/src/time-off/month";
@@ -11,7 +11,7 @@ import { whosOff } from "@/src/time-off/whos-off";
 import Home from "@/app/(staff)/(home)/page";
 import TimeOffPage from "@/app/(staff)/time-off/page";
 import { auditEvents, signIn } from "./helpers";
-import { NOW, NOTE, WHY, ask, yes, no, setActive, setUp, makePeople, avery, marlow, robin, indra, otherAdmin, html } from "./time-off-people";
+import { NOW, NOTE, WHY, ask, yes, no, setActive, setUp, saveOldBackup, makePeople, avery, marlow, robin, indra, otherAdmin, html } from "./time-off-people";
 
 const request = vi.hoisted(() => ({ cookie: "" }));
 vi.mock("next/headers", () => ({
@@ -100,17 +100,26 @@ describe("what each of the four sees", () => {
     expect(JSON.stringify(all)).not.toContain(WHY);
   });
 
-  it("the backup: the calendar and the list, and a note only when the request is theirs", async () => {
-    const all = (await getEveryone(marlow, {}, NOW))!;
-    expect(all.off.map((o) => o.name)).toEqual(["Robin Hale", "Indra Moss"]);
-    expect(JSON.stringify(all)).not.toContain("Quillfeather");
-    // The approver is off today: the request is the backup's to answer too.
-    const own = await ask(avery, "2027-07-06");
-    unwrapOk(await yes(marlow, own));
-    expect((await getEveryone(marlow, {}, NOW))!.people.find((p) => p.name === "Indra Moss")!.days[0]!.note).toBe(NOTE);
+  it("a backup saved from before has no say: they see and answer nothing", async () => {
+    await saveOldBackup(marlow);
+    const home = (await getTimeOffHome(marlow, NOW))!;
+    expect(home.toAnswer).toEqual([]);
+    expect(secrets(home)).toEqual([]);
+    expect(await getEveryone(marlow, {}, NOW)).toBeNull();
+    expect((await getMyTimeOff(marlow, null, NOW))!.decides).toBe(false);
+    await expect(getAddForm(marlow, NOW)).rejects.toThrow();
+    expect(await countTimeOffForMenu(marlow)).toBe(0);
+    const waiting = (await getTimeOffHome(avery, NOW))!.toAnswer[0]!;
+    expect(await yes(marlow, waiting)).toMatchObject({ ok: false, error: { code: "not_found" } });
+    // Not even while the approver is off, or gone.
+    await ask(avery, "2027-07-06");
+    expect((await getTimeOffHome(marlow, NOW))!.toAnswer).toEqual([]);
+    await setActive(avery, false);
+    expect((await getTimeOffHome(marlow, NOW))!.toAnswer).toEqual([]);
+    expect(await yes(marlow, waiting)).toMatchObject({ ok: false, error: { code: "not_found" } });
   });
 
-  it("the pages: Home names who is off; only the approver and backup have everyone's", async () => {
+  it("the pages: Home names who is off; only the approver has everyone's", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: NOW, shouldAdvanceTime: true });
     try {
       await saveProgress(robin, "card");
@@ -124,11 +133,11 @@ describe("what each of the four sees", () => {
       const page = await html(() => TimeOffPage({ searchParams: Promise.resolve({}) }));
       expect(page).toContain("My time off");
       expect(page).not.toContain("Robin Hale");
-      request.cookie = await signIn("marlow@example.org");
+      request.cookie = await signIn("avery@example.org");
       const everyone = await html(() => TimeOffPage({ searchParams: Promise.resolve({}) }));
       expect(everyone).toContain("Add for someone");
       expect(everyone).toContain("Robin Hale");
-      expect(everyone).not.toContain("Quillfeather");
+      expect(everyone).toContain("Indra Moss");
     } finally {
       vi.useRealTimers();
     }
