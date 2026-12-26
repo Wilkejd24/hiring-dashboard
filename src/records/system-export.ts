@@ -1,7 +1,8 @@
 import { asc, count, inArray } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { messageTemplate } from "@/src/comms/schema";
-import { document, person, portalLink, portalNotice, user } from "@/src/core/schema";
+import { document, person, user } from "@/src/core/schema";
+import { portalLink, portalNotice } from "@/src/core/portal-schema";
 import type { ZipInput } from "@/src/core/zip-stream";
 import { RETENTION_PERIOD_LABEL } from "@/src/hiring/retention";
 import { application, interviewTemplate, interviewTemplateInterviewer, legalHold, role, roleSetupVersion, roleTeamMember, shareLink, shareLinkViewer, onboardingGoodToKnow } from "@/src/hiring/schema";

@@ -66,7 +66,6 @@
   "src/comms/interview-emails.ts": 367,
   "src/comms/messages.ts": 1066,
   "src/communications/schema.ts": 321,
-  "src/core/schema.ts": 309,
   "src/hiring/assessments.ts": 333,
   "src/hiring/candidates.ts": 638,
   "src/hiring/committee.ts": 406,

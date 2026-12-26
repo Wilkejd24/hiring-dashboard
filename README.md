@@ -27,11 +27,11 @@ app/internal/posts-write/  writes the posts of listed roles that are due, at mos
 app/internal/purge/       the daily purge (story 6.7), started by the Worker's daily cron with a 60-second `purge` job token (404 without one)
 app/sign-in/            sign-in page and form
 app/api/auth/[...all]/  Better Auth routes (link request, link verify, session, sign-out)
-src/core/schema.ts      shared database schema (Drizzle): users, sessions, audit, person, document, document_text
+src/core/schema.ts      shared database schema (Drizzle): users, sessions, audit, person, document, document_text; `portal-schema.ts`: the portal home's tables
 src/core/text-extraction.ts  reads document text for search: .txt, .docx (mammoth), PDF (unpdf) with OCR for scanned pages
 src/core/job-token.ts   signs and checks the cron's 60-second job tokens (HMAC-SHA256, FILE_LINK_SECRET, own message prefix)
 src/core/document-types.ts  allowed file types and the 25 MB limit (one rule set for browser and server)
-src/core/import-format.ts   import columns, CSV parser, dates, screening sorts, file-name matching, ZIP rules and limits (browser and server)
+src/core/import-format.ts   the import columns and reading the CSV (browser and server); `csv.ts`, `import-values.ts` (stages, outcomes, dates, screening sorts), `import-file-matching.ts`, `import-zip-rules.ts`
 src/core/import-zip.ts      lists the import ZIP and inflates one entry at a time (fflate)
 src/core/html-text.ts       Indeed HTML pages to their visible text (pure, no DOM)
 src/core/file-link.ts   signs and checks the 5-minute file links (HMAC-SHA256, FILE_LINK_SECRET)
@@ -52,7 +52,7 @@ tests/integration/      Vitest against a local Postgres
 tests/e2e/              Playwright against a local production build
 ```
 
-Lint fails if code outside `src/platform/` imports `pg`, `resend` or the Drizzle Postgres driver; if anything under `app/` imports `src/platform/db`, `src/core/schema`, `src/hiring/schema`, `src/comms/schema` or `src/core/audit` (by alias or relative path; pages go through `src/access/` or `src/identity/`); and if `src/core/`, `src/identity/`, `src/hiring/`, `src/comms/` or `src/platform/` imports `src/access/` (dependencies point down: pages -> Access -> Comms -> Hiring/Identity -> Core -> Platform).
+Lint fails if code outside `src/platform/` imports `pg`, `resend` or the Drizzle Postgres driver; if anything under `app/` imports `src/platform/db`, `src/core/schema`, `src/core/portal-schema`, `src/hiring/schema`, `src/comms/schema` or `src/core/audit` (by alias or relative path; pages go through `src/access/` or `src/identity/`); and if `src/core/`, `src/identity/`, `src/hiring/`, `src/comms/` or `src/platform/` imports `src/access/` (dependencies point down: pages -> Access -> Comms -> Hiring/Identity -> Core -> Platform).
 
 ## People, what each can use, and the access log
 
