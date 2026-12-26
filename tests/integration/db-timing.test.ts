@@ -49,8 +49,47 @@ describe("the timing line", () => {
     expect(log.mock.calls[0][0]).toBe("page_timing");
     const line = log.mock.calls[0][1] as Record<string, unknown>;
     expect(line).toMatchObject({ route: "/roles/[roleId]", kind: "click", statements: 4, connections: 2, peakOpen: 2, readsBeside: 2, readsInTurn: 1 });
-    expect(Object.keys(line).sort()).toEqual(["busiestConnectionMs", "connections", "dbWaitMs", "kind", "peakOpen", "readsBeside", "readsInTurn", "route", "statements", "totalMs"]);
+    expect(Object.keys(line).sort()).toEqual(["busiestConnectionMs", "connectMs", "connections", "dbWaitMs", "firstAnswerMs", "kind", "peakOpen", "readsBeside", "readsInTurn", "route", "sinceLastAskedS", "slowestStatementMs", "statements", "totalMs"]);
     expect(JSON.stringify(log.mock.calls)).not.toMatch(/SECRET|Sam|sam@|select/);
+  });
+
+  it("tells a slow opening, a slow first answer, a slow statement and a long quiet apart", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    let now = 1_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+    const lines = () => log.mock.calls.map((c) => c[1] as Record<string, unknown>);
+    /** A request on its own pool, as the Worker makes them; `timed` false: an API call, say. */
+    const request = async (run: (pool: Pool) => Promise<void>, timed = true) => {
+      const waiting: Promise<unknown>[] = [];
+      const ctx = { waitUntil: (p: Promise<unknown>) => void waiting.push(p) };
+      const timing = timed ? startTiming(new Request("https://x.test/today"), ctx)! : null;
+      const pool = new Pool({ connectionString: url, max: 1 });
+      timeQueries(pool, ctx);
+      await run(pool);
+      if (timing) await timing.finish(new Response("page")).text();
+      await Promise.all(waiting);
+      await pool.end();
+    };
+    // The clock moves only where the test moves it.
+    await request(async (pool) => {
+      await pool.query("select 1");
+    }, false);
+    now += 90_000;
+    await request(async (pool) => {
+      const opening = pool.connect();
+      now += 200;
+      const client = await opening;
+      for (const ms of [3_000, 40]) {
+        const answer = client.query("select 1");
+        now += ms;
+        await answer;
+      }
+      client.release();
+    });
+
+    expect(lines()).toHaveLength(1);
+    // Quiet since the untimed request's statement.
+    expect(lines()[0]).toMatchObject({ sinceLastAskedS: 90, connectMs: [200], firstAnswerMs: [3_200], slowestStatementMs: 3_000, dbWaitMs: 3_040 });
   });
 
   it("a request with no statements logs nothing", async () => {
