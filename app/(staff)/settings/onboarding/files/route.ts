@@ -1,5 +1,5 @@
 import { actorFromSession } from "@/src/access";
-import { addCompanyFile, checkCompanyFileAccess } from "@/src/access/onboarding-templates";
+import { addCompanyFile, checkCompanyFileAccess } from "@/src/access/onboarding-company-files";
 import { MAX_DOCUMENT_BYTES } from "@/src/core/document-types";
 import { errorFields } from "@/src/core/log";
 import { fail, type ActionResult } from "@/src/core/result";

@@ -1,5 +1,5 @@
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { openCompanyFile } from "@/src/access/onboarding-templates";
+import { openCompanyFile } from "@/src/access/onboarding-company-files";
 import { errorFields } from "@/src/core/log";
 import { contentDisposition } from "@/src/http/content-disposition";
 import { staffSessionFrom } from "@/src/identity/session";

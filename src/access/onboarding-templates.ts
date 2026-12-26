@@ -1,9 +1,5 @@
-import { v7 as uuidv7 } from "uuid";
-import { checkDocumentFile, contentTypeFor, type DocumentMediaType } from "@/src/core/document-types";
-import { errorFields } from "@/src/core/log";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { fieldErrors, isUniqueViolation } from "@/src/core/errors";
-import { addCompanyFileTx, companyFileKeyFor, companyFileForOpenTx, discardCompanyFileTx } from "@/src/hiring/company-files";
 import {
   addTaskTx,
   moveTaskTx,
@@ -28,9 +24,7 @@ import {
   type TemplateSummary,
 } from "@/src/hiring/onboarding-templates";
 import { DUPLICATE_ONBOARDING_TEMPLATE_NAME, onboardingTemplateNameSchema, TASK_GONE, TEMPLATE_GONE, templateTaskSchema } from "@/src/hiring/onboarding-template-model";
-import { goodToKnowSchema, goodToKnowTx, saveGoodToKnowTx, type GoodToKnow } from "@/src/hiring/hire-page";
 import { getDb, type Tx } from "@/src/platform/db";
-import { getFileStore, type FileStore } from "@/src/platform/files";
 import { withAccess, assertAccess, type Actor } from "./index";
 import { hiringResult, permissionFirst } from "./roles";
 
@@ -48,8 +42,7 @@ import { hiringResult, permissionFirst } from "./roles";
 
 export type { AssignableUser, TemplateDetail, TemplateSummary };
 
-const PERMISSION = "onboarding.manage" as const;
-const STORAGE_FAILED = "Upload failed. File storage didn't accept the file, so nothing was saved. Try again in a few minutes.";
+export const PERMISSION = "onboarding.manage" as const;
 
 /** Every template with its task counts, active first then retired (E08-REQ-15). */
 export async function listOnboardingTemplates(actor: Actor | null): Promise<TemplateSummary[]> {
@@ -75,7 +68,7 @@ export async function listAssignableUsers(actor: Actor | null): Promise<Assignab
   return getDb().transaction((tx) => listAssignableUsersTx(tx));
 }
 
-const invalid = <T>(error: Parameters<typeof fieldErrors>[0]) => fail<T>("invalid_input", "Check the highlighted fields.", fieldErrors(error));
+export const invalid = <T>(error: Parameters<typeof fieldErrors>[0]) => fail<T>("invalid_input", "Check the highlighted fields.", fieldErrors(error));
 
 /** Two saves of one name at once: the unique index refuses the second with the same answer. */
 function templateResult<T>(error: unknown): ActionResult<T> {
@@ -247,115 +240,4 @@ export async function moveOnboardingTask(actor: Actor | null, taskId: string, di
   if (!onboardingTaskIdSchema.safeParse(taskId).success) return fail("not_found", TASK_GONE);
   if (direction !== "up" && direction !== "down") return fail("invalid_input", "Choose up or down.");
   return changeTask(actor, "task_moved", (tx, userId) => moveTaskTx(tx, taskId, userId, direction));
-}
-
-export type StoredCompanyFile = { id: string; fileName: string; mediaType: DocumentMediaType; byteSize: number };
-
-/** The upload route's permission check, before it reads the body, so a refused request is recorded unread. */
-export async function checkCompanyFileAccess(actor: Actor | null): Promise<ActionResult<never> | null> {
-  return permissionFirst<never>(actor, PERMISSION, "onboarding.company_file.added", { type: "company_file" });
-}
-
-/**
- * E08-REQ-18: stores a file for a template task with the document rules of
- * `src/core/document-types.ts` (types and the 25 MB limit). It is a company
- * file, not an applicant document. Order: permission → validate → store → one
- * transaction (row + `onboarding.company_file.added` with the media type and
- * size, never the name). A failed transaction deletes the stored object.
- */
-export async function addCompanyFile(actor: Actor | null, file: { name: string; bytes: Uint8Array }): Promise<ActionResult<StoredCompanyFile>> {
-  const refused = await checkCompanyFileAccess(actor);
-  if (refused) return refused;
-  const check = checkDocumentFile(file.name, file.bytes.byteLength, file.bytes);
-  if (!check.ok) return fail("file_refused", check.message, { file: check.message }, { reason: check.reason });
-
-  const id = uuidv7();
-  const storageKey = companyFileKeyFor(id);
-  let store: FileStore;
-  try {
-    store = getFileStore();
-    await store.put(storageKey, file.bytes, { contentType: contentTypeFor(check.mediaType), size: file.bytes.byteLength });
-  } catch (error) {
-    console.error("onboarding.company_file.store_failed", errorFields(error));
-    return fail("storage_failed", STORAGE_FAILED);
-  }
-  const stored: StoredCompanyFile = { id, fileName: check.fileName, mediaType: check.mediaType, byteSize: file.bytes.byteLength };
-  try {
-    await withAccess(
-      actor,
-      {
-        permission: PERMISSION,
-        action: "onboarding.company_file.added",
-        record: { type: "company_file", id },
-        details: { mediaType: stored.mediaType, sizeBytes: stored.byteSize },
-      },
-      async (tx, a) => {
-        await addCompanyFileTx(tx, a.userId, { id, storageKey, fileName: stored.fileName, mediaType: stored.mediaType, byteSize: stored.byteSize });
-        return stored;
-      },
-    );
-    return ok(stored);
-  } catch (error) {
-    try {
-      await store.delete(storageKey);
-    } catch (deleteError) {
-      console.error("onboarding.company_file.orphan_delete_failed", errorFields(deleteError));
-    }
-    return hiringResult(error);
-  }
-}
-
-/**
- * Lets go of a file uploaded for a task dialog that did not attach it. Needs `onboarding.manage`; a file a task uses
- * is left alone. No event: the upload recorded `onboarding.company_file.added`, and nothing readable changes.
- */
-export async function discardCompanyFile(actor: Actor | null, fileId: string): Promise<ActionResult<{ discarded: true }>> {
-  const refused = await permissionFirst<{ discarded: true }>(actor, PERMISSION, "onboarding.company_file.discarded", { type: "company_file", id: fileId });
-  if (refused) return refused;
-  try {
-    await getDb().transaction((tx) => discardCompanyFileTx(tx, fileId));
-    return ok({ discarded: true });
-  } catch (error) {
-    return hiringResult(error);
-  }
-}
-
-/** A company file's bytes for staff who manage onboarding (the template editor's file link). Null when unknown or removed. */
-export async function openCompanyFile(actor: Actor | null, fileId: string): Promise<{ body: ReadableStream<Uint8Array>; fileName: string; contentType: string; size: number } | null> {
-  await assertAccess(actor, { permission: PERMISSION, action: "onboarding.company_file.opened", record: { type: "company_file", id: fileId } });
-  const row = await getDb().transaction((tx) => companyFileForOpenTx(tx, fileId));
-  if (!row) return null;
-  try {
-    const stored = await getFileStore().get(row.storageKey);
-    return stored ? { body: stored.body, fileName: row.fileName, contentType: row.mediaType, size: stored.size } : null;
-  } catch (error) {
-    console.error("onboarding.company_file.open_failed", errorFields(error));
-    return null;
-  }
-}
-
-// Good to know (story 20.1) -------------------------------------------------------------------------------------------
-
-/** The questions and answers on every new hire's page. */
-export async function getGoodToKnow(actor: Actor | null): Promise<GoodToKnow> {
-  await assertAccess(actor, { permission: PERMISSION, action: "onboarding.good_to_know.read", record: { type: "onboarding_good_to_know" } });
-  return getDb().transaction((tx) => goodToKnowTx(tx));
-}
-
-/** Replaces the whole list. Event `onboarding.good_to_know.saved` with the count only, never the text. */
-export async function saveGoodToKnow(actor: Actor | null, input: unknown): Promise<ActionResult<{ saved: true }>> {
-  const action = "onboarding.good_to_know.saved";
-  const record = { type: "onboarding_good_to_know" };
-  const refused = await permissionFirst<{ saved: true }>(actor, PERMISSION, action, record);
-  if (refused) return refused;
-  const parsed = goodToKnowSchema.safeParse(input);
-  if (!parsed.success) return invalid(parsed.error);
-  try {
-    await withAccess<{ itemCount: number }>(actor, { permission: PERMISSION, action, record, details: (r) => ({ itemCount: r.itemCount }) }, (tx, a) =>
-      saveGoodToKnowTx(tx, a.userId, parsed.data),
-    );
-    return ok({ saved: true as const });
-  } catch (error) {
-    return hiringResult(error);
-  }
 }

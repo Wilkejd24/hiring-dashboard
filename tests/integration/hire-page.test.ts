@@ -9,7 +9,7 @@ import { APPLICANT_COOKIE, getApplicantPage, getFirstDayIcs, openApplicantLink }
 import { recordHire } from "@/src/access/moves";
 import { acknowledgeTask, getWelcomeTasks, tickTask } from "@/src/access/new-hire-tasks";
 import { addOnboardingTask, cancelOnboarding, editOnboardingTask, saveWelcomeDetails, startOnboarding } from "@/src/access/onboarding"; import { getHirePagePreview, getOnboarding } from "@/src/access/onboarding-reads"; import { sendWelcome } from "@/src/access/onboarding-welcome-send";
-import { getGoodToKnow, saveGoodToKnow } from "@/src/access/onboarding-templates";
+import { getGoodToKnow, saveGoodToKnow } from "@/src/access/good-to-know";
 import { saveRoleTeam } from "@/src/access/role-team";
 import { user } from "@/src/core/schema";
 import { countdownLabel, nextTask } from "@/src/hiring/hire-page-model";
