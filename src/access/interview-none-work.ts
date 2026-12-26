@@ -5,7 +5,8 @@ import { lockInterviewTx, parseNoneWorkNote } from "@/src/hiring/interview-offer
 import { interview } from "@/src/hiring/schema";
 import { type Tx } from "@/src/platform/db";
 import { recordCappedRefusal, withApplicantAccess } from "./applicant";
-import { type Context, PICK_NOT_OFFERED } from "./interview-pick";
+import { PICK_NOT_OFFERED } from "./interview-pick";
+import type { Context } from "./interview-pick-times";
 
 // ---------------------------------------------------------------------------
 // None of these work (E14-REQ-44)

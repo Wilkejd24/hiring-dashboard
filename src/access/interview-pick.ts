@@ -18,7 +18,7 @@ import { GoogleCalendarError } from "@/src/platform/google-calendar/errors";
 import { teamBusy } from "./team-availability";
 import { recordCappedRefusal, withApplicantAccess } from "./applicant";
 import { calendarStateTx } from "./interviews";
-import { offerSpan } from "./interview-pick-times";
+import { offerSpan, type Context } from "./interview-pick-times";
 
 /**
  * Epic 14, story 14.5 (E14-REQ-42..44): the candidate's side of "pick a time". Every call takes the
@@ -30,8 +30,6 @@ import { offerSpan } from "./interview-pick-times";
 
 export const PICK_TAKEN = "That time was just taken. Pick another.";
 export const PICK_NOT_OFFERED = "These times are no longer open. We'll send new ones if you need them.";
-
-export type Context = { ip: string | null; now?: Date };
 
 // ---------------------------------------------------------------------------
 // The pick (E14-REQ-43)

@@ -14,7 +14,8 @@ import { googleErrorKind } from "@/src/platform/google-calendar/errors";
 import { teamBusy } from "./team-availability";
 import { withApplicantAccess } from "./applicant";
 import { calendarStateTx, type CalendarState } from "./interviews";
-import type { Context } from "./interview-pick";
+
+export type Context = { ip: string | null; now?: Date };
 
 export type PickDay = { date: string; label: string; starts: string[] };
 
