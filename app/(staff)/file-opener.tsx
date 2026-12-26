@@ -8,7 +8,7 @@ import { mayLeave } from "./leaving";
 const FileSheet = dynamic(() => import("./file-sheet"), { ssr: false });
 
 /** Routes that answer a file, not a page. A link with `download` is one too. */
-const FILE_ROUTE = /^\/(files\/|records\/export\/|receipts\/export|receipts\/finance\/export|receipts\/mileage\/report|receipts\/(finance\/)?files\/|settings\/onboarding\/files\/)/;
+const FILE_ROUTE = /^\/(files\/|records\/export\/|receipts\/export|receipts\/finance\/export|receipts\/mileage\/report|receipts\/(finance\/)?files\/|settings\/onboarding\/files\/|communications\/requests\/(files\/|[^/]+\/files$))/;
 
 /** Opened from its icon: no browser bar, so no Back and no way out of a file shown in its place. */
 export const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;

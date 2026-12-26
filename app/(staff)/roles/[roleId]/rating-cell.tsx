@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { applicationRatings, ratingLabel, type ApplicationRating } from "@/src/hiring/model";
-import { setRatingAction } from "../actions";
+import { setRatingAction } from "../rating-actions";
 import { RatingBadge } from "../badges";
 
 /**

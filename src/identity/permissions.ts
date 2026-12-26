@@ -68,6 +68,10 @@ export const permissions = [
   "communications.connect",
   // Story 19.22: see and do a job someone gave to this person. Everyone, with or without the module.
   "communications.own_job",
+  // Epic 24, time off: ask for it and see one's own. Everyone; who answers is a setting, not a permission.
+  "time_off.use",
+  // Choosing who answers (Settings → Time off). Admins only.
+  "time_off.set_up",
 ] as const;
 export type Permission = (typeof permissions)[number];
 
@@ -116,6 +120,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<AppRole, readonly Permission[]>> 
     "receipts.move",
     "communications.manage",
     "communications.connect",
+    "time_off.set_up",
     ...HIRING_MANAGER,
   ],
   hiring_manager: HIRING_MANAGER,
@@ -144,7 +149,7 @@ export const FINANCE_PERMISSIONS: readonly Permission[] = ["receipts.finance", "
 export const COMMUNICATIONS_PERMISSIONS: readonly Permission[] = ["communications.manage"];
 
 /** What everyone who can sign in may do. */
-export const EVERYONE_PERMISSIONS: readonly Permission[] = ["communications.own_job"];
+export const EVERYONE_PERMISSIONS: readonly Permission[] = ["communications.own_job", "time_off.use"];
 
 /** What one person may do is decided from these. Anything left out, or not a level there is, counts as off. */
 export type Access = {

@@ -169,7 +169,7 @@ describe("staff screens", () => {
     "app/(staff)/module-colors.ts",
     "app/(staff)/dark-colors.ts",
     // A picture's own paper, and the code to paste into the church's website.
-    "app/(staff)/receipts/process.ts",
+    "app/ui/picture.ts",
     "app/(staff)/receipts/practice/sample.ts",
     "app/(staff)/settings/website/kit.ts",
   ];

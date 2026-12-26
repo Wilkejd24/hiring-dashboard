@@ -21,3 +21,7 @@ Drawn with the portal's own components and colors.
 - **Google and Planning Center:** nothing is written to either in the first version. Days still to come are added once in the portal, and typing them into Planning Center stops.
 - **Days are listed, not counted.** Staff work different weekdays, so a total would be wrong without more set-up.
 - **The month calendar with everyone's days** is for whoever approves. All staff see Who's off on Home.
+
+## Built (first part: asking and answering)
+
+The `built-*.jpg` pictures are the real screens, with made-up people.

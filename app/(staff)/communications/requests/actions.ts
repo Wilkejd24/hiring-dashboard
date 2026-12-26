@@ -2,9 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { actorFromSession, isAccessRefused } from "@/src/access";
+import { discardUpload } from "@/src/access/attachment-uploads";
+import { addAttachments, removeAttachment } from "@/src/access/communication-attachments";
 import { changeRequest, declineRequest, markAnswersSeen, sendRequest, takeBackRequest } from "@/src/access/communication-requests";
 import { askTheAsker, sayYes, setJobDone, settleChange, writeBack, type YesInput } from "@/src/access/communication-answers";
 import { addJob, askForFacts, checkFacts, markSent, removeJob, saveBrief } from "@/src/access/communications-design";
+import type { AttachmentInput } from "@/src/communications/attachment-model";
 import type { BriefValues } from "@/src/communications/design";
 import type { JobKind } from "@/src/communications/request";
 import type { RequestInput } from "@/src/communications/model";
@@ -92,4 +95,18 @@ export async function addJobAction(requestId: string, kind: JobKind) {
 
 export async function removeJobAction(jobId: string) {
   return run((actor) => removeJob(actor, jobId));
+}
+
+export async function addAttachmentsAction(requestId: string, items: AttachmentInput[]) {
+  return run((actor) => addAttachments(actor, requestId, items));
+}
+
+export async function removeAttachmentAction(id: string) {
+  return run((actor) => removeAttachment(actor, id));
+}
+
+/** A file picked and then taken out again before anything was sent: nothing on a page changes. */
+export async function discardUploadAction(id: string) {
+  const actor = actorFromSession(await requireStaffSession());
+  await discardUpload(actor, id).catch((error) => console.error("communications request action failed", errorFields(error)));
 }

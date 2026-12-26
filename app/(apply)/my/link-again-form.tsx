@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { EmailInput } from "@/app/ui/contact-inputs";
 import { emailError } from "@/src/core/email-format";
+import { control } from "../field-styles";
 
 type Answer = { ok: true; message: string } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
 
@@ -72,7 +73,7 @@ export function LinkAgainForm() {
           required
           onCheck={setError}
           maxLength={254}
-          className="block min-h-11 w-full rounded-(--radius) border border-border bg-surface px-3 py-2 text-base text-text placeholder:text-text-muted hover:border-border-strong focus:border-brand aria-[invalid=true]:border-danger-solid"
+          className={control}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "link-again-error" : undefined}
         />

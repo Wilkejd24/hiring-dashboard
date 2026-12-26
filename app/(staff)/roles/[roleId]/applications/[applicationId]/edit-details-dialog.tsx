@@ -2,7 +2,8 @@
 
 import Link from "@/app/ui/link";
 import { useActionState, useState } from "react";
-import { updateApplicantAction, type FormState } from "../../../actions";
+import { updateApplicantAction } from "../../../candidate-actions";
+import type { FormState } from "../../../hiring-action-guard";
 import { EmailInput, PhoneInput } from "@/app/ui/contact-inputs";
 import { formatPhone } from "@/src/core/phone-format";
 import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton, useUnsavedGuard, useChanged } from "../../../ui";

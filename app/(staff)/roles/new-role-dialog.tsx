@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { createRoleAction, type FormState } from "./actions";
+import { createRoleAction } from "./role-actions";
+import type { FormState } from "./hiring-action-guard";
 import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton, useUnsavedGuard, useFormChanged } from "./ui";
 
 /** E02-UX-04: + New role → title and the two flags → Create draft. */

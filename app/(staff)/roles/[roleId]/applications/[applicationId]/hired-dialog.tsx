@@ -3,11 +3,11 @@
 import { useEffect, useState, useTransition } from "react";
 import type { HirePrep } from "@/src/hiring/hire-start-date";
 import { formatChurchDate } from "../../../../format";
-import { hirePrepAction, moveAction } from "../../../actions";
-import { StatusDialog, type Item } from "../../status-menu";
+import { hirePrepAction, moveAction } from "../../../move-actions";
+import { StatusDialog, type Item } from "../../status-dialog";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";
-import { announceDecision } from "./messages-card";
-import type { Candidate } from "./move-menu";
+import { announceDecision } from "./move-announcements";
+import type { Candidate } from "./move-wording";
 
 const CLOSE_OUT: Item = { kind: "closeOut", label: "Mark filled…", to: "filled" };
 const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";

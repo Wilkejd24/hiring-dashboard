@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { applicationRatings, ratingLabel, type ApplicationRating } from "@/src/hiring/model";
-import { setRatingAction, type FormState } from "../../../actions";
+import { setRatingAction } from "../../../rating-actions";
+import type { FormState } from "../../../hiring-action-guard";
 import { RatingBadge } from "../../../badges";
 import { select } from "@/app/ui/styles";
 import { announceSaved, ErrorBox, inputClass, useUnsavedGuard } from "../../../ui";
