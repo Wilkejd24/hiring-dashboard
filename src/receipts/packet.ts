@@ -1,9 +1,12 @@
-import { drawImage, PDFDocument, PDFRef, StandardFonts, rgb, degrees, type PDFEmbeddedPage, type PDFFont, type PDFPage } from "pdf-lib";
+import { drawImage, PDFDocument, PDFRef, StandardFonts, degrees, type PDFEmbeddedPage, type PDFPage } from "pdf-lib";
 import { churchDate } from "../core/church-date";
 import { handInTotals, many, type HandInReceipt, type HandInTrip } from "./hand-in-model";
 import { formatMiles, formatRate } from "./mileage";
 import { formatCents } from "./money";
 import { shortPlace } from "./trip-model";
+import { day, fit, FILL, FOOT, INK, MARGIN, MUTED, PAGE_H, PAGE_W, RIGHT, RULE, safeText, sameDay, WIDTH } from "./pdf-style";
+import { jpegSize } from "./jpeg-size";
+import { streamOf, write, type Photo } from "./pdf-stream";
 
 /**
  * The PDF of receipts and trips (story 21.4), laid out as the old app's packet and mileage report: a summary with own
@@ -52,80 +55,8 @@ export class PacketFileError extends Error {
 /** PDF receipts are read into memory whole; past this many bytes in all, the rest are named but not included. */
 export const PACKET_PDF_BYTES = 30 * 1024 * 1024;
 
-export const PAGE_W = 612;
-export const PAGE_H = 792;
-export const MARGIN = 36;
-export const RIGHT = PAGE_W - MARGIN;
-export const WIDTH = PAGE_W - 2 * MARGIN;
-export const FOOT = MARGIN + 24;
-export const INK = rgb(0.19, 0.18, 0.18);
-export const MUTED = rgb(0.42, 0.4, 0.38);
-export const RULE = rgb(0.86, 0.84, 0.81);
-export const FILL = rgb(0.96, 0.95, 0.93);
+export { base64Within } from "./base64-within";
 
-export const day = (iso: string | null) => (iso ? `${iso.slice(5, 7)}/${iso.slice(8, 10)}/${iso.slice(0, 4)}` : "-");
-
-/** Replaces what the built-in font cannot draw. */
-export function safeText(font: PDFFont) {
-  const map: Record<string, string> = { "→": "to", "‘": "'", "’": "'", "“": '"', "”": '"', "–": "-", "—": "-", "…": "...", "•": "-" };
-  const known = new Map<string, boolean>();
-  const supported = (ch: string) => {
-    let v = known.get(ch);
-    if (v === undefined) {
-      try {
-        font.encodeText(ch);
-        v = true;
-      } catch {
-        v = false;
-      }
-      known.set(ch, v);
-    }
-    return v;
-  };
-  return (s: string) =>
-    Array.from(s.replace(/\s+/g, " ").replace(/[→‘’“”–—…•]/g, (c) => map[c]!))
-      .map((ch) => (supported(ch) ? ch : "?"))
-      .join("");
-}
-
-export function fit(text: string, font: PDFFont, size: number, max: number): string {
-  if (font.widthOfTextAtSize(text, size) <= max) return text;
-  let t = text;
-  while (t.length > 1 && font.widthOfTextAtSize(`${t}...`, size) > max) t = t.slice(0, -1);
-  return `${t.trimEnd()}...`;
-}
-
-/** Width and height of a JPEG and its colour channels, from its frame header. */
-export function jpegSize(b: Uint8Array): { width: number; height: number; channels: number } | null {
-  if (b[0] !== 0xff || b[1] !== 0xd8) return null;
-  let i = 2;
-  while (i + 9 < b.length) {
-    if (b[i] !== 0xff) return null;
-    const marker = b[i + 1]!;
-    if (marker === 0xff) {
-      i++;
-      continue;
-    }
-    const length = (b[i + 2]! << 8) | b[i + 3]!;
-    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
-      const height = (b[i + 5]! << 8) | b[i + 6]!;
-      const width = (b[i + 7]! << 8) | b[i + 8]!;
-      const channels = b[i + 9]!;
-      return width && height && (channels === 1 || channels === 3) ? { width, height, channels } : null;
-    }
-    i += 2 + length;
-  }
-  return null;
-}
-
-/** The file's own dates, to the day: the same things printed twice in a day are the same bytes, so an email tried again is the same email. */
-export function sameDay(doc: PDFDocument, at: Date) {
-  const date = new Date(`${churchDate(at)}T12:00:00Z`);
-  doc.setCreationDate(date);
-  doc.setModificationDate(date);
-}
-
-type Photo = { load: () => Promise<Uint8Array | null>; width: number; height: number; channels: number };
 type Item = { kind: "photo"; photo: Photo } | { kind: "page"; page: PDFEmbeddedPage } | { kind: "missing"; note: string };
 
 export async function buildPacket(input: PacketInput): Promise<ReadableStream<Uint8Array>> {
@@ -337,90 +268,3 @@ export async function buildPacket(input: PacketInput): Promise<ReadableStream<Ui
   await doc.flush();
   return streamOf(write(doc, photos));
 }
-
-/** The file, object by object: what pdf-lib holds, then each photo as it is read. */
-async function* write(doc: PDFDocument, photos: { ref: PDFRef; photo: Photo }[]): AsyncGenerator<Uint8Array> {
-  const encoder = new TextEncoder();
-  const offsets = new Map<number, number>();
-  let at = 0;
-  const count = (chunk: Uint8Array) => {
-    at += chunk.byteLength;
-    return chunk;
-  };
-  yield count(new Uint8Array([...encoder.encode("%PDF-1.7\n%"), 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
-  for (const [ref, object] of doc.context.enumerateIndirectObjects()) {
-    const head = encoder.encode(`${ref.objectNumber} 0 obj\n`);
-    const tail = encoder.encode("\nendobj\n");
-    const chunk = new Uint8Array(head.length + object.sizeInBytes() + tail.length);
-    chunk.set(head);
-    const written = object.copyBytesInto(chunk, head.length);
-    chunk.set(tail, head.length + written);
-    offsets.set(ref.objectNumber, at);
-    yield count(chunk);
-  }
-  for (const { ref, photo } of photos) {
-    // A photo gone since the pages were laid out fails the whole file, rather than sending one with a hole in it.
-    const bytes = await photo.load();
-    if (!bytes) throw new Error("receipt.packet_photo_missing");
-    offsets.set(ref.objectNumber, at);
-    yield count(
-      encoder.encode(
-        `${ref.objectNumber} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${photo.width} /Height ${photo.height} /ColorSpace ${photo.channels === 1 ? "/DeviceGray" : "/DeviceRGB"} /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.byteLength} >>\nstream\n`,
-      ),
-    );
-    yield count(bytes);
-    yield count(encoder.encode("\nendstream\nendobj\n"));
-  }
-  const size = Math.max(...offsets.keys()) + 1;
-  const entry = (n: number) => (offsets.has(n) ? `${String(offsets.get(n)).padStart(10, "0")} 00000 n \n` : "0000000000 65535 f \n");
-  const table = Array.from({ length: size }, (_, n) => entry(n)).join("");
-  const { Root, Info } = doc.context.trailerInfo;
-  yield encoder.encode(`xref\n0 ${size}\n${table}trailer\n<< /Size ${size} /Root ${Root} ${Info ? `/Info ${Info} ` : ""}>>\nstartxref\n${at}\n%%EOF\n`);
-}
-
-function streamOf(chunks: AsyncGenerator<Uint8Array>): ReadableStream<Uint8Array> {
-  return new ReadableStream({
-    async pull(controller) {
-      const next = await chunks.next();
-      if (next.done) controller.close();
-      else controller.enqueue(next.value);
-    },
-    async cancel() {
-      await chunks.return(undefined);
-    },
-  });
-}
-
-/**
- * The whole file as base64 for an email's attachment, in pieces that follow each other, or null when it is larger than
- * `most` bytes. Each piece is turned into text as it comes and let go, so the file is held once.
- */
-export async function base64Within(stream: ReadableStream<Uint8Array>, most: number): Promise<string[] | null> {
-  const reader = stream.getReader();
-  const pieces: string[] = [];
-  let total = 0;
-  let left = new Uint8Array(0);
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > most) {
-      await reader.cancel();
-      return null;
-    }
-    // Base64 is made of threes: what is over waits for the next piece.
-    const need = left.byteLength ? Math.min(3 - left.byteLength, value.byteLength) : 0;
-    const head = new Uint8Array(left.byteLength + need);
-    head.set(left);
-    head.set(value.subarray(0, need), left.byteLength);
-    if (head.byteLength === 3 || !head.byteLength) {
-      const whole = need + Math.floor((value.byteLength - need) / 3) * 3;
-      pieces.push(text64(head), text64(value.subarray(need, whole)));
-      left = value.slice(whole);
-    } else left = head;
-  }
-  pieces.push(text64(left));
-  return pieces;
-}
-
-const text64 = (b: Uint8Array) => Buffer.from(b.buffer, b.byteOffset, b.byteLength).toString("base64");

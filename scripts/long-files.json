@@ -41,7 +41,6 @@
   "src/hiring/schema.ts": 1465,
   "src/hiring/share-links.ts": 629,
   "src/hiring/steps.ts": 698,
-  "src/receipts/packet.ts": 426,
   "src/receipts/schema.ts": 374,
   "tests/e2e/apply.spec.ts": 311,
   "tests/e2e/communication-requests.spec.ts": 307,

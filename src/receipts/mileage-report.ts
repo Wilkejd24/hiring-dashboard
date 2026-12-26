@@ -3,7 +3,7 @@ import { churchDate } from "../core/church-date";
 import { many } from "./hand-in-model";
 import { formatMiles, formatRate, summarizeTrips } from "./mileage";
 import { formatCents } from "./money";
-import { day, FILL, fit, FOOT, INK, MARGIN, MUTED, PAGE_H, PAGE_W, RIGHT, RULE, safeText, sameDay, WIDTH } from "./packet";
+import { day, FILL, fit, FOOT, INK, MARGIN, MUTED, PAGE_H, PAGE_W, RIGHT, RULE, safeText, sameDay, WIDTH } from "./pdf-style";
 import { csvOf, workbook, type Cell } from "./spreadsheet";
 import { shortPlace, type TripEnd } from "./trip-model";
 
