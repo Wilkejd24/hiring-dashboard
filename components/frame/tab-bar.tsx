@@ -4,7 +4,7 @@ import Link from "@/components/controls/link";
 import { usePageChange } from "@/components/page-changes/page-change";
 import { usePathname } from "next/navigation";
 import { BookOpen, BriefcaseBusiness, Calendar, Car, ChartPie, Inbox, List, ListChecks, LOGO, Plus, Search, Users } from "@/components/icons/icons";
-import { AddReceipt, quickAdd } from "@/app/(staff)/receipts/add-receipt";
+import { AddReceipt, quickAdd } from "@/components/receipts/add-receipt";
 import { countLabel, countOf } from "@/components/menu/menu-count";
 import { CountBadge, useMenuCounts } from "@/components/menu/menu-counts";
 import { useFramePath, useOnePress } from "@/components/page-changes/frame-path";

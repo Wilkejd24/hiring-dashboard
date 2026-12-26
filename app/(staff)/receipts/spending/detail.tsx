@@ -2,7 +2,7 @@ import { ChevronRight } from "@/components/icons/icons";
 import Link from "@/components/controls/link";
 import type { PersonTotal, Spending } from "@/data/access/receipts-spending";
 import { formatCents } from "@/data/receipts/money";
-import { miles, tripCount, unratedNote } from "../mileage/format";
+import { miles, tripCount, unratedNote } from "../mileage-format";
 
 const shortDate = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
 

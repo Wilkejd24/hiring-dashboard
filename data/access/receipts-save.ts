@@ -13,7 +13,8 @@ import { cents } from "@/data/receipts/reading";
 import { receipt, receiptAccountChoice, receiptSplit } from "@/data/receipts/schema";
 import { normalizeVendor } from "@/data/receipts/vendor";
 import { type Actor } from "./index";
-import { changeableTx, handInDetails, isId, own, stateFor } from "./receipts-own";
+import { changeableTx, handInDetails, own, stateFor } from "./receipts-own";
+import { isId } from "@/data/core/ids";
 
 export type SaveReceiptInput = {
   vendor: string;

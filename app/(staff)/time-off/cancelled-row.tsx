@@ -4,7 +4,7 @@ import { LOGO } from "@/components/icons/icons";
 import { button } from "@/components/controls/styles";
 import type { Cancelled } from "@/data/access/time-off-views";
 import { daysWords } from "@/data/time-off/model";
-import { useSave } from "../communications/use-save";
+import { useSave } from "@/components/forms/use-save";
 import { markCancelSeenAction } from "./actions";
 import { Problem } from "./problem";
 

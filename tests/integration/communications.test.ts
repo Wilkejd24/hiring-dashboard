@@ -23,7 +23,7 @@ import { updateUser } from "@/data/access/users";
 import { can } from "@/data/identity/permissions";
 import { staffSessionFrom } from "@/data/identity/session";
 import { modulesFor } from "@/components/menu/modules";
-import { settingsFor } from "@/app/(staff)/settings/list";
+import { settingsFor } from "@/components/menu/settings-list";
 import { accessFor, actorFor, addUser, auditEvents, giveCommunicationsTo, type OpenTo, ownerDb, resetDatabase, setCommunicationsManager, signIn } from "./helpers";
 
 const request = vi.hoisted(() => ({ cookie: "" }));

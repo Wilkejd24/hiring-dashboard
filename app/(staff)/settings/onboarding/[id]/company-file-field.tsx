@@ -4,7 +4,8 @@
 
 import type { RefObject } from "react";
 import { DOCUMENT_ACCEPT, DOCUMENT_HINT, formatFileSize } from "@/data/core/document-types";
-import { FieldError, secondaryButton, textButton } from "../../../roles/ui";
+import { FieldError } from "@/components/forms/form-messages";
+import { secondaryButton, textButton } from "@/components/controls/styles";
 
 export type UploadState = { status: "idle" } | { status: "uploading"; name: string } | { status: "error"; message: string };
 

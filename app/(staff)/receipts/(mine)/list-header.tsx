@@ -3,7 +3,7 @@
 import { Car, Plus } from "@/components/icons/icons";
 import Link from "@/components/controls/link";
 import { button } from "@/components/controls/styles";
-import { AddReceipt, type AddPractice } from "../add-receipt";
+import { AddReceipt, type AddPractice } from "@/components/receipts/add-receipt";
 
 /** The title of My receipts with its buttons. On a phone the + in the bottom bar does what they do. */
 export function ListHeader({ userId, trip, practice }: { userId: string; trip?: string; practice?: AddPractice }) {

@@ -4,8 +4,11 @@ import { useState, useTransition } from "react";
 import type { NewHire } from "@/data/access/onboarding-staff";
 import { QUICK_WORD_QUESTIONS } from "@/data/hiring/quick-word-model";
 import { formatDay } from "@/components/formatting/format";
-import { announceSaved, ErrorBox, textButton } from "../../roles/ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { textButton } from "@/components/controls/styles";
 import { markAnswerReadAction } from "./actions";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 type Answers = NonNullable<NewHire["answers"]>;
 
@@ -39,7 +42,7 @@ function Answer({ applicationId, firstName, answer: a, canMarkRead }: { applicat
         if (result.ok) announceSaved("Marked as read");
         else setError(result.error.message);
       } catch {
-        setError("Couldn't save. Check your connection and try again.");
+        setError(COULD_NOT_SAVE);
       }
     });
   }

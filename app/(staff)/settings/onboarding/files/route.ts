@@ -5,6 +5,7 @@ import { errorFields } from "@/data/core/log";
 import { fail, type ActionResult } from "@/data/core/result";
 import { isSameOrigin } from "@/data/http/same-origin";
 import { staffSessionFrom } from "@/data/identity/session";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +44,7 @@ export async function POST(request: Request): Promise<Response> {
     if (refused) return json(refused);
   } catch (error) {
     console.error("onboarding file upload failed", errorFields(error));
-    return json(fail("save_failed", "Couldn't save. Check your connection and try again."));
+    return json(fail("save_failed", COULD_NOT_SAVE));
   }
 
   // A body without a length (chunked) would be read whole before any check: refuse it.
@@ -67,6 +68,6 @@ export async function POST(request: Request): Promise<Response> {
     return json(await addCompanyFile(actor, { name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) }));
   } catch (error) {
     console.error("onboarding file upload failed", errorFields(error));
-    return json(fail("save_failed", "Couldn't save. Check your connection and try again."));
+    return json(fail("save_failed", COULD_NOT_SAVE));
   }
 }

@@ -1,5 +1,5 @@
 import { requireStaffSession } from "@/data/identity/session";
-import { settingsFor } from "./list";
+import { settingsFor } from "@/components/menu/settings-list";
 import { SettingsFrame } from "./settings-frame";
 
 export const dynamic = "force-dynamic";

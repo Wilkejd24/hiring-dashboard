@@ -6,7 +6,7 @@ import { startTransition, useState } from "react";
 import type { useRouter } from "next/navigation";
 import { acceptsByName } from "@/data/core/document-types";
 import type { ActionResult } from "@/data/core/result";
-import { FORBIDDEN, sendFile } from "./send-file";
+import { FORBIDDEN, sendFile } from "@/components/files/send-file";
 
 type Uploading = { key: string; name: string; percent: number };
 export type Refused = { key: string; name: string; cause: string };

@@ -3,7 +3,8 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, doublePrecision, index, integer, pgTable, text, unique } from "drizzle-orm/pg-core";
 import { tripStates, type TripState } from "./model";
-import { createdAt, day, id, listOf, oldId, owner, updatedAt, utc } from "./schema-columns";
+import { utc } from "../core/column-types";
+import { createdAt, day, id, listOf, oldId, owner, updatedAt } from "./schema-columns";
 
 /** Where a trip starts and ends: a label, and a point when the place was picked from a search. */
 const places = () => ({

@@ -3,9 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatDay } from "@/components/formatting/format";
-import { Dialog, ErrorBox, primaryButton, textButton } from "../../../ui";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { primaryButton, textButton } from "@/components/controls/styles";
 import { eraseDocumentAction } from "./document-actions";
-import { FORBIDDEN } from "./send-file";
+import { FORBIDDEN } from "@/components/files/send-file";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 export type RemovedFile = { id: string; fileName: string; removedAt: Date };
 
@@ -33,7 +36,7 @@ export function RemovedFiles({ applicantName, files, onErased }: { applicantName
       router.refresh();
       return;
     }
-    setError(result?.error.code === "forbidden" && !result.error.message ? FORBIDDEN : (result?.error.message ?? "Couldn't save. Check your connection and try again."));
+    setError(result?.error.code === "forbidden" && !result.error.message ? FORBIDDEN : (result?.error.message ?? COULD_NOT_SAVE));
   }
 
   if (files.length === 0) return null;

@@ -4,10 +4,13 @@ import { useState } from "react";
 import { Card } from "@/components/display/card";
 import { formatRate, IRS_RATES_URL, type Rate } from "@/data/receipts/mileage";
 import { RATE_CHECK_MONTHS } from "@/data/receipts/model";
-import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, useChanged, useUnsavedGuard } from "../../roles/ui";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, secondaryButton } from "@/components/controls/styles";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { label } from "./field-label";
 import { confirmMileageRateAction, saveMileageRateAction, setRateCheckMonthsAction } from "./actions";
-import { useSave } from "./use-save";
+import { useSave } from "@/components/forms/use-save";
 
 /** A church day written out, without the time zone moving it. */
 const written = (day: string) => new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));

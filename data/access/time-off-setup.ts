@@ -6,7 +6,8 @@ import { timeOff, timeOffSettings } from "@/data/time-off/schema";
 import { Refusal } from "./communications";
 import { assertAccess, isAccessRefused, withAccess, type Actor } from "./index";
 import { agreeWaitingTx } from "./time-off-agreed";
-import { CHECK, isId, text } from "./time-off-change";
+import { CHECK, text } from "./time-off-change";
+import { isId } from "@/data/core/ids";
 
 /** Who answers requests (`time_off.set_up`), and what someone who left did for time off. */
 

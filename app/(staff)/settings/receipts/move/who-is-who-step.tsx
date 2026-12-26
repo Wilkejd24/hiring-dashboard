@@ -5,7 +5,7 @@
 import { Card } from "@/components/display/card";
 import type { PortalChoice } from "@/data/access/receipts-move";
 import type { OldPerson } from "@/data/receipts/move/wire";
-import { inputClass } from "../../../roles/ui";
+import { inputClass } from "@/components/controls/styles";
 import type { Progress } from "./move-types";
 import { count } from "./move-wording";
 import { StepButtons } from "./step-buttons";

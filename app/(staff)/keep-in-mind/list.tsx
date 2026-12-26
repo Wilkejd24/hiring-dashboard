@@ -4,11 +4,13 @@ import Link from "@/components/controls/link";
 import { useState, useTransition } from "react";
 import { Card } from "@/components/display/card";
 import { EmptyState } from "@/components/display/empty-state";
-import { link } from "@/components/controls/styles";
-import { announceSaved, ErrorBox, inputClass, secondaryButton, textButton } from "../roles/ui";
+import { link, inputClass, secondaryButton, textButton } from "@/components/controls/styles";
+import { announceSaved } from "@/components/display/saved-message";
+import { ErrorBox } from "@/components/forms/form-messages";
 import { removeFromKeepInMindAction } from "./actions";
-import { AddToRoleDialog } from "./add-to-role-dialog";
-import { KeepDialog } from "./keep-dialog";
+import { AddToRoleDialog } from "@/components/keep-in-mind/add-to-role-dialog";
+import { KeepDialog } from "@/components/keep-in-mind/keep-dialog";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 /** Story 16.8: the one keep-in-mind list, searched in the browser (no names in the address). */
 
@@ -39,7 +41,7 @@ export function KeptList({ rows }: { rows: KeptRow[] }) {
         if (result.ok) announceSaved("Removed from Keep in mind");
         else setError(result.error.message);
       } catch {
-        setError("Couldn't reach the dashboard. Check your connection and try again.");
+        setError(CONNECTION);
       }
     });
   }

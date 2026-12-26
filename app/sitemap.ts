@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { listJobs } from "@/data/access/public";
-import { appOrigin } from "./(apply)/jobs/og/origin";
+import { appOrigin } from "../data/platform/origin";
 
 export const dynamic = "force-dynamic";
 

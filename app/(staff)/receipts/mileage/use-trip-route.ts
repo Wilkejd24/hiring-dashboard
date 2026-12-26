@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Mileage, TripView } from "@/data/access/receipts-mileage";
 import { recentPlaces, shortPlace, type TripEnd } from "@/data/receipts/trip-model";
 import { currentPoint, locationAllowed, lookupHere, lookupPlaces, lookupRoute } from "./lookup";
-import { type Shortcut } from "./place-field";
+import { type Shortcut } from "@/components/receipts/place-field";
 import type { TripPractice } from "./trip-form";
 
 const ROUTE_DOWN = "Couldn’t get the distance. Type the miles.";

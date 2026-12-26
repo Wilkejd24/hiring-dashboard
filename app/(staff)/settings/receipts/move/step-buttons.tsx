@@ -2,7 +2,7 @@
 
 // The button that goes on to the next step of the move, and Back.
 
-import { primaryButton, secondaryButton } from "../../../roles/ui";
+import { primaryButton, secondaryButton } from "@/components/controls/styles";
 import type { Progress } from "./move-types";
 import { ProgressLine } from "./progress-line";
 

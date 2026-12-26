@@ -23,10 +23,11 @@ import { parseCancelNote, type InterviewVia } from "@/data/hiring/interview-inpu
 import { runAfterResponse } from "@/data/http/after-response";
 import { deleteEvent } from "@/data/platform/google-calendar/events";
 import { automaticTemplateTx } from "@/data/comms/automatic-templates";
-import { type StaffSend, icalUidFor, firstWord, sendStaffInvites } from "./interview-invites";
+import { type StaffSend, icalUidFor, sendStaffInvites } from "./interview-invites";
 import { calendarStateTx } from "./interview-calendar-state";
 import { INTERVIEW_CANCEL_NEEDS_RECONNECT } from "./interview-refusals";
 import { dropSilently, googleFailure } from "./interview-google-events";
+import { firstNameOf } from "@/data/core/first-name";
 
 const CANCEL_ACTION = "interview.cancelled";
 
@@ -109,11 +110,11 @@ export async function cancelInterview(actor: Actor | null, interviewId: string, 
         if (context.email) {
           const mail = candidateCancelledEmail(
             {
-              firstName: firstWord(context.personName),
+              firstName: firstNameOf(context.personName),
               roleTitle: context.roleTitle,
               startsAt: row.startsAt,
               note: note.value,
-              schedulerFirstName: firstWord(scheduler?.name ?? a.name),
+              schedulerFirstName: firstNameOf(scheduler?.name ?? a.name),
               via,
               base: baseUrl,
             },

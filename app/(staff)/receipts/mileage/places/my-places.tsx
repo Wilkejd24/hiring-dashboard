@@ -6,10 +6,12 @@ import { button } from "@/components/controls/styles";
 import type { FoundPlace, SavedPlace } from "@/data/access/receipts-mileage";
 import type { ActionResult } from "@/data/core/result";
 import type { TripEnd } from "@/data/receipts/trip-model";
-import { ErrorBox, announceSaved } from "../../../roles/ui";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { announceSaved } from "@/components/display/saved-message";
 import { saveMyPlaceAction } from "../actions";
 import { currentPoint, lookupHere, lookupPlaces } from "../lookup";
-import { PlaceField } from "../place-field";
+import { PlaceField } from "@/components/receipts/place-field";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 const SEARCH_DOWN = "Place search isn’t answering. Try again in a minute.";
 const NEEDS_STREET = "Pick your street address. A town alone can go in “Search near”.";
@@ -49,7 +51,7 @@ function Mine({ which, title, hint, saved }: { which: "home" | "area"; title: st
     if (place && which === "home" && found.current.some((f) => f.label === place.label && f.precision === "area")) return setError(NEEDS_STREET);
     startTransition(async () => {
       const result = await saveMyPlaceAction(which, place).catch(() => null);
-      if (!result?.ok) return setError(result?.error.message ?? "Couldn't save. Check your connection and try again.");
+      if (!result?.ok) return setError(result?.error.message ?? COULD_NOT_SAVE);
       setPicked(place);
       setChanging(false);
       setCleared(!place);

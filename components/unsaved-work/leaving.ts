@@ -9,7 +9,7 @@ import { leavingOnPurpose } from "./save-problem";
  *
  * - A link: a click guard on the document. A form's own Cancel link carries `data-cancel` and closes at once.
  * - Code that changes the page (`router.push`, `router.back`): it calls `mayLeave` first.
- * - Escape on a dialog: `Dialog` (roles/ui.tsx) calls what `openedDialog` gave it. A form's own close button calls what
+ * - Escape on a dialog: `Dialog` (components/dialogs/dialog.tsx) calls what `openedDialog` gave it. A form's own close button calls what
  *   `useUnsavedGuard` returned.
  * - The browser's Back and Forward: see "Back and Forward" below.
  * - Reload and closing the tab: the browser's own question.

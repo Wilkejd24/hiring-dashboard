@@ -8,7 +8,7 @@ import { requireStaffSession } from "@/data/identity/session";
 import Link from "@/components/controls/link";
 import { dayCount } from "@/components/formatting/format";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../../ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { NotAvailable } from "../../role-header";
 import { ActivityTimeline } from "./activity";
 import { buildActivity } from "./activity-model";
@@ -24,11 +24,11 @@ import { offeredMove } from "./profile-offered-move";
 import { ProfilePager } from "./profile-pager";
 import { readProfile } from "./profile-reads";
 import { ProfileTabs, type ProfileTab } from "./profile-tabs";
+import { firstNameOf } from "@/data/core/first-name";
 
 export const dynamic = "force-dynamic";
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
 /**
  * The candidate profile (E02-UX-31..37, 52..72): one application. The header
@@ -75,7 +75,7 @@ export default async function CandidateProfilePage({
   const { documents, removedFiles, messages, contacts, lastContact, decisionTold, templates, onboardingView, rolePage, interviews, replies, scorecards, reasons } = data;
   const moves = can(who, "application.move") && !app.archived;
   const archives = can(who, "candidate.archive");
-  const first = firstName(app.person.name);
+  const first = firstNameOf(app.person.name);
   const startDate = onboardingView?.startDate ?? null;
   const noReplyInBand = Boolean(lastContact?.noContact) && reasons.some((r) => r.key === "no_reply");
   const stageText = stageLabelText(app.stage);

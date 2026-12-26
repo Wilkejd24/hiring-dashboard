@@ -9,11 +9,11 @@ import { listLeftPeople } from "@/data/access/leaving";
 import { getFinance, type HandInSummary } from "@/data/access/receipts-hand-in";
 import { countWords, handInTotals } from "@/data/receipts/hand-in-model";
 import { formatCents } from "@/data/receipts/money";
-import { SavedMessage } from "../../roles/ui";
-import { instantWords } from "../hand-in/words";
+import { SavedMessage } from "@/components/display/saved-message";
+import { instantWords } from "@/components/receipts/hand-in-words";
 import { CarriedMessage, MarkButton, UndoButton } from "./buttons";
 import { financeActor } from "./load";
-import { OpenPdf } from "./pdf-viewer";
+import { OpenPdf } from "../pdf-viewer";
 
 export const dynamic = "force-dynamic";
 

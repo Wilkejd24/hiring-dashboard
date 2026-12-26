@@ -4,7 +4,7 @@ import { getJob } from "@/data/access/public";
 import { CHURCH } from "@/data/core/church";
 import { jobPostingJsonLd, jsonLdScript } from "@/data/hiring/job-posting-schema";
 import { linkDescription } from "@/data/hiring/description";
-import { appOrigin } from "../og/origin";
+import { appOrigin } from "../../../../data/platform/origin";
 import { JobPosting } from "./job-posting";
 
 export const dynamic = "force-dynamic";

@@ -10,7 +10,7 @@ import { latestStageEntry } from "@/data/hiring/history";
 import { stageLabelText } from "@/data/hiring/setup-definition";
 import { can } from "@/data/identity/permissions";
 import { dayCount, formatChurchDate, formatDay, timeAgo } from "@/components/formatting/format";
-import { NO_CONTACT_CHIP, OutcomeBadge, StageName } from "../../../badges";
+import { NO_CONTACT_CHIP, OutcomeBadge, StageName } from "@/components/candidate/badges";
 import type { ProfileData } from "./profile-reads";
 import { RatingControl } from "./rating-control";
 import { StageStrip } from "./stage-strip";

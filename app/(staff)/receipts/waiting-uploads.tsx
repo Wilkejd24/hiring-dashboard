@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Card } from "@/components/display/card";
 import { button } from "@/components/controls/styles";
-import { QUEUE_CHANGED, remove, requestReading, send, waitingFor, type Waiting } from "./queue";
+import { QUEUE_CHANGED, remove, requestReading, send, waitingFor, type Waiting } from "@/components/receipts/queue";
 
 /**
  * The signed-in person's photos still on this phone (story 21.2), with Retry and Remove. `upload-sender.tsx` sends them

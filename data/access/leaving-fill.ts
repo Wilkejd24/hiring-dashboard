@@ -11,7 +11,7 @@ import { formatCents, parseCents } from "@/data/receipts/money";
 import { receipt, receiptFile, receiptSplit } from "@/data/receipts/schema";
 import { withAccess, type Actor } from "./index";
 import { departedTx, receiptsOpenTx, BACK, CLOSED } from "./leaving-departed";
-import { isId } from "./receipts-hand-in-access";
+import { isId } from "@/data/core/ids";
 
 const fillSchema = z.object({
   total: z.string().max(30).optional(),

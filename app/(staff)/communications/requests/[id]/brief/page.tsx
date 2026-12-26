@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "@/components/controls/link";
 import { getBrief } from "@/data/access/communications-design";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../../../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { load } from "../../../load";
 import { BriefForm } from "./brief-form";
 

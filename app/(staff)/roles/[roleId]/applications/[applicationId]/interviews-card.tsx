@@ -5,7 +5,7 @@ import type { InterviewsView } from "@/data/access/interviews";
 import type { InterviewItem } from "@/data/hiring/interview-list";
 import { formatChurchWhen } from "@/data/hiring/slots";
 import { InterviewerAnswers } from "./interviewer-answers";
-import { OfferedActions, type OfferedActionsContext } from "./offered-actions";
+import { OfferedActions, type OfferedActionsContext } from "@/components/candidate/offered-actions";
 import { Scorecards } from "./scorecards";
 import type { ScorecardView } from "@/data/access/scorecards";
 import { InterviewRowActions } from "./interview-row-actions";

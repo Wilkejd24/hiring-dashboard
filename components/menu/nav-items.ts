@@ -1,4 +1,4 @@
-import { settingsGroupOf } from "@/app/(staff)/settings/list";
+import { settingsGroupOf } from "@/components/menu/settings-list";
 
 export type NavKey = "home" | "hiring" | "today" | "roles" | "reports" | "keep-in-mind" | "onboarding" | "receipts" | "my-receipts" | "mileage" | "spending" | "finance" | "communications" | "this-week" | "comms-calendar" | "my-requests" | "new-hires" | "checklists" | "good-to-know" | "hiring-settings" | "receipts-settings" | "comms-settings" | "settings";
 /** `also`: sections this entry is marked for besides its own, where their module is not in the menu. */

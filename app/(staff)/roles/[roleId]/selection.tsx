@@ -7,14 +7,17 @@ import type { TemplateOption } from "@/data/access/messages";
 import type { Stage } from "@/data/hiring/setup-definition";
 import { COMPARE_MAX, COMPARE_MIN } from "@/data/hiring/compare-model";
 import Link from "@/components/controls/link";
-import { button } from "@/components/controls/styles";
-import { announceSaved, Dialog, ErrorBox, inputClass, secondaryButton, textButton } from "../ui";
+import { button, inputClass, secondaryButton, textButton } from "@/components/controls/styles";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
 import { DeclineDialog } from "./bulk-decline-dialog";
 import { MoveDialog } from "./bulk-move-dialog";
 import { SendDialog } from "./bulk-send-dialog";
 import type { Person } from "./use-bulk-run";
 import { CreateDialog } from "./create-share-link-dialog";
 import type { PickableCandidate } from "./share-link-picks";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /**
  * Story 7.15 (E07-REQ-88..90) and story 16.4: tick open candidates in the
@@ -127,7 +130,7 @@ export function SelectionBar({ roleId, people, stages, templates, share, compare
         announceSaved("Link updated");
         router.refresh();
       } catch {
-        setProblem("Couldn't save. Check your connection and try again.");
+        setProblem(COULD_NOT_SAVE);
       }
     });
   }

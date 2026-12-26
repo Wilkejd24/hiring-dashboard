@@ -8,13 +8,16 @@ import { mentionedIds, type Mentionable } from "@/data/hiring/mention-text";
 import { noteThreads, type NoteThread } from "@/data/hiring/note-threads";
 import { formatDay, formatDayTime } from "@/components/formatting/format";
 import { editNoteAction, replyToNoteAction } from "../../../note-actions";
-import type { FormState } from "../../../hiring-action-guard";
-import { announceSaved, ErrorBox, FieldError, primaryButton, textButton, useUnsavedGuard } from "../../../ui";
+import type { FormState } from "../../../../../../data/access/hiring-action-guard";
+import { announceSaved } from "@/components/display/saved-message";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { primaryButton, textButton } from "@/components/controls/styles";
+import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { mayDiscard } from "@/components/unsaved-work/leaving";
-import { MentionTextarea } from "./mention-textarea";
-import { openProfileDialog } from "./profile-dialogs";
+import { MentionTextarea } from "@/components/candidate/mention-textarea";
+import { openProfileDialog } from "@/components/candidate/profile-dialogs";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
-const SAVE_FAILED = "Couldn't save. Check your connection and try again.";
 const DISCARD = "Discard your unsaved note?";
 const inlineAction = "ml-1 px-1 text-[13px] font-semibold text-charcoal underline underline-offset-4";
 
@@ -138,7 +141,7 @@ function NoteForm({
       try {
         result = await submit(text, mentionedIds(text, people, picked));
       } catch {
-        setError({ message: SAVE_FAILED });
+        setError({ message: COULD_NOT_SAVE });
         return;
       }
       if (result?.ok) {

@@ -3,7 +3,7 @@
 // The move's fourth step: how far along it is, or how to carry on if it stopped.
 
 import { Card } from "@/components/display/card";
-import { primaryButton, secondaryButton } from "../../../roles/ui";
+import { primaryButton, secondaryButton } from "@/components/controls/styles";
 import type { Progress } from "./move-types";
 import { ProgressLine } from "./progress-line";
 

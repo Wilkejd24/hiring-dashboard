@@ -5,8 +5,8 @@
 import { EmailInput, PhoneInput } from "@/components/controls/contact-inputs";
 import { US_STATES } from "@/data/core/us-states";
 import { INTAKE_FIELDS } from "@/data/hiring/intake-form";
-import { FieldError } from "../../field-error";
-import { control as input, labelClass as label } from "../../field-styles";
+import { FieldError } from "@/components/assessments/field-error";
+import { control as input, labelClass as label } from "@/components/assessments/field-styles";
 import { section, sectionTitle } from "./application-section-styles";
 import type { Fields } from "./check-application";
 import { Required } from "./required-mark";

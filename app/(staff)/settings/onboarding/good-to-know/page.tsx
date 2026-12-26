@@ -4,7 +4,7 @@ import { getGoodToKnow } from "@/data/access/good-to-know";
 import { GOOD_TO_KNOW_MAX } from "@/data/hiring/hire-page-model";
 import { requireStaffSession } from "@/data/identity/session";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { SettingHeading } from "../../setting-heading";
 import { GoodToKnowForm } from "./form";
 

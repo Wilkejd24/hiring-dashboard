@@ -7,13 +7,14 @@ import { placeChip } from "@/data/communications/due";
 import type { PlaceRule } from "@/data/communications/model";
 import { dayWords } from "@/data/communications/next";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { AddButton, AddSpot, AddWindow } from "../add-window";
 import { load, one } from "../load";
-import { AskButton } from "../requests/ask-button";
-import { firstName, type PlanRow } from "../week";
+import { AskButton } from "../ask-button";
+import { type PlanRow } from "../week";
 import { WeekNav } from "../week-nav";
 import { EventsCard } from "./events-card";
+import { firstNameOf } from "@/data/core/first-name";
 
 export const dynamic = "force-dynamic";
 
@@ -39,9 +40,9 @@ const RANK: Tone[] = ["late", "due", "design", "plain", "ready"];
 function standing(r: PlanRow, today: string): { tone: Tone; words: string } {
   const chip = placeChip(r.state, r.due, today, r.design);
   if (chip.tone === "success") return { tone: "ready", words: "Ready" };
-  if (r.due.kind === "late") return { tone: "late", words: `${dayWords(r.day, today).words} · ${firstName(r.owner)}` };
+  if (r.due.kind === "late") return { tone: "late", words: `${dayWords(r.day, today).words} · ${firstNameOf(r.owner)}` };
   if (chip.tone === "design") return { tone: "design", words: "Waiting for the design" };
-  return chip.tone === "warning" ? { tone: "due", words: `${chip.words} · ${firstName(r.owner)}` } : { tone: "plain", words: firstName(r.owner) };
+  return chip.tone === "warning" ? { tone: "due", words: `${chip.words} · ${firstNameOf(r.owner)}` } : { tone: "plain", words: firstNameOf(r.owner) };
 }
 
 /** One line an item, however many of these places it is in: the most pressing of them speaks for it. */

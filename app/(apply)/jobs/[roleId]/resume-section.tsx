@@ -2,8 +2,8 @@
 
 import { APPLICATION_FILE_ACCEPT, APPLICATION_FILE_HINT } from "@/data/core/document-types";
 import { INTAKE_FIELDS } from "@/data/hiring/intake-form";
-import { FieldError } from "../../field-error";
-import { fileControl as fileInput, labelClass as label } from "../../field-styles";
+import { FieldError } from "@/components/assessments/field-error";
+import { fileControl as fileInput, labelClass as label } from "@/components/assessments/field-styles";
 import { section, sectionTitle } from "./application-section-styles";
 import type { Fields } from "./check-application";
 import { Required } from "./required-mark";

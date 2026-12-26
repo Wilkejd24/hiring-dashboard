@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Check, Compass, EllipsisVertical, Globe, Share, SquarePlus, ToggleRight } from "@/components/icons/icons";
 import { SegmentedControl } from "@/components/controls/segmented-control";
-import { Mark } from "../looks";
+import { Mark } from "@/components/getting-started/looks";
 
 type Line = { title: string; more?: ReactNode; Icon: typeof Share };
 

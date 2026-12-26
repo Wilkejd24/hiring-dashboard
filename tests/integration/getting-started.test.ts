@@ -7,7 +7,7 @@ import { startOverAction } from "@/app/(staff)/getting-started/actions";
 import GettingStartedPage from "@/app/(staff)/getting-started/page";
 import ReceiptsPage from "@/app/(staff)/receipts/(mine)/page";
 import PracticePage from "@/app/(staff)/receipts/practice/[step]/page";
-import { cardFor, nextStep, offers, STEPS, stepsFor } from "@/app/(staff)/getting-started/steps";
+import { cardFor, nextStep, offers, STEPS, stepsFor } from "@/components/getting-started/steps";
 import { modulesFor } from "@/components/menu/modules";
 import type { UserActor } from "@/data/access";
 import { clearProgress, readProgress, saveProgress } from "@/data/access/getting-started";

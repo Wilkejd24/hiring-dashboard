@@ -7,12 +7,12 @@ import type { ItemView } from "@/data/access/communications";
 import { listDays, longDay, monthDay, WEEKDAY_NAMES, weekdayOf } from "@/data/communications/days";
 import { dueOf, nextAhead, placeChip } from "@/data/communications/due";
 import { DETAIL_MAX, type ItemPlaceState, type PlaceRule } from "@/data/communications/model";
-import { mayDiscard } from "@/components/unsaved-work/leaving";
-import { ErrorBox, useChanged, useUnsavedGuard } from "../../roles/ui";
+import { mayDiscard, useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
+import { ErrorBox } from "@/components/forms/form-messages";
 import { addPlaceAction, changePlaceAction, removePlaceAction } from "../actions";
-import { PlaceGlyph } from "../place-icon";
+import { PlaceGlyph } from "@/components/communications/place-icon";
 import { StateChip } from "../state-chip";
-import { useSave } from "../use-save";
+import { useSave } from "@/components/forms/use-save";
 
 type ItemPlace = ItemView["itemPlaces"][number];
 

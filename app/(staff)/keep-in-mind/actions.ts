@@ -1,29 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession } from "@/data/access";
 import { keepInMind, removeFromKeepInMind } from "@/data/access/keep-in-mind";
 import { addToOtherRole, otherRoleOptions, type OtherRoleOptions } from "@/data/access/other-role";
-import { errorFields } from "@/data/core/log";
-import { fail, type ActionResult } from "@/data/core/result";
-import { requireStaffSession } from "@/data/identity/session";
+import { type ActionResult } from "@/data/core/result";
+import { actor } from "@/data/access/staff-actor";
+import { guardedBy } from "@/data/access/guarded-action";
 
 /** Story 16.8: the "Add to another role" and "Keep in mind" dialogs call these. */
 
 const FAILED = "Couldn't save just now. Try again in a moment.";
 
-async function actor() {
-  return actorFromSession(await requireStaffSession());
-}
-
-async function guarded<T>(call: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
-  try {
-    return await call();
-  } catch (error) {
-    console.error("keep-in-mind action failed", errorFields(error));
-    return fail("save_failed", FAILED);
-  }
-}
+const guarded = guardedBy("keep-in-mind action failed", FAILED);
 
 async function changed<T>(call: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
   const result = await guarded(call);

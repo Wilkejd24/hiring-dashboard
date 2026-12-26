@@ -1,35 +1,22 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession } from "@/data/access";
 import { recordStepForCandidate, type StaffStepPost } from "@/data/access/step-staff-record";
 import { reopenStep, saveSteps, sendStep } from "@/data/access/steps";
 import { extractDocumentText } from "@/data/access/text-extraction";
 import { MAX_DOCUMENT_BYTES } from "@/data/core/document-types";
 import { runAfterResponse } from "@/data/http/after-response";
-import { errorFields } from "@/data/core/log";
 import { fail, type ActionResult } from "@/data/core/result";
 import { formQuestionsOf, stepsOf, type CandidateStep, type FormQuestion } from "@/data/hiring/setup-definition";
-import { requireStaffSession } from "@/data/identity/session";
+import { actor } from "@/data/access/staff-actor";
+import { guardedBy } from "@/data/access/guarded-action";
 
 /** Server actions for candidate steps (story 4.3): the Setup tab's Steps editor and the profile's Steps card. */
 
 // A server-side failure (the database, not the connection): the request did reach us.
 const FAILED_MESSAGE = "Couldn't save just now. Try again in a moment.";
 
-async function actor() {
-  return actorFromSession(await requireStaffSession());
-}
-
-/** An unexpected error becomes a form error, so the editor keeps what was typed (E02-UX-99). */
-async function guarded<T>(call: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
-  try {
-    return await call();
-  } catch (error) {
-    console.error("step action failed", errorFields(error));
-    return fail("save_failed", FAILED_MESSAGE);
-  }
-}
+const guarded = guardedBy("step action failed", FAILED_MESSAGE);
 
 export type StepsSaveResult = ActionResult<{ version: number; changed: boolean; formQuestions: FormQuestion[]; candidateSteps: CandidateStep[] }>;
 

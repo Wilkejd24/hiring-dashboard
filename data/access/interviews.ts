@@ -1,3 +1,4 @@
+
 // The one place to import the interview operations from; each job is in its own file beside this one.
 
 /**
@@ -25,7 +26,7 @@ export {
 export { type CalendarState, calendarStateTx } from "./interview-calendar-state";
 export { type ScheduleData, loadScheduleData } from "./interview-schedule-data";
 export { type Booked, bookInterview } from "./interview-book";
-export { icalUidFor, firstWord } from "./interview-invites";
+export { icalUidFor } from "./interview-invites";
 export { type InterviewsView, listInterviews } from "./interview-card";
 export { deleteGoogleEventsAfterCommit } from "./interview-google-events";
 export { type Changed, changeInterview } from "./interview-change";

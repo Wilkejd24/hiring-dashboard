@@ -12,15 +12,16 @@ import { can } from "@/data/identity/permissions";
 import { requireStaffSession } from "@/data/identity/session";
 import { formatDay, timeAgo } from "@/components/formatting/format";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../ui";
-import { Answers } from "../applications/[applicationId]/steps-card";
-import { OverviewAssessments } from "../applications/[applicationId]/overview-assessments";
+import { SavedMessage } from "@/components/display/saved-message";
+import { Answers } from "../steps-card";
+import { OverviewAssessments } from "../overview-assessments";
 import { NotAvailable } from "../role-header";
 import { ReviewActions } from "./review-actions";
 import { ReviewName } from "./review-name";
 import { ReviewPanels } from "./review-panels";
 import { ReviewRating } from "./review-rating";
 import { ReviewResume } from "./review-resume";
+import { firstNameOf } from "@/data/core/first-name";
 
 export const dynamic = "force-dynamic";
 
@@ -175,7 +176,7 @@ export default async function ReviewPage({
 
       <ReviewActions
         key={`actions-${app.id}`}
-        candidate={{ applicationId: app.id, name: app.person.name, firstName: app.person.name.trim().split(/\s+/)[0] ?? app.person.name, stageText: app.roleStages[stageIndex]?.name ?? "" }}
+        candidate={{ applicationId: app.id, name: app.person.name, firstName: firstNameOf(app.person.name), stageText: app.roleStages[stageIndex]?.name ?? "" }}
         fromStageId={app.stage.stageId}
         nextStage={moves ? nextStage : null}
         declines={moves}

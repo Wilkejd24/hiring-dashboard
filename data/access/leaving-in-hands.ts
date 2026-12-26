@@ -10,7 +10,7 @@ import { myTaskRowsTx } from "@/data/hiring/my-tasks";
 import { toHandIn } from "@/data/receipts/hand-in";
 import { withAccess, type Actor } from "./index";
 import { leftLinksTx, leftInterviewsTx, type Leaving } from "./leaving-hiring";
-import { isId } from "./receipts-hand-in-access";
+import { isId } from "@/data/core/ids";
 
 export type InHands = Pick<Leaving, "links" | "hiddenLinks" | "interviews" | "hiddenInterviews" | "calendar"> & {
   onboardingTasks: number;

@@ -1,10 +1,11 @@
 import { addDays } from "@/data/communications/days";
 import { churchDate } from "@/data/core/church-date";
-import { firstName, waitsFor, type Days, type Off } from "@/data/time-off/model";
+import { waitsFor, type Days, type Off } from "@/data/time-off/model";
 import { isMonth, monthWeeks } from "@/data/time-off/month";
 import { readEveryone, type Row } from "@/data/time-off/queries";
 import { withAccess, type Actor } from "./index";
 import { decides, stampOf, USE } from "./time-off-change";
+import { firstNameOrAll } from "@/data/core/first-name";
 
 /**
  * Everyone's time off (story 24.3), for the approver: a month with a bar for each person, and each
@@ -35,7 +36,7 @@ export async function getEveryone(actor: Actor | null, at: { month?: string | nu
       const people = new Map<string, PersonYear>();
       for (const r of rows.filter((r) => r.first <= last && r.last >= first)) {
         const person = people.get(r.personId) ?? { id: r.personId, name: r.name, days: [] };
-        person.days.push({ id: r.id, stamp: stampOf(r), first: r.first, last: r.last, part: r.part, asked: r.state === "asked", added: r.addedBy !== null, by: r.answeredBy && r.answeredById !== r.personId ? firstName(r.answeredBy) : "", note: note(r) });
+        person.days.push({ id: r.id, stamp: stampOf(r), first: r.first, last: r.last, part: r.part, asked: r.state === "asked", added: r.addedBy !== null, by: r.answeredBy && r.answeredById !== r.personId ? firstNameOrAll(r.answeredBy) : "", note: note(r) });
         people.set(r.personId, person);
       }
       return { today, month, year, off, people: [...people.values()].sort((x, y) => x.name.localeCompare(y.name) || x.id.localeCompare(y.id)) };

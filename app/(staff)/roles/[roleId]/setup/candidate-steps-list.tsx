@@ -2,7 +2,8 @@
 import type { Dispatch, PointerEvent as ReactPointerEvent, RefObject, SetStateAction } from "react";
 import type { CandidateStep } from "@/data/hiring/setup-definition";
 import { MAX_STEPS, moveStage, stepKindLabel } from "@/data/hiring/setup-text";
-import { FieldError, secondaryButton } from "../../ui";
+import { FieldError } from "@/components/forms/form-messages";
+import { secondaryButton } from "@/components/controls/styles";
 import { newStep } from "./new-step";
 import { StepCard } from "./step-card";
 

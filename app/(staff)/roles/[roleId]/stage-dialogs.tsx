@@ -2,7 +2,8 @@
 
 // The stage board's one dialog at a time: add, rename or remove a stage.
 
-import { Dialog, ErrorBox } from "../ui";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
 import { AddStageForm } from "./add-stage-form";
 import { Removal } from "./remove-stage-form";
 import { RenameStageForm } from "./rename-stage-form";

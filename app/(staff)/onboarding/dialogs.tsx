@@ -4,10 +4,15 @@ import { useState, useTransition } from "react";
 import type { TaskView } from "@/data/hiring/onboarding-view";
 import { ASSIGNEE_LABELS, HIRE_TASK_KIND_LABELS, assigneeKinds, hireTaskKinds } from "@/data/hiring/onboarding-labels";
 import { addOnboardingTaskAction, editOnboardingTaskAction, startOnboardingAction, type ChecklistTaskForm } from "../roles/onboarding-actions";
-import type { FormState } from "../roles/hiring-action-guard";
-import { TaskFileField } from "../roles/[roleId]/applications/[applicationId]/task-file-field";
-import { StaffNote } from "./staff-note";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useChanged, useUnsavedGuard } from "../roles/ui";
+import type { FormState } from "../../../data/access/hiring-action-guard";
+import { TaskFileField } from "./task-file-field";
+import { StaffNote } from "@/components/onboarding/staff-note";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, textButton } from "@/components/controls/styles";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /** The onboarding dialogs (stories 8.4): start, add or edit a task, and a required reason or note. */
 
@@ -24,7 +29,7 @@ function useSubmit(done: string, onClose: () => void) {
       try {
         result = await call();
       } catch {
-        setError({ message: "Couldn't save. Check your connection and try again.", fields: {} });
+        setError({ message: COULD_NOT_SAVE, fields: {} });
         return;
       }
       if (result?.ok) {

@@ -2,17 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
-import { actorFromSession } from "@/data/access";
 import { createShareLink, revokeShareLink, setShareLinkCandidates, shareAddress } from "@/data/access/share-links";
 import { errorFields } from "@/data/core/log";
 import { fail, ok, type ActionResult } from "@/data/core/result";
-import { requireStaffSession } from "@/data/identity/session";
-
-const FAILED = "Couldn't save. Check your connection and try again.";
-
-async function actor() {
-  return actorFromSession(await requireStaffSession());
-}
+import { actor } from "@/data/access/staff-actor";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /** The app's address: the configured URL, else this request's host. */
 async function appOrigin(): Promise<string> {
@@ -40,7 +34,7 @@ export async function createShareLinkAction(roleId: string, input: { label: stri
     return ok({ address: shareAddress(await appOrigin(), result.data.token) });
   } catch (error) {
     console.error("share_link.create_failed", errorFields(error));
-    return fail("save_failed", FAILED);
+    return fail("save_failed", COULD_NOT_SAVE);
   }
 }
 
@@ -54,7 +48,7 @@ export async function setShareLinkCandidatesAction(linkId: string, input: { add:
     return ok(null);
   } catch (error) {
     console.error("share_link.candidates_failed", errorFields(error));
-    return fail("save_failed", FAILED);
+    return fail("save_failed", COULD_NOT_SAVE);
   }
 }
 
@@ -68,6 +62,6 @@ export async function revokeShareLinkAction(linkId: string): Promise<ActionResul
     return ok(null);
   } catch (error) {
     console.error("share_link.revoke_failed", errorFields(error));
-    return fail("save_failed", FAILED);
+    return fail("save_failed", COULD_NOT_SAVE);
   }
 }

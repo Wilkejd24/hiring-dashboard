@@ -1,7 +1,6 @@
 /** One's own receipt for the receipts-add files: the permission check, the row and its lock, and who may still change it. */
 
 import { and, eq } from "drizzle-orm";
-import * as z from "zod";
 import { can } from "@/data/identity/permissions";
 import { type Tx } from "@/data/platform/db";
 import { lockHandInOfTx } from "@/data/receipts/hand-in";
@@ -9,9 +8,9 @@ import { type PaidBy, type ReceiptState } from "@/data/receipts/model";
 import { receipt } from "@/data/receipts/schema";
 import { withAccess, type Actor, type UserActor } from "./index";
 import { financeInUseTx } from "./receipts-finance";
+import { isId } from "@/data/core/ids";
 
 export const FILE_DELETE_FAILED = "receipt.file_delete_failed";
-export const isId = (id: string) => z.uuid().safeParse(id).success;
 
 /** `run` for an actor the module is open to; null (nothing found, no event) otherwise. */
 export function own<T>(actor: Actor | null, action: string, id: string | null, run: (tx: Tx, actor: UserActor) => Promise<T | null>, details?: (result: T) => Record<string, unknown>) {

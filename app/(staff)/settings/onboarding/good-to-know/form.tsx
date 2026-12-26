@@ -2,8 +2,12 @@
 
 import { useState, useTransition } from "react";
 import { ANSWER_MAX, GOOD_TO_KNOW_MAX, QUESTION_MAX, type GoodToKnowItem } from "@/data/hiring/hire-page-model";
-import { announceSaved, ErrorBox, inputClass, primaryButton, secondaryButton, textButton, useChanged, useUnsavedGuard } from "../../../roles/ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { saveGoodToKnowAction } from "../actions";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 const written = (item: GoodToKnowItem) => item.question.trim() !== "" || item.answer.trim() !== "";
 
@@ -36,7 +40,7 @@ export function GoodToKnowForm({ items: saved, updatedAt }: { items: GoodToKnowI
           setError(result.error.fields?.items ?? result.error.message);
         }
       } catch {
-        setError("Couldn't save. Check your connection and try again.");
+        setError(COULD_NOT_SAVE);
       }
     });
   }

@@ -4,7 +4,7 @@ import { getDeadlines } from "@/data/access/communications-settings";
 import type { Deadlines } from "@/data/communications/deadlines";
 import { requireStaffSession } from "@/data/identity/session";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { SettingHeading } from "../../setting-heading";
 import { DeadlinesForm } from "../deadlines";
 

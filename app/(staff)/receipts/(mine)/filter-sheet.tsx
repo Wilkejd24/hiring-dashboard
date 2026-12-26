@@ -4,7 +4,7 @@ import { useState } from "react";
 import { button, input, select } from "@/components/controls/styles";
 import { churchDate } from "@/data/core/church-date";
 import { NO_FILTERS, type ListFilters } from "@/data/receipts/list-filters";
-import { Dialog } from "../../roles/ui";
+import { Dialog } from "@/components/dialogs/dialog";
 
 /** The old app's filters of its list (story 21.12). */
 

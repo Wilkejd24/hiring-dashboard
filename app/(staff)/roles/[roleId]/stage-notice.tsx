@@ -3,7 +3,7 @@
 // The short confirmation with Undo shown after a stage change.
 
 import { useEffect, useRef } from "react";
-import { textButton } from "../ui";
+import { textButton } from "@/components/controls/styles";
 import type { StageChanges } from "./use-stage-changes";
 
 /** The short confirmation with Undo. The live region stays mounted so it is announced. */

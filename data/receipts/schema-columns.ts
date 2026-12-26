@@ -1,10 +1,10 @@
 /** The column shapes the receipt tables share. */
 
 import { sql } from "drizzle-orm";
-import { date, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { date, text, uuid } from "drizzle-orm/pg-core";
+import { utc } from "../core/column-types";
 import { user } from "../core/schema";
 
-export const utc = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 export const day = (name: string) => date(name, { mode: "string" });
 export const listOf = (values: readonly (string | number)[]) => sql.raw(values.map((v) => (typeof v === "number" ? v : `'${v}'`)).join(", "));
 export const createdAt = () => utc("created_at").notNull().defaultNow();

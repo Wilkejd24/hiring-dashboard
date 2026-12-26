@@ -6,10 +6,9 @@ import { createTemplate, restoreTemplate, retireTemplate, updateTemplate } from 
 import { errorFields } from "@/data/core/log";
 import { fail, type ActionResult } from "@/data/core/result";
 import { requireStaffSession } from "@/data/identity/session";
+import { CONNECTION } from "@/components/forms/connection-error";
 
 /** Server actions for the Templates page (story 5.2, E05-UJ-2). */
-
-const FAILED_MESSAGE = "Couldn't reach the dashboard. Check your connection and try again.";
 
 export type TemplateFields = { name: string; kind: string; subject: string; body: string };
 export type TemplateActionResult = ActionResult<{ id: string }>;
@@ -22,7 +21,7 @@ async function run(call: (actor: ReturnType<typeof actorFromSession>) => Promise
   } catch (error) {
     // An unexpected error becomes a form error, so the dialog keeps what was typed (E02-UX-99).
     console.error("template action failed", errorFields(error));
-    return fail("save_failed", FAILED_MESSAGE);
+    return fail("save_failed", CONNECTION);
   }
   if (!result.ok) return result;
   revalidatePath("/settings/templates");

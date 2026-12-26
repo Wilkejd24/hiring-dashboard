@@ -13,7 +13,7 @@ import { postsView } from "@/data/hiring/role-posts-view";
 import type { ShortPostFields } from "@/data/hiring/short-posts";
 import { requireStaffSession } from "@/data/identity/session";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { NotAvailable, RoleHeader } from "../role-header";
 import { BoardsList } from "./boards-list";
 import { PostingKit, type KitFields } from "./posting-kit";

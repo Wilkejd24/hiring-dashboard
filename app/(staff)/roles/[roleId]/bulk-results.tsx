@@ -2,7 +2,7 @@
 
 // What a bulk dialog shows when it has finished: who was done and who wasn't, and why.
 
-import { primaryButton } from "../ui";
+import { primaryButton } from "@/components/controls/styles";
 import type { Outcome } from "./use-bulk-run";
 
 export function Results({ outcomes, doneLabel, onClose, children }: { outcomes: Outcome[]; doneLabel: string; onClose: () => void; children?: React.ReactNode }) {

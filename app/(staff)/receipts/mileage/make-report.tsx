@@ -9,12 +9,13 @@ import type { ActionResult } from "@/data/core/result";
 import { summarizeTrips } from "@/data/receipts/mileage";
 import { formatCents } from "@/data/receipts/money";
 import type { DayRange } from "@/data/receipts/periods";
-import { Dialog, ErrorBox } from "../../roles/ui";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
 import { emailMileageAction, handInMileageAction, takeBackAction } from "../hand-in/actions";
-import { EMAIL_GONE, EmailButton, emailedWords, NO_ANSWER, SendsTo, usePressKey } from "../hand-in/email-press";
-import { big, HandInList, JustDone, Undone } from "../hand-in/parts";
+import { EMAIL_GONE, EmailButton, emailedWords, NO_ANSWER, SendsTo, usePressKey } from "../email-press";
+import { big, HandInList, JustDone, Undone } from "../hand-in-parts";
 import { useOpenPdf } from "../open-pdf";
-import { miles, tripCount, unratedNote } from "./format";
+import { miles, tripCount, unratedNote } from "../mileage-format";
 
 /**
  * The period's mileage report (story 21.11), as the old app's "Make report". Making its PDF, or emailing it, hands in

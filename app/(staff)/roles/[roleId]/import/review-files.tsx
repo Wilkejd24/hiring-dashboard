@@ -1,7 +1,7 @@
 /** The files from the ZIP on the review step: not matched (assign or leave out), matched and skipped. */
 import type { ImportPreview } from "@/data/access/import";
 import { formatFileSize } from "@/data/core/document-types";
-import { inputClass } from "../../ui";
+import { inputClass } from "@/components/controls/styles";
 import { plural } from "./plural";
 import { td, th } from "./table-cells";
 

@@ -10,7 +10,7 @@ import { can } from "@/data/identity/permissions";
 import { requireStaffSession } from "@/data/identity/session";
 import { many } from "@/data/receipts/hand-in-model";
 import { ReceiptsOffer } from "../../getting-started/offer";
-import { offers } from "../../getting-started/steps";
+import { offers } from "@/components/getting-started/steps";
 import { financeInUse } from "@/components/menu/receipts-open";
 import { HandInBar } from "../hand-in-bar";
 import { receiptPages } from "../menu";

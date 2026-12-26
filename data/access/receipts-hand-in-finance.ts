@@ -10,7 +10,8 @@ import { markPaidTx, readHandIns, sendBackTx, undoPaidTx, type HandInSummary, ty
 import { NOTE_MAX } from "@/data/receipts/hand-in-model";
 import { receiptFile, receiptHandIn, receiptHandInItem } from "@/data/receipts/schema";
 import { type Actor, type UserActor } from "./index";
-import { CLOSED, HAND_IN_GONE, isId, run } from "./receipts-hand-in-access";
+import { CLOSED, HAND_IN_GONE, run } from "./receipts-hand-in-access";
+import { isId } from "@/data/core/ids";
 
 /** Whether this finance person may finish a hand-in: not their own, and not one they made for someone else, unless there is nobody else to. */
 async function mayFinishTx(tx: Tx, actor: UserActor) {

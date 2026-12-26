@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { button } from "@/components/controls/styles";
-import { ErrorBox } from "../roles/ui";
+import { ErrorBox } from "@/components/forms/form-messages";
 import { moveDayAction, takeOffAction } from "./actions";
-import { useSave } from "./use-save";
+import { useSave } from "@/components/forms/use-save";
 
 export type MoveOption = { day: string; label: string; line: string };
 

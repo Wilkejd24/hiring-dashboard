@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { withAccess, type Actor } from "./index";
 import { sendAfterResponse } from "./applicant";
-import { calendarStateTx, firstWord, icalUidFor } from "./interviews";
+import { calendarStateTx, icalUidFor } from "./interviews";
 import { hiringResult, permissionFirst } from "./roles";
 import { staffBaseUrl } from "@/data/core/addresses";
 import { fail, ok, type ActionResult } from "@/data/core/result";
@@ -26,6 +26,7 @@ import { deleteEvent, insertEvent } from "@/data/platform/google-calendar/events
 import { googleErrorKind, GoogleCalendarError } from "@/data/platform/google-calendar/errors";
 import { automaticTemplateTx } from "@/data/comms/automatic-templates";
 import { type StaffSend, sendStaffInvites } from "./interview-staff-invites";
+import { firstNameOf } from "@/data/core/first-name";
 
 /**
  * Epic 14, story 14.5: staff confirm a candidate's requested time (the hiring manager's decision: the
@@ -208,9 +209,9 @@ export async function confirmRequestedInterview(actor: Actor | null, interviewId
         const email = candidateInterviewEmail(
           {
             ...withLink,
-            firstName: firstWord(context.personName),
+            firstName: firstNameOf(context.personName),
             interviewerNames: interviewers.map((s) => s.name),
-            schedulerFirstName: firstWord(scheduler?.name ?? a.name),
+            schedulerFirstName: firstNameOf(scheduler?.name ?? a.name),
             via,
             ownerEmail: calendar.googleEmail,
             base,

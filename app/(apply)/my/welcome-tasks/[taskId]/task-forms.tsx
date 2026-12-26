@@ -7,8 +7,8 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { DOCUMENT_ACCEPT, DOCUMENT_HINT } from "@/data/core/document-types";
 import type { NewHireDetails } from "@/data/hiring/new-hire-details-seal";
-import { FieldError } from "../../../field-error";
-import { control as inputClass } from "../../../field-styles";
+import { FieldError } from "@/components/assessments/field-error";
+import { control as inputClass } from "@/components/assessments/field-styles";
 
 /**
  * E08-REQ-40..45, 39: the new hire's task forms, phone first (one column, 16px text so iOS doesn't zoom, 44px

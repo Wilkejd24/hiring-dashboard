@@ -14,7 +14,7 @@ import { listTrips, type TripView } from "@/data/receipts/trips";
 import type { Actor } from "./index";
 import { financeInUseTx } from "./receipts-finance";
 import { CLOSED, FINANCE_NOW, run } from "./receipts-hand-in";
-import { isId } from "./receipts-hand-in-access";
+import { isId } from "@/data/core/ids";
 
 const dayField = z.string().refine((d) => d === "" || isDate(d));
 export const reportSchema = z.object({ from: dayField, to: dayField, tripIds: z.array(z.uuid()).min(1).max(5000), totalCents: z.number().int() });

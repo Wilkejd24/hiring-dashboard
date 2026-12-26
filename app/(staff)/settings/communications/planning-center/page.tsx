@@ -3,7 +3,7 @@ import { actorFromSession, isAccessRefused } from "@/data/access";
 import { getPlanningCenterSetup, type PlanningCenterSetup } from "@/data/access/communications-calendar";
 import { requireStaffSession } from "@/data/identity/session";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { SettingHeading } from "../../setting-heading";
 import { PlanningCenter } from "../planning-center";
 

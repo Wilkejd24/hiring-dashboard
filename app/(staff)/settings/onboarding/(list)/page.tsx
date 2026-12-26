@@ -7,7 +7,7 @@ import { actorFromSession, isAccessRefused } from "@/data/access";
 import { listOnboardingTemplates, type TemplateSummary } from "@/data/access/onboarding-templates";
 import { requireStaffSession } from "@/data/identity/session";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { NewTemplateButton, RetireRestoreButton } from "../template-controls";
 import { OldGoodToKnowAnchor } from "../old-anchor";
 

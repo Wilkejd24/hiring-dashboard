@@ -4,8 +4,8 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import Link from "@/components/controls/link";
 import { useRouter } from "next/navigation";
 import { Check, ExternalLink } from "@/components/icons/icons";
-import { button } from "@/components/controls/styles";
-import { announceSaved, primaryButton, textButton } from "../../ui";
+import { button, primaryButton, textButton } from "@/components/controls/styles";
+import { announceSaved } from "@/components/display/saved-message";
 import { SETUP_STEPS, stepHref } from "./setup-model";
 
 /** E07-REQ-120, 121: the step list (laptop, 1100px and wider) and "Step n of 5 · name" with a menu (below). Server-rendered links; a click saves nothing. */
@@ -71,7 +71,7 @@ export function StepList({ roleId, current, done }: { roleId: string; current: n
 /** A step's save: resolves true when saved or nothing needed saving, false when refused (the step shows why). */
 export type StepSaver = () => Promise<boolean>;
 
-/** Link looks with their hover states: ui.tsx's button classes hover only `enabled:` buttons, and a link is never enabled. */
+/** Link looks with their hover states: the button classes in components/controls/styles.ts hover only `enabled:` buttons, and a link is never enabled. */
 const backLink = `${button({ variant: "secondary" })} hover:bg-surface-subtle`;
 const continueLink = `${button({ variant: "primary" })} hover:border-accent-hover hover:bg-accent-hover`;
 

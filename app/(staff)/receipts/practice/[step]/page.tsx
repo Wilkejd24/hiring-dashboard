@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { churchDate } from "@/data/core/church-date";
-import { loadGettingStarted } from "../../../getting-started/load";
-import { nextStep } from "../../../getting-started/steps";
+import { loadGettingStarted } from "@/components/getting-started/load";
+import { nextStep } from "@/components/getting-started/steps";
 import { Practice, type PracticeStep } from "../practice";
 
 export const dynamic = "force-dynamic";

@@ -7,7 +7,7 @@ import { AssessmentsCard } from "./assessments-card";
 import { DetailsCard } from "./details-card";
 import { DocumentsCard } from "./documents-card";
 import type { ProfileData } from "./profile-reads";
-import { StepsCard } from "./steps-card";
+import { StepsCard } from "../../steps-card";
 
 type Who = Parameters<typeof can>[0];
 

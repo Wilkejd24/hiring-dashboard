@@ -14,7 +14,7 @@ import { Refused } from "@/components/display/refused";
 import { StatusBadge } from "../fields";
 import { AccessForm } from "./access-form";
 import { ActiveForm, NameForm } from "./person-forms";
-import { BeforeYoureDone } from "./leaving";
+import { BeforeYoureDone } from "@/components/receipts/leaving";
 import { WelcomeRow } from "./welcome-row";
 
 export const dynamic = "force-dynamic";

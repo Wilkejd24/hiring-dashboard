@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import type { HistoryItem, NoteItem, StepView } from "@/data/access/candidates";
 import type { ContactItem, MessageItem, ReplyItem } from "@/data/access/messages";
 import { mayDiscard } from "@/components/unsaved-work/leaving";
-import { secondaryButton } from "../../../ui";
+import { secondaryButton } from "@/components/controls/styles";
 import { buildActivity, matchesFilter, type ActivityEntry, type ActivityFilter } from "./activity-model";
 import { HistoryEntryRow } from "./history-card";
 import { ContactRow } from "./contact-row";

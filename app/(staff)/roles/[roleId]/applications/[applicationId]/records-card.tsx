@@ -2,7 +2,7 @@ import Link from "@/components/controls/link";
 import type { ApplicationProfile } from "@/data/access/candidates";
 import { KEPT_HIRED_LABEL } from "@/data/hiring/retention";
 import { formatDay, formatUtcDay } from "@/components/formatting/format";
-import { PlaceHoldButton, ReleaseHoldButton } from "../../../../records/hold-controls";
+import { PlaceHoldButton, ReleaseHoldButton } from "@/components/records/hold-controls";
 
 /**
  * Story 6.6 (E06-REQ-06..09): this application's purge date, or that a legal

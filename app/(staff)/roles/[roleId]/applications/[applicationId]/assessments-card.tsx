@@ -11,12 +11,17 @@ import {
   isAssessmentKey,
   type AssessmentKey,
 } from "@/data/hiring/assessments";
-import { assessmentValues } from "../../../../../(apply)/assessment-fields";
-import { OneAssessment } from "../../../../../(apply)/one-assessment";
+import { assessmentValues } from "@/components/assessments/assessment-fields";
+import { OneAssessment } from "@/components/assessments/one-assessment";
 import { formatDay } from "@/components/formatting/format";
 import { recordAssessmentAction } from "../../../assessment-actions";
-import { announceSaved, Dialog, ErrorBox, primaryButton, secondaryButton, textButton, useUnsavedGuard, useFormChanged } from "../../../ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
+import { useUnsavedGuard, useFormChanged } from "@/components/unsaved-work/leaving";
 import { documentLinkAction } from "./document-actions";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 const SOURCE_TEXT = { form: "From the application form", step: "From the assessments step", staff: "Recorded" } as const;
 
@@ -112,7 +117,7 @@ function RecordDialog({ applicationId, editing, onClose, firstName }: { applicat
         setErrors(result.error.fields ?? {});
         setError(result.error.message);
       } catch {
-        setError("Couldn't save. Check your connection and try again.");
+        setError(COULD_NOT_SAVE);
       }
     });
   }

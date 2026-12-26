@@ -4,13 +4,17 @@ import { useEffect, useState } from "react";
 import { SegmentedControl } from "@/components/controls/segmented-control";
 import { button, select } from "@/components/controls/styles";
 import type { AddForm } from "@/data/access/time-off-adding";
-import { daysWords, firstName, type Days, type Part } from "@/data/time-off/model";
-import { useSave } from "../communications/use-save";
-import { announceSaved, Dialog, FieldError, useUnsavedGuard } from "../roles/ui";
+import { daysWords, type Days, type Part } from "@/data/time-off/model";
+import { useSave } from "@/components/forms/use-save";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { FieldError } from "@/components/forms/form-messages";
+import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { addTimeOffAction, correctAddedAction, openAddAction } from "./change-actions";
 import { DayPicker } from "./day-picker";
 import { PARTS } from "./parts";
 import { Problem } from "./problem";
+import { firstNameOrAll } from "@/data/core/first-name";
 
 /** What was added for someone, being corrected. */
 export type Correcting = Days & { id: string; stamp: string; personId: string; name: string };
@@ -19,7 +23,7 @@ type Props = { onClose: () => void; today: string; editing?: Correcting };
 /** Stories 24.4 and 24.5: time off put in for somebody who still emails, or the approver's own of days past. */
 export function AddSheet({ open, ...props }: Props & { open: boolean }) {
   return (
-    <Dialog open={open} onClose={props.onClose} title={props.editing ? `Change ${firstName(props.editing.name)}’s days` : "Add time off for someone"} testId="add-time-off">
+    <Dialog open={open} onClose={props.onClose} title={props.editing ? `Change ${firstNameOrAll(props.editing.name)}’s days` : "Add time off for someone"} testId="add-time-off">
       <Add {...props} />
     </Dialog>
   );
@@ -96,7 +100,7 @@ function Add({ onClose, today, editing }: Props) {
       />
       {days && days.first === days.last ? <SegmentedControl block label="How much of the day" segments={PARTS} selected={days.part} onSelect={(part) => (setDays({ ...days, part: part as Part }), fixed("days"))} /> : null}
       <p className="m-0 text-sm text-text-muted">
-        {known && personId === known.me ? "For days of yours that have begun. For later ones, use Add my time off." : `This counts as a yes. ${person ? `${firstName(person)} sees it too.` : "They see it too."}`}
+        {known && personId === known.me ? "For days of yours that have begun. For later ones, use Add my time off." : `This counts as a yes. ${person ? `${firstNameOrAll(person)} sees it too.` : "They see it too."}`}
       </p>
       <FieldError id="add-days" message={error?.fields.days} />
       {error && Object.keys(error.fields).length === 0 ? <Problem error={error} onReload={onClose} /> : null}

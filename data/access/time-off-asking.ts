@@ -4,14 +4,16 @@ import { addDays, isDay } from "@/data/communications/days";
 import { churchDate } from "@/data/core/church-date";
 import { type ActionResult } from "@/data/core/result";
 import { type Tx } from "@/data/platform/db";
-import { AHEAD_MAX, daysWords, firstName, meets, NOTE_MAX, parts, waitsFor, type Days, type Part } from "@/data/time-off/model";
+import { AHEAD_MAX, daysWords, meets, NOTE_MAX, parts, waitsFor, type Days, type Part } from "@/data/time-off/model";
 import { lockPerson, lockTimeOff, readOwnBetween, type Locked } from "@/data/time-off/queries";
 import { timeOff } from "@/data/time-off/schema";
 import { Refusal } from "./communications";
 import { type Actor, type UserActor } from "./index";
 import { giveWayTx, ownYes } from "./time-off-agreed";
-import { after, approverTx, change, CHANGED, CHECK, decides, GONE, isId, stampOf, text } from "./time-off-change";
+import { after, approverTx, change, CHANGED, CHECK, decides, GONE, stampOf, text } from "./time-off-change";
 import { sendRequestEmailLater } from "./time-off-email";
+import { firstNameOrAll } from "@/data/core/first-name";
+import { isId } from "@/data/core/ids";
 
 /** Asking for time off, changing or taking back a request, and putting an answer away (story 24.1). */
 
@@ -57,7 +59,7 @@ export async function askForTimeOff(actor: Actor | null, input: AskInput, now: D
     const id = uuidv7();
     await tx.insert(timeOff).values({ id, personId: a.userId, ...values, ...(agreed ? ownYes(a.userId, at) : { askedOf: approver.id }), createdAt: at, updatedAt: at });
     const to = waitsFor(a.userId, approver);
-    return { id, stamp: at.toISOString(), to: to ? firstName(to.name) : null, agreed };
+    return { id, stamp: at.toISOString(), to: to ? firstNameOrAll(to.name) : null, agreed };
   });
   if (result.ok && !result.data.agreed) sendRequestEmailLater(result.data.id);
   return result;
@@ -89,7 +91,7 @@ export async function changeAsked(actor: Actor | null, id: string, stamp: string
     const yes = agreed ? { ...ownYes(a.userId, at), replaces: await giveWayTx(tx, row.replaces) } : {};
     await tx.update(timeOff).set({ ...values, ...yes, emailedState: null, updatedAt: at }).where(eq(timeOff.id, id));
     const to = waitsFor(a.userId, approver);
-    return { id, stamp: at.toISOString(), to: to ? firstName(to.name) : null, agreed };
+    return { id, stamp: at.toISOString(), to: to ? firstNameOrAll(to.name) : null, agreed };
   });
 }
 

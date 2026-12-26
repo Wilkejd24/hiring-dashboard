@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
-import * as z from "zod";
 import { churchDate } from "@/data/core/church-date";
 import { user } from "@/data/core/schema";
 import { can, type Permission } from "@/data/identity/permissions";
@@ -27,6 +26,7 @@ import { listDesignJobs, stepOf, type DesignJobNow } from "@/data/communications
 import { change, read, REQUEST_GONE } from "./communication-requests";
 import { changed, handles, invalid, ITEM_GONE, Refusal } from "./communications";
 import type { Actor, UserActor } from "./index";
+import { isId } from "@/data/core/ids";
 
 /**
  * Story 22.7: the design job of a request. Whoever has the job, or handles requests, writes the brief and says
@@ -39,7 +39,6 @@ const MANAGE: Permission = "communications.manage";
 /** For what the person who has the job does, module or not (story 19.22). */
 const OWN_JOB: Permission = "communications.own_job";
 const LINK_MAX = 500;
-const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 const gone = () => new Refusal("not_found", REQUEST_GONE);
 

@@ -1,9 +1,9 @@
 "use client";
 
 import { button } from "@/components/controls/styles";
-import { ErrorBox } from "../roles/ui";
+import { ErrorBox } from "@/components/forms/form-messages";
 import { markReadyAction } from "./actions";
-import { useSave } from "./use-save";
+import { useSave } from "@/components/forms/use-save";
 
 /** Marks one line of This week ready, in every place it stands for. */
 export function ReadyButton({ places, of }: { places: { id: string; version: number }[]; of: string }) {

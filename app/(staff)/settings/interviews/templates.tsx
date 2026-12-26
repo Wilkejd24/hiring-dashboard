@@ -15,19 +15,13 @@ import {
   interviewTypeLabel,
   type InterviewTypeId,
 } from "@/data/hiring/interview-types";
-import {
-  announceSaved,
-  Dialog,
-  ErrorBox,
-  FieldError,
-  inputClass,
-  primaryButton,
-  secondaryButton,
-  textButton,
-  useChanged,
-  useUnsavedGuard,
-} from "../../roles/ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { deleteInterviewTemplateAction, saveInterviewTemplateAction } from "./actions";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 type Staff = { id: string; name: string };
 
@@ -133,7 +127,7 @@ function TemplateForm({ template, staff, onClose }: { template: InterviewTemplat
           if (result?.ok) {
             announceSaved("Template saved");
             onClose();
-          } else setError({ message: result?.error.message ?? "Couldn't save. Check your connection and try again.", fields: result?.error.fields ?? {} });
+          } else setError({ message: result?.error.message ?? COULD_NOT_SAVE, fields: result?.error.fields ?? {} });
         });
       }}
     >

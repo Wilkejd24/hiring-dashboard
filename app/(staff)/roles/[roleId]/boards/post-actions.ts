@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { postStatus } from "@/data/hiring/board-post-status";
 import type { BoardPostRow } from "@/data/hiring/board-posts";
-import { announceSaved } from "../../ui";
+import { announceSaved } from "@/components/display/saved-message";
 import { takeDownPostAction, undoPostAction } from "./actions";
 import type { RowMenuItem } from "./row-menu";
 

@@ -4,12 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/display/avatar";
 import { button, textarea } from "@/components/controls/styles";
 import type { ToAnswer } from "@/data/access/time-off-views";
-import { daysWords, firstName, REASON_MAX } from "@/data/time-off/model";
-import { useSave } from "../communications/use-save";
-import { announceSaved, FieldError, useUnsavedGuard } from "../roles/ui";
+import { daysWords, REASON_MAX } from "@/data/time-off/model";
+import { useSave } from "@/components/forms/use-save";
+import { announceSaved } from "@/components/display/saved-message";
+import { FieldError } from "@/components/forms/form-messages";
+import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { answerTimeOffAction, undoYesAction } from "./actions";
 import { Problem } from "./problem";
 import { announceWithUndo } from "./undo";
+import { firstNameOrAll } from "@/data/core/first-name";
 
 /** Story 24.2: a request in "Needs you today", answered where it stands. */
 export function RequestRow({ r, today, children }: { r: ToAnswer; today: string; /** Who else is off then, drawn on the server so Home does not carry its code. */ children: React.ReactNode }) {
@@ -18,7 +21,7 @@ export function RequestRow({ r, today, children }: { r: ToAnswer; today: string;
   const [reason, setReason] = useState("");
   const noButton = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
-  const first = firstName(r.name);
+  const first = firstNameOrAll(r.name);
   useUnsavedGuard(saying && reason.trim() !== "" && !pending, `Discard what you wrote to ${first}?`);
   useEffect(() => {
     if (saying) box.current?.focus();

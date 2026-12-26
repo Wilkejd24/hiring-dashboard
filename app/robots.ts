@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { appOrigin } from "./(apply)/jobs/og/origin";
+import { appOrigin } from "../data/platform/origin";
 
 /**
  * INV-3 (narrowed, hiring manager 2026-12-16, E12-REQ-10): search engines may

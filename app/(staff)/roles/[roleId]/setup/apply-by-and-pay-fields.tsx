@@ -1,6 +1,7 @@
 /** The optional "Apply by" date and "Pay" range of the job listing. */
 import { PAY_UNITS } from "@/data/hiring/model";
-import { FieldError, inputClass } from "../../ui";
+import { FieldError } from "@/components/forms/form-messages";
+import { inputClass } from "@/components/controls/styles";
 import type { Listing } from "./listing-values";
 
 export function ApplyByAndPayFields({

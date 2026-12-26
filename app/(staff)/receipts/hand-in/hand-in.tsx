@@ -10,12 +10,12 @@ import { ok, type ActionResult } from "@/data/core/result";
 import { handInTotals, many, problemWords, type HandInReceipt, type HandInTrip } from "@/data/receipts/hand-in-model";
 import { formatMiles } from "@/data/receipts/mileage";
 import { formatCents } from "@/data/receipts/money";
-import { ErrorBox } from "../../roles/ui";
+import { ErrorBox } from "@/components/forms/form-messages";
 import { PdfLink } from "../open-pdf";
-import { dayWords } from "../words";
+import { dayWords } from "@/components/receipts/words";
 import { handInAction, takeBackAction } from "./actions";
-import { big, exportUrl, HandInList, JustDone, MAX_EXPORT, ReceiptRow, Row, Undone, type HandInPractice } from "./parts";
-import { tripTitle } from "./words";
+import { big, exportUrl, HandInList, JustDone, MAX_EXPORT, ReceiptRow, Row, Undone, type HandInPractice } from "../hand-in-parts";
+import { tripTitle } from "@/components/receipts/hand-in-words";
 
 /**
  * Handing in to Finance (story 21.4), while someone holds finance access; otherwise ./create-pdf.

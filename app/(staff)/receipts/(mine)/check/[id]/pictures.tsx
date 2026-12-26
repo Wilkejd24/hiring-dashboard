@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "@/components/controls/link";
 import type { ReceiptViewFile } from "@/data/access/receipts-add";
-import { PdfPages, Zoom, Zoomable } from "../../../pages-view";
+import { PdfPages, Zoom, Zoomable } from "@/components/files/pages-view";
 
 /** Every page of a receipt, tap to zoom. */
 

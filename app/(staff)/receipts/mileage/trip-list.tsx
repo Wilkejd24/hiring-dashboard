@@ -13,12 +13,14 @@ import { shownState } from "@/data/receipts/model";
 import { formatCents } from "@/data/receipts/money";
 import { inRange, periodHolding, rangeWords, tripPeriodWords, tripPeriods, tripRange, type DayRange, type TripPeriod } from "@/data/receipts/periods";
 import { routeLine, tripStateWords } from "@/data/receipts/trip-model";
-import { Dialog, ErrorBox, announceSaved } from "../../roles/ui";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { announceSaved } from "@/components/display/saved-message";
 import { SwipeRow } from "../swipe-row";
-import { dayWords } from "../words";
+import { dayWords } from "@/components/receipts/words";
 import { Bar } from "../bar";
 import { deleteTripAction, repeatTripAction } from "./actions";
-import { miles, tripCount, unratedNote } from "./format";
+import { miles, tripCount, unratedNote } from "../mileage-format";
 import { MakeReport, type ReportSetup } from "./make-report";
 
 /**

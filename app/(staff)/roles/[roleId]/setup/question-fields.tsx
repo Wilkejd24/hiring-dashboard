@@ -2,7 +2,7 @@
 import type { FormQuestion } from "@/data/hiring/setup-definition";
 import { QUESTION_HELP_MAX, QUESTION_LABEL_MAX } from "@/data/hiring/setup-text";
 import { input } from "@/components/controls/styles";
-import { FieldError } from "../../ui";
+import { FieldError } from "@/components/forms/form-messages";
 import { RowButtons } from "./row-buttons";
 
 const smallInput = input;

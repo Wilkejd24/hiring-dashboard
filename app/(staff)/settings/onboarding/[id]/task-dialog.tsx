@@ -6,12 +6,16 @@ import { useRef, useState, useTransition } from "react";
 import { acceptsByName } from "@/data/core/document-types";
 import { ASSIGNEE_LABELS, assigneeKinds, HIRE_TASK_KIND_LABELS, hireTaskKinds, type AssigneeKind, type HireTaskKind } from "@/data/hiring/onboarding-labels";
 import { DUE_DAY_MAX, DUE_DAY_MIN, HIRE_TASK_KIND_HINTS, TASK_DETAILS_MAX, TASK_TITLE_MAX, templateTaskFieldErrors } from "@/data/hiring/onboarding-template-model";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useChanged, useUnsavedGuard } from "../../../roles/ui";
-import { StaffNote } from "../../../onboarding/staff-note";
-import { CONNECTION } from "../../../roles/[roleId]/applications/[applicationId]/connection-error";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, textButton } from "@/components/controls/styles";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
+import { StaffNote } from "@/components/onboarding/staff-note";
+import { CONNECTION } from "@/components/forms/connection-error";
 import { addTaskAction, discardCompanyFileAction, updateTaskAction } from "../actions";
 import { CompanyFileField, type UploadState } from "./company-file-field";
-import { uploadCompanyFile } from "./company-file-upload";
+import { uploadCompanyFile } from "@/components/onboarding/company-file-upload";
 
 export type TaskFormValues = {
   title: string;

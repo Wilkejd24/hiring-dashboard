@@ -7,8 +7,7 @@ import { issueDocumentLink } from "@/data/access/document-links";
 import { fail, ok, type ActionResult } from "@/data/core/result";
 import { requireStaffSession } from "@/data/identity/session";
 import { errorFields } from "@/data/core/log";
-
-const FAILED = "Couldn't save. Check your connection and try again.";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /**
  * E02-UX-44, 47: asks for a 5-minute link to preview (inline) or download
@@ -35,7 +34,7 @@ export async function removeDocumentAction(documentId: string): Promise<ActionRe
     return ok(null);
   } catch (error) {
     console.error("document remove failed", errorFields(error));
-    return fail("save_failed", FAILED);
+    return fail("save_failed", COULD_NOT_SAVE);
   }
 }
 
@@ -49,6 +48,6 @@ export async function eraseDocumentAction(documentId: string): Promise<ActionRes
     return ok(null);
   } catch (error) {
     console.error("document erase failed", errorFields(error));
-    return fail("save_failed", FAILED);
+    return fail("save_failed", COULD_NOT_SAVE);
   }
 }

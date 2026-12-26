@@ -8,6 +8,7 @@ import { portalNotice } from "@/data/core/portal-schema";
 import { fail, ok, type ActionResult } from "@/data/core/result";
 import { getDb } from "@/data/platform/db";
 import { assertAccess, isAccessRefused, withAccess, type Actor, type UserActor } from "./index";
+import { isId } from "@/data/core/ids";
 
 /**
  * The portal home's links and pinned notice (story 19.3). Everyone signed in reads them, so reading needs no
@@ -60,7 +61,6 @@ async function refusal<T>(actor: Actor | null, action: string, type: string): Pr
   }
 }
 
-const isId = (id: unknown) => z.uuid().safeParse(id).success;
 const invalid = <T>(error: z.ZodError) => fail<T>("invalid_input", "Check the highlighted fields.", fieldErrors(error));
 
 export async function savePortalLink(actor: Actor | null, id: string | null, raw: unknown): Promise<ActionResult<{ linkId: string }>> {

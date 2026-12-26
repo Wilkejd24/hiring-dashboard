@@ -1,6 +1,5 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
-import * as z from "zod";
 import { communicationAttachment } from "@/data/communications/attachment-schema";
 import { SPOTS, type Spot } from "@/data/communications/attachment-kinds";
 import { ATTACHMENT_NOTE_MAX, BAD_LINK, cleanLink, FILE_GONE, PER_SPOT, SPOT_FULL, type AttachmentsInput } from "@/data/communications/attachment-model";
@@ -8,6 +7,7 @@ import { dropAttachmentsTx, listAttachments, onRequest } from "@/data/communicat
 import type { Tx } from "@/data/platform/db";
 import { handles, Refusal } from "./communications";
 import type { UserActor } from "./index";
+import { isId } from "@/data/core/ids";
 
 /**
  * Story 22.13: putting what was sent onto a request, and taking out what was removed. The caller has decided the person
@@ -16,7 +16,6 @@ import type { UserActor } from "./index";
  */
 
 const MOST_SENT = 100;
-const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
 
 type Rules = {
   /** Inspiration is kept only for a request that asks for design. */

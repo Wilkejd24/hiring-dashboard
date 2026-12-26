@@ -7,7 +7,7 @@ import { can } from "@/data/identity/permissions";
 import { requireStaffSession } from "@/data/identity/session";
 import { formatDay } from "@/components/formatting/format";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { NotAvailable, RoleHeader } from "../role-header";
 import { RoleDetailsForm } from "./role-details-form";
 import { HiringTeamForm } from "./hiring-team-form";
