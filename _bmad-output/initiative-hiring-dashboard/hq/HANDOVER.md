@@ -317,3 +317,5 @@ Checks: `hq/tools/specs-lanes.sh` runs named browser specs in two lanes, each wi
 2026-12-26: #388 (16 long browser specs split) merged; scripts/long-files.json is empty: no file over 300 lines. One small PR is left for epic 25: invented name in the tests, newcomer fixes.
 
 2026-12-26: #389 (newcomer fixes, invented name in the tests) passed 2,767 tests and 44 browser test files; merged, releasing. Epic 25 is done.
+
+2026-12-26: #389 is live. The two readable-code threads and the time off build thread are archived. Next: epic 26 (starting and leaving), waiting for the hiring manager's go-ahead on drawings.
