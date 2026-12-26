@@ -1,4 +1,4 @@
-import { colorsOf, copyOf } from "./motion";
+import { colorsOf, copyOf } from "./motion-pictures";
 import type { Picture } from "./held-store";
 
 /** Story 19.12: taking a picture of a page, and finding in the real page what was pressed in the picture. */

@@ -1,9 +1,10 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Component, useLayoutEffect, useRef } from "react";
+import { Component } from "react";
+import { dissolveFrames, framesOf, outOfSight } from "./motion-dissolve";
+import { calm, colorsOf, copyOf, OVER, paint, still } from "./motion-pictures";
 import { sectionOf } from "./nav-items";
-import { holdUntilDrawn, whenDrawn } from "./when-drawn";
 
 /**
  * Story 19.14: motion between staff pages (DESIGN.md "Motion"). One press is one soft change: what was there dissolves
@@ -11,152 +12,15 @@ import { holdUntilDrawn, whenDrawn } from "./when-drawn";
  * dissolves is only a picture. The times and easings are in `globals.css`. With reduced motion this does nothing at all.
  */
 
-/** A little over the longest time in `globals.css`: marks and copies are gone by then. */
-const OVER = 300;
 /** Blocks that join a page this soon after it came are the rest of it (Home arrives from the top down). */
 const REST = 4000;
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** What asks the server for a file, and a canvas, whose copy is blank. A picture already on the screen is drawn instead. */
-const FILES = "iframe,object,embed,video,audio,img,image,canvas";
-
-/**
- * A copy never asks for a file again: opening a candidate's document or a receipt is logged as someone viewing it.
- * It is made in a document that loads nothing, and files are drawings or empty boxes of their size before it joins the page.
- */
-export function copyOf(el: HTMLElement) {
-  const copy = document.implementation.createHTMLDocument().importNode(el, true);
-  const real = el.querySelectorAll(FILES);
-  copy.querySelectorAll(FILES).forEach((file, i) => {
-    const it = real[i]!;
-    const { width, height } = it.getBoundingClientRect();
-    const drawn = width > 0 && (it instanceof HTMLCanvasElement || (it instanceof HTMLImageElement && it.complete && it.naturalWidth > 0 && getComputedStyle(it).objectFit === "fill"));
-    const box = document.createElement(drawn ? "canvas" : "span");
-    if (drawn && box instanceof HTMLCanvasElement) {
-      Object.assign(box, { width: width * devicePixelRatio, height: height * devicePixelRatio });
-      box.getContext("2d")?.drawImage(it as HTMLImageElement | HTMLCanvasElement, 0, 0, box.width, box.height);
-      box.className = file.getAttribute("class") ?? "";
-    }
-    Object.assign(box.style, { display: "inline-block", width: `${width}px`, height: `${height}px` });
-    file.replaceWith(box);
-  });
-  return copy;
-}
-
-/** What a test, a screen reader, a script or the guide finds something by. */
-const NAMES = ["id", "name", "data-testid", "data-guide", "role", "aria-live", "aria-label", "aria-busy"];
-
-/** Not for people: a picture of what was there. No id, name or label of its own, so nothing finds it twice. */
-function still(copy: HTMLElement) {
-  copy.inert = true;
-  copy.ariaHidden = "true";
-  copy.dataset.leave = "";
-  for (const el of [copy, ...copy.querySelectorAll(NAMES.map((name) => `[${name}]`).join())]) for (const name of NAMES) el.removeAttribute(name);
-  holdUntilDrawn(copy);
-  whenDrawn(() => setTimeout(() => copy.remove(), OVER));
-  // A window nobody looks at draws nothing.
-  setTimeout(() => copy.remove(), OVER * 5);
-  return copy;
-}
-
-/** Over the page, where the thing itself was. */
-function pin(copy: HTMLElement, { left, top, width, height }: { left: number; top: number; width: number; height?: number }) {
-  Object.assign(copy.style, { position: "fixed", margin: 0, left: `${left}px`, top: `${top}px`, width: `${width}px`, height: height === undefined ? "" : `${height}px` });
-  document.querySelector("[data-staff]")?.append(still(copy));
-}
-
-/** The frame's parts on screen, as they look now. */
-function framesOf(root: ParentNode) {
-  return [...root.querySelectorAll<HTMLElement>("[data-frame]")]
-    .filter((el) => !el.closest("[data-leave]") && el.offsetWidth)
-    .map((el) => {
-      const copy = copyOf(el);
-      paint(copy, colorsOf(el));
-      // The little ring of a slow page (story 19.12) is done when the page is there.
-      copy.querySelectorAll(".ui-working").forEach((ring) => ring.remove());
-      return { of: el, copy, box: el.getBoundingClientRect(), scroll: el.querySelector(".overflow-y-auto")?.scrollTop ?? 0 };
-    });
-}
-
-/**
- * The menu and the bars dissolve from how they were to how they are. `stays`: at the press the frame does not move, so
- * where it was measured before anything changed will do, and the page is not laid out once more.
- */
-function dissolveFrames(frames: ReturnType<typeof framesOf>, stays = false) {
-  // Copies still going stay on top and finish; the new ones go under them, so no color jumps.
-  const going = document.querySelector("[data-staff] > [data-leave][data-frame]");
-  for (const { of, copy, box, scroll } of frames) {
-    if (!stays && !of.offsetWidth) continue;
-    copy.style.zIndex = copy.matches("aside") ? "15" : copy.matches("header") ? "20" : "30";
-    // Where it is now: the page may start at another height, and going back scrolls just before the browser paints.
-    pin(copy, stays ? box : of.getBoundingClientRect());
-    going?.before(copy);
-    if (!stays) requestAnimationFrame(() => (copy.style.top = `${of.getBoundingClientRect().top}px`));
-    const list = copy.querySelector(".overflow-y-auto");
-    if (list && scroll) list.scrollTop = scroll;
-  }
-}
 
 /** The section the frame has already turned to, at a press: it does not dissolve again when that page arrives. */
 let turned: string | null = null;
 export const frameTurned = (section: string | null) => void (turned = section);
 
-/** Story 19.12: the frame alone dissolves. Measured and copied now; the function that comes back puts the copies there. */
-export function frameDissolves() {
-  if (calm()) return () => {};
-  const frames = framesOf(document.querySelector("[data-staff]")!);
-  return () => dissolveFrames(frames, true);
-}
-
 const PAGES = "main,[data-pages]";
-/** What lies below the window, a little further down so that no edge moves into sight. The rows of a table set its columns, so those stay. */
-function outOfSight(el: Element): Element[] {
-  if (el.matches("table,svg")) return [];
-  return [...el.children].flatMap((part) => {
-    const { top, bottom } = part.getBoundingClientRect();
-    return top > innerHeight + 80 ? [part] : bottom > innerHeight + 80 ? outOfSight(part) : [];
-  });
-}
 const elements = (nodes: Iterable<Node>) => [...nodes].filter((n): n is HTMLElement => n instanceof HTMLElement && !("leave" in n.dataset));
-/** The colors in use where `el` is: they change with the module at once, and the picture keeps the old ones. */
-export function colorsOf(el: Element) {
-  const style = getComputedStyle(el);
-  const names = document.querySelector('[data-testid="section-colors"]')?.textContent?.match(/--[\w-]+(?=:)/g) ?? [];
-  return [...new Set(names)].map((name) => [name, style.getPropertyValue(name)] as const);
-}
-export const paint = (el: HTMLElement, colors: ReturnType<typeof colorsOf>) => colors.forEach(([name, value]) => el.style.setProperty(name, value));
-
-/**
- * Story 19.12: what is on screen, a page or a held picture of one, and the frame dissolve into what comes under them. They
- * are measured and copied now; the function that comes back puts the copies there, once nothing more is measured.
- */
-export function pageDissolves(seen: HTMLElement) {
-  if (calm()) return () => {};
-  const root = document.querySelector("[data-staff]")!;
-  const frames = framesOf(root);
-  const bar = Math.max(0, document.querySelector("header[data-frame]")?.getBoundingClientRect().bottom ?? 0);
-  const { left, top, width } = seen.getBoundingClientRect();
-  const held = document.createElement("div");
-  held.className = "bg-bg";
-  const colors = colorsOf(seen);
-  // What lies below the window would be laid out only to go.
-  const below = outOfSight(seen) as HTMLElement[];
-  below.forEach((part) => (part.dataset.below = ""));
-  const copy = copyOf(seen);
-  below.forEach((part) => delete part.dataset.below);
-  copy.querySelectorAll("[data-below]").forEach((part) => part.remove());
-  const page = document.createElement("div");
-  page.className = seen.className;
-  page.append(...copy.childNodes);
-  Object.assign(page.style, { position: "absolute", margin: 0, left: 0, top: `${top - bar}px`, width: `${width}px` });
-  held.append(page);
-  Object.assign(held.style, { zIndex: 11, overflow: "hidden" });
-  return () => {
-    dissolveFrames(frames, true);
-    paint(held, colors);
-    pin(held, { left, top: bar, width, height: innerHeight - bar });
-  };
-}
 
 /** Where a page's parts were, from the top of the document. */
 const spot = (el: Element) => {
@@ -295,35 +159,4 @@ class Watch extends Component<{ path: string }> {
   render() {
     return null;
   }
-}
-
-/** Inside a dialog's content: when that goes, a copy of the dialog fades out. React runs this before it takes it away. */
-export function DialogLeaves() {
-  const mark = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => {
-    const dialog = mark.current!.closest("dialog")!;
-    // Opened again before the last one was gone: that one stops here.
-    document.querySelectorAll("[data-staff] > [data-leave]").forEach((copy) => copy.remove());
-    return () => {
-      if (!dialog.open || calm()) return;
-      const box = dialog.getBoundingClientRect();
-      const copy = document.createElement("div");
-      copy.className = `${dialog.className} overflow-hidden`;
-      copy.append(...copyOf(dialog).childNodes);
-      const typed = dialog.querySelectorAll<HTMLTextAreaElement | HTMLSelectElement>("textarea,select");
-      copy.querySelectorAll<HTMLTextAreaElement | HTMLSelectElement>("textarea,select").forEach((el, i) => (el.value = typed[i]!.value));
-      const behind = document.createElement("div");
-      behind.className = "bg-backdrop";
-      // Over the top bar and the tab bar too, as the dialog was.
-      behind.style.zIndex = copy.style.zIndex = "60";
-      pin(behind, { left: 0, top: 0, width: innerWidth, height: innerHeight });
-      pin(copy, box);
-      copy.scrollTop = dialog.scrollTop;
-      if (dialog.dataset.from !== undefined) {
-        copy.dataset.from = "";
-        copy.style.transformOrigin = dialog.style.transformOrigin;
-      }
-    };
-  }, []);
-  return <span ref={mark} hidden />;
 }
