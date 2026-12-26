@@ -1,5 +1,5 @@
 import { emailSchema as emailAddressSchema } from "@/src/core/email";
-import { locationText } from "@/src/comms/interview-emails";
+import { locationText } from "@/src/comms/interview-emails/event-words";
 import { and, asc, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { recordAuditEvent } from "@/src/core/audit";
 import { NotPermittedError } from "@/src/core/errors";

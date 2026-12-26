@@ -9,7 +9,7 @@ import { hiringResult, permissionFirst } from "./roles";
 import { EMAIL_NOT_CONFIGURED } from "./steps";
 import { recordAuditEvent } from "@/src/core/audit";
 import { fail, ok, type ActionResult } from "@/src/core/result";
-import { offerInterviewEmail, withdrawnInterviewEmail } from "@/src/comms/interview-emails";
+import { offerInterviewEmail, withdrawnInterviewEmail } from "@/src/comms/interview-emails/to-candidate";
 import { queueSystemMessageTx, SystemMessageInputError } from "@/src/comms/messages/system-send";
 import { assertNotArchivedTx } from "@/src/hiring/archive";
 import { HiringInputError } from "@/src/hiring/errors";

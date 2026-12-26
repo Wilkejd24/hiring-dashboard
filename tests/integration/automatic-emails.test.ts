@@ -17,7 +17,7 @@ import {
 import { renderAutoText, renderAutoEmail } from "@/src/comms/automatic-emails/render";
 import { automaticTemplateTx } from "@/src/comms/automatic-templates";
 import { messageEmail } from "@/src/comms/email-body";
-import * as now from "@/src/comms/interview-emails";
+import * as now from "@/src/comms/interview-emails/to-candidate";
 import { automaticEmailTemplate } from "@/src/comms/schema";
 import { getDb } from "@/src/platform/db";
 import { actorFor, addUser, auditEvents, resetDatabase } from "./helpers";

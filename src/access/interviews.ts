@@ -12,17 +12,17 @@ import { user } from "@/src/core/schema";
 import { buildInvite, addressOf, ICS_FILENAME, icsContentType, type InviteMethod } from "@/src/comms/ics";
 import {
   appBaseUrl,
-  candidateCancelledEmail,
-  candidateChangedEmail,
-  candidateInterviewEmail,
   eventDescription,
   interviewSummary,
   locationText,
+  type InterviewFacts,
+} from "@/src/comms/interview-emails/event-words";
+import { candidateCancelledEmail, candidateChangedEmail, candidateInterviewEmail } from "@/src/comms/interview-emails/to-candidate";
+import {
   staffCancelledEmail,
   staffChangedEmail,
   staffInterviewEmail,
-  type InterviewFacts,
-} from "@/src/comms/interview-emails";
+} from "@/src/comms/interview-emails/to-staff";
 import { messageEmail } from "@/src/comms/email-body";
 import { queueSystemMessageTx, SystemMessageInputError, type QueuedSystemMessage } from "@/src/comms/messages/system-send";
 import { assertNotArchivedTx } from "@/src/hiring/archive";
