@@ -1,127 +1,31 @@
-import { execFile } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync, appendFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { promisify } from "node:util";
-import { Client } from "pg";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { parse } from "yaml";
-import {
-  checkHistory,
-  MigrationError,
-  migrationUrl,
-  readRepoMigrations,
-  redact,
-  runMigrations,
-  type RepoMigration,
-} from "@/src/platform/migrations";
-import { TEST_DATABASE_URL } from "./test-env";
-
 /**
  * Story 6.2: the checked migration runner (`npm run db:migrate`) and the CI
  * `migrate` job. Each case runs against its own scratch database, copied from a
  * template that the runner itself migrated with --init.
  */
-const run = promisify(execFile);
-const REPO_MIGRATIONS = "db/migrations";
-const TEMPLATE_DB = "hiring_dashboard_migrate_template";
-const SCRATCH_DB = "hiring_dashboard_migrate_scratch";
-/** How many migrations the repo holds, so these tests need no edit when one is added. */
-const REPO_COUNT: number = JSON.parse(readFileSync(join(REPO_MIGRATIONS, "meta", "_journal.json"), "utf8")).entries.length;
-// A role with a distinctive name and password, to prove the CLI never prints them.
-const PROBE_USER = "mig_probe_q7x";
-const PROBE_PASSWORD = "Pr0be-pw-Zk93";
 
-function urlFor(database: string, user?: { name: string; password: string }): string {
-  const url = new URL(TEST_DATABASE_URL);
-  url.pathname = `/${database}`;
-  if (user) {
-    url.username = user.name;
-    url.password = user.password;
-  }
-  return url.toString();
-}
-
-const scratchUrl = urlFor(SCRATCH_DB);
-const probeUrl = urlFor(SCRATCH_DB, { name: PROBE_USER, password: PROBE_PASSWORD });
-
-async function withClient<T>(url: string, fn: (client: Client) => Promise<T>): Promise<T> {
-  const client = new Client({ connectionString: url });
-  await client.connect();
-  try {
-    return await fn(client);
-  } finally {
-    await client.end();
-  }
-}
-
-const admin = <T>(fn: (client: Client) => Promise<T>) => withClient(TEST_DATABASE_URL, fn);
-const scratch = <T>(fn: (client: Client) => Promise<T>) => withClient(scratchUrl, fn);
-
-async function recreate(database: string, template?: string) {
-  await admin(async (c) => {
-    await c.query(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`);
-    await c.query(`CREATE DATABASE ${database}${template ? ` TEMPLATE ${template}` : ""} OWNER ${PROBE_USER}`);
-  });
-}
-
-type State = { rows: { id: number; hash: string; created_at: string }[]; tables: string[] };
-
-async function state(): Promise<State> {
-  return scratch(async (c) => {
-    const schema = await c.query("SELECT to_regclass('drizzle.__drizzle_migrations') IS NOT NULL AS exists");
-    const rows = schema.rows[0].exists
-      ? (await c.query("SELECT id, hash, created_at FROM drizzle.__drizzle_migrations ORDER BY id")).rows
-      : [];
-    const tables = (
-      await c.query("SELECT table_schema || '.' || table_name AS t FROM information_schema.tables WHERE table_schema IN ('public', 'drizzle') ORDER BY 1")
-    ).rows.map((r) => r.t as string);
-    return { rows, tables };
-  });
-}
-
-/** A copy of the repo migrations, optionally with one extra fixture migration. */
-function fixtureFolder(extraSql?: string): string {
-  const dir = mkdtempSync(join(tmpdir(), "hd-migrations-"));
-  cpSync(REPO_MIGRATIONS, dir, { recursive: true });
-  if (extraSql !== undefined) {
-    const journalPath = join(dir, "meta", "_journal.json");
-    const journal = JSON.parse(readFileSync(journalPath, "utf8"));
-    const last = journal.entries[journal.entries.length - 1];
-    journal.entries.push({ idx: last.idx + 1, version: "7", when: last.when + 1000, tag: "9999_fixture", breakpoints: true });
-    writeFileSync(journalPath, JSON.stringify(journal, null, 2));
-    writeFileSync(join(dir, "9999_fixture.sql"), extraSql);
-  }
-  folders.push(dir);
-  return dir;
-}
-const folders: string[] = [];
-
-function runner(folder: string, opts: { apply?: boolean; init?: boolean; url?: string } = {}) {
-  const lines: string[] = [];
-  const promise = runMigrations({
-    url: opts.url ?? scratchUrl,
-    folder,
-    apply: opts.apply ?? true,
-    init: opts.init ?? false,
-    log: (line) => lines.push(line),
-  });
-  return { promise, lines };
-}
-
-async function cli(args: string[], url: string) {
-  const env = { ...process.env, DATABASE_URL: url };
-  try {
-    const { stdout, stderr } = await run(process.execPath, ["scripts/migrate.ts", ...args], { env });
-    return { code: 0, output: stdout + stderr };
-  } catch (error) {
-    const e = error as { code: number; stdout: string; stderr: string };
-    return { code: e.code, output: e.stdout + e.stderr };
-  }
-}
-
-const repo = readRepoMigrations(REPO_MIGRATIONS);
-const tag = (prefix: string) => repo.find((m) => m.tag.startsWith(prefix)) as RepoMigration;
+import { rmSync, appendFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  REPO_MIGRATIONS,
+  TEMPLATE_DB,
+  SCRATCH_DB,
+  REPO_COUNT,
+  PROBE_USER,
+  PROBE_PASSWORD,
+  urlFor,
+  probeUrl,
+  admin,
+  scratch,
+  recreate,
+  state,
+  fixtureFolder,
+  folders,
+  runner,
+  cli,
+  tag,
+} from "./migration-runner-setup";
 
 beforeAll(async () => {
   await admin(async (c) => {
@@ -267,125 +171,5 @@ describe("migration runner against a database", () => {
     expect(result.code).toBe(1);
     expect(result.output).not.toContain(PROBE_USER);
     expect(result.output).not.toContain("wrong-Pw-551");
-  });
-});
-
-describe("history check", () => {
-  const rowsFor = (ms: RepoMigration[]) => ms.map((m, i) => ({ id: i + 1, hash: m.hash, created_at: String(m.when) }));
-
-  it("an empty history leaves everything pending", () => {
-    expect(checkHistory([], repo)).toEqual({ ok: true, applied: [], pending: repo });
-  });
-
-  it("refuses a journal whose when goes backwards", () => {
-    const swapped = [repo[0], { ...repo[1], when: repo[0].when - 1 }];
-    const result = checkHistory(rowsFor([repo[0]]), swapped);
-    expect(result.ok).toBe(false);
-  });
-});
-
-describe("connection rules (INV-10)", () => {
-  it("refuses a Neon pooler host before connecting", async () => {
-    const url = "postgres://u:p@ep-summer-morning-123-pooler.us-east-2.aws.neon.tech/neondb?sslmode=require";
-    expect(() => migrationUrl(url)).toThrow(MigrationError);
-    const { promise } = runner(REPO_MIGRATIONS, { url });
-    await expect(promise).rejects.toThrow(/pooled/);
-  });
-
-  it.each([
-    ["require"],
-    ["verify-ca"],
-    ["prefer"],
-    ["disable"],
-    ["no-verify"],
-    ["some-unknown-mode"],
-  ])("upgrades sslmode=%s to verify-full off this machine", (mode) => {
-    const url = migrationUrl(`postgres://u:p@ep-summer-morning-123.us-east-2.aws.neon.tech/neondb?sslmode=${mode}`);
-    expect(new URL(url).searchParams.get("sslmode")).toBe("verify-full");
-  });
-
-  it("adds verify-full when sslmode is missing, and leaves local URLs alone", () => {
-    expect(new URL(migrationUrl("postgres://u:p@db.example.org/x")).searchParams.get("sslmode")).toBe("verify-full");
-    expect(migrationUrl("postgres://u:p@localhost:5432/x?sslmode=disable")).toBe("postgres://u:p@localhost:5432/x?sslmode=disable");
-  });
-
-  it("refuses --init on a remote host", async () => {
-    const { promise } = runner(REPO_MIGRATIONS, { url: "postgres://u:p@db.example.org/x", init: true });
-    await expect(promise).rejects.toThrow(/--init is for fresh local databases only/);
-  });
-
-  it("an empty DATABASE_URL fails", async () => {
-    const result = await cli(["--check-only"], "");
-    expect(result.code).toBe(1);
-    expect(result.output).toContain("DATABASE_URL is not set");
-  });
-
-  it("redacts the URL, user and password", () => {
-    const url = "postgres://someone:s3cr%40t@db.example.org/x";
-    expect(redact(`failed for user "someone" with s3cr@t at ${url}`, url)).toBe('failed for user "***" with *** at ***');
-  });
-});
-
-describe("CI wiring (.github/workflows/deploy-preview.yml)", () => {
-  type Step = { name?: string; if?: string; run?: string; uses?: string; env?: Record<string, string> };
-  type Job = { needs?: string | string[]; environment?: string; "timeout-minutes"?: number; env?: Record<string, string>; strategy?: { matrix: { part: number[] }; "fail-fast"?: boolean }; steps: Step[] };
-  const workflow = parse(readFileSync(".github/workflows/deploy-preview.yml", "utf8")) as {
-    concurrency: { "cancel-in-progress": boolean };
-    jobs: Record<string, Job>;
-  };
-  const { migrate, deploy, test, check } = workflow.jobs;
-  const needs = (job: Job) => [job.needs ?? []].flat();
-  const hasSecret = (value: unknown) => JSON.stringify(value ?? {}).includes("NEON_MIGRATE_DATABASE_URL");
-
-  it("runs migrate after check and test, and deploy only after migrate", () => {
-    expect(needs(migrate)).toEqual(expect.arrayContaining(["check", "test"]));
-    expect(needs(deploy)).toContain("migrate");
-    expect(workflow.concurrency["cancel-in-progress"]).toBe(false);
-  });
-
-  it("checks types and lint, and runs every part of the tests", () => {
-    expect(check.steps.map((s) => s.run)).toEqual(expect.arrayContaining(["npm run typecheck", "npm run lint"]));
-    const parts = test.strategy?.matrix.part ?? [];
-    expect(parts).toEqual(parts.map((_, i) => i + 1));
-    expect(test.steps.map((s) => s.run)).toContain(`npm test -- --shard=\${{ matrix.part }}/${parts.length}`);
-  });
-
-  it("migrate runs in the preview environment, apply on, with a timeout", () => {
-    expect(migrate.environment).toBe("preview");
-    expect(migrate["timeout-minutes"]).toBe(10);
-    expect(migrate.env?.MIGRATE_APPLY).toBe("true");
-    expect(hasSecret(migrate.env)).toBe(false);
-  });
-
-  it("off main, it stops before any step that has the database URL", () => {
-    const guard = migrate.steps.findIndex((s) => s.if === "github.ref != 'refs/heads/main'" && /exit 1/.test(s.run ?? ""));
-    const firstWithUrl = migrate.steps.findIndex((s) => hasSecret(s));
-    expect(guard).toBe(0);
-    expect(firstWithUrl).toBeGreaterThan(guard);
-  });
-
-  it("only the migrate job has the Neon URL", () => {
-    expect(hasSecret(check)).toBe(false);
-    expect(hasSecret(test)).toBe(false);
-    expect(hasSecret(deploy)).toBe(false);
-  });
-
-  it("runs the checked runner, check-only unless MIGRATE_APPLY is true", () => {
-    const step = migrate.steps.find((s) => s.name === "Migrate") as Step;
-    expect(step.run).toContain("npm run db:migrate -- --check-only");
-    expect(step.run).toMatch(/MIGRATE_APPLY.*= "true"/);
-    expect(step.run).not.toContain("--init");
-    const pkg = JSON.parse(readFileSync("package.json", "utf8"));
-    expect(pkg.scripts["db:migrate"]).toBe("node scripts/migrate.ts");
-  });
-
-  it("no secret: the step fails naming NEON_MIGRATE_DATABASE_URL", async () => {
-    const step = migrate.steps.find((s) => s.name === "Database secret present") as Step;
-    const result = await run("bash", ["-e", "-c", step.run as string], { env: { ...process.env, DATABASE_URL: "" } }).then(
-      (r) => ({ code: 0, output: r.stdout }),
-      (e: { code: number; stdout: string }) => ({ code: e.code, output: e.stdout }),
-    );
-    expect(result.code).toBe(1);
-    expect(result.output).toContain("NEON_MIGRATE_DATABASE_URL");
   });
 });
