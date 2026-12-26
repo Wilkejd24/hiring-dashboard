@@ -38,7 +38,6 @@
   "src/access/calendar.ts": 344,
   "src/access/communication-requests.ts": 317,
   "src/access/communications.ts": 506,
-  "src/access/documents.ts": 383,
   "src/access/import.ts": 345,
   "src/access/inbound-email.ts": 363,
   "src/access/index.ts": 402,

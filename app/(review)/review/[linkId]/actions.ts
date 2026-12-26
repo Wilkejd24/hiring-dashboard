@@ -3,7 +3,7 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { isLinkDead } from "@/src/access";
-import { issueReviewDocumentLink } from "@/src/access/documents";
+import { issueReviewDocumentLink } from "@/src/access/document-links";
 import { nameViewer, reviewCredential } from "@/src/access/review";
 import { errorFields } from "@/src/core/log";
 import { pendingCookieName, reviewCookiePath, viewerCookie } from "@/src/core/review-session";

@@ -1,4 +1,4 @@
-import { openDocumentLink } from "@/src/access/documents";
+import { openDocumentLink } from "@/src/access/document-links";
 import { contentDisposition } from "@/src/http/content-disposition";
 import { errorFields } from "@/src/core/log";
 

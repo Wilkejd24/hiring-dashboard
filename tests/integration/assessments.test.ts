@@ -7,7 +7,7 @@ import { POST as stepRoute } from "@/app/(apply)/my/steps/[stepId]/route";
 import { getApplicantPage } from "@/src/access/applicant";
 import { recordAssessment } from "@/src/access/assessments";
 import { getApplication } from "@/src/access/candidates";
-import { issueDocumentLink, listDocuments } from "@/src/access/documents";
+import { issueDocumentLink } from "@/src/access/document-links"; import { listDocuments } from "@/src/access/documents";
 import { INTAKE_CONFIRMATION } from "@/src/access/public";
 import { getRole, updateRolePublic } from "@/src/access/roles";
 import { reopenStep, saveSteps, sendStep } from "@/src/access/steps";

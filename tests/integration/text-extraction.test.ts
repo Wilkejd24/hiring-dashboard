@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { v7 as uuidv7 } from "uuid";
 import { POST as sweepRoute, GET as sweepRouteGet } from "@/app/internal/text-sweep/route";
 import { POST as uploadRoute } from "@/app/applications/[applicationId]/documents/route";
-import { issueDocumentLink, listDocuments, removeDocument, uploadDocument } from "@/src/access/documents";
+import { issueDocumentLink } from "@/src/access/document-links"; import { listDocuments, removeDocument, uploadDocument } from "@/src/access/documents";
 import { extractDocumentText, sweepPendingText } from "@/src/access/text-extraction";
 import { signFileLink } from "@/src/core/file-link";
 import { signJobToken, verifyJobToken } from "@/src/core/job-token";

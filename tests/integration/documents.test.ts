@@ -5,10 +5,9 @@ import { v7 as uuidv7 } from "uuid";
 import { POST as uploadRoute } from "@/app/applications/[applicationId]/documents/route";
 import { GET as fileRoute } from "@/app/files/[token]/route";
 import { getApplication } from "@/src/access/candidates";
+import { issueDocumentLink, openDocumentLink } from "@/src/access/document-links";
 import {
-  issueDocumentLink,
   listDocuments,
-  openDocumentLink,
   removeDocument,
   STORAGE_FAILED_MESSAGE,
   uploadDocument,

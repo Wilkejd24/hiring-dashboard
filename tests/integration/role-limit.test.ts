@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { AccessRefusedError, type UserActor } from "@/src/access";
 import { addCandidate, archiveCandidate, getApplication, updateApplicant } from "@/src/access/candidates";
 import { recordFeedback, recordVote } from "@/src/access/committee";
-import { issueDocumentLink, listDocuments, uploadDocument } from "@/src/access/documents";
+import { issueDocumentLink } from "@/src/access/document-links"; import { listDocuments, uploadDocument } from "@/src/access/documents";
 import { exportCandidate } from "@/src/access/exports";
 import { confirmImport, openImport, previewImport } from "@/src/access/import";
 import { listInterviewAlerts } from "@/src/access/interview-alerts";
