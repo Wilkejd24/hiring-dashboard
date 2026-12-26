@@ -64,7 +64,6 @@
   "src/access/today.ts": 582,
   "src/communications/schema.ts": 321,
   "src/hiring/candidates.ts": 638,
-  "src/hiring/committee.ts": 406,
   "src/hiring/interviews.ts": 515,
   "src/hiring/moves.ts": 422,
   "src/hiring/needs-you.ts": 463,

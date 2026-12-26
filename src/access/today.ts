@@ -7,7 +7,7 @@ import { churchDate, CHURCH_TIME_ZONE } from "@/src/core/church-date";
 import { document } from "@/src/core/schema";
 import { archiveStateTx } from "@/src/hiring/archive";
 import { listApplicationsByRoleTx, listApplicationStatesTx, type ApplicationListItem } from "@/src/hiring/candidates";
-import { votesByApplicationTx } from "@/src/hiring/committee";
+import { votesByApplicationTx } from "@/src/hiring/committee-votes";
 import { interviewAlertsTx, type InterviewAlerts } from "@/src/hiring/interview-alerts";
 import { calendarStateTx } from "./interviews";
 import { myInterviewAsksTx } from "./interview-answers";

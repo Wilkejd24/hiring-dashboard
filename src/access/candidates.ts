@@ -15,7 +15,7 @@ import {
   type OtherApplication,
   type SamePerson,
 } from "@/src/hiring/candidates";
-import { listFeedbackTx, listVotesTx, type ApplicationVotes, type FeedbackItem } from "@/src/hiring/committee";
+import { listFeedbackTx, type FeedbackItem } from "@/src/hiring/committee-feedback"; import { listVotesTx, type ApplicationVotes } from "@/src/hiring/committee-votes";
 import { listHistoryTx, type HistoryItem } from "@/src/hiring/moves";
 import { listNotesTx, type NoteItem } from "@/src/hiring/notes";
 import { unseenMentionsTx } from "@/src/hiring/mentions";

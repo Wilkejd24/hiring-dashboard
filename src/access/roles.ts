@@ -6,7 +6,7 @@ import { lastContactByApplicationTx, staleCountByRoleTx, type LastContact } from
 import { decisionReadoutTx, type DecisionReadout } from "@/src/comms/decisions";
 import { listTemplatesTx } from "@/src/comms/messages/templates";
 import { listApplicationsWithArchivedTx, type ApplicationListItem } from "@/src/hiring/candidates";
-import { votesByApplicationTx } from "@/src/hiring/committee";
+import { votesByApplicationTx } from "@/src/hiring/committee-votes";
 import { documentCountsTx, resumeHoldersTx } from "@/src/hiring/documents";
 import { HiringInputError } from "@/src/hiring/errors";
 import {
