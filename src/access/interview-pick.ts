@@ -1,27 +1,24 @@
 import { sendAsks, whoMaySeeTx, type Ask } from "./interview-asks";
 import { requiredInterviewersTx } from "@/src/hiring/interview-answers";
 import { eq } from "drizzle-orm";
-import { errorFields } from "@/src/core/log";
-import { placeLine } from "@/src/comms/interview-emails/event-words";
 import { runAfterResponse } from "@/src/http/after-response";
-import { interviewContextTx } from "@/src/hiring/interviews"; import { lockInterviewersTx, staffByIdsTx, type StaffChoice } from "@/src/hiring/interview-staff";
+import { interviewContextTx } from "@/src/hiring/interviews";
+import { lockInterviewersTx, staffByIdsTx, type StaffChoice } from "@/src/hiring/interview-staff";
 import {
   isPickable,
   lockInterviewTx,
   offeredInterviewsTx,
-  parseNoneWorkNote,
   pickableDays,
   scheduledBusyTx,
-  type OfferedInterview,
 } from "@/src/hiring/interview-offers";
-import { readSchedulingSettingsTx, type SchedulingSettings } from "@/src/hiring/scheduling-settings";
+import { readSchedulingSettingsTx } from "@/src/hiring/scheduling-settings";
 import { interview, role } from "@/src/hiring/schema";
-import { slotWindow, type BusyInterval } from "@/src/hiring/slots";
-import { getDb, type Tx } from "@/src/platform/db";
-import { googleErrorKind, GoogleCalendarError } from "@/src/platform/google-calendar/errors";
+import { type Tx } from "@/src/platform/db";
+import { GoogleCalendarError } from "@/src/platform/google-calendar/errors";
 import { teamBusy } from "./team-availability";
 import { recordCappedRefusal, withApplicantAccess } from "./applicant";
-import { calendarStateTx, type CalendarState } from "./interviews";
+import { calendarStateTx } from "./interviews";
+import { offerSpan } from "./interview-pick-times";
 
 /**
  * Epic 14, story 14.5 (E14-REQ-42..44): the candidate's side of "pick a time". Every call takes the
@@ -34,121 +31,7 @@ import { calendarStateTx, type CalendarState } from "./interviews";
 export const PICK_TAKEN = "That time was just taken. Pick another.";
 export const PICK_NOT_OFFERED = "These times are no longer open. We'll send new ones if you need them.";
 
-type Context = { ip: string | null; now?: Date };
-
-export type PickDay = { date: string; label: string; starts: string[] };
-
-/** One offered interview as the candidate sees it. */
-export type PickOffer = {
-  id: string;
-  title: string;
-  lengthMinutes: number;
-  /** "Google Meet", an address, "Phone: …" (a plain line). */
-  where: string;
-  note: string | null;
-  offerMode: "open" | "slots";
-  windowDays: number;
-  days: PickDay[];
-  /** "Any of my open times" while the calendar isn't connected: no times can be shown. */
-  unavailable: boolean;
-  noneWorkSent: boolean;
-  /** The time the candidate asked for, waiting for the church to confirm (nothing is booked yet). */
-  requested: { startsAt: string; backupStartsAt: string | null; passed: boolean } | null;
-};
-
-export type PickPage = { state: "ok"; offers: PickOffer[] } | { state: "none" } | { state: "refused" };
-
-type Bundle = { offers: OfferedInterview[]; settings: SchedulingSettings; calendar: CalendarState; dbBusy: Map<string, BusyInterval[]> };
-
-const DAY_MS = 86_400_000;
-
-/** The span free/busy and the other interviews are read for: the open window, or from now past the last hand-picked slot. */
-function offerSpan(offer: OfferedInterview, now: Date): { from: Date; to: Date } {
-  if (offer.offerMode === "open") {
-    const { timeMin, timeMax } = slotWindow(now, offer.windowDays);
-    return { from: timeMin, to: timeMax };
-  }
-  const last = offer.slots.reduce((m, s) => Math.max(m, s.getTime()), now.getTime());
-  return { from: new Date(now.getTime() - DAY_MS), to: new Date(last + 2 * DAY_MS) };
-}
-
-const toDays = (days: ReturnType<typeof pickableDays>): PickDay[] => days.map((d) => ({ date: d.date, label: d.label, starts: d.starts.map((s) => s.toISOString()) }));
-
-/**
- * E14-REQ-42: the Offered interviews of the cookie's application with the times to pick, live. WHILE the
- * calendar is connected, free/busy is read once per offer (an offer with a long window or far-off hand-picked
- * times reads once for its span); the interviewers' other Scheduled interviews are always counted. IF Google
- * fails, the hand-picked times are all listed and the pick re-checks.
- */
-export async function getPickTimes(token: string | null | undefined, context: Context): Promise<PickPage> {
-  if (!token) return { state: "none" };
-  const now = context.now ?? new Date();
-  const access = await withApplicantAccess<Bundle | null>(
-    token,
-    { action: "interview.offer_viewed", details: (b) => ({ offerCount: b.offers.length }), oncePerHourPerLink: true },
-    async (tx, actor) => {
-      const offers = await offeredInterviewsTx(tx, actor.applicationId);
-      if (offers.length === 0) return null;
-      const settings = await readSchedulingSettingsTx(tx);
-      const calendar = await calendarStateTx(tx);
-      const dbBusy = new Map<string, BusyInterval[]>();
-      for (const offer of offers) {
-        const span = offerSpan(offer, now);
-        const staff = [...new Set([...offer.interviewerIds, ...(calendar.connected && calendar.ownerId ? [calendar.ownerId] : [])])];
-        dbBusy.set(offer.id, await scheduledBusyTx(tx, staff, span.from, span.to, offer.id));
-      }
-      return { offers, settings, calendar, dbBusy };
-    },
-    { ...context, now },
-  );
-  if (!access.ok) return { state: "refused" };
-  const bundle = access.value;
-  if (!bundle) return { state: "none" };
-
-  const offers: PickOffer[] = [];
-  for (const offer of bundle.offers) {
-    let unavailable = offer.offerMode === "open" && !bundle.calendar.connected;
-    let busy = bundle.dbBusy.get(offer.id) ?? [];
-    let readFailed = false;
-    if (bundle.calendar.connected && !unavailable) {
-      const span = offerSpan(offer, now);
-      try {
-        const team = await teamBusy(getDb(), offer.interviewerIds, span.from, span.to);
-        busy = [...busy, ...team.owner, ...team.others];
-        // E15-REQ-03: open times need every calendar; hand-picked ones were chosen by staff, who see who couldn't be read.
-        if (team.unreadable.length > 0 && offer.offerMode === "open") readFailed = true;
-      } catch (error) {
-        const kind = googleErrorKind(error);
-        console.error("interview.free_busy_failed", { kind });
-        // Open times can't be vetted without the calendar; hand-picked ones were vetted by the hiring manager.
-        if (offer.offerMode === "open") readFailed = true;
-      }
-    }
-    if (readFailed) unavailable = true;
-    offers.push({
-      id: offer.id,
-      title: offer.title,
-      lengthMinutes: offer.lengthMinutes,
-      where: placeLine({ placeKind: offer.placeKind, place: offer.place, meetUrl: null }),
-      note: offer.note,
-      offerMode: offer.offerMode,
-      windowDays: offer.windowDays,
-      days: unavailable ? [] : toDays(pickableDays(offer, bundle.settings, now, busy)),
-      unavailable,
-      noneWorkSent: offer.noneWorkAt !== null,
-      requested:
-        offer.status === "requested" && offer.requestedStartsAt
-          ? {
-              startsAt: offer.requestedStartsAt.toISOString(),
-              backupStartsAt: offer.backupStartsAt?.toISOString() ?? null,
-              // Still waiting while either time is ahead.
-              passed: Math.max(offer.requestedStartsAt.getTime(), offer.backupStartsAt?.getTime() ?? 0) <= now.getTime(),
-            }
-          : null,
-    });
-  }
-  return { state: "ok", offers };
-}
+export type Context = { ip: string | null; now?: Date };
 
 // ---------------------------------------------------------------------------
 // The pick (E14-REQ-43)
@@ -301,60 +184,4 @@ export async function pickTime(token: string, interviewId: string, startsAt: Dat
     runAfterResponse(() => sendAsks(ask));
   }
   return { status: 200, body: { ok: true, startsAt: startsAt.toISOString() } };
-}
-
-// ---------------------------------------------------------------------------
-// None of these work (E14-REQ-44)
-
-export type NoneWorkAnswer =
-  | { status: 200; body: { ok: true } }
-  | { status: 400; body: { ok: false; error: { code: "invalid_input"; message: string; fields: { note: string } } } }
-  | { status: 403; body: { ok: false; error: { code: "forbidden"; message: string } } }
-  | { status: 404; body: { ok: false; error: { code: "not_found"; message: string } } }
-  | { status: 409; body: { ok: false; error: { code: "not_offered"; message: string } } };
-
-/** E14-REQ-44: "None of these work", with an optional note of at most 500 characters. The interview stays Offered. */
-export async function noneWork(token: string, interviewId: string, rawNote: unknown, context: Context): Promise<NoneWorkAnswer> {
-  const now = context.now ?? new Date();
-  const parsed = parseNoneWorkNote(rawNote);
-  if (!parsed.ok) return { status: 400, body: { ok: false, error: { code: "invalid_input", message: parsed.message, fields: { note: parsed.message } } } };
-  const state: { notFound: boolean; refused: boolean; repeat: boolean } = { notFound: false, refused: false, repeat: false };
-  const result = await withApplicantAccess<{ interviewId: string; hasNote: boolean } | null>(
-    token,
-    { action: "interview.none_work", details: (r) => ({ interviewId: r.interviewId, hasNote: r.hasNote }) },
-    async (tx: Tx, actor) => {
-      const row = await lockInterviewTx(tx, actor.applicationId, interviewId);
-      if (!row) {
-        state.notFound = true;
-        return null;
-      }
-      if (row.status !== "offered") {
-        state.refused = true;
-        return null;
-      }
-      // The same answer again changes nothing and is not recorded again (the audit log can't grow from a repeated post).
-      if (row.noneWorkAt && (row.noneWorkNote ?? null) === parsed.note) {
-        state.repeat = true;
-        return null;
-      }
-      await tx.update(interview).set({ noneWorkAt: now, noneWorkNote: parsed.note, updatedAt: now }).where(eq(interview.id, interviewId));
-      return { interviewId, hasNote: parsed.note !== null };
-    },
-    { ...context, now },
-  );
-  if (!result.ok) return { status: 403, body: { ok: false, error: { code: "forbidden", message: "This link no longer works." } } };
-  if (result.value) return { status: 200, body: { ok: true } };
-  if (state.notFound) return { status: 404, body: { ok: false, error: { code: "not_found", message: "Not found" } } };
-  if (state.repeat) return { status: 200, body: { ok: true } };
-  await recordCappedRefusal(
-    context.ip,
-    {
-      action: "interview.pick_refused",
-      recordType: "application",
-      recordId: result.actor.applicationId,
-      details: { rule: "not_offered", interviewId, applicationId: result.actor.applicationId, linkId: result.actor.linkId, actor: "applicant" },
-    },
-    now,
-  );
-  return { status: 409, body: { ok: false, error: { code: "not_offered", message: PICK_NOT_OFFERED } } };
 }
