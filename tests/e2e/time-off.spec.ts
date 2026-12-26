@@ -28,12 +28,14 @@ async function signedIn(browser: Browser, email: string, { width = 390, dark = f
   const phone = width < 760;
   const context = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 }, deviceScaleFactor: SHOTS ? 2 : 1, isMobile: phone, hasTouch: phone, colorScheme: dark ? "dark" : "light" });
   const page = await context.newPage();
-  const before = (await emailsTo(email)).length;
+  // A time off email can arrive at the same moment: only one with a sign-in link is the sign-in email.
+  const links = async () => (await emailsTo(email)).flatMap((m) => m.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/) ?? []);
+  const before = (await links()).length;
   await page.goto("/sign-in");
   await page.getByLabel("Church email address").fill(email);
   await page.getByRole("button", { name: "Email me a code" }).click();
-  await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
-  const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
+  await expect.poll(async () => (await links()).length).toBeGreaterThan(before);
+  const link = (await links()).at(-1)!;
   await page.goto(link);
   await expect(page).toHaveURL(/\/(roles)?$/);
   return page;
