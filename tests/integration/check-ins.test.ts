@@ -1,158 +1,40 @@
-// Story 20.4: check-ins at 30, 60 and 90 days, and "A quick word". Every person is made up.
+// The hire's quick word, who sees it, and the first month after.
+
 import { v7 as uuidv7 } from "uuid";
-import { eq, sql } from "drizzle-orm";
-import { readFileSync } from "node:fs";
-import path from "node:path";
+import { eq } from "drizzle-orm";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { renderToReadableStream } from "react-dom/server.edge";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import Home from "@/app/(staff)/(home)/page";
 import { Welcome } from "@/app/(apply)/my/welcome";
 import { POST as quickWordRoute } from "@/app/(apply)/my/quick-word/route";
-import { AccessRefusedError, type UserActor } from "@/data/access";
-import { APPLICANT_COOKIE, getApplicantPage, openApplicantLink, requestLinkAgain } from "@/data/access/applicant";
-import { recordHire } from "@/data/access/moves";
+import { AccessRefusedError } from "@/data/access";
+import { APPLICANT_COOKIE, getApplicantPage, requestLinkAgain } from "@/data/access/applicant";
 import { saveQuickWord } from "@/data/access/new-hire-tasks";
-import { addOnboardingTask, cancelOnboarding, startOnboarding } from "@/data/access/onboarding"; import { getHirePagePreview } from "@/data/access/onboarding-reads"; import { sendWelcome } from "@/data/access/onboarding-welcome-send";
+import { addOnboardingTask, cancelOnboarding } from "@/data/access/onboarding";
+import { getHirePagePreview } from "@/data/access/onboarding-reads";
 import { getNewHire, listNewHires, markAnswerRead } from "@/data/access/onboarding-staff";
 import { saveRoleTeam } from "@/data/access/role-team";
 import { getToday, setLater } from "@/data/access/today";
 import { churchDate } from "@/data/core/church-date";
-import { STARTER_TEMPLATE_ID } from "@/data/hiring/onboarding-template-model";
 import { deleteApplicationDataTx } from "@/data/hiring/purge-delete";
-import { application, onboarding, onboardingAnswer, onboardingTask, onboardingTemplate, onboardingTemplateTask, interview, interviewInterviewer } from "@/data/hiring/schema";
+import { application, onboardingTask, interview, interviewInterviewer } from "@/data/hiring/schema";
 import { addDays } from "@/data/hiring/start-date";
-import { setAfterResponseForTests, type AfterResponseTask } from "@/data/http/after-response";
 import { getDb } from "@/data/platform/db";
 import { candidateRecordTx } from "@/data/records/candidate-export";
-import { actorFor, addCandidateOk, addUser, auditEvents, clearEmails, openRole, readEmails, resetDatabase, signIn } from "./helpers";
+import { auditEvents, clearEmails, readEmails, signIn } from "./helpers";
 import { HIRE_START } from "./onboarding-helpers";
+import { context, after, setup, hire, answers, moveStart, noon, cardOf, quickLines, setUpFile } from "./check-ins-setup";
 
 const request = vi.hoisted(() => ({ cookie: "" }));
+
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ cookie: request.cookie }),
   cookies: async () => ({ get: () => undefined, set: () => undefined }),
 }));
 
-const LINK = /https?:\/\/\S+\/my\/open\/([A-Za-z0-9_-]{43})/;
-const context = { ip: null };
-let after: AfterResponseTask[] = [];
-
-beforeEach(async () => {
-  after = [];
-  setAfterResponseForTests((t) => after.push(t));
-  await resetDatabase();
-  await clearEmails();
-});
-afterEach(() => setAfterResponseForTests(null));
-
-async function setup() {
-  const admin = actorFor(await addUser({ email: "a@example.org", name: "Ada Admin", appRole: "admin" }));
-  const hm = actorFor(await addUser({ email: "hm@example.org", name: "Hana Manager" }));
-  const ivy = actorFor(await addUser({ email: "ivy@example.org", name: "Ivy Interviewer", appRole: "interviewer" }));
-  const sami = actorFor(await addUser({ email: "staff@example.org", name: "Sami Staff", appRole: "staff" }));
-  const roleId = (await openRole(admin, "Office Manager")).id;
-  return { admin, hm, ivy, sami, roleId };
-}
-
-/** Hired, started on the starter checklist and welcomed: their token. */
-async function hire(admin: UserActor, roleId: string, name: string) {
-  const email = `${name.split(" ")[0].toLowerCase()}@example.org`;
-  const id = await addCandidateOk(admin, roleId, { name, email });
-  expect(await recordHire(admin, id, { reason: "Vote", startDate: HIRE_START })).toMatchObject({ ok: true });
-  expect(await startOnboarding(admin, id, { templateId: STARTER_TEMPLATE_ID })).toMatchObject({ ok: true });
-  expect(await sendWelcome(admin, id)).toMatchObject({ ok: true });
-  for (const t of after.splice(0)) await t();
-  const token = (await readEmails()).at(-1)!.text.match(LINK)![1];
-  expect(await openApplicantLink(token, context)).toBe(true);
-  return { id, token, email };
-}
-
-const answers = () => getDb().select().from(onboardingAnswer);
-const moveStart = (id: string, startDate: string) => getDb().update(onboarding).set({ startDate }).where(eq(onboarding.applicationId, id));
-/** Noon in church time on a day. */
-const noon = (day: string) => new Date(`${day}T18:00:00Z`);
-
-async function cardOf(token: string, now?: Date) {
-  const page = await getApplicantPage(token, { ...context, now });
-  if (page.state !== "ok") throw new Error(page.state);
-  return page.view.welcome!.quickWord;
-}
-
-async function quickLines(actor: UserActor, now?: Date) {
-  return (await getToday(actor, now)).waiting.flatMap((r) => r.lines.filter((l) => l.kind === "quick_word"));
-}
-
-describe("migration 0076 and the starter template", () => {
-  const data = () => readFileSync(path.resolve(__dirname, "../../db/migrations/0076_check_ins.sql"), "utf8").split("--> statement-breakpoint").at(-1)!;
-  const run = () => getDb().execute(sql.raw(data()));
-  const tasks = async (templateId = STARTER_TEMPLATE_ID) =>
-    (await getDb().select().from(onboardingTemplateTask).where(eq(onboardingTemplateTask.templateId, templateId)))
-      .sort((a, b) => a.dueDay - b.dueDay || a.position - b.position);
-  const titles = async () => (await tasks()).map((t) => t.title);
-  /** The template as migration 0029 left it. */
-  const before = () => getDb().delete(onboardingTemplateTask).where(sql`${onboardingTemplateTask.dueDay} in (60, 90)`);
-
-  it("adds both after the 30-day one, with its owner, and only once", async () => {
-    await setup();
-    await before();
-    await run();
-    expect((await tasks()).slice(-3).map((t) => [t.title, t.dueDay, t.assigneeKind, t.details])).toEqual([
-      ["30-day check-in", 30, "hiring_manager", null],
-      ["60-day check-in", 60, "hiring_manager", "Ask what is going well, what is hard, and what they need."],
-      ["90-day check-in", 90, "hiring_manager", "Ask what is going well, what is hard, and what they need."],
-    ]);
-    await run();
-    expect(await tasks()).toHaveLength(10);
-  });
-
-  it("takes the owner the 30-day one was given", async () => {
-    const { sami } = await setup();
-    await before();
-    await getDb().update(onboardingTemplateTask).set({ assigneeKind: "user", assigneeUserId: sami.userId }).where(eq(onboardingTemplateTask.title, "30-day check-in"));
-    await run();
-    expect((await tasks()).filter((t) => t.dueDay > 30).map((t) => [t.assigneeKind, t.assigneeUserId])).toEqual([
-      ["user", sami.userId],
-      ["user", sami.userId],
-    ]);
-  });
-
-  it("leaves an edited template alone: a title or a day already used, or no 30-day check-in", async () => {
-    await setup();
-    await before();
-    await getDb().update(onboardingTemplateTask).set({ title: "Coffee", dueDay: 60 }).where(eq(onboardingTemplateTask.title, "First-day welcome"));
-    await getDb().update(onboardingTemplateTask).set({ title: "90-Day Check-in" }).where(eq(onboardingTemplateTask.title, "Church email account"));
-    await run();
-    expect(await titles()).not.toContain("60-day check-in");
-    expect(await titles()).not.toContain("90-day check-in");
-
-    await resetDatabase();
-    await before();
-    await getDb().delete(onboardingTemplateTask).where(eq(onboardingTemplateTask.title, "30-day check-in"));
-    await run();
-    expect(await tasks()).toHaveLength(7);
-  });
-
-  it("does nothing with no template at all, and touches no other template or onboarding", async () => {
-    const { admin, roleId } = await setup();
-    await before();
-    const other = "0193c000-0000-7000-8000-00000000abcd";
-    await getDb().insert(onboardingTemplate).values({ id: other, name: "Interns" });
-    await getDb().insert(onboardingTemplateTask).values({ id: "0193c000-0000-7000-8000-00000000abce", templateId: other, position: 1, title: "30-day check-in", assigneeKind: "hiring_manager", dueDay: 30 });
-    await hire(admin, roleId, "Sol Soon");
-    const running = (await getDb().select().from(onboardingTask)).length;
-    await run();
-    expect(await tasks(other)).toHaveLength(1);
-    expect(await getDb().select().from(onboardingTask)).toHaveLength(running);
-
-    await resetDatabase();
-    await getDb().delete(onboardingTemplateTask);
-    await getDb().delete(onboardingTemplate);
-    await run();
-    expect(await getDb().select().from(onboardingTemplateTask)).toEqual([]);
-  });
-});
+setUpFile();
 
 describe("a quick word", () => {
   it("asks about starting before the start date and how it is going from it, by church time", async () => {
