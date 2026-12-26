@@ -252,3 +252,5 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-26: the directory is dropped: "I'm nout sure why we are building a directory. We are a smalls taff. Seems unecessary". Its thread is stopped. For HQ: before offering a module from the old build order, say which problem of theirs it solves and ask how they do it today.
 
 2026-12-26: staff records set aside too ("Set records aside"); epic 23 rests and its thread is archived. Asked, not answered: how staff ask for time off today and whether that causes trouble. No new module until they name a problem; improving what is in use comes first.
+
+2026-12-26, hiring manager: "run through the bmad process to do research of things we may need/use." Own thread, "What the portal needs next": Mary's research, starting from how the staff work today, then outside practice, then each idea tested; ends in a short ranked list with a "leave it" list. Nothing is built from it without their choice.
