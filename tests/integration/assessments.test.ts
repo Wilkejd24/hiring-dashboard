@@ -23,7 +23,7 @@ import {
   WORKING_GENIUS_TYPES,
 } from "@/src/hiring/assessments";
 import { checkAssessments, isAdjacentWing } from "@/src/hiring/assessment-form";
-import { listHistoryTx } from "@/src/hiring/moves";
+import { listHistoryTx } from "@/src/hiring/history-list";
 import { application, applicationHistory, assessmentResult, candidateStep, stepSubmission } from "@/src/hiring/schema";
 import { stepKinds, type CandidateStep } from "@/src/hiring/setup-definition";
 import { stepRefusals } from "@/src/hiring/steps";
