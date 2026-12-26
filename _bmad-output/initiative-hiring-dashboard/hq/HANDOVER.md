@@ -256,3 +256,5 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-26, hiring manager: "run through the bmad process to do research of things we may need/use." Own thread, "What the portal needs next": Mary's research, starting from how the staff work today, then outside practice, then each idea tested; ends in a short ranked list with a "leave it" list. Nothing is built from it without their choice.
 
 2026-12-26, hiring manager on time off: "and yes, right now staff just send an email, but there is no real tracking and it's not always clear to solmeone who is off when and if htere is overlap." A confirmed need. The research thread looks at it first (is a shared calendar enough, what is the smallest version that works); then drawings, once they say so.
+
+2026-12-26, read from the live site, counts only: a handful of accounts exist and only two people have signed in; no onboarding has been started. The rest of the staff are not in yet. Told the hiring manager, and the research thread. Time off only works once everyone is in.
