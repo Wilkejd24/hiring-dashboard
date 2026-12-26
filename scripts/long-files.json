@@ -85,7 +85,6 @@
   "src/hiring/schema.ts": 1465,
   "src/hiring/share-links.ts": 629,
   "src/hiring/steps.ts": 698,
-  "src/identity/auth.ts": 338,
   "src/platform/ai.ts": 619,
   "src/platform/google-calendar.ts": 1107,
   "src/receipts/hand-in.ts": 441,
