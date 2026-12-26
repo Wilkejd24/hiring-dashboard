@@ -242,3 +242,5 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-26: the menu at the press (#367, 44b9d37b) is on main as 9106d846 (#368) after 2,641 tests and 23 browser specs. Next from the speed thread: more in the temporary `page_timing` line (first answer per connection, slowest statement, idle seconds), because a wait of several seconds happened twice on the live site (Receipts 8 s, Today 5.7 s).
 
 2026-12-26: the longer `page_timing` line (#369, 51cff931): `connectMs`, `firstAnswerMs`, `slowestStatementMs`, `sinceLastAskedS`. `hq/tools/pt.py` prints each page that took 2 s or more in full. In HQ's run migrations.test.ts "releases its advisory lock" failed once with "permission denied to terminate process": DROP DATABASE ... FORCE met a background process of Postgres in the scratch database. Passed 5 of 5 alone; not from the change. If it comes back, retry the drop in the test.
+
+2026-12-26: the hiring manager confirmed the menu at the press: "Changes right away". Still open: the back swipe from a half-filled form on their iPhone (19.29).
