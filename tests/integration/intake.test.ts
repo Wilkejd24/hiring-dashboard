@@ -4,7 +4,7 @@ import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { POST as applyRoute, GET as applyRouteGet } from "@/app/(apply)/jobs/[roleId]/apply/send/route";
 import { archiveCandidate, getApplication } from "@/src/access/candidates";
-import { getJob, INTAKE_CONFIRMATION, intakeRefusals, listJobs, pruneIntakeAttempts } from "@/src/access/public";
+import { getJob, INTAKE_CONFIRMATION, listJobs } from "@/src/access/public"; import { intakeRefusals } from "@/src/access/public-intake-record"; import { pruneIntakeAttempts } from "@/src/access/intake-attempt-pruning";
 import { changeRoleStatus, getRole, updateRolePublic } from "@/src/access/roles";
 import { saveSteps } from "@/src/access/steps";
 import { documentMediaTypes } from "@/src/core/document-types";
