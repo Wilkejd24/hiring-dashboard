@@ -30,7 +30,6 @@ Production has real data and there is no hurry: each part is a PR of its own, te
 - The same `isId` uuid check is written in several files.
 - A comment in `src/comms/starter-templates.ts` names `messages.test.ts`; the check is now in `message-starter-templates.test.ts`.
 
-## Where it stands (2026-12-26, evening)
-1, 2 and 3 done: rules, no app file over 300 lines, the move (#385), and shared pieces out of single screens with the repeats joined (#386). Left: about 60 long test files (4), and the newcomer read-through (5).
-The newcomer read-through (5) was done on #386: six changes to make, all six places found, 3 to 6 files opened each. Eight small fixes to README and names are with the thread.
-Left apart on purpose, because they behave differently: two ways of taking a first name, about 20 inline uuid checks, other "Couldn't" wordings, the share image and committee pieces under `app/`. Not done: the icons that one screen alone uses.
+## Where it stands (2026-12-26, night): done
+All five steps are done: rules, no file over 300 lines with tests included (`scripts/long-files.json` is empty), the move (#385), shared pieces and joined repeats (#386), long tests (#387, #388), newcomer read-through and its fixes (#389).
+Left apart on purpose, because they behave differently: two ways of taking a first name, about 20 inline uuid checks, other "Couldn't" wordings, the share image and committee pieces under `app/`.
