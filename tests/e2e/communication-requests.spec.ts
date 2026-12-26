@@ -1,11 +1,11 @@
-import { readFile } from "node:fs/promises";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { addDays } from "../../data/communications/days";
 import { churchDate } from "../../data/core/church-date";
-import { E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { E2E_DATABASE_URL } from "../../playwright.config";
 import { expectNoSeriousA11yIssues } from "./axe";
+import { emailsTo } from "./outbox";
 
 /**
  * Stories 22.3, 22.5 and 22.6: staff ask for things on the one form, the lead says yes to one with where it goes and
@@ -16,18 +16,6 @@ const LEAD = "harper.requests.e2e@example.org";
 const STAFF = "quinn.requests.e2e@example.org";
 const MAKER = "rowan.requests.e2e@example.org";
 const SHOTS = process.env.SHOTS;
-
-async function emailsTo(address: string): Promise<{ to: string; text: string }[]> {
-  try {
-    return (await readFile(E2E_EMAIL_FILE, "utf8"))
-      .split("\n")
-      .filter(Boolean)
-      .map((l) => JSON.parse(l) as { to: string; text: string })
-      .filter((m) => m.to === address);
-  } catch {
-    return [];
-  }
-}
 
 async function signedIn(browser: Browser, email: string, phone: boolean): Promise<Page> {
   const context = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 800 }, deviceScaleFactor: SHOTS ? 2 : 1, isMobile: phone, hasTouch: phone });
