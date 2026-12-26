@@ -1,6 +1,5 @@
 {
   "scripts/perf/measure.mjs": 638,
-  "src/access/index.ts": 402,
   "src/access/leaving.ts": 406,
   "src/access/today.ts": 582,
   "tests/e2e/apply.spec.ts": 311,
