@@ -1,21 +1,22 @@
-import { Chip } from "@/app/ui/chip";
 import { Calendar, ChevronRight } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import type { MyTimeOff, TimeOffHome } from "@/src/access/time-off-views";
 import { daysWords } from "@/src/time-off/model";
 import { AnswerRow } from "./answer-row";
 import { AskButton } from "./ask-button";
+import { RequestOthers } from "./request-others";
 import { RequestRow } from "./request-row";
+import { StateChip } from "./state-chip";
 
 /** Epic 24: what waits for this person, then their own answers, as rows of "Needs you today". */
 export const timeOffRows = ({ toAnswer, news, today }: TimeOffHome): React.ReactElement[] => [
-  ...toAnswer.map((r) => <RequestRow key={r.id} r={r} today={today} />),
+  ...toAnswer.map((r) => (
+    <RequestRow key={r.id} r={r} today={today}>
+      {r.old ? null : <RequestOthers r={r} today={today} />}
+    </RequestRow>
+  )),
   ...news.map((r) => <AnswerRow key={r.id} r={r} today={today} />),
 ];
-
-export function StateChip({ state }: { state: MyTimeOff["state"] }) {
-  return state === "asked" ? <Chip variant="warning">Waiting</Chip> : state === "yes" ? <Chip variant="success">Yes</Chip> : <Chip variant="neutral">No</Chip>;
-}
 
 /** Time off on Home: asking, one's own that waits or comes up in four weeks, and the way to the rest of one's own. */
 export function TimeOffSection({ today, mine }: { today: string; mine: MyTimeOff[] }) {

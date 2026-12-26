@@ -9,14 +9,9 @@ import { useSave } from "../communications/use-save";
 import { announceSaved, Dialog, FieldError, useUnsavedGuard } from "../roles/ui";
 import { askForTimeOffAction, changeAskedAction, openAskAction, takeBackAskedAction } from "./actions";
 import { DayPicker } from "./day-picker";
+import { PARTS } from "./parts";
 import { Problem } from "./problem";
 import { announceWithUndo } from "./undo";
-
-const PARTS = [
-  { key: "all", label: "All day" },
-  { key: "morning", label: "Morning" },
-  { key: "afternoon", label: "Afternoon" },
-];
 
 /** Story 24.1: asking for days, or changing a request that still waits. */
 export function AskSheet({ open, onClose, onSent, today, editing }: { open: boolean; onClose: () => void; onSent?: () => void; today: string; editing?: MyTimeOff }) {

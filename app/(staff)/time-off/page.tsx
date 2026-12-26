@@ -3,12 +3,11 @@ import { ChevronLeft, ChevronRight } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { iconButton } from "@/app/ui/styles";
 import { actorFromSession } from "@/src/access";
-import { getMyTimeOff, type MyTimeOff } from "@/src/access/time-off-views";
+import { getMyTimeOff } from "@/src/access/time-off-views";
 import { requireStaffSession } from "@/src/identity/session";
 import { SavedMessage } from "../roles/ui";
 import { AskButton } from "./ask-button";
-import { StateChip } from "./home-rows";
-import { OwnRow } from "./own-row";
+import { List } from "./my-year";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "My time off" };
@@ -49,23 +48,6 @@ export default async function MyTimeOffPage({ searchParams }: { searchParams: Pr
       {shown >= now || data.coming.length > 0 ? <List title="Coming up" rows={data.coming} today={data.today} none="Nothing coming up." /> : null}
       {shown <= now ? <List title={shown === now ? "Earlier this year" : `In ${shown}`} rows={data.earlier} today={data.today} none="Nothing here." /> : null}
       <SavedMessage />
-    </section>
-  );
-}
-
-function List({ title, rows, today, none }: { title: string; rows: MyTimeOff[]; today: string; none: string }) {
-  return (
-    <section className="flex flex-col gap-2.5">
-      <h2 className="m-0">{title}</h2>
-      {rows.length > 0 ? (
-        <ul className="m-0 list-none divide-y divide-divider overflow-hidden rounded-(--radius-lg) border border-border bg-surface p-0 shadow-card">
-          {rows.map((r) => (
-            <OwnRow key={r.id} r={r} today={today} chip={r.last < today && r.state === "yes" ? null : <StateChip state={r.state} />} />
-          ))}
-        </ul>
-      ) : (
-        <p className="m-0 text-base text-text-muted">{none}</p>
-      )}
     </section>
   );
 }
