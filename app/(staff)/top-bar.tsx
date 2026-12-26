@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { ChevronLeft, LOGO } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { StaffIcon } from "@/app/ui/staff-icon";
+import { useFramePath } from "./frame-path";
 import { mayLeave } from "./leaving";
 import { SECTION_COLORS } from "./module-colors";
 import { isPractice, sectionOf, type NavItem } from "./nav-items";
@@ -14,7 +15,7 @@ import { barFor } from "./tab-bar";
  * Story 19.21: opened from its icon the portal has no browser bar, so no Back. This is it, on every page that is not one
  * of the bar's own; in a browser it is not shown. The first page after opening has nothing behind it: then it goes Home.
  */
-function BackButton() {
+function BackButton({ early }: { early: boolean }) {
   const router = useRouter();
   return (
     <button
@@ -22,7 +23,8 @@ function BackButton() {
       aria-label="Back"
       data-testid="app-back"
       onClick={() => {
-        if (!mayLeave()) return;
+        // The bar is ahead of the page: a step back would be from the page still on screen.
+        if (early || !mayLeave()) return;
         if (window.history.length > 1) router.back();
         else router.push("/");
       }}
@@ -40,11 +42,16 @@ function BackButton() {
  * the sidebar's foot), so it takes no room.
  */
 export function TopBar({ items, search, menu }: { items: NavItem[]; search: ReactNode; menu: ReactNode }) {
-  const pathname = usePathname();
+  const onScreen = usePathname();
+  // Story 19.12: the title and the gear are those of the section pressed for, at once.
+  const pathname = useFramePath();
   const section = sectionOf(pathname);
   // Story 19.10: practice has its own bar. The user menu stays at the sidebar's foot on a laptop.
   const practice = isPractice(pathname);
-  const shown = section === "home" || practice ? null : search;
+  const searches = (path: string) => sectionOf(path) !== "home" && !isPractice(path) && !!search;
+  // From 760px the bar's height stays the page's, so the page on screen never moves before it changes.
+  const tall = searches(onScreen);
+  const shown = searches(pathname);
   const current = SECTION_COLORS[section].frame ? items.find((i) => i.key === section) : undefined;
   // Search is a tab of Hiring's bar, though not one of its pages.
   const inBar = pathname === "/search" || barFor(items, section).some((i) => i.href === pathname);
@@ -56,10 +63,10 @@ export function TopBar({ items, search, menu }: { items: NavItem[]; search: Reac
     <header
       data-frame
       className={`sticky top-0 z-20 flex min-h-14 flex-wrap pt-[env(safe-area-inset-top)] items-center gap-x-1 border-b border-(--frame-border) bg-(--frame-bg) px-4 min-[760px]:gap-x-3 min-[760px]:border-border min-[760px]:bg-surface min-[760px]:px-8 ${
-        shown ? "min-[760px]:min-h-16" : "min-[760px]:min-h-0 min-[760px]:border-0"
+        tall ? "min-[760px]:min-h-16" : "min-[760px]:min-h-0 min-[760px]:border-0"
       } ${practice ? "max-[759px]:hidden" : ""}`}
     >
-      {inBar || practice ? null : <BackButton />}
+      {inBar || practice ? null : <BackButton early={pathname !== onScreen} />}
       <Link
         href="/"
         aria-label={current ? `${current.label}, staff portal home` : "Staff portal home"}
@@ -77,7 +84,7 @@ export function TopBar({ items, search, menu }: { items: NavItem[]; search: Reac
           <StaffIcon size={32} />
         )}
       </Link>
-      {shown}
+      {shown || tall ? <div className={`contents ${shown ? "" : "max-[759px]:hidden"} ${tall ? (shown ? "" : "min-[760px]:invisible") : "min-[760px]:hidden"}`}>{search}</div> : null}
       {hasSettings ? (
         <Link
           href="/settings"

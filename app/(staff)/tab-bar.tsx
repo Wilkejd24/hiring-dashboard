@@ -7,6 +7,7 @@ import { BookOpen, BriefcaseBusiness, Calendar, Car, ChartPie, Inbox, List, List
 import { AddReceipt, quickAdd } from "./receipts/add-receipt";
 import { countLabel, countOf } from "./menu-count";
 import { CountBadge, useMenuCounts } from "./menu-counts";
+import { useFramePath } from "./frame-path";
 import { isActive, isPractice, sectionOf, type NavItem, type NavKey } from "./nav-items";
 import { outerTabs } from "./outer-tabs";
 
@@ -43,28 +44,35 @@ export function barFor(items: NavItem[], section: ReturnType<typeof sectionOf>):
  */
 export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) {
   const pathname = usePathname();
-  // Story 19.12: the pressed tab takes its selected look at once; `aria-current` stays with the page on screen.
-  const to = usePageChange().to?.split(/[?#]/)[0];
-  const section = sectionOf(pathname);
+  // Story 19.12: the bar is already that of the section pressed for, and the pressed tab has its selected look;
+  // `aria-current` stays with the page on screen.
+  const change = usePageChange();
+  const to = change.to?.split(/[?#]/)[0];
+  const framed = useFramePath();
+  const section = sectionOf(framed);
   const counts = useMenuCounts();
   const shown = barFor(items, section).filter((i): i is NavItem & { key: keyof typeof ICON } => i.key in ICON);
   const inReceipts = section === "receipts" && shown.some((i) => i.key === "receipts");
   // Story 19.8: inside Receipts its own tab counts only what has no tab of its own (My receipts, Finance).
   const apart = new Set(shown.map((i) => i.key as NavKey));
+  // Finance is reached from My receipts, so Receipts stays marked there.
+  const marks = (i: NavItem, path: string) => isActive(i, path) && !(inReceipts && i.key === "receipts" && /^\/receipts\/(mileage|spending)/.test(path));
   const tabs = shown.map((i) => ({
     count: countOf(i, counts, i.key === section ? apart : undefined),
     key: i.key as string,
     href: i.href,
     label: SHORT[i.key] ?? i.label,
     Icon: ICON[i.key],
-    // Finance is reached from My receipts, so Receipts stays marked there.
-    active: isActive(i, pathname) && !(inReceipts && i.key === "receipts" && /^\/receipts\/(mileage|spending)/.test(pathname)),
+    current: marks(i, pathname),
+    active: marks(i, framed),
   }));
   if (section === "hiring" && items.some((i) => i.key === "hiring")) {
-    tabs.push({ count: 0, key: "search", href: "/search", label: "Search", Icon: Search, active: pathname === "/search" || pathname.startsWith("/search/") });
+    tabs.push({ count: 0, key: "search", href: "/search", label: "Search", Icon: Search, current: pathname === "/search" || pathname.startsWith("/search/"), active: framed === "/search" || framed.startsWith("/search/") });
   }
   // Only a press on one of these tabs moves the mark: a link inside the page leaves it where it is.
   const pressed = tabs.find((t) => t.href === to);
+  // The pressed tab may not be in the new bar. It stays, unseen, so its link can still say when the page is there.
+  const gone = barFor(items, sectionOf(pathname)).filter((i) => i.href === to && !pressed && !shown.some((s) => s.key === i.key));
   // The + has a fifth of the bar in the very middle; each side shares its two fifths, however many tabs it has.
   const left = inReceipts ? Math.ceil(tabs.length / 2) : 0;
   const basis = (at: number) => (inReceipts ? { flex: `0 0 ${40 / (at < left ? left : tabs.length - left)}%` } : undefined);
@@ -73,13 +81,14 @@ export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) 
       <nav data-frame aria-label="Sections" className="fixed inset-x-0 bottom-0 z-30 border-t border-border ui-glass pb-[env(safe-area-inset-bottom)] min-[760px]:hidden">
         <ul className="flex h-16">
           {inReceipts ? <li aria-hidden="true" className="order-2 basis-1/5" /> : null}
-          {tabs.map(({ key, href, label, Icon, active, count }, at) => {
+          {/* One list, so that a tab keeps its link when it goes out of sight. */}
+          {[...tabs.map(({ key, href, label, Icon, active, current, count }, at) => {
             const selected = pressed ? href === pressed.href : active;
             return (
             <li key={key} style={basis(at)} className={`min-w-0 flex-1 ${inReceipts && at >= left ? "order-3" : "order-1"}`}>
               <Link
                 href={href}
-                aria-current={active ? "page" : undefined}
+                aria-current={current ? "page" : undefined}
                 data-pressed={pressed?.href === href || undefined}
                 aria-label={countLabel(label, count)}
                 className={`flex h-full flex-col items-center justify-center gap-0.5 text-[11px] font-semibold whitespace-nowrap max-[359px]:text-[10px] no-underline hover:no-underline ${
@@ -91,24 +100,31 @@ export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) 
                   <CountBadge count={count} className="absolute -top-1.5 left-6 bg-(--tab-pill-bg) text-(--tab-pill-text) ring-2 ring-surface" />
                 </span>
                 {label}
+                {gone.length && selected && change.waiting ? <span aria-hidden="true" data-testid="link-working" className="ui-working" /> : null}
               </Link>
             </li>
             );
-          })}
+          }), ...gone.map((i) => (
+            <li key={i.key} hidden>
+              <Link href={i.href}>{i.label}</Link>
+            </li>
+          ))]}
         </ul>
       </nav>
       {/* Story 19.10: practice draws its own +, so this one can never add a real receipt there. */}
-      {inReceipts && !isPractice(pathname) ? (
+      {inReceipts && !isPractice(framed) ? (
         // Outside the bar's element, so its sheet has the module's colors; it sits over the bar's empty middle.
-        <AddReceipt
-          key="add"
-          userId={userId}
-          ids="quick"
-          trip={tabs.some((t) => t.key === "mileage") ? "/receipts/mileage/new" : undefined}
-          ariaLabel="Add a receipt or trip"
-          className={quickAdd}
-          label={<Plus size={26} />}
-        />
+        // Until the page is there its sheet would open over another page, so it cannot be pressed yet.
+        <div key="add" inert={sectionOf(pathname) !== section} className="contents">
+          <AddReceipt
+            userId={userId}
+            ids="quick"
+            trip={tabs.some((t) => t.key === "mileage") ? "/receipts/mileage/new" : undefined}
+            ariaLabel="Add a receipt or trip"
+            className={quickAdd}
+            label={<Plus size={26} />}
+          />
+        </div>
       ) : null}
     </>
   );

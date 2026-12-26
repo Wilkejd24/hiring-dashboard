@@ -2,8 +2,10 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { subscribePageChange } from "@/app/ui/page-change";
-import { pageDissolves, paint } from "./motion";
+import { GIVE_UP_MS, pageChangeEnded, pageChangeRefusedOffline, pageChangeStarted, subscribePageChange } from "@/app/ui/page-change";
+import { framePath } from "./frame-path";
+import { frameDissolves, frameTurned, pageDissolves, paint } from "./motion";
+import { sectionOf } from "./nav-items";
 import { isDark, LOADING, PRESSABLE, pictureOf, sameIn } from "./held-picture";
 import { drop, dropCount, forget, keep, pictureFor, preview, type Picture } from "./held-store";
 
@@ -23,7 +25,6 @@ const HELD = new Set([
   "/settings",
 ]);
 const UPDATING_AFTER_MS = 1000;
-const GIVE_UP_MS = 15_000;
 /** A press is done for the person only this soon after it: later they may have looked away or thought again. */
 const PRESS_KEEPS_MS = 2000;
 
@@ -59,6 +60,10 @@ export function HeldPages({ userId }: { userId: string }) {
     owner = userId;
     watchForChanges();
     let shown: { to: string; close: (real?: boolean) => void } | null = null;
+    /** The address last asked for. */
+    let asked: string | null = null;
+    /** A link pressed in a picture: the page change it starts is told from here, until that page is here. */
+    let pictured: { from: string } | null = null;
     /** When the page on screen was asked for: an old one is not kept longer for being looked at. */
     let read = { path: here.current, at: Date.now(), drops: dropCount() };
 
@@ -98,7 +103,12 @@ export function HeldPages({ userId }: { userId: string }) {
         if (link && href && ((link.target && link.target !== "_self") || link.hasAttribute("download"))) return;
         event.preventDefault();
         if (link && href?.startsWith("/")) {
+          if (!navigator.onLine) return pageChangeRefusedOffline();
           close();
+          if (href.split(/[?#]/)[0] !== from) {
+            pictured = { from };
+            pageChangeStarted(pictured, href);
+          }
           router.push(href);
           return;
         }
@@ -113,7 +123,7 @@ export function HeldPages({ userId }: { userId: string }) {
       // Nothing can be typed into a picture, where it would be lost.
       over.addEventListener("mousedown", (event) => event.target !== over && event.preventDefault());
 
-      // The frame takes the new module's colors now.
+      // The picture is in its own section's colors.
       preview(to);
       main.inert = true;
       root.append(over);
@@ -164,8 +174,16 @@ export function HeldPages({ userId }: { userId: string }) {
 
     const stop = subscribePageChange((change) => {
       const to = change.to;
+      // Does this press turn the frame to another section (story 19.12)? It dissolves once, now.
+      const on = window.location.pathname;
+      const turns = to !== null && sectionOf(framePath(on, to)) !== sectionOf(framePath(on, asked));
+      asked = to;
+      if (turns) frameTurned(sectionOf(framePath(on, to)));
       // Said again after a moment, to show a spinner: the picture on screen stays as it is.
-      if (!to || to === here.current || shown?.to === to) return;
+      if (!to || to === here.current || shown?.to === to) {
+        if (turns) frameDissolves()();
+        return;
+      }
       // Over another picture the frame still wears its colors: the page under it was kept at the first press.
       const covered = !!shown;
       const from = here.current;
@@ -174,7 +192,7 @@ export function HeldPages({ userId }: { userId: string }) {
       // Light has turned dark, or the other way: an old picture is not shown.
       const fits = held?.dark === isDark();
       // From what was seen last, which is a picture when presses follow each other quickly.
-      const dissolve = main && (shown || fits) ? pageDissolves(document.querySelector<HTMLElement>("[data-held] > *") ?? main) : null;
+      const dissolve = main && (shown || fits) ? pageDissolves(document.querySelector<HTMLElement>("[data-held] > *") ?? main) : turns ? frameDissolves() : null;
       shown?.close();
       if (read.path !== from) read = { path: from, at: Date.now(), drops: dropCount() };
       if (!covered && main && HELD.has(from) && !window.location.search && read.drops === dropCount()) {
@@ -185,6 +203,10 @@ export function HeldPages({ userId }: { userId: string }) {
       dissolve?.();
     });
     const arrivedAt = new MutationObserver(() => {
+      if (pictured && window.location.pathname !== pictured.from) {
+        pageChangeEnded(pictured);
+        pictured = null;
+      }
       if (read.path !== window.location.pathname) read = { path: window.location.pathname, at: Date.now(), drops: dropCount() };
     });
     arrivedAt.observe(document.querySelector("[data-staff]")!, { childList: true, subtree: true });
