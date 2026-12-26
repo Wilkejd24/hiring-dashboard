@@ -3,7 +3,7 @@ import { v7 as uuidv7 } from "uuid";
 import { churchDate } from "@/data/core/church-date";
 import { type ActionResult } from "@/data/core/result";
 import { type Tx } from "@/data/platform/db";
-import { firstName, waitsFor } from "@/data/time-off/model";
+import { waitsFor } from "@/data/time-off/model";
 import { lockPerson, lockTimeOff, lockWaitingChange, type Locked } from "@/data/time-off/queries";
 import { timeOff } from "@/data/time-off/schema";
 import { Refusal } from "./communications";
@@ -12,6 +12,7 @@ import { assertFreeTx, clean, SAME, sameDays, type AskInput, type Sent } from ".
 import { giveWayTx, ownYes } from "./time-off-agreed";
 import { after, approverTx, change, CHANGED, CHECK, decides, GONE, isId, stampOf } from "./time-off-change";
 import { sendRequestEmailLater } from "./time-off-email";
+import { firstNameOrAll } from "@/data/core/first-name";
 
 /** One's own time off after a yes (story 24.4): other days, cancelling, and putting a cancellation away. */
 
@@ -43,7 +44,7 @@ export async function changeYes(actor: Actor | null, id: string, stamp: string, 
     await assertFreeTx(tx, a.userId, { first: values.firstDay, last: values.lastDay, part: values.part }, today, waiting ? [id, waiting.id] : [id]);
     if (agreed) await giveWayTx(tx, id);
     const to = waitsFor(a.userId, approver);
-    const sent = { to: to ? firstName(to.name) : null, agreed };
+    const sent = { to: to ? firstNameOrAll(to.name) : null, agreed };
     const at = waiting ? after(waiting) : new Date();
     const rowId = waiting?.id ?? uuidv7();
     if (waiting) await tx.update(timeOff).set({ ...values, ...(agreed ? ownYes(a.userId, at) : {}), emailedState: null, updatedAt: at }).where(eq(timeOff.id, rowId));

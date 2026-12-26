@@ -12,7 +12,7 @@ import { dayWords, dueChip } from "@/data/hiring/onboarding-model";
 import { formatDay } from "@/components/formatting/format";
 import { MoreMenu } from "@/components/controls/more-menu";
 import { hasNothingToRead } from "./welcome-editor";
-import { firstNameOf } from "./first-name";
+import { firstNameOf } from "@/data/core/first-name";
 
 const SIGNED: Record<NonNullable<TaskView["hireTaskKind"]>, string> = {
   tick: "ticked it",

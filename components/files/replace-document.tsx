@@ -8,6 +8,7 @@ import { ErrorBox } from "@/components/forms/form-messages";
 import { primaryButton, textButton } from "@/components/controls/styles";
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { FORBIDDEN, sendFile } from "./send-file";
+import { firstNameOf } from "@/data/core/first-name";
 
 /** A button that opens the file picker for one document file. */
 function PickFile({
@@ -75,7 +76,7 @@ export function ReplaceDocumentButton({
   const [percent, setPercent] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   useUnsavedGuard(file !== null && percent === null && error === null, "Discard the file you chose?");
-  const firstName = applicantName.trim().split(/\s+/)[0] ?? applicantName;
+  const firstName = firstNameOf(applicantName);
 
   function choose(chosen: File) {
     const check = acceptsByName(chosen.name, chosen.size);

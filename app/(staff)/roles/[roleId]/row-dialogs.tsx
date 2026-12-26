@@ -20,13 +20,14 @@ import { ScheduleInterviewDialog } from "@/components/interviews/schedule-interv
 import { MoveToDialog, stageMove, type StageOption } from "./move-to-dialog";
 import type { RowPerson } from "./row-actions";
 import { openRowDialogAction } from "./row-actions-server";
+import { firstNameOf } from "@/data/core/first-name";
 
 /** Story 17.3: the candidate page's own dialogs, opened over the list. */
 
 const candidateOf = (person: RowPerson): Candidate => ({
   applicationId: person.id,
   name: person.name,
-  firstName: person.name.trim().split(/\s+/)[0] ?? person.name,
+  firstName: firstNameOf(person.name),
   stageText: person.stageText,
 });
 

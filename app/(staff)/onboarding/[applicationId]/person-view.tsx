@@ -14,7 +14,7 @@ import { ErrorBox } from "@/components/forms/form-messages";
 import { primaryButton, secondaryButton } from "@/components/controls/styles";
 import { type MoreItem } from "@/components/controls/more-menu";
 import { WelcomeEditor } from "./welcome-editor";
-import { firstNameOf } from "./first-name";
+import { firstNameOf } from "@/data/core/first-name";
 import { PersonDialogs, type Open } from "./person-dialogs";
 import { PersonHead } from "./person-head";
 import { PhaseSection } from "./phase-section";

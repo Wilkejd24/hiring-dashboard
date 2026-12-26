@@ -9,6 +9,7 @@ import { field } from "./schedule-field-label";
 import type { EditInterview } from "./schedule-interview-dialog";
 import type { InterviewAvailability } from "./use-interview-availability";
 import type { ScheduleFields } from "./use-schedule-fields";
+import { firstNameOf } from "@/data/core/first-name";
 
 /** "Pat Smith's calendar" (the same words the server uses). */
 function calendarsOf(names: string[]): string {
@@ -19,7 +20,7 @@ export function InterviewerFields({ edit, data, form, availability }: { edit?: E
   const { emailMode, chosen, setChosen, fields, setReload } = form;
   const { connected, colleagues, unreadable } = availability;
   const lockedId = edit ? edit.lockedInterviewerId : data ? (emailMode ? data.schedulerId : data.ownerId) : "";
-  const ownerFirst = data?.ownerName.trim().split(/\s+/)[0] ?? "";
+  const ownerFirst = data ? firstNameOf(data.ownerName) : "";
 
   return (
     <fieldset>

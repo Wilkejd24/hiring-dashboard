@@ -21,6 +21,7 @@ import { ReviewName } from "./review-name";
 import { ReviewPanels } from "./review-panels";
 import { ReviewRating } from "./review-rating";
 import { ReviewResume } from "./review-resume";
+import { firstNameOf } from "@/data/core/first-name";
 
 export const dynamic = "force-dynamic";
 
@@ -175,7 +176,7 @@ export default async function ReviewPage({
 
       <ReviewActions
         key={`actions-${app.id}`}
-        candidate={{ applicationId: app.id, name: app.person.name, firstName: app.person.name.trim().split(/\s+/)[0] ?? app.person.name, stageText: app.roleStages[stageIndex]?.name ?? "" }}
+        candidate={{ applicationId: app.id, name: app.person.name, firstName: firstNameOf(app.person.name), stageText: app.roleStages[stageIndex]?.name ?? "" }}
         fromStageId={app.stage.stageId}
         nextStage={moves ? nextStage : null}
         declines={moves}

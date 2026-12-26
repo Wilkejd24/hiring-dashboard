@@ -17,6 +17,7 @@ import { RemoveDocumentForm } from "./remove-document-form";
 import { RemovedFiles, type RemovedFile } from "./removed-files";
 import { ReplaceDocumentButton } from "@/components/files/replace-document";
 import { useDocumentUploads } from "./use-document-uploads";
+import { firstNameOf } from "@/data/core/first-name";
 
 export type CardDocument = ViewerDocument & {
   uploadedAt: Date;
@@ -214,7 +215,7 @@ export function DocumentsCard({
         {removing ? (
           <RemoveDocumentForm
             doc={removing}
-            applicantFirstName={applicantName.trim().split(/\s+/)[0] ?? applicantName}
+            applicantFirstName={firstNameOf(applicantName)}
             onCancel={() => setRemoving(null)}
             onRemoved={() => {
               setRemoving(null);

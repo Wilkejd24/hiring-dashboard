@@ -3,7 +3,7 @@ import { withAccess, type Actor, type UserActor } from "./index";
 import { canEmailLinks, emailLinkTx, sendAfterResponse } from "./applicant";
 import { sendAsks, whoMaySeeTx, type Ask } from "./interview-asks";
 import { confirmRequestedInterview, REQUEST_GONE, REQUEST_PASSED } from "./interview-confirm";
-import { calendarStateTx, firstWord } from "./interviews";
+import { calendarStateTx } from "./interviews";
 import { hiringResult, permissionFirst } from "./roles";
 import { automaticTemplateTx } from "@/data/comms/automatic-templates";
 import { pickAgainEmail } from "@/data/comms/interview-emails/to-candidate";
@@ -24,6 +24,7 @@ import { can } from "@/data/identity/permissions";
 import { runAfterResponse } from "@/data/http/after-response";
 import { getDb, type Tx } from "@/data/platform/db";
 import { sendEmail } from "@/data/platform/email";
+import { firstNameOf } from "@/data/core/first-name";
 
 /**
  * Story 15.3 (E15-REQ-20..24): with two or more interviewers, each says Confirm or "Doesn't work" for the
@@ -200,7 +201,7 @@ async function recordAnswerTx(tx: Tx, a: UserActor, interviewId: string, answer:
   let queued: QueuedSystemMessage | null = null;
   if (left > 0 && context.email && canEmailLinks()) {
     const template = await automaticTemplateTx(tx, "interview_pick_again");
-    const facts = { firstName: firstWord(context.personName), roleTitle: context.roleTitle };
+    const facts = { firstName: firstNameOf(context.personName), roleTitle: context.roleTitle };
     const linked = await emailLinkTx(tx, { applicationId, roleTitle: context.roleTitle }, "interview", {
       kind: "interview",
       subject: pickAgainEmail({ ...facts, url: "" }, template).subject,

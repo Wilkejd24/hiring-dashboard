@@ -17,8 +17,9 @@ import { stageLabelText, type StageLabel } from "@/data/hiring/setup-definition"
 import { todayRows, visibleInputs, type LaterRecord, type RowInput, type TimeInterview } from "@/data/hiring/today";
 import { type NeedsYouCollected } from "./needs-you";
 import { canSee, type RoleScope } from "./role-limit";
-import { whenWords, ago, formatDay, firstName } from "./today-words";
+import { whenWords, ago, formatDay } from "./today-words";
 import type { TodayData } from "./today-shapes";
+import { firstNameOrAll } from "@/data/core/first-name";
 
 /** More people than this not told in one open role are one line, sent together from the role's batch page. */
 const NOT_TOLD_EACH = 3;
@@ -209,7 +210,7 @@ export function todayLines<A extends { roleId: string; name: string; stage: Stag
         since: c.at,
         sentence: `${c.name}’s interview ${what}`,
         detail: c.roleTitle,
-        actions: [...(c.change !== "email_fallback" && sends ? [{ act: "message", label: `Tell ${firstName(c.name)}`, decision: null } as const] : []), { act: "dismiss", interviewId: c.interviewId }],
+        actions: [...(c.change !== "email_fallback" && sends ? [{ act: "message", label: `Tell ${firstNameOrAll(c.name)}`, decision: null } as const] : []), { act: "dismiss", interviewId: c.interviewId }],
       });
     }
     if (alerts.reconnectNeeded) {

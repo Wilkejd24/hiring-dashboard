@@ -23,10 +23,6 @@ export function icalUidFor(interviewId: string): string {
   return `interview-${interviewId}@${host}`;
 }
 
-export function firstWord(name: string): string {
-  return name.trim().split(/\s+/)[0] ?? name;
-}
-
 /** E14-REQ-16: each staff interviewer's own `.ics`, through `sendEmail` directly (not rows in Messages). A failure is logged by interview id only. */
 export async function sendStaffInvites(actor: UserActor, interviewId: string, sends: StaffSend[]): Promise<void> {
   let sent = 0;

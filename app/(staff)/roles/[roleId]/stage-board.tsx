@@ -22,6 +22,7 @@ import { useStageChanges } from "./use-stage-changes";
 import { Plus } from "@/components/icons/icons";
 import { button } from "@/components/controls/styles";
 import { MAX_STAGES } from "@/data/hiring/setup-text";
+import { firstNameOf } from "@/data/core/first-name";
 
 /**
  * Story 17.1: the role's candidates as one column per stage. A card moves by
@@ -32,7 +33,6 @@ import { MAX_STAGES } from "@/data/hiring/setup-text";
 
 const CONNECTION = "Couldn't reach the dashboard.";
 
-const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
 export function StageBoard({
   roleTitle,
@@ -72,7 +72,7 @@ export function StageBoard({
 
   const shown = preview && preview.basis === cards ? optimistic.map((c) => (c.id === preview.id ? { ...c, stageId: preview.stageId } : c)) : optimistic;
   const stageName = (stageId: string) => columns.find((c) => c.id === stageId)?.name ?? "that stage";
-  const candidateOf = (c: BoardCard): Candidate => ({ applicationId: c.id, name: c.name, firstName: firstName(c.name), stageText: stageName(c.stageId) });
+  const candidateOf = (c: BoardCard): Candidate => ({ applicationId: c.id, name: c.name, firstName: firstNameOf(c.name), stageText: stageName(c.stageId) });
 
   // A moved card is drawn again in its new column; put the focus back on its ⋯ button.
   useEffect(() => {

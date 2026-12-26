@@ -21,6 +21,7 @@ import { ScheduleModeToggle } from "./schedule-mode-toggle";
 import { useInterviewAvailability } from "./use-interview-availability";
 import { useLoadScheduleData } from "./use-load-schedule-data";
 import { useScheduleFields } from "./use-schedule-fields";
+import { firstNameOf } from "@/data/core/first-name";
 
 export function ScheduleForm({
   applicationId,
@@ -57,7 +58,7 @@ export function ScheduleForm({
   const activeKind = whereOptions.includes(placeKind) ? placeKind : whereOptions[0];
   const placeOk = activeKind === "meet" || places[activeKind].trim() !== "";
   const readyToBook = (edit ? true : hasEmail) && data !== null && start !== null && lengthOk && title.trim() !== "" && placeOk;
-  const firstName = candidateName.trim().split(/\s+/)[0] ?? candidateName;
+  const firstName = firstNameOf(candidateName);
   const readyToOffer =
     hasEmail && data !== null && lengthOk && title.trim() !== "" && placeOk && (offerMode === "open" ? data.connected && unreadable.length === 0 : offerSlots.length >= OFFER_SLOTS_MIN && offerSlots.length <= OFFER_SLOTS_MAX);
 

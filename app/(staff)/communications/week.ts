@@ -4,10 +4,9 @@ import type { PlaceRule } from "@/data/communications/model";
 import { dayWords } from "@/data/communications/next";
 import { partOf, together } from "@/data/communications/parts";
 import type { MoveOption } from "./over-controls";
+import { firstNameOf } from "@/data/core/first-name";
 
 export type PlanRow = Plan["rows"][number];
-
-export const firstName = (name: string) => name.trim().split(/\s+/)[0]!;
 
 /** One thing in one channel on one day: in several of its places at once when they say the same. */
 export type Line = {
@@ -78,7 +77,7 @@ export function channelsOf(plan: Pick<Plan, "today" | "weeks" | "places" | "rows
         title: row.title,
         day: row.day,
         where: [together(of.map((x) => partOf(x.place.name, name))), ...details].filter(Boolean).join(" · "),
-        owner: firstName(row.owner),
+        owner: firstNameOf(row.owner),
         mine: of.some((x) => x.row.mine),
         ready: row.state === "ready",
         chip,
