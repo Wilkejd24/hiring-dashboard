@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { readDeadlines, type Deadlines } from "@/src/communications/deadlines";
+import type { ShownAttachment } from "@/src/communications/attachment-model";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import { churchDate } from "@/src/core/church-date";
@@ -10,7 +11,7 @@ import { addDays, isDay } from "@/src/communications/days";
 import { REASON_MAX, REQUEST_NOTE_MAX, TIME_MAX, type Level, type PlaceRule, type RequestStatus } from "@/src/communications/model";
 import { isActivePerson, listActivePeople, listItemPlaces, listPlaces, listPlanRows } from "@/src/communications/plan";
 import { JOB_KINDS, JOB_NAMES, readAnswers, statusOf, type Answers, type JobKind } from "@/src/communications/request";
-import { askerName, findJob, listDoneSince, listJobsOf, listNotes, listOpenJobs, lockRequestTx, readRequest, type JobRow, type RequestRow } from "@/src/communications/request-queries";
+import { askerName, findJob, listDoneSince, listNotes, listOpenJobs, lockRequestTx, readRequest, type JobRow, type RequestRow } from "@/src/communications/request-queries";
 import { communicationJob, communicationRequest, communicationRequestNote } from "@/src/communications/schema";
 import type { DesignStep } from "@/src/communications/design";
 import { listDesignJobs, stepOf } from "@/src/communications/work";
@@ -18,6 +19,8 @@ import { after, answerBy, answerTx, change, hasNews, lockWaitingTx, read, REQUES
 import { readDesignTx, type DesignView } from "./communications-design";
 import { cleanItem, handles, invalid, putOnPlanTx, Refusal } from "./communications";
 import { withAccess, type Actor, type UserActor } from "./index";
+import { shownAttachmentsTx } from "./attachment-views";
+import { viewerOfTx } from "./request-viewer";
 
 /**
  * Story 22.6: one request, its answer, and what is being made for it. The asker, whoever handles requests and whoever
@@ -70,6 +73,10 @@ export type RequestView = {
   design: DesignView | null;
   /** The module is open to them; without it they are here for a job given to them. */
   open: boolean;
+  /** Story 22.13. */
+  attachments: ShownAttachment[];
+  /** The asker and whoever handles requests may add, until it is “not this time”. */
+  canAttach: boolean;
   itemId: string | null;
   places: { id: string; name: string; days: string[] }[];
   /** What answering needs; null once answered, and for anyone who may not. */
@@ -81,12 +88,10 @@ export async function getRequest(actor: Actor | null, id: string, now: Date = ne
   return read<RequestView | null>(actor, OWN_JOB, "communication_request.viewed", (r) => (r ? 1 : 0), async (tx, a) => {
     const row = isId(id) ? await readRequest(tx, id) : null;
     if (!row) return null;
-    const open = can(a, VIEW);
+    const viewer = await viewerOfTx(tx, a, row);
+    if (!viewer) return null;
     // Without the module there is only their own job (story 19.22).
-    const jobs = (await listJobsOf(tx, id)).filter((j) => open || j.ownerId === a.userId);
-    const canManage = handles(a);
-    const mine = open && row.requestedBy === a.userId;
-    if (!mine && !canManage && !jobs.some((j) => j.ownerId === a.userId)) return null;
+    const { open, mine, canManage, jobs } = viewer;
     const today = churchDate(now);
     const rules = await listPlaces(tx);
     const itemPlaces = row.itemId ? await listItemPlaces(tx, row.itemId) : [];
@@ -118,6 +123,8 @@ export async function getRequest(actor: Actor | null, id: string, now: Date = ne
       jobs: await withSteps(tx, jobs, today),
       design: await readDesignTx(tx, a, row, jobs.find((j) => j.kind === "design")?.ownerId, today),
       open,
+      attachments: await shownAttachmentsTx(tx, a, viewer, row),
+      canAttach: (mine || canManage) && row.state !== "declined",
       itemId: open ? row.itemId : null,
       places: (open ? itemPlaces : []).map((p) => ({ id: p.id, name: rules.find((r) => r.id === p.placeId)?.name ?? "", days: p.days.map((d) => d.day) })),
       answering: answering ? { places: rules.filter((p) => p.inUse && p.weekday !== null), people: await listActivePeople(tx), taken } : null,
