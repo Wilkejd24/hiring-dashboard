@@ -20,3 +20,6 @@ HQ's reading of the three words: the framework ties a page's address to its fold
 5. **Read it as a newcomer**: someone who hasn't seen the code finds five things from README and CLAUDE.md alone; what trips them is fixed.
 
 Production has real data and there is no hurry: each part is a PR of its own, tested in full.
+
+## Noticed on the way, for the move
+- The first-name one-liner exists five times: `firstNameOf` in onboarding, `communications/week.ts`, two files under `roles/`, `src/access/today.ts`. One shared place, if they behave the same.
