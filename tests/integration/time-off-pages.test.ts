@@ -30,13 +30,14 @@ describe("on the pages", () => {
     expect(home).toContain("Robin Hale asks for July 12 to 16");
     expect(home).toContain(NOTE);
     expect(home).toContain("Nobody else is off");
-    expect(home).not.toContain("All time off");
+    expect(home).toContain("All time off");
     expect(await (await menuCounts()).json()).toMatchObject({ home: 1 });
     request.cookie = await signIn("robin@example.org");
     const own = await html(() => Home());
     expect(own).toContain("You asked for July 12 to 16");
     expect(own).toContain("Waiting for Avery");
     expect(own).not.toContain(" asks for ");
+    expect(own).not.toContain("All time off");
     expect(await (await menuCounts()).json()).not.toHaveProperty("home");
     expect(await html(() => MyTimeOffPage({ searchParams: Promise.resolve({}) }))).toContain("Mon, July 12 to Fri, July 16");
   });

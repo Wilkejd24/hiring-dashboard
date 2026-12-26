@@ -18,6 +18,20 @@ export type Off = Days & { id: string; who: string; name: string; asked: boolean
 
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
 
+/**
+ * What a bar calls each person: the first name, and where two people share it, with the first letter of the last
+ * ("Sam O."), or the whole name if that is the same too.
+ */
+export function barNames(people: { who: string; name: string }[]): Map<string, string> {
+  const names = new Map(people.map((p) => [p.who, p.name]));
+  const initial = (name: string) => {
+    const words = name.trim().split(/\s+/);
+    return words.length > 1 ? `${words[0]} ${words.at(-1)![0]}.` : words[0]!;
+  };
+  const shared = (of: (name: string) => string, name: string) => [...names.values()].filter((n) => of(n) === of(name)).length > 1;
+  return new Map([...names].map(([who, name]) => [who, !shared(firstName, name) ? firstName(name) : !shared(initial, name) ? initial(name) : name]));
+}
+
 /** Whether two stretches share any time: a morning and an afternoon of one day do not. */
 export const meets = (a: Days, b: Days): boolean => a.first <= b.last && b.first <= a.last && (a.part === "all" || b.part === "all" || a.part === b.part);
 

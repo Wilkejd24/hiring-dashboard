@@ -21,19 +21,21 @@ export const NOTICE_PAST = "Choose today or a later day.";
 const PERMISSION = "portal.manage" as const;
 
 /** What Home shows the signed-in person: no notice past its last day, and no address that is not `https`. */
-export async function readPortal(_actor: UserActor, now: Date = new Date()): Promise<Portal & { timeOff: boolean }> {
+export async function readPortal(actor: UserActor, now: Date = new Date()): Promise<Portal & { timeOff: boolean; /** The approver or the backup: everyone's time off is theirs to see. */ timeOffDecides: boolean }> {
   const db = getDb();
   const [links, [row]] = await Promise.all([
     listPortalLinks(db),
-    // Whether time off is set up (epic 24) comes with the notice, so Home asks nothing more until it is.
+    // Whether time off is set up (epic 24), and whether this person answers it, come with the notice, so Home asks nothing
+    // more until it is.
     db
-      .select({ timeOff: sql<boolean>`exists (select 1 from time_off_settings)`, title: portalNotice.title, line: portalNotice.line, lastDay: portalNotice.lastDay })
+      .select({ timeOff: sql<boolean>`exists (select 1 from time_off_settings)`, decides: sql<boolean>`exists (select 1 from time_off_settings where ${actor.userId}::uuid in (approver_id, backup_id))`, title: portalNotice.title, line: portalNotice.line, lastDay: portalNotice.lastDay })
       .from(sql`(select 1) as home`)
       .leftJoin(portalNotice, eq(portalNotice.id, 1)),
   ]);
   const notice = row?.title ? { title: row.title, line: row.line ?? "", lastDay: row.lastDay } : null;
   return {
     timeOff: row?.timeOff === true,
+    timeOffDecides: row?.decides === true,
     links: links.filter((l) => httpsAddress(l.url) !== null),
     notice: notice && (!notice.lastDay || notice.lastDay >= churchDate(now)) ? notice : null,
   };

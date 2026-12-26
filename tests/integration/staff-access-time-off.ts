@@ -18,6 +18,15 @@ export const timeOffActions = ({ X, AT, staffId, otherId }: { X: () => string; A
     answerTimeOffAction: () => [X(), AT(), { yes: true }],
     undoYesAction: () => [X(), AT()],
     markTimeOffSeenAction: () => [X(), AT()],
+    markCancelSeenAction: () => [X()],
+  },
+  "app/(staff)/time-off/change-actions.ts": {
+    changeYesAction: () => [X(), AT(), DAY],
+    cancelTimeOffAction: () => [X(), AT()],
+    openAddAction: () => [],
+    addTimeOffAction: () => [otherId(), DAY],
+    correctAddedAction: () => [X(), AT(), DAY],
+    removeAddedAction: () => [X(), AT()],
   },
   "app/(staff)/settings/time-off/actions.ts": { saveTimeOffSetupAction: () => [{ approverId: staffId(), backupId: otherId() }] },
 });

@@ -8,27 +8,35 @@ import { daysWords, listWords, meets, NOTE_MAX, type Days, type Part } from "@/s
 import { useSave } from "../communications/use-save";
 import { announceSaved, Dialog, FieldError, useUnsavedGuard } from "../roles/ui";
 import { askForTimeOffAction, changeAskedAction, openAskAction, takeBackAskedAction } from "./actions";
+import { changeYesAction } from "./change-actions";
 import { DayPicker } from "./day-picker";
 import { PARTS } from "./parts";
 import { Problem } from "./problem";
 import { announceWithUndo } from "./undo";
 
-/** Story 24.1: asking for days, or changing a request that still waits. */
-export function AskSheet({ open, onClose, onSent, today, editing }: { open: boolean; onClose: () => void; onSent?: () => void; today: string; editing?: MyTimeOff }) {
+type Props = { onClose: () => void; onSent?: () => void; today: string; /** A request that still waits, or time off with a yes, whose days are being changed. */ editing?: MyTimeOff };
+
+/** Stories 24.1 and 24.4: asking for days, or changing them. */
+export function AskSheet({ open, ...props }: Props & { open: boolean }) {
+  const { editing } = props;
   return (
-    <Dialog open={open} onClose={onClose} title={editing ? "Change your request" : "Ask for time off"} testId="ask-time-off">
-      <Ask onClose={onClose} onSent={onSent} today={today} editing={editing} />
+    <Dialog open={open} onClose={props.onClose} title={!editing ? "Ask for time off" : editing.state === "yes" ? "Change the days" : "Change your request"} testId="ask-time-off">
+      <Ask {...props} />
     </Dialog>
   );
 }
 
 /** Drawn only while the sheet is open, so each opening starts afresh. */
-function Ask({ onClose, onSent, today, editing }: { onClose: () => void; onSent?: () => void; today: string; editing?: MyTimeOff }) {
+function Ask({ onClose, onSent, today, editing }: Props) {
+  // New days for a yes are a new request: the old days stand until it has its own yes.
+  const replacing = editing?.state === "yes";
+  const now = replacing ? editing : editing?.instead;
   const [days, setDays] = useState<Days | null>(editing ? { first: editing.first, last: editing.last, part: editing.part } : null);
-  const [note, setNote] = useState(editing?.note ?? "");
+  // A note written about the old days is not carried to new ones.
+  const [note, setNote] = useState(editing && editing.state !== "yes" ? editing.note : "");
   const [form, setForm] = useState<AskForm | "failed" | null>(null);
   const { save, pending, error, fixed } = useSave();
-  const changed = editing ? note !== editing.note || !days || days.first !== editing.first || days.last !== editing.last || days.part !== editing.part : days !== null || note.trim() !== "";
+  const changed = editing ? note !== (replacing ? "" : editing.note) || !days || days.first !== editing.first || days.last !== editing.last || days.part !== editing.part : days !== null || note.trim() !== "";
   useUnsavedGuard(changed && !pending, editing ? "Discard your changes to this request?" : "Discard this request?");
   useEffect(() => {
     let here = true;
@@ -40,10 +48,17 @@ function Ask({ onClose, onSent, today, editing }: { onClose: () => void; onSent?
   const others = form && form !== "failed" ? form.others : [];
   const also = days ? others.filter((o) => meets(days, o)) : [];
   const words = days ? daysWords(days, today) : "";
+  const to = form && form !== "failed" ? form.to : null;
 
   function send() {
     if (!days) return;
     const input = { ...days, note };
+    if (replacing) {
+      return save(() => changeYesAction(editing.id, editing.stamp, input), null, (sent) => {
+        announceSaved(sent.to ? `Sent to ${sent.to}` : "Sent");
+        onClose();
+      });
+    }
     if (editing) {
       return save(() => changeAskedAction(editing.id, editing.stamp, input), null, () => {
         announceSaved("Saved");
@@ -66,6 +81,7 @@ function Ask({ onClose, onSent, today, editing }: { onClose: () => void; onSent?
         send();
       }}
     >
+      {now ? <p className="m-0 text-sm text-text-muted">Now: {daysWords(now, today)}</p> : null}
       <DayPicker
         today={today}
         days={days}
@@ -85,6 +101,7 @@ function Ask({ onClose, onSent, today, editing }: { onClose: () => void; onSent?
           <p className="m-0 text-sm text-text-muted">Couldn’t load who else is off. You can still ask.</p>
         ) : null}
       </div>
+      {replacing ? <p className="m-0 text-sm text-text-muted">Your old days stay until {to ?? "whoever answers"} says yes to the new ones.</p> : null}
       <FieldError id="ask-days" message={error?.fields.days} />
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-semibold">
@@ -104,8 +121,8 @@ function Ask({ onClose, onSent, today, editing }: { onClose: () => void; onSent?
       </label>
       {error && Object.keys(error.fields).length === 0 ? <Problem error={error} onReload={onClose} /> : null}
       <div className="flex flex-col gap-2">
-        <button type="submit" className={`${button()} w-full whitespace-normal`} disabled={pending || !days || (editing && !changed)}>
-          {pending ? "Sending…" : !days ? "Choose your days" : editing ? `Change to ${words}` : `Ask for ${words}`}
+        <button type="submit" className={`${button()} w-full whitespace-normal`} disabled={pending || !days || (editing && !changed) || (replacing && days.first === editing.first && days.last === editing.last && days.part === editing.part)}>
+          {pending ? "Sending…" : !days ? "Choose your days" : editing && !replacing ? `Change to ${words}` : `Ask for ${words}`}
         </button>
       </div>
     </form>

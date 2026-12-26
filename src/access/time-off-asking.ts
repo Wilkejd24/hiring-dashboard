@@ -16,8 +16,11 @@ import { sendRequestEmailLater } from "./time-off-email";
 
 export type AskInput = { first: string; last: string; part: Part; note: string };
 
+export const SAME = "Those are the days you have now.";
+export const sameDays = (row: Locked, values: { firstDay: string; lastDay: string; part: Part }) => row.firstDay === values.firstDay && row.lastDay === values.lastDay && row.part === values.part;
+
 /** `keep`: the first day a request being changed already has, which may be past by now. */
-function clean(input: AskInput, today: string, keep: string | null) {
+export function clean(input: AskInput, today: string, keep: string | null) {
   const problems: Record<string, string> = {};
   const first = text(input?.first);
   const last = text(input?.last) || first;
@@ -33,7 +36,7 @@ function clean(input: AskInput, today: string, keep: string | null) {
 }
 
 /** With the person's row held, so that two sends at once leave one request. */
-async function assertFreeTx(tx: Tx, userId: string, days: Days, today: string, except: string | null) {
+export async function assertFreeTx(tx: Tx, userId: string, days: Days, today: string, except: string[]) {
   const met = (await readOwnBetween(tx, userId, days.first, days.last, except)).find((o) => meets(days, o));
   if (met) throw new Refusal("invalid_input", CHECK, { days: met.state === "yes" ? `You already have ${daysWords(met, today)} off.` : `You already asked for ${daysWords(met, today)}.` });
 }
@@ -46,7 +49,7 @@ export async function askForTimeOff(actor: Actor | null, input: AskInput, now: D
     const deciders = await decidersTx(tx, today);
     const values = clean(input, today, null);
     await lockPerson(tx, a.userId);
-    await assertFreeTx(tx, a.userId, { first: values.firstDay, last: values.lastDay, part: values.part }, today, null);
+    await assertFreeTx(tx, a.userId, { first: values.firstDay, last: values.lastDay, part: values.part }, today, []);
     const at = new Date();
     const id = uuidv7();
     const askedOf = a.userId === deciders.approver.id ? deciders.backup.id : deciders.approver.id;
@@ -75,7 +78,10 @@ export async function changeAsked(actor: Actor | null, id: string, stamp: string
     await lockPerson(tx, a.userId);
     const row = await lockOwnTx(tx, a, id, stamp);
     const values = clean(input, today, row.firstDay);
-    await assertFreeTx(tx, a.userId, { first: values.firstDay, last: values.lastDay, part: values.part }, today, id);
+    const old = row.replaces ? await lockTimeOff(tx, row.replaces) : null;
+    if (old && sameDays(old, values)) throw new Refusal("invalid_input", CHECK, { days: SAME });
+    // The days a change would replace are not in its way.
+    await assertFreeTx(tx, a.userId, { first: values.firstDay, last: values.lastDay, part: values.part }, today, old ? [id, old.id] : [id]);
     const at = after(row);
     await tx.update(timeOff).set({ ...values, emailedState: null, updatedAt: at }).where(eq(timeOff.id, id));
     const [to] = answerers(a.userId, deciders);

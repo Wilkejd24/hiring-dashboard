@@ -1,12 +1,13 @@
 "use server";
 
+import { markCancelSeen } from "@/src/access/time-off-after-yes";
 import { answerTimeOff, undoYes } from "@/src/access/time-off-answering";
 import { askForTimeOff, changeAsked, markTimeOffSeen, takeBackAsked, type AskInput } from "@/src/access/time-off-asking";
 import { getAskForm } from "@/src/access/time-off-views";
 import { ok } from "@/src/core/result";
 import { run } from "./run";
 
-/** Server actions for time off (epic 24). */
+/** Server actions for time off that Home needs (epic 24). The rest are in change-actions.ts, so Home does not carry them. */
 
 export async function openAskAction() {
   return run(async (actor) => ok(await getAskForm(actor)), false);
@@ -34,4 +35,8 @@ export async function undoYesAction(id: string, stamp: string) {
 
 export async function markTimeOffSeenAction(id: string, stamp: string) {
   return run((actor) => markTimeOffSeen(actor, id, stamp));
+}
+
+export async function markCancelSeenAction(id: string) {
+  return run((actor) => markCancelSeen(actor, id));
 }

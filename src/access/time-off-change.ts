@@ -23,6 +23,9 @@ export const after = (row: { updatedAt: Date }) => new Date(Math.max(Date.now(),
 
 const CLOSED = "Time off isn’t set up yet.";
 export const closed = () => new NotPermittedError("module_closed", CLOSED);
+/** Whether this person answers requests: the approver or the backup, and nobody else, admin or not. */
+export const decides = (d: Deciders, userId: string) => d.approver.id === userId || d.backup.id === userId;
+
 export async function decidersTx(tx: Tx, today: string): Promise<Deciders> {
   const found = await readDeciders(tx, today);
   if (!found) throw closed();
@@ -30,9 +33,9 @@ export async function decidersTx(tx: Tx, today: string): Promise<Deciders> {
 }
 
 /** One change. `run` throws Refusal to leave everything as it was. */
-export async function change<T extends { id: string }>(actor: Actor | null, action: string, run: (tx: Tx, actor: UserActor) => Promise<T>): Promise<ActionResult<T>> {
+export async function change<T extends { id: string }>(actor: Actor | null, action: string, run: (tx: Tx, actor: UserActor) => Promise<T>, details?: (result: T) => Record<string, unknown>): Promise<ActionResult<T>> {
   try {
-    return ok(await withAccess<T>(actor, { permission: USE, action, record: { type: "time_off", id: (r) => (r as T).id } }, run));
+    return ok(await withAccess<T>(actor, { permission: USE, action, record: { type: "time_off", id: (r) => (r as T).id }, details: details && ((r) => details(r as T)) }, run));
   } catch (error) {
     if (isAccessRefused(error)) return fail("forbidden", error.message);
     if (error instanceof Refusal) return fail(error.code, error.message, error.fields);

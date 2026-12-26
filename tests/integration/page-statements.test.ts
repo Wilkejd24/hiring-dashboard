@@ -8,7 +8,9 @@ import { recordHire } from "@/src/access/moves";
 import { addOnboardingTask, startOnboarding } from "@/src/access/onboarding";
 import { askForTimeOff } from "@/src/access/time-off-asking";
 import { saveTimeOffSetup } from "@/src/access/time-off-setup";
+import { timeOff } from "@/src/time-off/schema";
 import { STARTER_TEMPLATE_ID } from "@/src/hiring/onboarding-template-model";
+import { v7 as uuidv7 } from "uuid";
 import Home from "@/app/(staff)/(home)/page";
 import TodayPage from "@/app/(staff)/today/page";
 import { GET as menuCounts } from "@/app/api/menu-counts/route";
@@ -95,6 +97,10 @@ async function setUpTimeOff() {
   const [sam, backup] = [await ownerDb().query.user.findFirst({ where: (u, { eq }) => eq(u.email, "sam@example.org") }), await addUser({ email: "backup@example.org", name: "Bo Backup", appRole: "staff" })];
   unwrap(await saveTimeOffSetup(admin, { approverId: admin.userId, backupId: backup.id }));
   for (const who of [sam!, backup]) unwrap(await askForTimeOff(actorFor(who), { first: "2027-01-11", last: "2027-01-12", part: "all", note: "" }));
+  // And days with a yes, this week and coming, so that Who's off has rows: a read for each would show here.
+  for (const [who, day] of [[sam!, "2027-01-06"], [backup, "2027-01-07"], [backup, "2027-01-20"]] as const) {
+    await ownerDb().insert(timeOff).values({ id: uuidv7(), personId: who.id, firstDay: day, lastDay: day, state: "yes", answeredBy: admin.userId, answeredAt: new Date(), answerSeenAt: new Date() });
+  }
 }
 
 describe("database statements per view", () => {

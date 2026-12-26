@@ -39,6 +39,7 @@ export function RequestRow({ r, today, children }: { r: ToAnswer; today: string;
           <p className="m-0 font-semibold break-words">
             {r.name} asks for {daysWords(r, today)}
           </p>
+          {r.instead ? <p className="m-0 text-sm text-text-muted">Instead of {daysWords(r.instead, today)}</p> : null}
           {r.note ? <p className="m-0 text-sm break-words whitespace-pre-line text-text-muted">“{r.note}”</p> : null}
         </div>
         {children}
