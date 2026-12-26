@@ -3,18 +3,22 @@ import { fieldErrors } from "@/src/core/errors";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import {
   createShareLinkSchema,
-  createShareLinkTx,
   linkApplicationsSchema,
-  listRoleLinksTx,
+  shareLinkIdSchema,
+} from "@/src/hiring/share-link-input";
+import {
+  createShareLinkTx,
   revokeShareLinkTx,
   setLinkApplicationsTx,
-  shareLinkIdSchema,
   type CreatedShareLink,
   type LinkApplicationsChange,
   type RevokedLink,
+} from "@/src/hiring/share-links";
+import {
+  listRoleLinksTx,
   type RoleShareLinks,
   type ShareLinkItem,
-} from "@/src/hiring/share-links";
+} from "@/src/hiring/share-link-list";
 import { roleIdSchema } from "@/src/hiring/roles";
 import { withAccess, type Actor } from "./index";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";

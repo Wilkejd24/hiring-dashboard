@@ -23,7 +23,7 @@ import { roleIdSchema } from "@/src/hiring/roles";
 import type { FormAnswer } from "@/src/hiring/schema";
 import { formAnswersTx, stepsOfApplicationTx, type StepView } from "@/src/hiring/steps";
 import { resultsOfApplicationTx, type ResultView } from "@/src/hiring/assessment-results";
-import { activeLinkLabelsTx } from "@/src/hiring/share-links";
+import { activeLinkLabelsTx } from "@/src/hiring/share-link-list";
 import { getWriteupTx, type WriteupView } from "@/src/hiring/writeups";
 import { holdsCoveringApplicationTx, type ActiveHold } from "@/src/hiring/legal-holds";
 import { applicationRetentionRowsTx, retentionState, type RetentionState } from "@/src/hiring/retention";

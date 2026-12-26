@@ -5,7 +5,7 @@ import * as z from "zod";
 import { checkDocumentFile, contentTypeFor, type DocumentMediaType } from "@/src/core/document-types";
 import { dispositions, isReviewClaims, signFileLink, verifyFileLink, type Disposition, type ReviewFileLinkClaims } from "@/src/core/file-link";
 import { recordAuditEvent } from "@/src/core/audit";
-import { documentRemovedTx, linkStateTx, reviewDocumentTx, viewerOnLinkTx } from "@/src/hiring/share-links";
+import { documentRemovedTx, linkStateTx, reviewDocumentTx, viewerOnLinkTx } from "@/src/hiring/share-link-review";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { applicationIdSchema } from "@/src/hiring/candidates";
 import {

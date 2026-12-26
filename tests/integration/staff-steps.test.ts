@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { applicantStepsTx } from "@/src/hiring/steps";
 import { createShareLink } from "@/src/access/share-links";
 import { filesOfTx } from "@/src/hiring/other-role";
-import { linkStateTx, reviewCandidateTx, reviewDocumentTx } from "@/src/hiring/share-links";
+import { linkStateTx, reviewCandidateTx, reviewDocumentTx } from "@/src/hiring/share-link-review";
 import { archiveCandidate, deleteCandidate, getApplication } from "@/src/access/candidates";
 import { listDocuments, uploadDocument } from "@/src/access/documents";
 import { getRole } from "@/src/access/roles";
