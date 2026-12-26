@@ -10,9 +10,10 @@ import { timeOff } from "@/data/time-off/schema";
 import { Refusal } from "./communications";
 import { type Actor, type UserActor } from "./index";
 import { giveWayTx, ownYes } from "./time-off-agreed";
-import { after, approverTx, change, CHANGED, CHECK, decides, GONE, isId, stampOf, text } from "./time-off-change";
+import { after, approverTx, change, CHANGED, CHECK, decides, GONE, stampOf, text } from "./time-off-change";
 import { sendRequestEmailLater } from "./time-off-email";
 import { firstNameOrAll } from "@/data/core/first-name";
+import { isId } from "@/data/core/ids";
 
 /** Asking for time off, changing or taking back a request, and putting an answer away (story 24.1). */
 

@@ -23,9 +23,10 @@ import { designByPlace, openWork, type OpenWork, type PlaceJob } from "@/data/co
 import { findEvent, listEventChoices } from "@/data/communications/planning-center";
 import type { PlaceDesign } from "@/data/communications/design";
 import { requestForItem } from "@/data/communications/request-queries";
-import { assertOpen, isId, MANAGE, VIEW } from "./communications-rules";
+import { assertOpen, MANAGE, VIEW } from "./communications-rules";
 import { timingOf } from "./communications-item-input";
 import { withAccess, type Actor } from "./index";
+import { isId } from "@/data/core/ids";
 
 export type { ItemPlace, PlanRow };
 

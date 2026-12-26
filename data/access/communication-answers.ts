@@ -2,7 +2,6 @@ import { eq } from "drizzle-orm";
 import { readDeadlines, type Deadlines } from "@/data/communications/deadlines";
 import type { ShownAttachment } from "@/data/communications/attachment-model";
 import { v7 as uuidv7 } from "uuid";
-import * as z from "zod";
 import { churchDate } from "@/data/core/church-date";
 import { can, type Permission } from "@/data/identity/permissions";
 import type { Tx } from "@/data/platform/db";
@@ -21,6 +20,7 @@ import { cleanItem, handles, invalid, putOnPlanTx, Refusal } from "./communicati
 import { withAccess, type Actor, type UserActor } from "./index";
 import { shownAttachmentsTx } from "./attachment-views";
 import { viewerOfTx } from "./request-viewer";
+import { isId } from "@/data/core/ids";
 
 /**
  * Story 22.6: one request, its answer, and what is being made for it. The asker, whoever handles requests and whoever
@@ -33,7 +33,6 @@ const MANAGE: Permission = "communications.manage";
 const OWN_JOB: Permission = "communications.own_job";
 const LINK_MAX = 500;
 
-const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 const gone = () => new Refusal("not_found", REQUEST_GONE);
 

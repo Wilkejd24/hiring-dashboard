@@ -12,8 +12,9 @@ import { Refusal } from "./communications";
 import { withAccess, type Actor, type UserActor } from "./index";
 import { dropTx } from "./time-off-after-yes";
 import { ownYes } from "./time-off-agreed";
-import { after, approverTx, change, CHANGED, CHECK, closed, decides, GONE, isId, stampOf, text, USE } from "./time-off-change";
+import { after, approverTx, change, CHANGED, CHECK, closed, decides, GONE, stampOf, text, USE } from "./time-off-change";
 import { firstNameOrAll } from "@/data/core/first-name";
+import { isId } from "@/data/core/ids";
 
 /**
  * Time off put in for somebody (stories 24.4 and 24.5), by the approver. It counts as a yes and sends no email, and the

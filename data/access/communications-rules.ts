@@ -1,6 +1,5 @@
 // What every Communications operation shares: who may, the words of a refusal, and one recorded change to the plan.
 
-import * as z from "zod";
 import { NotPermittedError } from "@/data/core/errors";
 import { fail, ok, type ActionResult } from "@/data/core/result";
 import { can, type Permission } from "@/data/identity/permissions";
@@ -15,7 +14,6 @@ export const ITEM_GONE = "This isn't on the plan any more.";
 export const CHANGED = "Someone else changed this since you opened it. Reload the page to see it.";
 export const DAY_TAKEN = "It is already there that day.";
 
-export const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
 export const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
 /** Whether they answer requests and change the plan: allowed to, with the module open to them. */

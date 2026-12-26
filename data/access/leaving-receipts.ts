@@ -10,7 +10,7 @@ import { handInTotals, type HandInReceipt, type HandInTrip } from "@/data/receip
 import { receipt, receiptFile, receiptTrip } from "@/data/receipts/schema";
 import { withAccess, type Actor } from "./index";
 import { departedTx, receiptsOpenTx, receiptsPermission, readyOf, financeNow, BACK, CHANGED, CLOSED } from "./leaving-departed";
-import { isId } from "./receipts-hand-in-access";
+import { isId } from "@/data/core/ids";
 
 // --- Receipts and trips not handed in --------------------------------------------
 

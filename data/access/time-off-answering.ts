@@ -7,9 +7,10 @@ import { timeOff } from "@/data/time-off/schema";
 import { Refusal } from "./communications";
 import { type Actor, type UserActor } from "./index";
 import { giveWayTx } from "./time-off-agreed";
-import { after, approverTx, change, CHANGED, CHECK, decides, GONE, isId, stampOf, text } from "./time-off-change";
+import { after, approverTx, change, CHANGED, CHECK, decides, GONE, stampOf, text } from "./time-off-change";
 import { sendAnswerEmailLater } from "./time-off-email";
 import { firstNameOrAll } from "@/data/core/first-name";
+import { isId } from "@/data/core/ids";
 
 /** Saying yes or no, and Undo (story 24.2). Someone else's request answers like one that isn't there. */
 

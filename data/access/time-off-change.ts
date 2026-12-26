@@ -1,4 +1,3 @@
-import * as z from "zod";
 import { NotPermittedError } from "@/data/core/errors";
 import { fail, ok, type ActionResult } from "@/data/core/result";
 import { type Tx } from "@/data/platform/db";
@@ -15,7 +14,6 @@ export const GONE = "This request isn’t there any more.";
 export const CHANGED = "This request changed since you opened it. Reload the page to see it.";
 export const CHECK = "Check the highlighted fields.";
 
-export const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
 export const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 export const stampOf = (row: { updatedAt: Date }) => row.updatedAt.toISOString();
 /** A later moment than the one before, so a stamp seen earlier never matches again. */

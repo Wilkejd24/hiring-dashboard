@@ -11,8 +11,9 @@ import { handInTotals, type HandInReceipt, type HandInTrip } from "@/data/receip
 import { receipt, receiptAccountChoice, receiptSplit } from "@/data/receipts/schema";
 import { type Actor } from "./index";
 import { financeInUseTx } from "./receipts-finance";
-import { CLOSED, HAND_IN_GONE, isId, run } from "./receipts-hand-in-access";
+import { CLOSED, HAND_IN_GONE, run } from "./receipts-hand-in-access";
 import { withFiles } from "./receipts-hand-in-export";
+import { isId } from "@/data/core/ids";
 
 export type HandInSummaryLine = {
   /** Everything saved and not handed in, ready or not. Drafts are counted under `check`. */

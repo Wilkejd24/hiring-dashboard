@@ -5,7 +5,8 @@ import { addDays, isDay } from "@/data/communications/days";
 import { AUDIENCE_MAX, LEVELS, NOTES_MAX, TIME_MAX, TITLE_MAX, WEEKS_MAX, type AddInput, type ItemInput, type Level, type Timing } from "@/data/communications/model";
 import { isPlanPerson, type ItemRow } from "@/data/communications/plan";
 import { findEvent } from "@/data/communications/planning-center";
-import { invalid, isId, text } from "./communications-rules";
+import { invalid, text } from "./communications-rules";
+import { isId } from "@/data/core/ids";
 
 /** When an item happens, as its saved columns say. */
 export const timingOf = (item: Pick<ItemRow, "eventDate" | "ongoingStart" | "ongoingWeeks">): Timing =>

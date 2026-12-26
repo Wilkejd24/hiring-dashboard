@@ -6,8 +6,9 @@ import { isDay } from "@/data/communications/days";
 import { DETAIL_MAX, WEEKS_MAX, type ItemPlaceState } from "@/data/communications/model";
 import { addDaysTx, addItemPlaceTx, findDate, findItemPlace, isPlanPerson, listItemPlaces, listPlaces, lockItemTx, touchPlaceTx } from "@/data/communications/plan";
 import { communicationItemDate, communicationItemPlace } from "@/data/communications/schema";
-import { change, changed, DAY_TAKEN, gone, invalid, isId, Refusal, text } from "./communications-rules";
+import { change, changed, DAY_TAKEN, gone, invalid, Refusal, text } from "./communications-rules";
 import type { Actor } from "./index";
+import { isId } from "@/data/core/ids";
 
 /** Adds a place to an item by hand, on one day. */
 export async function addPlace(actor: Actor | null, itemId: string, input: { placeId: string; day: string }) {

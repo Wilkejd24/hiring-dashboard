@@ -1,11 +1,9 @@
 /** The permission check and the record that every hand-in read or change goes through. */
 
-import * as z from "zod";
 import { can, type Permission } from "@/data/identity/permissions";
 import type { Tx } from "@/data/platform/db";
 import { withAccess, type Actor, type UserActor } from "./index";
 
-export const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
 export const openTx = async (tx: Tx, actor: UserActor) => can(actor, "receipts.use");
 
 /** One recorded read or change of receipts. A module closed to the person answers null. */

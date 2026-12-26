@@ -1,4 +1,3 @@
-import * as z from "zod";
 import { opensInPlace } from "@/data/communications/attachment-kinds";
 import type { AttachmentInput } from "@/data/communications/attachment-model";
 import { dropAttachmentsTx, listAttachments, onRequest, readAttachment } from "@/data/communications/attachments";
@@ -12,6 +11,7 @@ import { change, REQUEST_GONE } from "./communication-requests";
 import { Refusal } from "./communications";
 import { withAccess, type Actor } from "./index";
 import { viewerOfTx } from "./request-viewer";
+import { isId } from "@/data/core/ids";
 
 /**
  * Story 22.13: a request's attachments. Opening them follows who may see the request; adding is for the asker and
@@ -24,7 +24,6 @@ const VIEW = "communications.view";
 const OWN_JOB = "communications.own_job";
 const CLOSED_REQUEST = "This one was answered with “not this time”, so its attachments stay as they are.";
 
-const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
 const gone = () => new Refusal("not_found", REQUEST_GONE);
 
 /** From the request's page. The request's stamp stays, so whoever is half way through answering keeps what they wrote. */

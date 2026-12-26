@@ -10,9 +10,10 @@ import { Refusal } from "./communications";
 import { type Actor, type UserActor } from "./index";
 import { assertFreeTx, clean, SAME, sameDays, type AskInput, type Sent } from "./time-off-asking";
 import { giveWayTx, ownYes } from "./time-off-agreed";
-import { after, approverTx, change, CHANGED, CHECK, decides, GONE, isId, stampOf } from "./time-off-change";
+import { after, approverTx, change, CHANGED, CHECK, decides, GONE, stampOf } from "./time-off-change";
 import { sendRequestEmailLater } from "./time-off-email";
 import { firstNameOrAll } from "@/data/core/first-name";
+import { isId } from "@/data/core/ids";
 
 /** One's own time off after a yes (story 24.4): other days, cancelling, and putting a cancellation away. */
 
