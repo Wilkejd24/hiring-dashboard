@@ -65,7 +65,6 @@
   "src/communications/schema.ts": 321,
   "src/hiring/interviews.ts": 515,
   "src/hiring/onboarding.ts": 823,
-  "src/hiring/purge.ts": 501,
   "src/hiring/roles.ts": 725,
   "src/hiring/schema.ts": 1465,
   "src/hiring/share-links.ts": 629,

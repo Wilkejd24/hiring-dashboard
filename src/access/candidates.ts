@@ -36,7 +36,7 @@ import {
   type ArchiveState,
   type PersonDeleted,
 } from "@/src/hiring/archive";
-import { storageDeletedTx, storageDeleteFailedTx } from "@/src/hiring/purge";
+import { storageDeletedTx, storageDeleteFailedTx } from "@/src/hiring/storage-deletions";
 import { errorFields } from "@/src/core/log";
 import { getDb } from "@/src/platform/db";
 import { getFileStore } from "@/src/platform/files";

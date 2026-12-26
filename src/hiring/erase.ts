@@ -7,7 +7,7 @@ import { applicationIdSchema } from "./candidates";
 import { appendHistoryTx } from "./history";
 import { documentIdSchema } from "./documents";
 import { HiringInputError } from "./errors";
-import { deleteDocumentsTx } from "./purge";
+import { deleteDocumentsTx } from "./purge-delete";
 import { isHeldSql } from "./retention";
 import * as schema from "./schema";
 

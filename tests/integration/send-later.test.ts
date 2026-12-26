@@ -13,7 +13,7 @@ const { listAttachableFiles, listMessages, rescheduleMessage, runMessageRelease,
 const { uploadDocument, removeDocument } = await import("@/src/access/documents");
 const { archiveCandidate, unarchiveCandidate } = await import("@/src/access/candidates");
 const { declineApplication, reopenApplication } = await import("@/src/access/moves");
-const { deleteApplicationDataTx } = await import("@/src/hiring/purge");
+const { deleteApplicationDataTx } = await import("@/src/hiring/purge-delete");
 const { message, messageAttachment } = await import("@/src/comms/schema");
 const { companyFile } = await import("@/src/hiring/schema");
 const { person } = await import("@/src/core/schema");

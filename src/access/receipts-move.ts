@@ -3,7 +3,7 @@ import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { errorFields } from "@/src/core/log";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { user } from "@/src/core/schema";
-import { storageDeletedTx, storageDeleteFailedTx } from "@/src/hiring/purge";
+import { storageDeletedTx, storageDeleteFailedTx } from "@/src/hiring/storage-deletions";
 import { storageDeletion } from "@/src/hiring/schema";
 import { getDb, type Tx } from "@/src/platform/db";
 import { getFileStore } from "@/src/platform/files";

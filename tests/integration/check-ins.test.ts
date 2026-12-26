@@ -20,7 +20,7 @@ import { saveRoleTeam } from "@/src/access/role-team";
 import { getToday, setLater } from "@/src/access/today";
 import { churchDate } from "@/src/core/church-date";
 import { STARTER_TEMPLATE_ID } from "@/src/hiring/onboarding-template-model";
-import { deleteApplicationDataTx } from "@/src/hiring/purge";
+import { deleteApplicationDataTx } from "@/src/hiring/purge-delete";
 import { application, onboarding, onboardingAnswer, onboardingTask, onboardingTemplate, onboardingTemplateTask, interview, interviewInterviewer } from "@/src/hiring/schema";
 import { addDays } from "@/src/hiring/start-date";
 import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";

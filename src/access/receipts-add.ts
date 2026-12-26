@@ -5,7 +5,7 @@ import * as z from "zod";
 import { churchDate } from "@/src/core/church-date";
 import { errorFields } from "@/src/core/log";
 import { fail, ok, type ActionResult } from "@/src/core/result";
-import { storageDeletedTx, storageDeleteFailedTx } from "@/src/hiring/purge";
+import { storageDeletedTx, storageDeleteFailedTx } from "@/src/hiring/storage-deletions";
 import { storageDeletion } from "@/src/hiring/schema";
 import { can } from "@/src/identity/permissions";
 import { AI_DRAFT_MODEL } from "@/src/platform/ai"; import { AiReceiptError, getAiReceiptService, type ReceiptInputFile } from "@/src/platform/ai-receipt-reading";

@@ -14,7 +14,7 @@ import { saveRoleTeam } from "@/src/access/role-team";
 import { user } from "@/src/core/schema";
 import { countdownLabel, nextTask } from "@/src/hiring/hire-page-model";
 import { STARTER_TEMPLATE_ID } from "@/src/hiring/onboarding-template-model";
-import { deleteApplicationDataTx } from "@/src/hiring/purge";
+import { deleteApplicationDataTx } from "@/src/hiring/purge-delete";
 import { applicantLink, application, companyFile, onboarding, onboardingTask } from "@/src/hiring/schema";
 import { addDays } from "@/src/hiring/start-date";
 import { churchDate } from "@/src/core/church-date";
