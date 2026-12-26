@@ -2,17 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
-import { actorFromSession } from "@/data/access";
 import { createShareLink, revokeShareLink, setShareLinkCandidates, shareAddress } from "@/data/access/share-links";
 import { errorFields } from "@/data/core/log";
 import { fail, ok, type ActionResult } from "@/data/core/result";
-import { requireStaffSession } from "@/data/identity/session";
+import { actor } from "@/data/access/staff-actor";
 
 const FAILED = "Couldn't save. Check your connection and try again.";
-
-async function actor() {
-  return actorFromSession(await requireStaffSession());
-}
 
 /** The app's address: the configured URL, else this request's host. */
 async function appOrigin(): Promise<string> {

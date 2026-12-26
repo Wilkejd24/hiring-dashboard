@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession } from "@/data/access";
 import {
   cancelDecisionBatch,
   cancelMessage,
@@ -19,31 +18,19 @@ import {
   type DecisionBatchResult,
   type MessageDraft,
 } from "@/data/access/messages";
-import { errorFields } from "@/data/core/log";
-import { fail, type ActionResult } from "@/data/core/result";
+import { type ActionResult } from "@/data/core/result";
 import type { AttachmentRef } from "@/data/comms/attachment-limits";
 import type { MessageStatus } from "@/data/comms/model";
 import type { SendLaterTime } from "@/data/comms/send-later";
 import { roleIdSchema } from "@/data/hiring/roles";
-import { requireStaffSession } from "@/data/identity/session";
+import { actor } from "@/data/access/staff-actor";
+import { guardedBy } from "@/data/access/guarded-action";
 
 /** Server actions for the profile's Messages card (E05-UJ-1). */
 
 const FAILED_MESSAGE = "Couldn't reach the dashboard. Check your connection and try again.";
 
-async function actor() {
-  return actorFromSession(await requireStaffSession());
-}
-
-/** An unexpected error becomes a form error, so the dialog keeps what was typed (E02-UX-99). */
-async function guarded<T>(call: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
-  try {
-    return await call();
-  } catch (error) {
-    console.error("message action failed", errorFields(error));
-    return fail("save_failed", FAILED_MESSAGE);
-  }
-}
+const guarded = guardedBy("message action failed", FAILED_MESSAGE);
 
 /** E05-REQ-02, AD-26: the template filled in on the server; the client never fills fill-ins. */
 export async function draftMessageAction(applicationId: string, templateId: string): Promise<ActionResult<MessageDraft>> {

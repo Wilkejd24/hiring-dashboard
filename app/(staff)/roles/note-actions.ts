@@ -5,7 +5,8 @@
 import { markMentionsSeen } from "@/data/access/mentions";
 import { editNote, replyToNote, writeNote } from "@/data/access/notes";
 import { errorFields } from "@/data/core/log";
-import { actor, bare, guarded, revalidateHiring, type FormState } from "../../../data/access/hiring-action-guard";
+import { bare, guarded, revalidateHiring, type FormState } from "../../../data/access/hiring-action-guard";
+import { actor } from "@/data/access/staff-actor";
 
 /** E02-REQ-21: the Notes card's Save note. `mentions` are the people named with "@" (Epic 16 story 7). */
 export async function writeNoteAction(applicationId: string, body: string, mentions: string[] = []): Promise<FormState> {

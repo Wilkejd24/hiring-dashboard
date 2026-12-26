@@ -5,7 +5,8 @@
 import { changeStage, saveStages } from "@/data/access/roles";
 import type { ActionResult } from "@/data/core/result";
 import type { StageChange } from "@/data/hiring/stage-changes";
-import { actor, guarded, revalidateHiring } from "../../../data/access/hiring-action-guard";
+import { guarded, revalidateHiring } from "../../../data/access/hiring-action-guard";
+import { actor } from "@/data/access/staff-actor";
 
 export type StagesResult = ActionResult<{ version: number; changed: boolean; droppedSuggestions: string[] }>;
 

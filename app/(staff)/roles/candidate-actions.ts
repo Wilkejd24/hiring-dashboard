@@ -12,7 +12,8 @@ import { fail, type ActionResult } from "@/data/core/result";
 import { candidateSchema } from "@/data/hiring/candidates";
 import { runAfterResponse } from "@/data/http/after-response";
 import { text } from "./form-values";
-import { actor, bare, guarded, revalidateHiring, type FormState } from "../../../data/access/hiring-action-guard";
+import { bare, guarded, revalidateHiring, type FormState } from "../../../data/access/hiring-action-guard";
+import { actor } from "@/data/access/staff-actor";
 
 export type AddCandidateState = ActionResult<{
   samePerson: { name: string; otherRoles: string[] } | null;
