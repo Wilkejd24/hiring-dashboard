@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/app/ui/avatar";
 import { Check, TriangleAlert } from "@/app/ui/icons";
 import { button, textarea } from "@/app/ui/styles";
-import type { ToAnswer } from "@/src/access/time-off";
+import type { ToAnswer } from "@/src/access/time-off-views";
 import { daysWords, firstName, listWords, overlapWords, REASON_MAX, weeksToShow } from "@/src/time-off/model";
 import { useSave } from "../communications/use-save";
 import { announceSaved, FieldError, useUnsavedGuard } from "../roles/ui";

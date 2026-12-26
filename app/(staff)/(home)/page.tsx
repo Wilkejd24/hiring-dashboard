@@ -4,7 +4,7 @@ import { readPortal } from "@/src/access/portal";
 import { listMyTasks, type MyTasks } from "@/src/access/my-tasks";
 import { countLateTasksForHome } from "@/src/access/onboarding-staff";
 import { isRateCheckDue } from "@/src/access/receipts-setup";
-import { getTimeOffHome } from "@/src/access/time-off";
+import { getTimeOffHome } from "@/src/access/time-off-views";
 import { getToday, type TodayData } from "@/src/access/today";
 import { churchDate } from "@/src/core/church-date";
 import { homeWaiting, needsYouTotal } from "@/src/hiring/needs-you-total";

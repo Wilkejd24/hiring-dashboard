@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { SegmentedControl } from "@/app/ui/segmented-control";
 import { button, textarea } from "@/app/ui/styles";
-import type { AskForm, MyTimeOff } from "@/src/access/time-off";
+import type { AskForm, MyTimeOff } from "@/src/access/time-off-views";
 import { daysWords, listWords, meets, NOTE_MAX, type Days, type Part } from "@/src/time-off/model";
 import { useSave } from "../communications/use-save";
 import { announceSaved, Dialog, FieldError, useUnsavedGuard } from "../roles/ui";

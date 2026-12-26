@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Callout } from "@/app/ui/callout";
 import { Card } from "@/app/ui/card";
 import { button, select } from "@/app/ui/styles";
-import type { TimeOffSetup } from "@/src/access/time-off";
+import type { TimeOffSetup } from "@/src/access/time-off-setup";
 import { firstName, listWords } from "@/src/time-off/model";
 import { useSave } from "../../communications/use-save";
 import { ErrorBox, FieldError, useUnsavedGuard } from "../../roles/ui";

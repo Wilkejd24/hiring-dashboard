@@ -1,7 +1,7 @@
 import { Chip } from "@/app/ui/chip";
 import { Calendar, ChevronRight } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
-import type { MyTimeOff, TimeOffHome } from "@/src/access/time-off";
+import type { MyTimeOff, TimeOffHome } from "@/src/access/time-off-views";
 import { daysWords } from "@/src/time-off/model";
 import { AnswerRow } from "./answer-row";
 import { AskButton } from "./ask-button";

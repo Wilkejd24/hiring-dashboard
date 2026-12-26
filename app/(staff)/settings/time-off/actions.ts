@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { actorFromSession } from "@/src/access";
-import { saveTimeOffSetup } from "@/src/access/time-off";
+import { saveTimeOffSetup } from "@/src/access/time-off-setup";
 import { errorFields } from "@/src/core/log";
 import { fail } from "@/src/core/result";
 import { requireStaffSession } from "@/src/identity/session";

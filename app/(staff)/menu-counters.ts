@@ -2,7 +2,7 @@ import { actorFromSession, isAccessRefused, type UserActor } from "@/src/access"
 import { countRequestsForMenu } from "@/src/access/communication-requests";
 import { countLateTasksForMenu } from "@/src/access/onboarding-staff";
 import { countSentBackForMenu, countWaitingForMenu } from "@/src/access/receipts-hand-in";
-import { countTimeOffForMenu } from "@/src/access/time-off";
+import { countTimeOffForMenu } from "@/src/access/time-off-views";
 import { countTodayForMenu } from "@/src/access/today";
 import { errorFields } from "@/src/core/log";
 import { can, type Permission } from "@/src/identity/permissions";

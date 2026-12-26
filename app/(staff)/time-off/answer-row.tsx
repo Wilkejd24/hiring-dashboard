@@ -2,7 +2,7 @@
 
 import { LOGO } from "@/app/ui/icons";
 import { button } from "@/app/ui/styles";
-import type { MyTimeOff } from "@/src/access/time-off";
+import type { MyTimeOff } from "@/src/access/time-off-views";
 import { daysWords } from "@/src/time-off/model";
 import { useSave } from "../communications/use-save";
 import { markTimeOffSeenAction } from "./actions";

@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { iconButton } from "@/app/ui/styles";
 import { actorFromSession } from "@/src/access";
-import { getMyTimeOff, type MyTimeOff } from "@/src/access/time-off";
+import { getMyTimeOff, type MyTimeOff } from "@/src/access/time-off-views";
 import { requireStaffSession } from "@/src/identity/session";
 import { SavedMessage } from "../roles/ui";
 import { AskButton } from "./ask-button";

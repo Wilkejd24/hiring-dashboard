@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ChevronRight } from "@/app/ui/icons";
 import { button } from "@/app/ui/styles";
-import type { MyTimeOff } from "@/src/access/time-off";
+import type { MyTimeOff } from "@/src/access/time-off-views";
 import { daysWords, rowWords } from "@/src/time-off/model";
 import { useSave } from "../communications/use-save";
 import { announceSaved, Dialog } from "../roles/ui";

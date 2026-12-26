@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getTimeOffSetup, type TimeOffSetup } from "@/src/access/time-off";
+import { getTimeOffSetup, type TimeOffSetup } from "@/src/access/time-off-setup";
 import { requireStaffSession } from "@/src/identity/session";
 import { Refused } from "../../refused";
 import { SavedMessage } from "../../roles/ui";
