@@ -291,3 +291,5 @@ Checks: `hq/tools/specs-lanes.sh` runs named browser specs in two lanes, each wi
 2026-12-26: #376 attachments live, hiring manager told. #378 merged (ba7a33bb), releasing; epic 25 part A done, its thread archived. Next: #375 (part B: core, records, platform, comms) after it merges main, then B's hiring and access PRs, then parts C and D in one new Sonnet thread. #379 waits for story 24.5 (one approver).
 
 2026-12-26: #378 live. #375 merged (bd47f618), releasing. Epic 25 parts C and D opened as one Sonnet thread (branch claude/readable-receipts-settings-comms). Part B still owes hiring and access.
+
+2026-12-26: 24.5 read and approved (#379 head 90b46c35, migration 0093). #379 and #380 (part B, last: hiring and access) are in one full check together; merge #380, then #379 after looking for waiting requests on the live site (counts only). In the drawer: "permission denied to terminate process" when a test drops its database is Postgres cleaning up; a retry in the test helper would end it.
