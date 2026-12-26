@@ -313,3 +313,5 @@ Checks: `hq/tools/specs-lanes.sh` runs named browser specs in two lanes, each wi
 2026-12-26: #385 live. #386 (shared pieces, repeats joined) passed 2,767 tests and all 177 browser tests; wording and log lines compared, same. Merged, releasing. Builds may open again.
 
 2026-12-26: #386 live. #387 (42 long integration tests split) passed 2,767 tests, merged. Next PR, same thread: README and file names from the newcomer read-through, a real person's name in 12 test files made up, then the 16 long browser specs. The same name is out of the planning notes; old commits still have it (rewriting history is not approved).
+
+2026-12-26: #388 (16 long browser specs split) merged; scripts/long-files.json is empty: no file over 300 lines. One small PR is left for epic 25: invented name in the tests, newcomer fixes.
