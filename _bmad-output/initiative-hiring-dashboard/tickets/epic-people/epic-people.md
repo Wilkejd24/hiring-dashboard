@@ -2,6 +2,8 @@
 
 Step 5 of the build order. The hiring manager, 2026-12-26: "Start the drawings". Nothing is built before they have agreed on what they see.
 
+**The directory is dropped.** The hiring manager, 2026-12-26: "I'm nout sure why we are building a directory. We are a smalls taff. Seems unecessary". Whether records are wanted is open. Nothing here is to be drawn or built until they say so.
+
 **Goal.** Any staff member can find a colleague and how to reach them in a few seconds. The few people the hiring manager chooses have one place for what the church needs to keep about each staff member.
 
 ## Two parts, drawn together and built one after the other
