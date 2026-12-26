@@ -1,13 +1,14 @@
-import { readFile, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, rm } from "node:fs/promises";
 import { dirname } from "node:path";
-import { expect, request as playwrightRequest, test, type Page } from "@playwright/test";
+import { expect, request as playwrightRequest, test } from "@playwright/test";
 import { Pool } from "pg";
-import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_GOOGLE_FAKE_FILE } from "../../playwright.config";
 import { expectNoSeriousA11yIssues } from "./axe";
 import { openTab } from "./profile-tabs";
 import { emailsTo } from "./outbox";
 import { signInToRoles as signIn } from "./sign-in-by-link";
+import { addUser, addCandidate, readFake, patchFake, churchDayIn, noHorizontalScroll, openDayWithTwoTimes, openCandidate, FAKE_OWNER } from "./interview-pick-setup";
+import { checkOnlyTheseTimes } from "./interview-pick-fallbacks";
 
 /**
  * Epic 14, story 14.5 (E14-REQ-40..46): the hiring manager lets the candidate pick a time ("Any of my
@@ -20,70 +21,6 @@ const CONFIRMATION = "If that address belongs to a staff account, a sign-in link
 const HM_EMAIL = "rena.scheduler.e2e@example.org";
 const HM_NAME = "Rena Scheduler";
 const ROLE = "Worship Pastor";
-const FAKE_OWNER = "calendar.fake@example.org";
-
-async function addUser(pool: Pool, email: string, name: string, appRole: string) {
-  await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, onboarding_level) VALUES ($1, $2, $3, true, $4, true, CASE $4::app_role WHEN 'staff' THEN 'off' WHEN 'interviewer' THEN 'view' ELSE 'manage' END) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, appRole]);
-}
-
-async function addCandidate(page: Page, name: string, email: string) {
-  await page.getByRole("button", { name: "+ Add candidate" }).click();
-  const dialog = page.getByTestId("add-candidate-dialog");
-  await dialog.getByLabel("Name").fill(name);
-  await dialog.getByLabel("Email address").fill(email);
-  await dialog.getByRole("button", { name: "Add candidate" }).click();
-  await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
-  return page.url();
-}
-
-const readFake = async () => JSON.parse(await readFile(E2E_GOOGLE_FAKE_FILE, "utf8")) as { calls: { method: string; path: string; query: Record<string, string>; body: Record<string, unknown> | null }[]; events: Record<string, unknown>; busy: { start: string; end: string }[] };
-async function patchFake(patch: Record<string, unknown>) {
-  await mkdir(dirname(E2E_GOOGLE_FAKE_FILE), { recursive: true });
-  let state: Record<string, unknown> = {};
-  try {
-    state = JSON.parse(await readFile(E2E_GOOGLE_FAKE_FILE, "utf8"));
-  } catch {
-    state = {};
-  }
-  await writeFile(E2E_GOOGLE_FAKE_FILE, JSON.stringify({ ...state, ...patch }));
-}
-
-/** A church date n days from today, `YYYY-MM-DD`. */
-function churchDayIn(days: number): string {
-  const at = new Date(Date.now() + days * 86_400_000);
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
-}
-
-const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-
-/**
- * Selects the first offered day that still has two times or more. Late in the church's day, today (the first day
- * offered) can have only one left, and the backup choice needs two.
- */
-async function openDayWithTwoTimes(picker: import("@playwright/test").Locator) {
-  const days = picker.getByTestId("pick-day");
-  for (let i = 0; i < (await days.count()); i++) {
-    const day = days.nth(i);
-    // Retried until the page has taken the tap (it may not be interactive yet).
-    await expect(async () => {
-      await day.click();
-      await expect(day).toHaveAttribute("aria-pressed", "true", { timeout: 500 });
-    }).toPass();
-    if ((await picker.getByTestId("pick-time-chip").count()) >= 2) return;
-  }
-  throw new Error("No offered day has two times.");
-}
-
-/** Opens the personal link from the newest "Pick a time" email to `address` in a fresh context. */
-async function openCandidate(browser: import("@playwright/test").Browser, address: string, width: number) {
-  const mail = (await emailsTo(address)).filter((m) => m.subject === "Pick a time for your interview").at(-1)!;
-  const link = mail.text.match(/https?:\/\/\S+\/my\/open\/[A-Za-z0-9_-]+/)![0];
-  const context = await browser.newContext({ viewport: { width, height: 844 } });
-  const page = await context.newPage();
-  await page.goto(link);
-  await expect(page).toHaveURL(/\/my$/);
-  return page;
-}
 
 test("the hiring manager lets candidates pick: open times, hand-picked times, taken, none work, fallback, link, withdraw", async ({ browser }) => {
   test.setTimeout(480_000);
@@ -253,108 +190,7 @@ test("the hiring manager lets candidates pick: open times, hand-picked times, ta
   expect((await readFake()).calls.filter((c) => c.method === "POST" && c.path.endsWith("/events"))).toHaveLength(1);
   await pia.context().close();
 
-  // ---- Only these times for Han: two typed times; the candidate sees exactly those, then says none work.
-  await hm.goto(hanUrl);
-  await hm.getByRole("button", { name: "Schedule interview" }).click();
-  await dialog.getByTestId("mode-pick").click();
-  await dialog.getByTestId("offer-mode-slots").check();
-  await expect(dialog.getByTestId("offer-times")).toBeDisabled();
-  for (const [n, time] of [[3, "11:00"], [4, "14:30"]] as const) {
-    await dialog.getByLabel("Add a time: date").fill(churchDayIn(n));
-    await dialog.getByLabel("Start time").fill(time);
-    await dialog.getByTestId("offer-add-time").click();
-  }
-  await expect(dialog.getByTestId("offer-chosen")).toContainText("2 chosen");
-  await expectNoSeriousA11yIssues(hm, { include: ["[data-testid=schedule-interview-dialog]"] });
-  await dialog.getByTestId("offer-times").click();
-  await expect(dialog).toBeHidden();
-  await expect.poll(async () => (await emailsTo("han.handpicked.e2e@example.org")).length).toBe(1);
-  const hanMail = (await emailsTo("han.handpicked.e2e@example.org"))[0];
-  expect(hanMail.text).toContain("Central Time");
-  expect(hanMail.text).toMatch(/\n- .*(11:00 AM|14:30|2:30 PM)/);
-  await openTab(hm, "Overview");
-  await expect(hm.getByTestId("offered-details")).toContainText(/11:00 AM/);
-
-  const han = await openCandidate(browser, "han.handpicked.e2e@example.org", 1280);
-  const hanPicker = han.getByTestId("pick-time");
-  await expect(hanPicker.getByTestId("pick-day")).toHaveCount(2);
-  await expectNoSeriousA11yIssues(han);
-  await hanPicker.getByTestId("none-work").click();
-  await hanPicker.getByLabel("Tell us what would work (optional)").fill("Evenings after 6 work best.");
-  await hanPicker.getByTestId("none-send").click();
-  await expect(hanPicker.getByTestId("none-sent")).toBeVisible();
-  await han.context().close();
-
-  // Today: none of the times work, with other times offered from the row; the card shows the note.
-  await hm.goto("/today");
-  const row = hm.getByTestId("today-row").filter({ hasText: "Han Handpicked" });
-  await expect(row).toContainText("None of the times work for Han Handpicked");
-  await expect(row.getByTestId("today-action")).toHaveText("Offer other times");
-  await hm.goto(hanUrl);
-  await openTab(hm, "Overview");
-  await expect(hm.getByTestId("none-work-note")).toContainText("Evenings after 6 work best.");
-
-  // ---- Offer new times; withdraw (the candidate is told, no calendar file).
-  await hm.getByTestId("offer-new-times").click();
-  const again = hm.getByTestId("offer-again-dialog");
-  await expect(again.getByTestId("mode-pick")).toHaveCount(0);
-  await again.getByTestId("offer-mode-slots").check();
-  await again.getByLabel("Add a time: date").fill(churchDayIn(6));
-  await again.getByLabel("Start time").fill("11:00");
-  await again.getByTestId("offer-add-time").click();
-  await again.getByLabel("Add a time: date").fill(churchDayIn(7));
-  await again.getByLabel("Start time").fill("11:00");
-  await again.getByTestId("offer-add-time").click();
-  await again.getByTestId("offer-times").click();
-  await expect(again).toBeHidden();
-  await expect.poll(async () => (await emailsTo("han.handpicked.e2e@example.org")).length).toBe(2);
-  await openTab(hm, "Overview");
-  await expect(hm.getByTestId("none-work-note")).toHaveCount(0);
-  // All times passed: the card says so and keeps both actions.
-  await pool.query(`UPDATE interview_slot SET starts_at = now() - interval '2 days' - (random() * interval '1 hour') WHERE interview_id IN (SELECT i.id FROM interview i JOIN application a ON a.id = i.application_id JOIN person p ON p.id = a.person_id WHERE p.name = 'Han Handpicked')`);
-  await hm.goto(hanUrl);
-  await openTab(hm, "Overview");
-  await expect(hm.getByTestId("all-offered-passed")).toHaveText("All offered times have passed");
-  await expect(hm.getByTestId("offer-new-times")).toBeVisible();
-  await hm.getByTestId("cancel-offer").click();
-  await hm.getByTestId("cancel-offer-dialog").getByLabel("Note to Han (optional)").fill("We found another time with you by phone.");
-  await hm.getByTestId("cancel-offer-confirm").click();
-  await expect(hm.getByTestId("cancel-offer-dialog")).toBeHidden();
-  await expect.poll(async () => (await emailsTo("han.handpicked.e2e@example.org")).at(-1)?.subject).toBe("Your interview times are withdrawn");
-  const withdrawn = (await emailsTo("han.handpicked.e2e@example.org")).at(-1)!;
-  expect(withdrawn.attachments).toBeUndefined();
-  expect(withdrawn.text).toContain("We found another time with you by phone.");
-  await hm.goto(hanUrl);
-  await openTab(hm, "Overview");
-  await expect(hm.getByTestId("interviews-card").getByTestId("interview-status")).toHaveText("Cancelled");
-
-  // ---- Google fails at the pick (a 503 on the insert): booked by email invite, the card says Email invite.
-  await hm.goto(finUrl);
-  await hm.getByRole("button", { name: "Schedule interview" }).click();
-  await dialog.getByTestId("mode-pick").click();
-  await dialog.getByTestId("offer-mode-slots").check();
-  for (const [n, time] of [[3, "11:00"], [4, "11:00"]] as const) {
-    await dialog.getByLabel("Add a time: date").fill(churchDayIn(n));
-    await dialog.getByLabel("Start time").fill(time);
-    await dialog.getByTestId("offer-add-time").click();
-  }
-  await dialog.getByTestId("offer-times").click();
-  await expect(dialog).toBeHidden();
-  await expect.poll(async () => (await emailsTo("gcal-fail.fin.e2e@example.org")).length).toBe(1);
-  const fin = await openCandidate(browser, "gcal-fail.fin.e2e@example.org", 390);
-  await fin.getByTestId("pick-time-chip").first().click();
-  await fin.getByTestId("pick-day").nth(1).click();
-  await fin.getByTestId("pick-time-chip").first().click();
-  await fin.getByTestId("pick-confirm-button").click();
-  await expect(fin.getByTestId("pick-requested")).toBeVisible();
-  await fin.context().close();
-  await hm.goto(finUrl);
-  await openTab(hm, "Overview");
-  await hm.getByTestId("confirm-request").click();
-  await expect.poll(async () => (await pool.query(`SELECT via, fallback_at IS NOT NULL AS fallback FROM interview i JOIN application a ON a.id = i.application_id JOIN person p ON p.id = a.person_id WHERE p.name = 'Fin Fallback'`)).rows[0]).toEqual({ via: "ics", fallback: true });
-  await expect.poll(async () => (await emailsTo("gcal-fail.fin.e2e@example.org")).filter((m) => m.attachments?.length).length).toBe(1);
-  await hm.goto("/today");
-  await expect(hm.getByTestId("today-row").filter({ hasText: "Fin Fallback" })).toContainText("booked by email invite: Google didn’t respond");
+  await checkOnlyTheseTimes({ hm, hanUrl, dialog, browser, pool, finUrl });
 
   // ---- INV-9: ids, counts and enums only.
   const audit = await pool.query<{ action: string; details: string }>(
