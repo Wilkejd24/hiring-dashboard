@@ -10,7 +10,10 @@ import { requireStaffSession } from "@/src/identity/session";
 import { Refused } from "../../../refused";
 import { SavedMessage } from "../../../roles/ui";
 import { RenameTemplateButton, RetireRestoreButton } from "../template-controls";
-import { AddTaskButton, EditTaskButton, MoveTaskButtons, RemoveTaskButton, type TaskFormValues } from "./task-controls";
+import { MoveTaskButtons } from "./move-task-buttons";
+import { RemoveTaskButton } from "./remove-task-button";
+import type { TaskFormValues } from "./task-dialog";
+import { AddTaskButton, EditTaskButton } from "./task-dialog-buttons";
 
 export const dynamic = "force-dynamic";
 
