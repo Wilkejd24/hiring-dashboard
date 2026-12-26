@@ -3,7 +3,7 @@ import Link from "@/app/ui/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { APPLICATION_NOT_FOUND, getApplication, type ApplicationProfile } from "@/src/access/candidates";
 import { listDocuments, listRemovedDocuments } from "@/src/access/documents";
-import { getOnboarding } from "@/src/access/onboarding";
+import { getOnboarding } from "@/src/access/onboarding-reads";
 import { listInterviews, type InterviewsView } from "@/src/access/interviews";
 import { listScorecards, type ScorecardView } from "@/src/access/scorecards";
 import { aiDraftAvailable } from "@/src/access/writeups";

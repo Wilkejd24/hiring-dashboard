@@ -8,7 +8,7 @@ import { GET as firstDayRoute } from "@/app/(apply)/my/first-day/ics/route";
 import { APPLICANT_COOKIE, getApplicantPage, getFirstDayIcs, openApplicantLink } from "@/src/access/applicant";
 import { recordHire } from "@/src/access/moves";
 import { acknowledgeTask, getWelcomeTasks, tickTask } from "@/src/access/new-hire-tasks";
-import { addOnboardingTask, cancelOnboarding, editOnboardingTask, getHirePagePreview, getOnboarding, saveWelcomeDetails, sendWelcome, startOnboarding } from "@/src/access/onboarding";
+import { addOnboardingTask, cancelOnboarding, editOnboardingTask, saveWelcomeDetails, startOnboarding } from "@/src/access/onboarding"; import { getHirePagePreview, getOnboarding } from "@/src/access/onboarding-reads"; import { sendWelcome } from "@/src/access/onboarding-welcome-send";
 import { getGoodToKnow, saveGoodToKnow } from "@/src/access/onboarding-templates";
 import { saveRoleTeam } from "@/src/access/role-team";
 import { user } from "@/src/core/schema";

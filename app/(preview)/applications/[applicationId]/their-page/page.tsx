@@ -5,7 +5,7 @@ import MyLayout from "@/app/(apply)/my/layout";
 import { Welcome } from "@/app/(apply)/my/welcome";
 import { Refused } from "@/app/(staff)/refused";
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getHirePagePreview } from "@/src/access/onboarding";
+import { getHirePagePreview } from "@/src/access/onboarding-reads";
 import { requireStaffSession } from "@/src/identity/session";
 
 export const dynamic = "force-dynamic";

@@ -14,7 +14,7 @@ import { AccessRefusedError, type UserActor } from "@/src/access";
 import { APPLICANT_COOKIE, getApplicantPage, openApplicantLink, requestLinkAgain } from "@/src/access/applicant";
 import { recordHire } from "@/src/access/moves";
 import { saveQuickWord } from "@/src/access/new-hire-tasks";
-import { addOnboardingTask, cancelOnboarding, getHirePagePreview, sendWelcome, startOnboarding } from "@/src/access/onboarding";
+import { addOnboardingTask, cancelOnboarding, startOnboarding } from "@/src/access/onboarding"; import { getHirePagePreview } from "@/src/access/onboarding-reads"; import { sendWelcome } from "@/src/access/onboarding-welcome-send";
 import { getNewHire, listNewHires, markAnswerRead } from "@/src/access/onboarding-staff";
 import { saveRoleTeam } from "@/src/access/role-team";
 import { getToday, setLater } from "@/src/access/today";

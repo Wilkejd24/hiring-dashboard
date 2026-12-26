@@ -8,7 +8,8 @@ import { getInterviewTemplates, saveInterviewTemplate } from "@/src/access/inter
 import { bookInterview, loadScheduleData } from "@/src/access/interviews";
 import { recordHire } from "@/src/access/moves";
 import { writeNote } from "@/src/access/notes";
-import { getOnboarding, saveWelcomeDetails, startOnboarding } from "@/src/access/onboarding";
+import { getOnboarding } from "@/src/access/onboarding-reads";
+import { saveWelcomeDetails, startOnboarding } from "@/src/access/onboarding";
 import { listAssignableUsers, updateOnboardingTask } from "@/src/access/onboarding-templates";
 import { getRole } from "@/src/access/roles";
 import { saveRoleTeam } from "@/src/access/role-team";

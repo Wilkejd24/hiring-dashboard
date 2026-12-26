@@ -23,12 +23,12 @@ import {
   changeStartDate,
   completeOnboardingTask,
   editOnboardingTask,
-  getHirePrep,
   saveWelcomeDetails,
-  sendWelcome,
   skipOnboardingTask,
   startOnboarding,
 } from "@/src/access/onboarding";
+import { getHirePrep } from "@/src/access/onboarding-reads";
+import { sendWelcome } from "@/src/access/onboarding-welcome-send";
 import { editFeedback, recordFeedback, recordVote, type VoteSaved } from "@/src/access/committee";
 import { AI_DRAFT_FAILED, draftWriteup, saveWriteup, type WriteupDraftTexts, type WriteupSaveResult } from "@/src/access/writeups";
 import {
