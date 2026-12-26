@@ -1,11 +1,12 @@
-import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
-import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL } from "../../playwright.config";
 import { releaseHeldMessages, sendHeldNow } from "./message-hold";
 import { openTab } from "./profile-tabs";
 import { recordHireDialog } from "./hired-dialog";
+import { emailsTo } from "./outbox";
+import { signInToRoles as signIn } from "./sign-in-by-link";
 
 /**
  * Story 5.4 (E05-UJ-4, E05-REQ-32..40, OKR-2): the prompt after a decline or a
@@ -20,39 +21,6 @@ const IVY_EMAIL = "ivo.interviewer@example.org";
 const ROLE = "Music Director";
 const NOT_MOVING_FORWARD = "0193c000-0000-7000-8000-000000000003";
 const WELCOME_ABOARD = "0193c000-0000-7000-8000-000000000005";
-
-type Captured = { to: string; subject: string; text: string };
-
-async function emailsTo(address: string): Promise<Captured[]> {
-  try {
-    const raw = await readFile(E2E_EMAIL_FILE, "utf8");
-    return raw
-      .split("\n")
-      .filter(Boolean)
-      .map((l) => JSON.parse(l) as Captured)
-      .filter((m) => m.to === address);
-  } catch {
-    return [];
-  }
-}
-
-async function signIn(page: Page, email: string) {
-  const before = (await emailsTo(email)).length;
-  await page.goto("/sign-in");
-  await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a code" }).click();
-  await expect(page.getByRole("status")).toContainText(CONFIRMATION);
-  await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
-  const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
-  for (let attempt = 0; attempt < 15; attempt++) {
-    const response = await page.goto(link);
-    if (response?.status() !== 429) break;
-    await page.waitForTimeout(5_000);
-  }
-  await expect(page).toHaveURL(/\/(roles)?$/);
-  // Managers land on Needs you (story 7.6); these specs start from the Roles list.
-  await page.goto("/roles");
-}
 
 async function addUser(pool: Pool, email: string, name: string, appRole: string) {
   await pool.query(

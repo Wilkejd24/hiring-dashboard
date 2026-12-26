@@ -1,6 +1,6 @@
-import { readFile } from "node:fs/promises";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { E2E_ADMIN_EMAIL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { E2E_ADMIN_EMAIL } from "../../playwright.config";
+import { emailsTo } from "./outbox";
 
 /**
  * Story "Staff app usability pass": drag to reorder stages (mouse and touch), the
@@ -16,21 +16,6 @@ const ACCENT_HOVER = "rgb(52, 84, 79)"; // --accent-hover, Hiring's (story 19.5)
 const SURFACE_SUBTLE = "rgb(250, 249, 247)"; // --surface-subtle
 const ALABASTER = "rgb(235, 224, 201)";
 const CHARCOAL = "rgb(48, 47, 46)";
-
-type Captured = { to: string; text: string };
-
-async function emailsTo(address: string): Promise<Captured[]> {
-  try {
-    const raw = await readFile(E2E_EMAIL_FILE, "utf8");
-    return raw
-      .split("\n")
-      .filter(Boolean)
-      .map((l) => JSON.parse(l) as Captured)
-      .filter((m) => m.to === address);
-  } catch {
-    return [];
-  }
-}
 
 /**
  * Signs in through the emailed (captured) link. Opening the link is limited to 5 a minute per address and the

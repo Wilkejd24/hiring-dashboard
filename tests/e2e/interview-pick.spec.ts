@@ -3,9 +3,11 @@ import { dirname } from "node:path";
 import { expect, request as playwrightRequest, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
-import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE, E2E_GOOGLE_FAKE_FILE } from "../../playwright.config";
+import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_GOOGLE_FAKE_FILE } from "../../playwright.config";
 import { expectNoSeriousA11yIssues } from "./axe";
 import { openTab } from "./profile-tabs";
+import { emailsTo } from "./outbox";
+import { signInToRoles as signIn } from "./sign-in-by-link";
 
 /**
  * Epic 14, story 14.5 (E14-REQ-40..46): the hiring manager lets the candidate pick a time ("Any of my
@@ -19,37 +21,6 @@ const HM_EMAIL = "rena.scheduler.e2e@example.org";
 const HM_NAME = "Rena Scheduler";
 const ROLE = "Worship Pastor";
 const FAKE_OWNER = "calendar.fake@example.org";
-
-type Captured = { to: string; subject: string; text: string; replyTo?: string; attachments?: { filename: string; contentType: string; content: string }[] };
-
-async function allEmails(): Promise<Captured[]> {
-  try {
-    return (await readFile(E2E_EMAIL_FILE, "utf8"))
-      .split("\n")
-      .filter(Boolean)
-      .map((l) => JSON.parse(l) as Captured);
-  } catch {
-    return [];
-  }
-}
-const emailsTo = async (address: string) => (await allEmails()).filter((m) => m.to === address);
-
-async function signIn(page: Page, email: string) {
-  const before = (await emailsTo(email)).length;
-  await page.goto("/sign-in");
-  await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a code" }).click();
-  await expect(page.getByRole("status")).toContainText(CONFIRMATION);
-  await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
-  const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
-  for (let attempt = 0; attempt < 15; attempt++) {
-    const response = await page.goto(link);
-    if (response?.status() !== 429) break;
-    await page.waitForTimeout(5_000);
-  }
-  await expect(page).toHaveURL(/\/(roles)?$/);
-  await page.goto("/roles");
-}
 
 async function addUser(pool: Pool, email: string, name: string, appRole: string) {
   await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, onboarding_level) VALUES ($1, $2, $3, true, $4, true, CASE $4::app_role WHEN 'staff' THEN 'off' WHEN 'interviewer' THEN 'view' ELSE 'manage' END) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, appRole]);

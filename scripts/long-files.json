@@ -1,7 +1,4 @@
 {
-  "tests/e2e/apply.spec.ts": 311,
-  "tests/e2e/communication-requests.spec.ts": 307,
-  "tests/e2e/decisions.spec.ts": 301,
   "tests/e2e/documents.spec.ts": 335,
   "tests/e2e/hand-in-as-before.spec.ts": 314,
   "tests/e2e/hand-in.spec.ts": 537,
@@ -10,9 +7,6 @@
   "tests/e2e/messages.spec.ts": 429,
   "tests/e2e/onboarding.spec.ts": 409,
   "tests/e2e/profile.spec.ts": 406,
-  "tests/e2e/small-interactions.spec.ts": 320,
   "tests/e2e/steps.spec.ts": 445,
-  "tests/e2e/unsaved-forms.spec.ts": 323,
-  "tests/e2e/usability.spec.ts": 481,
-  "tests/e2e/writeup.spec.ts": 311
+  "tests/e2e/usability.spec.ts": 481
 }

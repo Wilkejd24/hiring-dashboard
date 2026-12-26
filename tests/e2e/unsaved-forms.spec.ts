@@ -1,9 +1,9 @@
-import { readFile } from "node:fs/promises";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { defaultSetupDefinition } from "../../data/hiring/setup-definition";
-import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL } from "../../playwright.config";
+import { signIn } from "./sign-in-by-link";
 
 /**
  * Story 19.29: every module's forms ask before typed work is lost, by a link, a closed dialog, and the browser's own
@@ -12,34 +12,6 @@ import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwri
 
 const ids = { role: uuidv7(), version: uuidv7(), receipt: uuidv7() };
 const TITLE = `Made-up Sexton ${Math.random().toString(36).slice(2, 7)}`;
-
-async function emailsTo(address: string): Promise<{ to: string; text: string }[]> {
-  try {
-    return (await readFile(E2E_EMAIL_FILE, "utf8"))
-      .split("\n")
-      .filter(Boolean)
-      .map((l) => JSON.parse(l) as { to: string; text: string })
-      .filter((m) => m.to === address);
-  } catch {
-    return [];
-  }
-}
-
-async function signIn(page: Page, email: string) {
-  const before = (await emailsTo(email)).length;
-  await page.goto("/sign-in");
-  await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a code" }).click();
-  await expect(page.getByRole("status")).toContainText("a sign-in link is on its way");
-  await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
-  const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
-  for (let attempt = 0; attempt < 15; attempt++) {
-    const response = await page.goto(link);
-    if (response?.status() !== 429) break;
-    await page.waitForTimeout(5_000);
-  }
-  await expect(page).toHaveURL(/\/(roles)?$/);
-}
 
 let pool: Pool;
 let context: BrowserContext;
