@@ -15,6 +15,5 @@
   "tests/e2e/unsaved-forms.spec.ts": 323,
   "tests/e2e/usability.spec.ts": 481,
   "tests/e2e/writeup.spec.ts": 311,
-  "tests/integration/users.test.ts": 372,
   "tests/integration/writeup-draft.test.ts": 488
 }
