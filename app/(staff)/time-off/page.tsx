@@ -1,71 +1,61 @@
 import { notFound } from "next/navigation";
-import { ChevronLeft, ChevronRight } from "@/app/ui/icons";
+import { ChevronLeft } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
-import { iconButton } from "@/app/ui/styles";
+import { SegmentedControl } from "@/app/ui/segmented-control";
 import { actorFromSession } from "@/src/access";
-import { getMyTimeOff, type MyTimeOff } from "@/src/access/time-off-views";
+import { getEveryone } from "@/src/access/time-off-everyone";
+import { getMyTimeOff } from "@/src/access/time-off-views";
 import { requireStaffSession } from "@/src/identity/session";
 import { SavedMessage } from "../roles/ui";
-import { AskButton } from "./ask-button";
-import { StateChip } from "./home-rows";
-import { OwnRow } from "./own-row";
+import { AddButton } from "./add-button";
+import { EveryoneView } from "./everyone";
+import { MyYearView, YearNav } from "./my-year";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "My time off" };
+export const metadata = { title: "Time off" };
 
-/** Story 24.1: one's own time off, by year. Days are listed, not counted. Not there until time off is set up. */
-export default async function MyTimeOffPage({ searchParams }: { searchParams: Promise<{ year?: string | string[] }> }) {
+type Query = Record<"view" | "month" | "year", string | string[] | undefined>;
+const one = (value: string | string[] | undefined) => (typeof value === "string" ? value : null);
+
+/**
+ * One's own time off, by year (story 24.1), and for the approver everyone's (story 24.3). Days are
+ * listed, not counted. Not there until time off is set up.
+ */
+export default async function TimeOffPage({ searchParams }: { searchParams: Promise<Partial<Query>> }) {
   const staff = await requireStaffSession();
-  const { year } = await searchParams;
-  const data = await getMyTimeOff(actorFromSession(staff), typeof year === "string" ? year : null);
-  if (!data) notFound();
-  const now = Number(data.today.slice(0, 4));
-  const shown = Number(data.year);
+  const actor = actorFromSession(staff);
+  const { view, month, year } = await searchParams;
+  const everyone = view === "mine" ? null : await getEveryone(actor, { month: one(month), year: one(year) });
+  const mine = everyone ? null : await getMyTimeOff(actor, one(year));
+  if (!everyone && !mine) notFound();
+  const decides = !!everyone || mine!.decides;
   return (
-    <section className="mx-auto flex w-full max-w-[640px] flex-col gap-5" data-testid="my-time-off">
+    <section className={`mx-auto flex w-full flex-col gap-5 ${everyone ? "max-w-[960px]" : "max-w-[640px]"}`} data-testid={everyone ? "everyone-time-off" : "my-time-off"}>
       <header className="flex flex-col gap-1">
         <Link href="/" className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-accent no-underline hover:underline">
           <ChevronLeft size={16} />
           Home
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1>My time off</h1>
-          <nav aria-label="Year" className="flex items-center gap-1">
-            <Link href={`/time-off?year=${shown - 1}`} aria-label={`${shown - 1}`} className={iconButton({ variant: "ghost" })}>
-              <ChevronLeft size={16} />
-            </Link>
-            <span className="font-semibold tabular-nums">{shown}</span>
-            {shown <= now ? (
-              <Link href={`/time-off?year=${shown + 1}`} aria-label={`${shown + 1}`} className={iconButton({ variant: "ghost" })}>
-                <ChevronRight size={16} />
-              </Link>
-            ) : (
-              <span className="size-9 max-[759px]:size-11" />
-            )}
-          </nav>
+          <h1>{decides ? "Time off" : "My time off"}</h1>
+          {everyone ? <AddButton today={everyone.today} /> : <YearNav today={mine!.today} year={mine!.year} decides={decides} />}
         </div>
       </header>
-      <AskButton today={data.today} label="Ask for time off" plus primary className="self-start max-[759px]:w-full" />
-      {shown >= now || data.coming.length > 0 ? <List title="Coming up" rows={data.coming} today={data.today} none="Nothing coming up." /> : null}
-      {shown <= now ? <List title={shown === now ? "Earlier this year" : `In ${shown}`} rows={data.earlier} today={data.today} none="Nothing here." /> : null}
+      {decides ? (
+        <div className="self-start max-[759px]:self-stretch">
+          <SegmentedControl
+            block
+            label="Whose time off"
+            selected={everyone ? "everyone" : "mine"}
+            segments={[
+              { key: "everyone", label: "Everyone", href: "/time-off" },
+              { key: "mine", label: "Mine", href: "/time-off?view=mine" },
+            ]}
+          />
+        </div>
+      ) : null}
+      {everyone ? <EveryoneView data={everyone} /> : <MyYearView data={mine!} />}
       <SavedMessage />
-    </section>
-  );
-}
-
-function List({ title, rows, today, none }: { title: string; rows: MyTimeOff[]; today: string; none: string }) {
-  return (
-    <section className="flex flex-col gap-2.5">
-      <h2 className="m-0">{title}</h2>
-      {rows.length > 0 ? (
-        <ul className="m-0 list-none divide-y divide-divider overflow-hidden rounded-(--radius-lg) border border-border bg-surface p-0 shadow-card">
-          {rows.map((r) => (
-            <OwnRow key={r.id} r={r} today={today} chip={r.last < today && r.state === "yes" ? null : <StateChip state={r.state} />} />
-          ))}
-        </ul>
-      ) : (
-        <p className="m-0 text-base text-text-muted">{none}</p>
-      )}
     </section>
   );
 }

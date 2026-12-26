@@ -1,49 +1,43 @@
-import { eq, sql } from "drizzle-orm";
-import { churchDate } from "@/src/core/church-date";
+import { eq } from "drizzle-orm";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { getDb, type Tx } from "@/src/platform/db";
-import { activePerson, leftTimeOff, listActive, readDeciders } from "@/src/time-off/queries";
+import { activePerson, leftTimeOff, listActive, lockPerson, readApprover } from "@/src/time-off/queries";
 import { timeOff, timeOffSettings } from "@/src/time-off/schema";
 import { Refusal } from "./communications";
 import { assertAccess, isAccessRefused, withAccess, type Actor } from "./index";
+import { agreeWaitingTx } from "./time-off-agreed";
 import { CHECK, isId, text } from "./time-off-change";
 
 /** Who answers requests (`time_off.set_up`), and what someone who left did for time off. */
 
 const SET_UP = "time_off.set_up" as const;
 
-export type TimeOffSetup = { people: { id: string; name: string }[]; approver: { id: string; name: string; active: boolean } | null; backup: { id: string; name: string; active: boolean } | null };
+export type TimeOffSetup = { people: { id: string; name: string }[]; approver: { id: string; name: string; active: boolean } | null };
 
 /** Settings → Time off. A refusal is recorded; the read itself is not, as for the other settings. */
-export async function getTimeOffSetup(actor: Actor | null, now: Date = new Date()): Promise<TimeOffSetup> {
+export async function getTimeOffSetup(actor: Actor | null): Promise<TimeOffSetup> {
   await assertAccess(actor, { permission: SET_UP, action: "time_off_setup.viewed", record: { type: "time_off_setup" } });
   const db = getDb() as unknown as Tx;
-  const [people, deciders] = await Promise.all([listActive(db), readDeciders(db, churchDate(now))]);
-  return { people, approver: deciders?.approver ?? null, backup: deciders?.backup ?? null };
+  const [people, approver] = await Promise.all([listActive(db), readApprover(db)]);
+  return { people, approver };
 }
 
-/** Requests that wait move to whoever is chosen now. */
-export async function saveTimeOffSetup(actor: Actor | null, input: { approverId: string; backupId: string }): Promise<ActionResult<{ saved: true }>> {
+/** Requests that wait move to whoever is chosen now; the new approver's own are a yes. */
+export async function saveTimeOffSetup(actor: Actor | null, input: { approverId: string }): Promise<ActionResult<{ saved: true }>> {
   try {
     return ok(
-      await withAccess<{ saved: true; approverId: string; backupId: string }>(
+      await withAccess<{ saved: true; approverId: string }>(
         actor,
-        { permission: SET_UP, action: "time_off_setup.saved", record: { type: "time_off_setup" }, details: (r) => ({ approverId: r.approverId, backupId: r.backupId }) },
+        { permission: SET_UP, action: "time_off_setup.saved", record: { type: "time_off_setup" }, details: (r) => ({ approverId: r.approverId }) },
         async (tx, a) => {
           const approverId = text(input?.approverId);
-          const backupId = text(input?.backupId);
-          const problems: Record<string, string> = {};
-          if (!isId(approverId) || !(await activePerson(tx, approverId))) problems.approverId = "Choose who approves.";
-          if (!isId(backupId) || !(await activePerson(tx, backupId))) problems.backupId = "Choose a backup.";
-          else if (approverId === backupId) problems.backupId = "Choose someone else as the backup.";
-          if (Object.keys(problems).length > 0) throw new Refusal("invalid_input", CHECK, problems);
-          const values = { approverId, backupId, updatedBy: a.userId, updatedAt: new Date() };
+          if (isId(approverId)) await lockPerson(tx, approverId);
+          if (!isId(approverId) || !(await activePerson(tx, approverId))) throw new Refusal("invalid_input", CHECK, { approverId: "Choose who approves." });
+          const values = { approverId, backupId: null, updatedBy: a.userId, updatedAt: new Date() };
           await tx.insert(timeOffSettings).values({ id: 1, ...values }).onConflictDoUpdate({ target: timeOffSettings.id, set: values });
-          await tx
-            .update(timeOff)
-            .set({ askedOf: sql`case when ${timeOff.personId} = ${approverId}::uuid then ${backupId}::uuid else ${approverId}::uuid end` })
-            .where(eq(timeOff.state, "asked"));
-          return { saved: true, approverId, backupId };
+          await agreeWaitingTx(tx, approverId);
+          await tx.update(timeOff).set({ askedOf: approverId }).where(eq(timeOff.state, "asked"));
+          return { saved: true, approverId };
         },
       ).then(() => ({ saved: true as const })),
     );
@@ -58,6 +52,6 @@ export async function saveTimeOffSetup(actor: Actor | null, input: { approverId:
 export async function getLeftTimeOff(actor: Actor | null, userId: string) {
   return withAccess<Awaited<ReturnType<typeof leftTimeOff>> | null>(actor, { permission: "user.manage", action: "time_off_setup.left_viewed", record: { type: "time_off_setup" } }, async (tx) => {
     const left = isId(userId) ? await leftTimeOff(tx, userId) : null;
-    return left && (left.job || left.waiting) ? left : null;
+    return left && (left.approver || left.waiting) ? left : null;
   });
 }

@@ -20,13 +20,13 @@ const addMonths = (month: string, n: number) => {
  * A month to press days in. One press is one day; a second on another day makes it a stretch; the next starts over. A
  * day when someone else is off has a dot. One day is in the tab order, and the arrows go from day to day.
  */
-export function DayPicker({ today, days, others, onPick }: { today: string; days: Days | null; others: Off[]; onPick: (days: Days) => void }) {
+export function DayPicker({ today, days, others, onPick, earliest = today }: { today: string; days: Days | null; others: Off[]; onPick: (days: Days) => void; /** The first day that can be pressed. */ earliest?: string }) {
   const [month, setMonth] = useState((days?.first ?? today).slice(0, 7));
   const [stretch, setStretch] = useState(false);
   const grid = useRef<HTMLDivElement>(null);
   const end = addDays(today, AHEAD_MAX);
   // A request being changed may have begun already: its own first day can stay.
-  const start = days && days.first < today ? days.first : today;
+  const start = days && days.first < earliest ? days.first : earliest;
   const first = `${month}-01`;
   const length = Number(addDays(`${addMonths(month, 1)}-01`, -1).slice(8));
   const inMonth = Array.from({ length }, (_, i) => addDays(first, i));
