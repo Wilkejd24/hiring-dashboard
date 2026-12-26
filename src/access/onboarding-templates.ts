@@ -3,27 +3,26 @@ import { checkDocumentFile, contentTypeFor, type DocumentMediaType } from "@/src
 import { errorFields } from "@/src/core/log";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { fieldErrors, isUniqueViolation } from "@/src/core/errors";
+import { addCompanyFileTx, companyFileKeyFor, companyFileForOpenTx, discardCompanyFileTx } from "@/src/hiring/company-files";
 import {
-  addCompanyFileTx,
   addTaskTx,
-  companyFileKeyFor,
+  moveTaskTx,
+  removeTaskTx,
+  updateTaskTx,
+  type TaskChange,
+} from "@/src/hiring/onboarding-template-tasks";
+import {
   createTemplateTx,
-  companyFileForOpenTx,
-  discardCompanyFileTx,
   getTemplateTx,
   listActiveTemplatesTx,
   listAssignableUsersTx,
   listTemplatesTx,
-  moveTaskTx,
   onboardingTaskIdSchema,
   onboardingTemplateIdSchema,
-  removeTaskTx,
   renameTemplateTx,
   setTemplateRetiredTx,
-  updateTaskTx,
   type AssignableUser,
   type CreatedTemplate,
-  type TaskChange,
   type TemplateChange,
   type TemplateDetail,
   type TemplateSummary,

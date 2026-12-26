@@ -32,7 +32,7 @@ import {
   type TaskState,
 } from "./onboarding-model";
 import { NOTE_MAX } from "./hire-page-model";
-import { discardCompanyFileTx } from "./onboarding-templates";
+import { discardCompanyFileTx } from "./company-files";
 import { START_DATE_DAYS_BEFORE, addDays, daysBetween, startDateRange } from "./start-date";
 import * as schema from "./schema";
 import type { RoleStatus } from "./model";
