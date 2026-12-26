@@ -32,7 +32,7 @@ const eventBody = (type: string, emailId: string, extra: Record<string, unknown>
   JSON.stringify({ type, created_at: new Date(Date.now() - ageMs).toISOString(), data: { email_id: emailId, ...extra } });
 
 async function setup() {
-  const hm = actorFor(await addUser({ email: "justin@example.org", name: "Justin Wilke", appRole: "hiring_manager" }));
+  const hm = actorFor(await addUser({ email: "quincy@example.org", name: "Quincy Holt", appRole: "hiring_manager" }));
   const chad = actorFor(await addUser({ email: "chad@example.org", name: "Chad Interviewer", appRole: "interviewer" }));
   const role = await openRole(hm, "Youth Pastor");
   const sam = await addCandidateOk(hm, role.id, { name: "Sam Rivera", email: "sam@example.org" });
@@ -45,7 +45,7 @@ async function sendOne(hm: ReturnType<typeof actorFor>, applicationId: string, k
     templateId: kind === "update" ? STARTER_TEMPLATES[0].id : null,
     kind,
     subject: "About your application",
-    body: "Hi Sam,\n\nThanks for applying.\n\nJustin",
+    body: "Hi Sam,\n\nThanks for applying.\n\nQuincy",
   });
   if (!result.ok || result.data.status !== "sent") throw new Error(`send failed: ${JSON.stringify(result)}`);
   const [row] = await ownerDb().select().from(message).where(eq(message.id, result.data.messageId));

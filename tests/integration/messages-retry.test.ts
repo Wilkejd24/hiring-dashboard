@@ -208,7 +208,7 @@ describe("messages", () => {
 
     const list = await listMessages(chad, sam);
     expect(list).toEqual([
-      expect.objectContaining({ id: sent.data.messageId, kind: "update", subject: EDITED.subject, body: EDITED.body, status: "sent", senderName: "Justin Wilke", toEmail: "sam@example.org" }),
+      expect.objectContaining({ id: sent.data.messageId, kind: "update", subject: EDITED.subject, body: EDITED.body, status: "sent", senderName: "Quincy Holt", toEmail: "sam@example.org" }),
     ]);
   });
 
@@ -218,8 +218,8 @@ describe("messages", () => {
     await sendMessage(hm, sam, { ...edited(), subject: "Second", kind: "decision" });
     const list = await listMessages(hm, sam);
     expect(list.map((m) => [m.subject, m.kind, m.status, m.senderName])).toEqual([
-      ["Second", "decision", "sent", "Justin Wilke"],
-      ["First", "update", "sent", "Justin Wilke"],
+      ["Second", "decision", "sent", "Quincy Holt"],
+      ["First", "update", "sent", "Quincy Holt"],
     ]);
     expect(list[0].createdAt).toBeInstanceOf(Date);
   });

@@ -40,7 +40,7 @@ describe("reply addresses", () => {
     expect(first).toMatch(/^r-[a-z2-7]{26}@mail\.example\.org$/);
     expect(await written(hm, sam)).toBe(first);
     vi.stubEnv("RESEND_INBOUND_API_KEY", "");
-    expect(await written(hm, sam)).toBe("justin@example.org");
+    expect(await written(hm, sam)).toBe("quincy@example.org");
   });
 });
 
@@ -50,7 +50,7 @@ describe("a reply", () => {
     const address = await written(hm, sam);
     await ownerDb().update(user).set({ appRole: "staff" }).where(eq(user.id, hm.userId));
     expect((await receive(address)).answer.status).toBe(200);
-    expect((await readEmails()).map((m) => m.to)).not.toContain("justin@example.org");
+    expect((await readEmails()).map((m) => m.to)).not.toContain("quincy@example.org");
   });
 
   it("lands on the profile, emails the sender a copy, shows New reply until opened, and happens once", async () => {
@@ -62,7 +62,7 @@ describe("a reply", () => {
 
     const [copy, ...rest] = await readEmails();
     expect(rest).toEqual([]);
-    expect(copy).toMatchObject({ to: "justin@example.org", replyTo: "sam@example.org", subject: "Reply from Sam Rivera: Re: Hello" });
+    expect(copy).toMatchObject({ to: "quincy@example.org", replyTo: "sam@example.org", subject: "Reply from Sam Rivera: Re: Hello" });
     expect(copy.text).toContain(`Reply in the dashboard: http://localhost:3000/roles/`);
     expect(copy.text).toContain("isn't saved on their profile");
     expect(copy.html).toContain("&lt;img src=x");
@@ -86,7 +86,7 @@ describe("a reply", () => {
   it("leaves the earlier email out of the staff copy and keeps the stored body whole", async () => {
     const { hm, sam } = await setup();
     const address = await written(hm, sam);
-    const text = `Thursday works.\n\nOn Tue, Dec 22, 2026 at 9:14 AM Justin Wilke <${address}> wrote:\n\n> Earlier words from us`;
+    const text = `Thursday works.\n\nOn Tue, Dec 22, 2026 at 9:14 AM Quincy Holt <${address}> wrote:\n\n> Earlier words from us`;
     await receive(address, { text });
     const [copy] = await readEmails();
     expect(copy.text).toContain("Thursday works.");
@@ -100,16 +100,16 @@ describe("a reply", () => {
     const { hm, sam } = await setup();
     const address = await written(hm, sam);
     // Sam's address on file is changed to the sender's own.
-    await ownerDb().execute(sql`update person set email = 'justin@example.org' where email = 'sam@example.org'`);
+    await ownerDb().execute(sql`update person set email = 'quincy@example.org' where email = 'sam@example.org'`);
     await receive(address, {}, { from: "sam@example.org" });
     expect(await readEmails()).toEqual([]);
     expect(await replies()).toHaveLength(1);
     expect((await listReplies(hm, sam, false))[0].isNew).toBe(true);
     // And the ordinary case: one email, to staff only, with nobody copied in.
-    await ownerDb().execute(sql`update person set email = 'sam@example.org' where email = 'justin@example.org'`);
+    await ownerDb().execute(sql`update person set email = 'sam@example.org' where email = 'quincy@example.org'`);
     await receive(address);
     const sent = (await readEmails()) as unknown as Record<string, unknown>[];
-    expect(sent.map((m) => m.to)).toEqual(["justin@example.org"]);
+    expect(sent.map((m) => m.to)).toEqual(["quincy@example.org"]);
     expect(Object.keys(sent[0])).not.toEqual(expect.arrayContaining(["cc", "bcc"]));
   });
 

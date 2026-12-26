@@ -156,7 +156,7 @@ describe("E09-REQ-12: Cancel", () => {
     expect(await runMessageRelease(later(), { intervalMs: 0 })).toEqual({ released: 0, failed: 0, cancelled: 0 });
     expect(await readEmails()).toHaveLength(0);
     const listed = (await listMessages(hm, sam))[0];
-    expect(listed).toMatchObject({ status: "cancelled", cancelReason: "sender", cancelledByName: "Justin Wilke" });
+    expect(listed).toMatchObject({ status: "cancelled", cancelReason: "sender", cancelledByName: "Quincy Holt" });
     const event = (await auditEvents()).find((e) => e.action === "message.cancelled")!;
     expect(event.details).toMatchObject({ reason: "sender", kind: "update" });
     expect(nonIdDetails(event.details as Record<string, unknown>, ENUMS)).toEqual([]);

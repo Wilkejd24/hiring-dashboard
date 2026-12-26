@@ -52,7 +52,7 @@ export const later = () => new Date(Date.now() + HOLD + 60_000);
 export type Actor = ReturnType<typeof actorFor>;
 
 export async function setup() {
-  const hm = actorFor(await addUser({ email: "justin@example.org", name: "Justin Wilke", appRole: "hiring_manager" }));
+  const hm = actorFor(await addUser({ email: "quincy@example.org", name: "Quincy Holt", appRole: "hiring_manager" }));
   const admin = actorFor(await addUser({ email: "admin@example.org", name: "Ada Admin", appRole: "admin" }));
   const chad = actorFor(await addUser({ email: "chad@example.org", name: "Chad Interviewer", appRole: "interviewer" }));
   const role = await openRole(hm, "Youth Pastor");
@@ -65,7 +65,7 @@ export const input = (kind: "update" | "decision" = "update") => ({
   templateId: kind === "update" ? UPDATE_TEMPLATE.id : null,
   kind,
   subject: kind === "update" ? "Your application, Sam" : "About your application",
-  body: "Hi Sam,\n\nThanks for applying.\n\nJustin",
+  body: "Hi Sam,\n\nThanks for applying.\n\nQuincy",
 });
 
 export async function send(actor: Actor, applicationId: string, kind: "update" | "decision" = "update") {

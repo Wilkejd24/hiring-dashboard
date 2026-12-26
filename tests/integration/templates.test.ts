@@ -40,7 +40,7 @@ describe("templates", () => {
 
     expect((await listMessageTemplates(hm)).map((t) => t.name)).toContain("Interview invite");
     const draft = await draftMessage(hm, sam, id);
-    expect(draft).toMatchObject({ ok: true, data: { kind: "update", subject: "An interview for Youth Pastor", body: "Hi Sam,\n\nWe'd like to invite you to an interview.\n\nJustin Wilke" } });
+    expect(draft).toMatchObject({ ok: true, data: { kind: "update", subject: "An interview for Youth Pastor", body: "Hi Sam,\n\nWe'd like to invite you to an interview.\n\nQuincy Holt" } });
 
     const events = await templateEvents();
     expect(events.map((e) => [e.action, e.outcome, e.actorUserId, e.recordType, e.recordId])).toEqual([
@@ -62,7 +62,7 @@ describe("templates", () => {
     expect(await row(NEXT_STEP.id)).toMatchObject({ body: newBody, updatedBy: hm.userId });
 
     const after = await draftMessage(hm, sam, NEXT_STEP.id);
-    expect(after).toMatchObject({ ok: true, data: { kind: "decision", body: "Hi Sam,\n\nThe next step is a call with our team.\n\nJustin Wilke" } });
+    expect(after).toMatchObject({ ok: true, data: { kind: "decision", body: "Hi Sam,\n\nThe next step is a call with our team.\n\nQuincy Holt" } });
 
     // Same values (after trimming): ok, unchanged, no second event.
     expect(await updateTemplate(hm, NEXT_STEP.id, nextStepInput({ body: `  ${newBody}\n`, kind: "decision" }))).toMatchObject({ ok: true, data: { body: newBody } });
