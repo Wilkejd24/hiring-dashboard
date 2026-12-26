@@ -8,6 +8,7 @@ import { promisify } from "node:util";
 import { Client } from "pg";
 import { readRepoMigrations, runMigrations, type RepoMigration } from "@/src/platform/migrations";
 import { TEST_DATABASE_URL } from "./test-env";
+import { dropDatabase } from "./scratch-database";
 
 export const run = promisify(execFile);
 export const REPO_MIGRATIONS = "db/migrations";
@@ -47,7 +48,7 @@ export const scratch = <T>(fn: (client: Client) => Promise<T>) => withClient(scr
 
 export async function recreate(database: string, template?: string) {
   await admin(async (c) => {
-    await c.query(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`);
+    await dropDatabase(c, database);
     await c.query(`CREATE DATABASE ${database}${template ? ` TEMPLATE ${template}` : ""} OWNER ${PROBE_USER}`);
   });
 }

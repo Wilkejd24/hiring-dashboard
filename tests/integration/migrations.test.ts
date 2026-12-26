@@ -26,11 +26,12 @@ import {
   cli,
   tag,
 } from "./migration-runner-setup";
+import { dropDatabase } from "./scratch-database";
 
 beforeAll(async () => {
   await admin(async (c) => {
-    await c.query(`DROP DATABASE IF EXISTS ${SCRATCH_DB} WITH (FORCE)`);
-    await c.query(`DROP DATABASE IF EXISTS ${TEMPLATE_DB} WITH (FORCE)`);
+    await dropDatabase(c, SCRATCH_DB);
+    await dropDatabase(c, TEMPLATE_DB);
     await c.query(`DROP ROLE IF EXISTS ${PROBE_USER}`);
     await c.query(`CREATE ROLE ${PROBE_USER} LOGIN PASSWORD '${PROBE_PASSWORD}'`);
     // An owner that isn't a superuser needs to act as the role to hand it a database (PostgreSQL 16).
@@ -48,8 +49,8 @@ beforeEach(async () => {
 
 afterAll(async () => {
   await admin(async (c) => {
-    await c.query(`DROP DATABASE IF EXISTS ${SCRATCH_DB} WITH (FORCE)`);
-    await c.query(`DROP DATABASE IF EXISTS ${TEMPLATE_DB} WITH (FORCE)`);
+    await dropDatabase(c, SCRATCH_DB);
+    await dropDatabase(c, TEMPLATE_DB);
     await c.query(`DROP ROLE IF EXISTS ${PROBE_USER}`);
   });
   for (const dir of folders) rmSync(dir, { recursive: true, force: true });

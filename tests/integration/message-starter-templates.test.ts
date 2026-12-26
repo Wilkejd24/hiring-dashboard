@@ -6,6 +6,7 @@ import { Pool } from "pg";
 import { describe, expect, it } from "vitest";
 import { STARTER_TEMPLATES } from "@/src/comms/starter-templates";
 import { TEST_DATABASE_URL } from "./test-env";
+import { dropDatabase } from "./scratch-database";
 
 describe("E05-REQ-16: a freshly migrated database holds the five starter templates", () => {
   const DB = `hiring_dashboard_messages_seed_${process.pid}`;
@@ -22,7 +23,7 @@ describe("E05-REQ-16: a freshly migrated database holds the five starter templat
     const admin = new Pool({ connectionString: TEST_DATABASE_URL });
     admin.on("error", ignoreTerminated);
     try {
-      await admin.query(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
+      await dropDatabase(admin, DB);
       await admin.query(`CREATE DATABASE ${DB}`);
       const pool = new Pool({ connectionString: url });
       pool.on("error", ignoreTerminated);
@@ -37,7 +38,7 @@ describe("E05-REQ-16: a freshly migrated database holds the five starter templat
         await pool.end();
       }
     } finally {
-      await admin.query(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
+      await dropDatabase(admin, DB);
       await admin.end();
     }
   }, 60_000);
