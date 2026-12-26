@@ -13,6 +13,7 @@ import { ErrorBox, useUnsavedGuard } from "../../roles/ui";
 import { useSave } from "../use-save";
 import { askForFactsAction, checkFactsAction, markSentAction, setJobDoneAction } from "./actions";
 import { BriefRows } from "./brief-rows";
+import { DesignFiles } from "./design-files";
 
 const card = "flex flex-col gap-3 rounded-(--radius-lg) border border-border bg-surface p-4 shadow-card";
 const big = "min-h-11 text-base";
@@ -46,6 +47,7 @@ export function DesignCard({ design, asker, mine }: { design: DesignView; asker:
             </Callout>
           ) : null}
           <BriefRows design={design} values={work.values} />
+          <DesignFiles design={design} />
           <div className="flex flex-wrap gap-2">
             {work.designUrl ? (
               <a href={work.designUrl} target="_blank" rel="noopener" className={`${button()} ${big} flex-1`}>
@@ -94,6 +96,8 @@ export function DesignCard({ design, asker, mine }: { design: DesignView; asker:
           ) : null}
         </>
       )}
+
+      {state !== "to_send" ? <DesignFiles design={design} /> : null}
 
       {state !== "to_send" && design.sentOn ? (
         <details className="text-sm">
