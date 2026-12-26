@@ -141,11 +141,11 @@ Hiring manager: "Build deadlines page", as drawn. Built as story 22.12.
 - How soon a request is answered: 3 working days unless changed.
 - For the build: the form, the "short notice" mark on Requests and the answer day all read these. A request already sent keeps the times it was sent under.
 
-## Photos and files on a request (drawn, not agreed yet)
-`files-1-form.jpg`, `files-2-request.jpg`.
-- One part near the end of the form, whatever was picked, and never required. Each file is marked "Use this one" or "Only an example", so a designer doesn't copy an example or leave out a photo that was meant to be in it.
-- Photos, PDFs and Word files, up to 10, 25 MB each (the same size limit as receipts). A video stays a link.
-- On the request: what was sent, with a download for each. The asker and whoever handles requests can add one later.
-- On the design card: Download all, for the design team's own form, and the description says which file is which. Nothing is sent there by itself.
+## Design inspiration on a request (drawn, not agreed yet)
+`inspiration-1-form.jpg`, `inspiration-2-request.jpg`. A first drawing had files for any request, each marked "Use this one" or "Only an example". Hiring manager: "how aobut you can uplaod an attachemtn for design inspieration and it's optional to tell us what you like about the inspiration".
+- Part of "Design something", after the look. It takes the place of "A link to something you like". All of it is optional.
+- A picture, a file (PDF or Word) or a link, up to 10, files up to 25 MB each. Each has its own optional "What do you like about it?".
+- On the request: what they like, with the picture beside it. The asker and whoever handles requests can add more later.
+- On the design card: the same words are in the description, and Download all gets the files for the design team's own form. Nothing is sent there by itself.
 - Seen by the asker, whoever handles requests, and whoever has a job on it.
-- For the build: a new table and stored files, so one migration and the file cleanup that receipts have.
+- For the build: a link already given on an earlier request still shows. A new table and stored files, so one migration and the file cleanup that receipts have.
