@@ -2,7 +2,7 @@ import type { TemplateKind } from "./model";
 
 /**
  * The five starter templates (E05-REQ-16, D4), with fixed ids. Migration
- * `0012_messages` inserts exactly these rows; `tests/integration/messages.test.ts`
+ * `0012_messages` inserts exactly these rows; `tests/integration/message-starter-templates.test.ts`
  * compares a freshly migrated database with this list, and the test reset
  * re-inserts them. Change both together (story 5.2 edits them in the app).
  */
