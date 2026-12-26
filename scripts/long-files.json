@@ -34,7 +34,6 @@
   "tests/integration/import.test.ts": 805,
   "tests/integration/inbound-replies.test.ts": 365,
   "tests/integration/intake.test.ts": 802,
-  "tests/integration/interview-pick.test.ts": 1046,
   "tests/integration/interviews-change.test.ts": 500,
   "tests/integration/interviews.test.ts": 563,
   "tests/integration/leaving.test.ts": 344,
