@@ -24,9 +24,9 @@ for ((l = 0; l < LANES; l++)); do
   db=hiring_dashboard_e2e_lane$l
   su postgres -c "psql -qc 'DROP DATABASE IF EXISTS $db' -c 'CREATE DATABASE $db OWNER hd'"
   (cd "$D/lane$l" && E2E_DATABASE_URL="postgres://hd:hd@localhost:5432/$db" unshare -n bash -c '
-    python3 -c "import fcntl,socket,struct; fcntl.ioctl(socket.socket(), 0x8914, struct.pack(\"16sh\", b\"lo\", 0x41))"
+    python3 "$0/lane-net.py" & n=$!; sleep 1
     python3 "$0/bridge.py" 5432 "$1/pg.sock" & b=$!; sleep 1; shift
-    bash "$0/specs-alone.sh" "$@"; c=$?; kill $b; exit $c' "$T" "$D" "${mine[@]}") >"$D/$l.log" 2>&1 &
+    bash "$0/specs-alone.sh" "$@"; c=$?; kill $b $n; exit $c' "$T" "$D" "${mine[@]}") >"$D/$l.log" 2>&1 &
   pids+=($!)
 done
 code=0; for p in "${pids[@]}"; do wait "$p" || code=1; done
