@@ -1,5 +1,5 @@
 /**
- * How much memory emailing a report takes (story 21.11), to choose EMAIL_PDF_BYTES in src/access/receipts-report.ts.
+ * How much memory emailing a report takes (story 21.11), to choose EMAIL_PDF_BYTES in src/access/receipts-report-send.ts.
  *
  *   node tests/measure/report-email-memory.mjs [MB of PDF ...]
  *
