@@ -1,10 +1,10 @@
 # Story 22.13: Inspiration and additional attachments on a request
 
-Status: design settled in its thread, not built. No code exists yet. Drawings: `ux-comms-rethink-2026-12/attachments-1-form.jpg` and `attachments-2-request.jpg` (`mockups-attachments.py` makes them). Migration: 0092 (0091 is time off's).
+Status: agreed by the hiring manager 2026-12-26 ("Ready to build"), not built. No code exists yet. Drawings: `ux-comms-rethink-2026-12/attachments-1-form.jpg` and `attachments-2-request.jpg` (`mockups-attachments.py` makes them). Migration: 0092 (0091 is time off's).
 
 The hiring manager, in order: "how aobut you can uplaod an attachemtn for design inspieration and it's optional to tell us what you like about the inspiration"; "there shoudl really be two attahcment spots. One for design inspriation and one for additonal attachments (think templates, brand docs, etc)"; "for addtional attachments also allow someone to add a link".
 
-The first list below is what they saw and settled. Everything marked **(proposed)** is this thread's choice, not theirs.
+The first list below is what they saw and settled. Everything marked **(proposed)** is this thread's choice, not theirs. Before saying "Ready to build" they were told of these: who may remove and that it asks first, who and when on later ones, the count on the design card and no email, nothing added after "not this time", files deleted when a request is taken back, old links kept, and inspiration going to "Designs you like".
 
 ## What they settled
 - Two spots on the request form, both optional, and so is every note.

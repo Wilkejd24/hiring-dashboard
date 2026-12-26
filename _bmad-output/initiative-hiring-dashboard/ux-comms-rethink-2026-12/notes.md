@@ -141,7 +141,7 @@ Hiring manager: "Build deadlines page", as drawn. Built as story 22.12.
 - How soon a request is answered: 3 working days unless changed.
 - For the build: the form, the "short notice" mark on Requests and the answer day all read these. A request already sent keeps the times it was sent under.
 
-## Inspiration and additional attachments on a request (design settled, not built)
+## Inspiration and additional attachments on a request (agreed, "Ready to build")
 Story 22.13: `story-attachments-on-a-request.md` has the rules for the build.
 `attachments-1-form.jpg`, `attachments-2-request.jpg`. A first drawing had files for any request, each marked "Use this one" or "Only an example". Hiring manager: "how aobut you can uplaod an attachemtn for design inspieration and it's optional to tell us what you like about the inspiration".
 - Part of "Design something", after the look. It takes the place of "A link to something you like". All of it is optional.
