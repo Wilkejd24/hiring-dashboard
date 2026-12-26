@@ -28,7 +28,7 @@ const pagesThroughAccess = {
     ...platformOnly.patterns,
     { regex: "(^|/)src/platform/db(\\.ts)?$", message: PAGES_MESSAGE },
     { regex: "(^|/)src/core/(schema|portal-schema)(\\.ts)?$", message: PAGES_MESSAGE },
-    { regex: "(^|/)src/hiring/schema(\\.ts)?$", message: PAGES_MESSAGE },
+    { regex: "(^|/)src/hiring/schema(/.*|\\.ts)?$", message: PAGES_MESSAGE },
     { regex: "(^|/)src/comms/schema(\\.ts)?$", message: PAGES_MESSAGE },
     { regex: "(^|/)src/receipts/(schema|accounts|rates|settings)(\\.ts)?$", message: PAGES_MESSAGE },
     { regex: "(^|/)src/core/audit(\\.ts)?$", message: "Audit events are written by src/access/ (AD-4)." },

@@ -384,7 +384,7 @@ Only the `migrate` job reaches Neon. The e2e suite is not in CI (it needs a Next
 ## Database migrations
 
 ```sh
-npm run db:generate                          # after changing src/core/schema.ts, src/hiring/schema.ts or src/comms/schema.ts
+npm run db:generate                          # after changing src/core/schema.ts, src/hiring/schema/ or src/comms/schema.ts
 DATABASE_URL='<connection string>' npm run db:migrate                 # check, apply pending, check again
 DATABASE_URL='<connection string>' npm run db:migrate -- --check-only # check and print only; pending fails
 DATABASE_URL='<fresh local database>' npm run db:migrate -- --init    # first run on an empty local database
