@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { Component, useLayoutEffect, useRef } from "react";
+import { sectionOf } from "./nav-items";
 import { holdUntilDrawn, whenDrawn } from "./when-drawn";
 
 /**
@@ -96,6 +97,17 @@ function dissolveFrames(frames: ReturnType<typeof framesOf>, stays = false) {
   }
 }
 
+/** The section the frame has already turned to, at a press: it does not dissolve again when that page arrives. */
+let turned: string | null = null;
+export const frameTurned = (section: string | null) => void (turned = section);
+
+/** Story 19.12: the frame alone dissolves. Measured and copied now; the function that comes back puts the copies there. */
+export function frameDissolves() {
+  if (calm()) return () => {};
+  const frames = framesOf(document.querySelector("[data-staff]")!);
+  return () => dissolveFrames(frames, true);
+}
+
 const PAGES = "main,[data-pages]";
 /** What lies below the window, a little further down so that no edge moves into sight. The rows of a table set its columns, so those stay. */
 function outOfSight(el: Element): Element[] {
@@ -181,7 +193,8 @@ class Watch extends Component<{ path: string }> {
     this.spots = new Map([...root.querySelectorAll(PAGES)].flatMap((pages) => [...pages.children].map((el) => [el, spot(el)] as const)));
     // A long list would be laid out and drawn once more only to go.
     this.below = [...root.querySelectorAll("main")].flatMap(outOfSight);
-    this.frames = framesOf(root);
+    this.frames = turned === sectionOf(this.props.path) && sectionOf(before.path) !== turned ? [] : framesOf(root);
+    turned = null;
     return null;
   }
 

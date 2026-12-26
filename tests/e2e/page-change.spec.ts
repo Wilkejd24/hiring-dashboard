@@ -54,12 +54,14 @@ for (const [screen, viewport, menuName, entry, heading] of [
     await link.focus();
     await page.keyboard.press("Enter");
 
-    // At once: the entry is marked as pressed, and the page before is all still there, still the current one.
-    await expect(link).toHaveAttribute("data-pressed", "true", { timeout: 1_000 });
-    await expect(link).not.toHaveAttribute("aria-current", "page");
+    // At once: the entry is marked as pressed, and the page before is all still there, still the current one. On a
+    // phone the bar is the new module's own by then, so the mark is on its first tab.
+    const marked = screen === "a phone" ? page.getByRole("navigation", { name: menuName }).locator("a[data-pressed]") : link;
+    await expect(marked).toHaveAttribute("data-pressed", "true", { timeout: 1_000 });
+    await expect(marked).not.toHaveAttribute("aria-current", "page");
     await expect(page.getByTestId("home")).toBeVisible();
     // After a moment: the mark, the words for a screen reader, and the content marked busy.
-    await expect(link.getByTestId("link-working")).toBeVisible({ timeout: 2_000 });
+    await expect(marked.getByTestId("link-working")).toBeVisible({ timeout: 2_000 });
     await expect(page.getByTestId("page-change-status")).toHaveText("Loading the page");
     await expect(page.locator("main")).toHaveAttribute("aria-busy", "true");
     await expect(page.getByTestId("home")).toBeVisible();
@@ -67,7 +69,6 @@ for (const [screen, viewport, menuName, entry, heading] of [
 
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading, { timeout: 8_000 });
     await expect(page.getByTestId("home")).toHaveCount(0);
-    // (On a phone the bar is the module's own by now, so the pressed tab itself is gone.)
     await expect(page.locator("[data-pressed]")).toHaveCount(0);
     await expect(page.getByTestId("link-working")).toHaveCount(0);
     await expect(page.getByTestId("page-change-status")).toHaveText("");

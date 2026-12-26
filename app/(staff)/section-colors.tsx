@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 import type { Appearance } from "@/src/core/appearance";
 import { useAppearance } from "./appearance";
 import { DARK_COMMON, darkCss, darkModule } from "./dark-colors";
+import { useFramePath } from "./frame-path";
 import { previewed, subscribePreview } from "./held-store";
 import { frameSection, PORTAL_GROUND, SECTION_COLORS, sectionCss } from "./module-colors";
 import { isPractice, sectionOf } from "./nav-items";
@@ -16,11 +17,13 @@ import { isPractice, sectionOf } from "./nav-items";
  */
 export function SectionColors({ menu, appearance: fromServer }: { menu: string[]; appearance: Appearance }) {
   const path = usePathname();
-  // While a picture of the page pressed for is up (story 19.12), the colors are already that page's.
+  // Story 19.12: the frame takes the new section's colors at the press; the page keeps its own until it changes.
+  // While a picture of the page pressed for is up, the page's colors are that page's.
   const pathname = useSyncExternalStore(subscribePreview, previewed, () => null) ?? path;
   const section = sectionOf(pathname);
-  const practice = isPractice(pathname);
-  const frame = frameSection(section, menu);
+  const framed = useFramePath();
+  const practice = isPractice(framed);
+  const frame = frameSection(sectionOf(framed), menu);
   const appearance = useAppearance(fromServer);
   return (
     <>

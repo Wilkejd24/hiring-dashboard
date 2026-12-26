@@ -14,11 +14,14 @@ import { useSyncExternalStore } from "react";
 export type PageChange = { to: string | null; waiting: boolean; offline: boolean };
 
 export const WAITING_AFTER_MS = 400;
+/** No answer by now: nothing goes on looking as if the page were here. */
+export const GIVE_UP_MS = 15_000;
 
 const still: PageChange = { to: null, waiting: false, offline: false };
 let change = still;
 let owner: object | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
+let tired: ReturnType<typeof setTimeout> | undefined;
 const listeners = new Set<(change: PageChange) => void>();
 
 function publish(next: PageChange) {
@@ -30,7 +33,10 @@ function publish(next: PageChange) {
 export function pageChangeStarted(by: object, to: string) {
   owner = by;
   clearTimeout(timer);
+  clearTimeout(tired);
   timer = setTimeout(() => publish({ to, waiting: true, offline: false }), WAITING_AFTER_MS);
+  // Still said to be waiting, but no longer on the way anywhere.
+  tired = setTimeout(() => publish({ to: null, waiting: true, offline: false }), GIVE_UP_MS);
   publish({ to, waiting: false, offline: false });
 }
 
@@ -39,6 +45,7 @@ export function pageChangeEnded(by: object) {
   if (owner !== by) return;
   owner = null;
   clearTimeout(timer);
+  clearTimeout(tired);
   publish(still);
 }
 
