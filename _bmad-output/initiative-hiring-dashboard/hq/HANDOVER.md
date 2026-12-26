@@ -289,3 +289,5 @@ Checks: `hq/tools/specs-lanes.sh` runs named browser specs in two lanes, each wi
 2026-12-26, hiring manager: "For time off there is no need for a backup. The approved approved their own requests." Story 24.5, migration 0093, goes into #379 before it is released (so the "backup" in the line above no longer holds). Next free migration is 0094. Later: a migration that drops `time_off_settings.backup_id`.
 
 2026-12-26: #376 attachments live, hiring manager told. #378 merged (ba7a33bb), releasing; epic 25 part A done, its thread archived. Next: #375 (part B: core, records, platform, comms) after it merges main, then B's hiring and access PRs, then parts C and D in one new Sonnet thread. #379 waits for story 24.5 (one approver).
+
+2026-12-26: #378 live. #375 merged (bd47f618), releasing. Epic 25 parts C and D opened as one Sonnet thread (branch claude/readable-receipts-settings-comms). Part B still owes hiring and access.
