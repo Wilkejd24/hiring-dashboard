@@ -6,26 +6,24 @@ import type { ImportOutcome, ImportPreview, PreviewRow } from "@/src/access/impo
 import { formatFileSize } from "@/src/core/document-types";
 import {
   distinctValues,
-  IMPORT_COLUMNS,
-  IMPORT_COLUMNS_CSV,
-  MAX_CSV_BYTES,
-  MAX_ZIP_FILES,
   namesOutcomes,
   namesStages,
-  notCsvMessage,
   outcomeChoices,
   preselectOutcome,
   preselectStage,
-  readImportCsv,
   SKIP_STAGE,
-  ZIP_LIMIT_LABEL,
-  zipFiles,
-  zipLimitProblem,
   type DistinctValue,
-  type ImportFile,
   type OutcomeChoice,
-  type ZipEntry,
+} from "@/src/core/import-values";
+import {
+  IMPORT_COLUMNS,
+  IMPORT_COLUMNS_CSV,
+  MAX_CSV_BYTES,
+  notCsvMessage,
+  readImportCsv,
+  type ImportFile,
 } from "@/src/core/import-format";
+import { MAX_ZIP_FILES, ZIP_LIMIT_LABEL, zipFiles, zipLimitProblem, type ZipEntry } from "@/src/core/import-zip-rules";
 import { listZip } from "@/src/core/import-zip";
 import type { ActionResult } from "@/src/core/result";
 import { roleStatusLabel, type RoleStatus } from "@/src/hiring/model";

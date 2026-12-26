@@ -4,21 +4,18 @@ import { person } from "@/src/core/schema";
 import {
   choiceKey,
   importedOutcomeReason,
-  matchFile,
-  nameForms,
   namesOutcomes,
   namesStages,
   outcomeChoices,
   parseImportDate,
   ratingForSort,
   SKIP_STAGE,
-  zipFileProblem,
-  zipFiles,
-  type ImportFile,
   type ImportRating,
   type OutcomeChoice,
-  type ZipEntry,
-} from "@/src/core/import-format";
+} from "@/src/core/import-values";
+import { matchFile, nameForms } from "@/src/core/import-file-matching";
+import { zipFileProblem, zipFiles, type ZipEntry } from "@/src/core/import-zip-rules";
+import { type ImportFile } from "@/src/core/import-format";
 import type { Tx } from "@/src/platform/db";
 import { addCandidateTx, candidateSchema } from "./candidates";
 import { HiringInputError } from "./errors";
