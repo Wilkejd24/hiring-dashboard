@@ -12,7 +12,7 @@ import { interviewAlertsTx, type InterviewAlerts } from "@/src/hiring/interview-
 import { calendarStateTx } from "./interviews";
 import { myInterviewAsksTx } from "./interview-answers";
 import { unseenMentionsTx, type MentionItem } from "@/src/hiring/mentions";
-import { interviewsThisWeekTx, jobPostsNeedsYouTx, notesToWriteTx, onboardingNeedsYouTx, type InterviewThisWeek, type JobPostReminder, type NoteToWrite, type OnboardingNeedsYou } from "@/src/hiring/needs-you";
+import { interviewsThisWeekTx, type InterviewThisWeek } from "@/src/hiring/interviews-this-week"; import { jobPostsNeedsYouTx, type JobPostReminder } from "@/src/hiring/job-post-reminders"; import { notesToWriteTx, type NoteToWrite } from "@/src/hiring/notes-to-write"; import { onboardingNeedsYouTx, type OnboardingNeedsYou } from "@/src/hiring/onboarding-needs-you";
 import { getApplicationTx } from "@/src/hiring/application-detail";
 import { listRoleStatesTx, listRolesTx } from "@/src/hiring/roles";
 import { unreadQuickWordsTx, type UnreadQuickWord } from "@/src/hiring/quick-word";

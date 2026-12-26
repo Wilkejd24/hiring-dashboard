@@ -4,7 +4,7 @@ import { getOnboardingViewTx, type OnboardingView } from "@/src/hiring/onboardin
 import { markQuickWordReadTx, quickWordAnswersTx, type QuickWordAnswer } from "@/src/hiring/quick-word";
 import { quickWordKeys } from "@/src/hiring/quick-word-model";
 import { fail, ok, type ActionResult } from "@/src/core/result";
-import { isMyTask } from "@/src/hiring/needs-you";
+import { isMyTask } from "@/src/hiring/onboarding-needs-you";
 import { lateTaskRowsTx, newHireHeaderTx, newHireRowsTx, openedPageAtTx, type NewHireHeader, type NewHireRow } from "@/src/hiring/onboarding-staff";
 import { can } from "@/src/identity/permissions";
 import type { Tx } from "@/src/platform/db";
