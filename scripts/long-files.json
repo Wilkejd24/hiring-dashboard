@@ -1,5 +1,4 @@
 {
-  "tests/e2e/documents.spec.ts": 335,
   "tests/e2e/hand-in-as-before.spec.ts": 314,
   "tests/e2e/hand-in.spec.ts": 537,
   "tests/e2e/interview-pick.spec.ts": 483,

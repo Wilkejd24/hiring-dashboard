@@ -1,10 +1,10 @@
-import { mkdir, open, writeFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_BASE_URL, E2E_DATABASE_URL } from "../../playwright.config";
 import { openTab } from "./profile-tabs";
 import { signInToRoles as signIn } from "./sign-in-by-link";
+import { pdf, DOCX, EXE, PNG, fixtures } from "./documents-files";
 
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
 const HM_EMAIL = "dora.manager@example.org";
@@ -20,28 +20,6 @@ async function addUser(pool: Pool, email: string, name: string, appRole: string)
      ON CONFLICT (email) DO NOTHING`,
     [uuidv7(), name, email, appRole],
   );
-}
-
-const pdf = (text: string) => Buffer.from(`%PDF-1.4\n% ${text}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
-const DOCX = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.from("word/document.xml")]);
-const EXE = Buffer.concat([Buffer.from("MZ"), Buffer.alloc(64)]);
-// A 1x1 PNG.
-const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
-
-const FIXTURES = ".data/e2e-fixtures";
-
-/** Files on disk: a 60 MB file is too big to hand to the browser as a buffer (and is never uploaded). */
-async function fixtures(files: Record<string, Buffer>, big: string): Promise<string[]> {
-  await mkdir(FIXTURES, { recursive: true });
-  const paths: string[] = [];
-  for (const [name, content] of Object.entries(files)) {
-    await writeFile(`${FIXTURES}/${name}`, content);
-    paths.push(`${FIXTURES}/${name}`);
-  }
-  const handle = await open(`${FIXTURES}/${big}`, "w");
-  await handle.truncate(60 * 1024 * 1024);
-  await handle.close();
-  return [...paths.slice(0, 3), `${FIXTURES}/${big}`, ...paths.slice(3)];
 }
 
 const BUCKET_OR_HOST = /r2\.cloudflarestorage|r2\.dev|hiring-dashboard-documents/;
