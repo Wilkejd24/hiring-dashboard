@@ -140,3 +140,12 @@ Hiring manager: "Build deadlines page", as drawn. Built as story 22.12.
 - The extra week in busy seasons can be turned off for each season.
 - How soon a request is answered: 3 working days unless changed.
 - For the build: the form, the "short notice" mark on Requests and the answer day all read these. A request already sent keeps the times it was sent under.
+
+## Photos and files on a request (drawn, not agreed yet)
+`files-1-form.jpg`, `files-2-request.jpg`.
+- One part near the end of the form, whatever was picked, and never required. Each file is marked "Use this one" or "Only an example", so a designer doesn't copy an example or leave out a photo that was meant to be in it.
+- Photos, PDFs and Word files, up to 10, 25 MB each (the same size limit as receipts). A video stays a link.
+- On the request: what was sent, with a download for each. The asker and whoever handles requests can add one later.
+- On the design card: Download all, for the design team's own form, and the description says which file is which. Nothing is sent there by itself.
+- Seen by the asker, whoever handles requests, and whoever has a job on it.
+- For the build: a new table and stored files, so one migration and the file cleanup that receipts have.
