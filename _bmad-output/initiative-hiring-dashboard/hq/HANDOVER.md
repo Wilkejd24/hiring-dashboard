@@ -283,3 +283,5 @@ Checks: `hq/tools/specs-lanes.sh` runs named browser specs in two lanes, each wi
 2026-12-26: #373 live. #377 (apply form, role setup split) merged after a full check together with #376. #376 waits only for Home's script to come back under 225 kB (it reached 226). Then #375. Part B's next splits (comms, hiring, access) are ready locally.
 
 2026-12-26: #376 (attachments, 0092) merged as 4b238f0b, releasing; tell the hiring manager when live. #378 (profile, board and role actions split) in full check with 33 specs, then merge. Then #375. Epic 25 part D (Communications) may start once attachments are live; part C (Receipts, Settings) may start now that time off step 1 is in, but keep off app/(staff)/time-off.
+
+2026-12-26: #379 (time off step 2: Who's off, everyone's calendar, changing, cancelling, adding; no migration; head 73816278) is read and approved; full check runs after #378's. Once live, tell the hiring manager, and that days still in Planning Center are added by hand once.
