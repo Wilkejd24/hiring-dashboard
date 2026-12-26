@@ -75,6 +75,10 @@ import {
   SquarePlus as LucideSquarePlus,
   ToggleRight as LucideToggleRight,
   X as LucideX,
+  Paperclip as LucidePaperclip,
+  Lightbulb as LucideLightbulb,
+  ImagePlus as LucideImagePlus,
+  FilePlus as LucideFilePlus,
 } from "lucide-react";
 
 export type IconProps = Omit<LucideProps, "ref">;
@@ -192,3 +196,7 @@ export const LOGO = {
   communications: logo("communications"),
   settings: logo("settings"),
 };
+export const Paperclip = make(LucidePaperclip, "Paperclip");
+export const Lightbulb = make(LucideLightbulb, "Lightbulb");
+export const ImagePlus = make(LucideImagePlus, "ImagePlus");
+export const FilePlus = make(LucideFilePlus, "FilePlus");

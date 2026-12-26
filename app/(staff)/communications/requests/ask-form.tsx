@@ -1,10 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Calendar, ClipboardCheck, Ellipsis, Megaphone, Palette, Video } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { button, textarea } from "@/app/ui/styles";
+import { SPOTS } from "@/src/communications/attachment-kinds";
+import type { ShownAttachment } from "@/src/communications/attachment-model";
 import { isDay } from "@/src/communications/days";
 import { AUDIENCE_MAX, REQUEST_NOTE_MAX, WHAT_MAX, type RequestInput } from "@/src/communications/model";
 import type { Deadlines } from "@/src/communications/deadlines";
@@ -14,6 +16,8 @@ import { useSave } from "../use-save";
 import { changeRequestAction, sendRequestAction } from "./actions";
 import { field, name, off, on, over, pill, Problem, quiet, tall, type Change } from "./ask-fields";
 import { Ask } from "./ask-question";
+import { ExtraSpot, InspirationSpot } from "./attach/form-spots";
+import { useAttachments } from "./attach/use-attachments";
 import { HowEarly } from "./how-early";
 
 const noChange = () => () => {};
@@ -21,11 +25,13 @@ const noChange = () => () => {};
 const ICON = { tell: Megaphone, design: Palette, signup: ClipboardCheck, video: Video, other: Ellipsis } as const;
 
 /** The one form everything starts from: only what is picked asks more. */
-export function AskForm({ today, deadlines, people, start, editing, event }: { today: string; deadlines: Deadlines; people: { id: string; name: string }[]; start: RequestInput; editing?: { id: string; stamp: string }; event?: { name: string; time: string; place: string } | null }) {
+export function AskForm({ today, deadlines, people, start, editing, event, attached }: {
+  attached?: ShownAttachment[]; today: string; deadlines: Deadlines; people: { id: string; name: string }[]; start: RequestInput; editing?: { id: string; stamp: string }; event?: { name: string; time: string; place: string } | null }) {
   const router = useRouter();
   const [value, setValue] = useState(start);
   const { save, pending, error, fixed } = useSave();
-  useUnsavedGuard(useChanged(value) && !pending, editing ? "Discard your changes to this request?" : "Discard this unsaved request?");
+  const attachments = useAttachments(attached);
+  useUnsavedGuard(useChanged([value, attachments.holds]) && !pending, editing ? "Discard your changes to this request?" : "Discard this unsaved request?");
   const [tries, setTries] = useState(0);
   const form = useRef<HTMLFormElement>(null);
   const set = <K extends keyof RequestInput>(key: K, v: RequestInput[K]) => {
@@ -52,8 +58,13 @@ export function AskForm({ today, deadlines, people, start, editing, event }: { t
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setTries((n) => n + 1);
-    if (editing) save(() => changeRequestAction(editing.id, editing.stamp, value), null, () => router.push("/communications/requests?saved=1"));
-    else save(() => sendRequestAction(value), null, (data) => router.push(handles ? `/communications/requests/${data.id}` : "/communications/requests?sent=1"));
+    // Inspiration belongs to "Design something": unpicked, what was put there is not sent for.
+    const spots = answers.needs.includes("design") ? SPOTS : (["extra"] as const);
+    const attached = attachments.collect(spots);
+    if (!attached) return;
+    const input = { ...value, attachments: attached };
+    if (editing) save(() => changeRequestAction(editing.id, editing.stamp, input), null, () => router.push("/communications/requests?saved=1"));
+    else save(() => sendRequestAction(input), null, (data) => router.push(handles ? `/communications/requests/${data.id}` : "/communications/requests?sent=1"));
   }
 
   return (
@@ -167,10 +178,17 @@ export function AskForm({ today, deadlines, people, start, editing, event }: { t
             </h2>
             {need === "signup" ? <p className="m-0 text-sm">Please don’t make your own in Planning Center. The office will make it and send you the link.</p> : null}
             <div className="grid gap-4 min-[760px]:grid-cols-2">
-              {questionsFor(need, value.when).map((q) => (
-                <div key={q.key} className={q.kind === "line" || q.kind === "day" ? "min-w-0" : "min-w-0 min-[760px]:col-span-2"}>
-                  <Ask question={q} answers={answers} today={editing ? undefined : today} problem={fields[q.key]} answer={answer} />
-                </div>
+              {questionsFor(need, value.when).filter((q) => !q.retired).map((q) => (
+                <Fragment key={q.key}>
+                  <div className={q.kind === "line" || q.kind === "day" ? "min-w-0" : "min-w-0 min-[760px]:col-span-2"}>
+                    <Ask question={q} answers={answers} today={editing ? undefined : today} problem={fields[q.key]} answer={answer} />
+                  </div>
+                  {q.key === "look" ? (
+                    <div className="min-w-0 min-[760px]:col-span-2">
+                      <InspirationSpot attachments={attachments} fields={fields} />
+                    </div>
+                  ) : null}
+                </Fragment>
               ))}
             </div>
             <HowEarly need={need} answers={answers} date={date} today={today} deadlines={deadlines} />
@@ -186,14 +204,16 @@ export function AskForm({ today, deadlines, people, start, editing, event }: { t
         </label>
       ) : null}
 
+      <ExtraSpot attachments={attachments} fields={fields} />
+
       <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold">
         <input type="checkbox" className="size-5 shrink-0 accent-accent" checked={answers.readOver} onChange={(e) => answer("readOver", () => ({ readOver: e.target.checked }))} />
         Someone else has read this over
       </label>
 
       {error ? <ErrorBox>{error.message}</ErrorBox> : null}
-      <button type="submit" className={`${button()} min-h-12 text-base max-[759px]:w-full min-[760px]:self-start min-[760px]:px-8`} disabled={pending || !live}>
-        {pending ? "Sending…" : editing ? "Save changes" : handles ? "Add request" : "Send request"}
+      <button type="submit" className={`${button()} min-h-12 text-base max-[759px]:w-full min-[760px]:self-start min-[760px]:px-8`} disabled={pending || !live || attachments.uploading}>
+        {attachments.uploading ? "Adding your files…" : pending ? "Sending…" : editing ? "Save changes" : handles ? "Add request" : "Send request"}
       </button>
     </form>
   );
