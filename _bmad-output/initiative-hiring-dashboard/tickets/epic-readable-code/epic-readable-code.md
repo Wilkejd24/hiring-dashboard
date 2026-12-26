@@ -1,0 +1,22 @@
+# Epic 25: Code someone brand new could read
+
+The hiring manager, 2026-12-26: "Organize this app so someone brand new could read it. Put screens in pages, shared pieces in components, and anything that saves or loads in data. Give every file one job, and keep each one under 300 lines. Before you write something new, check whether it's already there. Save these rules in CLAUDE.md."
+
+The rules are in `CLAUDE.md`, checked by `tests/integration/file-size.test.ts`. On 2026-12-26, 160 files were longer than 300 lines: 93 of the app's own, 1 script, 66 tests.
+
+**Nothing changes for anyone using the portal**: no wording, look, address, permission, log line or speed.
+
+HQ's reading of the three words: the framework ties a page's address to its folder under `app/` and reserves the name "pages", so `app/` is the pages folder; `app/ui/` and the shared files in `app/(staff)/` become `components/`; `src/` becomes `data/`.
+
+## Order
+1. **The rules** (HQ): CLAUDE.md, the check, the list.
+2. **Split the long files, area by area**, each area in its own thread, only where nothing else is being built:
+   - A: Hiring's screens (`app/(staff)/roles`, `onboarding`, `today`, `app/(apply)`)
+   - B: Hiring's data (`src/hiring`, `src/comms`, `src/platform`, `src/records`, `src/core`, and their `src/access` files)
+   - C: Receipts and Settings, screens and data, after time off is in
+   - D: Communications, after attachments are in
+3. **The move** to `components/` and `data/`, in one go and by a script that can be run again on the newest main, on a day when nothing else is open. Import paths, lint rules, tests that name folders, configuration and README's Layout go with it.
+4. **The tests**, by area.
+5. **Read it as a newcomer**: someone who hasn't seen the code finds five things from README and CLAUDE.md alone; what trips them is fixed.
+
+Production has real data and there is no hurry: each part is a PR of its own, tested in full.

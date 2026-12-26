@@ -52,6 +52,7 @@ One real applicant's name was used in import examples, tests and planning notes.
 - 2026-12-24: "start on receipts and mileage next". Moving the receipt app in is now chosen; purchases still are not. Plan: `tickets/epic-receipts-and-mileage/`, mockups `ux-receipts-2026-12/`, approved the same day: "Build it like that, with the Finance page". Still to ask: who in finance gets access.
 - 2026-12-23: "you have full permission to execute any action you need to. You do not need to ask me to proceed. Only ask me on design decisions or functionality decisions or priotirity decisions". So merges and releases go ahead without asking. Things they ruled out earlier (rewriting git history, making the repository private, moving the receipt app in, purchases) stay out unless they choose them.
 - HQ merges PRs itself. Builders run on **Sonnet**, with tests limited to what they change: typecheck, lint, touched tests, touched e2e specs once in the foreground, never the full e2e suite, no polling loops, at most one edge-case review, screenshots only for UX work. Full vitest once for migrations or access-layer work. HQ may make small changes itself.
+- Which model, hiring manager, 2026-12-26: "make sure new threads run on sonnet not opus. Only the HQ thread runs on opus", then "yes design threads cna use this model but  then they need to open a build thread using sonnet." So: a **design** thread may leave `model` out (it copies HQ's). It stops once the design is agreed and the stories are pushed. The **build** is always a new thread with `model: "sonnet"`, risky work included, with its own branch. The design thread doesn't build. HQ opens the build thread, because it gives the migration number and the order; the design thread sends HQ the head and the exact words of the agreement. Every design brief says this.
 - No paid services. The database sleeps after hours by choice: no keep-warm pings.
 - Candidates never see hiring steps or stages, never get copies of their replies. No email goes out unless a person presses Send, except the agreed automatic ones. No AI scoring of people. The AI post writer gets public job text only.
 - No SSN, bank, tax or health data.
@@ -242,3 +243,32 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-26: the menu at the press (#367, 44b9d37b) is on main as 9106d846 (#368) after 2,641 tests and 23 browser specs. Next from the speed thread: more in the temporary `page_timing` line (first answer per connection, slowest statement, idle seconds), because a wait of several seconds happened twice on the live site (Receipts 8 s, Today 5.7 s).
 
 2026-12-26: the longer `page_timing` line (#369, 51cff931): `connectMs`, `firstAnswerMs`, `slowestStatementMs`, `sinceLastAskedS`. `hq/tools/pt.py` prints each page that took 2 s or more in full. In HQ's run migrations.test.ts "releases its advisory lock" failed once with "permission denied to terminate process": DROP DATABASE ... FORCE met a background process of Postgres in the scratch database. Passed 5 of 5 alone; not from the change. If it comes back, retry the drop in the test.
+
+2026-12-26: the hiring manager confirmed the menu at the press: "Changes right away". Still open: the back swipe from a half-filled form on their iPhone (19.29).
+
+2026-12-26: the hiring manager tried the back swipe on their iPhone: "Words stayed". 19.29 is done. Its thread and the sign-in code's (confirmed earlier) are finished. Next in the build order: staff records and directory, then time off.
+
+2026-12-26, hiring manager: "Start the drawings" for the staff directory and records. Epic 23 (`tickets/epic-people/epic-people.md`), with its own design thread. Permanent staff files wait for the lawyer (OQ-4); the directory does not.
+
+2026-12-26: the directory is dropped: "I'm nout sure why we are building a directory. We are a smalls taff. Seems unecessary". Its thread is stopped. For HQ: before offering a module from the old build order, say which problem of theirs it solves and ask how they do it today.
+
+2026-12-26: staff records set aside too ("Set records aside"); epic 23 rests and its thread is archived. Asked, not answered: how staff ask for time off today and whether that causes trouble. No new module until they name a problem; improving what is in use comes first.
+
+2026-12-26, hiring manager: "run through the bmad process to do research of things we may need/use." Own thread, "What the portal needs next": Mary's research, starting from how the staff work today, then outside practice, then each idea tested; ends in a short ranked list with a "leave it" list. Nothing is built from it without their choice.
+
+2026-12-26, hiring manager on time off: "and yes, right now staff just send an email, but there is no real tracking and it's not always clear to solmeone who is off when and if htere is overlap." A confirmed need. The research thread looks at it first (is a shared calendar enough, what is the smallest version that works); then drawings, once they say so.
+
+2026-12-26, read from the live site, counts only: a handful of accounts exist and only two people have signed in; no onboarding has been started. The rest of the staff are not in yet. Told the hiring manager, and the research thread. Time off only works once everyone is in.
+
+2026-12-26: `research-portal-needs/research-portal-needs.md` is in: time off (small version), then getting the staff in a few at a time, then three things without building. Shown to the hiring manager, no answer yet. Open: whether to draw time off, who approves it, and what holds back inviting staff. Epic number for time off: 24.
+
+2026-12-26, hiring manager: "Draw time off". Epic 24 (`tickets/epic-time-off/epic-time-off.md`), with its own design thread.
+
+2026-12-26, hiring manager on who approves time off: "Right now it's one person for all." Passed to the Time off thread.
+
+2026-12-26, time off: the hiring manager agreed to the drawings, one backup beside the approver, and two automatic emails ("you have a request", "you have an answer"): "Yes to all of it". Building in the Time off thread, migration 0091, two PRs: 24.1 with 24.2, then 24.3 with 24.4. Next free migration 0093 (0092 is for story 22.13, attachments on a communications request). After release an admin chooses the approver and the backup in Settings; until then nothing shows.
+
+2026-12-26, hiring manager: "also your builds are taking longer and longer". Measured: a release on GitHub takes about 7 to 8 minutes, no longer than before (13 to 15 for a stretch on 2026-12-24). What went wrong in the time off build: `playwright test home` ran all 173 browser tests, since "home" matches `/home/user/`. Every brief from now on names `hq/tools/specs.sh <exact names>`. Every check stays; what may be saved is running the wrong ones, building the app once per spec, and running parts one after another.
+
+2026-12-26: epic 25, readable code (the owner's rules, `CLAUDE.md`). Every brief says: read CLAUDE.md first. No PR may add a file to `scripts/long-files.json` or raise a number.
+2026-12-26: story 22.13 attachments: "Ready to build". Own Sonnet build thread, migration 0092.

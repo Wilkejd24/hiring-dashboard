@@ -1,0 +1,11 @@
+# Epic 22: Communications. Spec: ../epic-communications.md. One PR each. Stories 1 to 12 are in their own files beside this one and are live.
+
+[[entry]]
+id = 13
+type = "story"
+title = "Inspiration and additional attachments on a request"
+description = "The request form takes pictures, files and links in two optional spots: design inspiration, with what the person likes about it, and additional attachments, with what each is for. They show on the request, in the design brief and in one download. Everything to know: story-attachments-on-a-request.md."
+verify = "On a phone, ask for a design with a photo, a link and a PDF template. Open the request as whoever handles it: both lists show, the brief has the words, Download all has the files. Another staff person cannot open them. Take a request back: its files are deleted."
+after = []
+risk = "high"
+size = "L"
