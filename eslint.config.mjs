@@ -31,7 +31,7 @@ const pagesThroughAccess = {
     { regex: "(^|/)src/hiring/schema(/.*|\\.ts)?$", message: PAGES_MESSAGE },
     { regex: "(^|/)src/comms/schema(\\.ts)?$", message: PAGES_MESSAGE },
     { regex: "(^|/)src/time-off/(schema|queries)(\\.ts)?$", message: PAGES_MESSAGE },
-    { regex: "(^|/)src/receipts/(schema|accounts|rates|settings)(\\.ts)?$", message: PAGES_MESSAGE },
+    { regex: "(^|/)src/receipts/(schema|[a-z-]+-schema|accounts|rates|settings)(\\.ts)?$", message: PAGES_MESSAGE },
     { regex: "(^|/)src/core/audit(\\.ts)?$", message: "Audit events are written by src/access/ (AD-4)." },
   ],
 };

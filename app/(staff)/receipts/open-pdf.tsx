@@ -1,7 +1,7 @@
 "use client";
 
 import { button } from "@/app/ui/styles";
-import { usePdfViewer } from "./finance/viewer";
+import { usePdfViewer } from "./finance/pdf-viewer";
 
 /**
  * Opening a PDF never takes the place of the page (story 21.11). In a browser it gets a tab of its own. Opened from the
