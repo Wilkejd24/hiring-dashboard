@@ -64,7 +64,6 @@
   "src/access/today.ts": 582,
   "src/communications/schema.ts": 321,
   "src/hiring/onboarding.ts": 823,
-  "src/hiring/roles.ts": 725,
   "src/hiring/schema.ts": 1465,
   "src/receipts/hand-in.ts": 441,
   "src/receipts/move/mapping.ts": 382,

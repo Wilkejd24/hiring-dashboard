@@ -2,7 +2,7 @@
 
 import * as z from "zod";
 import type { Tx } from "@/src/platform/db";
-import { saveSetupTx, type SetupSave } from "./roles";
+import { saveSetupTx, type SetupSave } from "./role-setup";
 import {
   candidateStepsSchema,
   formQuestionsOf,

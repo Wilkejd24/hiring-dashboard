@@ -14,7 +14,7 @@ import { myInterviewAsksTx } from "./interview-answers";
 import { unseenMentionsTx, type MentionItem } from "@/src/hiring/mentions";
 import { interviewsThisWeekTx, type InterviewThisWeek } from "@/src/hiring/interviews-this-week"; import { jobPostsNeedsYouTx, type JobPostReminder } from "@/src/hiring/job-post-reminders"; import { notesToWriteTx, type NoteToWrite } from "@/src/hiring/notes-to-write"; import { onboardingNeedsYouTx, type OnboardingNeedsYou } from "@/src/hiring/onboarding-needs-you";
 import { getApplicationTx } from "@/src/hiring/application-detail";
-import { listRoleStatesTx, listRolesTx } from "@/src/hiring/roles";
+import { listRoleStatesTx, listRolesTx } from "@/src/hiring/role-list";
 import { unreadQuickWordsTx, type UnreadQuickWord } from "@/src/hiring/quick-word";
 import { QUICK_WORD_QUESTIONS } from "@/src/hiring/quick-word-model";
 import { myScorecardAsksTx, type ScorecardAsk } from "@/src/hiring/scorecards";

@@ -15,7 +15,7 @@ import { onboardingNeedsYouTx, type OnboardingNeedsYou } from "@/src/hiring/onbo
 import { churchDate, CHURCH_TIME_ZONE } from "@/src/core/church-date";
 import { withinBusinessDays } from "@/src/comms/business-days";
 import { offerFactsTx, PICK_BUSINESS_DAYS } from "@/src/hiring/interview-offers";
-import { listRolesTx } from "@/src/hiring/roles";
+import { listRolesTx } from "@/src/hiring/role-list";
 import type { Tx } from "@/src/platform/db";
 import { can } from "@/src/identity/permissions";
 import { canSee, roleScopeTx } from "./role-limit";

@@ -6,7 +6,7 @@ import { churchDate } from "@/src/core/church-date";
 import { listedRolesTx } from "@/src/hiring/public-roles";
 import { applyByPassed, employmentTypeLabel, EMPLOYMENT_TYPES, formatApplyBy, formatPay, isListed, LISTING_FIELD_MAX_LENGTH } from "@/src/hiring/model";
 import { getDb } from "@/src/platform/db";
-import { rolePublicSchema } from "@/src/hiring/roles";
+import { rolePublicSchema } from "@/src/hiring/role-input";
 import { setHumanCheckForTests } from "@/src/platform/captcha";
 import { actorFor, addUser, auditEvents, openRole, ownerDb, resetDatabase } from "./helpers";
 

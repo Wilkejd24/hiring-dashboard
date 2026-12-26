@@ -9,27 +9,27 @@ import { listApplicationsWithArchivedTx, type ApplicationListItem } from "@/src/
 import { votesByApplicationTx } from "@/src/hiring/committee-votes";
 import { documentCountsTx, resumeHoldersTx } from "@/src/hiring/documents";
 import { HiringInputError } from "@/src/hiring/errors";
+import { changeRoleStatusTx, type RoleStatusChange } from "@/src/hiring/role-status";
 import {
-  changeRoleStatusTx,
   createRoleTx,
-  deleteDraftRoleTx,
   getRoleTx,
-  listRolesTx,
-  roleDetailsSchema,
   roleIdSchema,
-  rolePublicSchema,
-  roleStatusChangeSchema,
+  type RoleDetail,
+  type RoleSummary,
+} from "@/src/hiring/roles";
+import { deleteDraftRoleTx } from "@/src/hiring/role-delete";
+import { listRolesTx, type RoleListItem as HiringRoleListItem } from "@/src/hiring/role-list";
+import { roleDetailsSchema, rolePublicSchema, roleStatusChangeSchema } from "@/src/hiring/role-input";
+import {
   listingSuggestionsTx,
-  saveStagesTx,
   updateRolePublicTx,
   updateRoleTx,
-  type RoleDetail,
-  type RoleListItem as HiringRoleListItem,
-  type RoleStatusChange,
-  type RoleSummary,
+} from "@/src/hiring/role-edit";
+import {
+  saveStagesTx,
   type StagesSave,
   type StageRemovalMove,
-} from "@/src/hiring/roles";
+} from "@/src/hiring/role-setup";
 import { changeStageTx, stageChangeSchema, type StageChangeSave } from "@/src/hiring/stage-changes";
 import { getRoleTeamTx, listStaffTx, type RoleTeam } from "@/src/hiring/role-team";
 import { previewRoleTx, type PublicRoleDetail } from "@/src/hiring/public-roles";
