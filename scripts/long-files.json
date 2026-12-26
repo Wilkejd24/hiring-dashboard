@@ -15,7 +15,6 @@
   "tests/e2e/unsaved-forms.spec.ts": 323,
   "tests/e2e/usability.spec.ts": 481,
   "tests/e2e/writeup.spec.ts": 311,
-  "tests/integration/receipts-report.test.ts": 581,
   "tests/integration/receipts-spending.test.ts": 355,
   "tests/integration/receipts.test.ts": 385,
   "tests/integration/review.test.ts": 533,
