@@ -1,0 +1,65 @@
+import { textarea } from "@/app/ui/styles";
+import { LINE_MAX, LINES_MAX, type Answers, type Question } from "@/src/communications/request";
+import { field, name, off, on, over, pill, Problem, quiet, tall, type Change } from "./ask-fields";
+
+/** One question: how to think about it above the box, and an example inside or under it. */
+export function Ask({ question: q, answers, today, problem, answer }: { question: Question; answers: Answers; today?: string; problem?: string; answer: Change }) {
+  const label = (
+    <span className={name}>
+      {q.label} {q.aside ? <span className={quiet}>{q.aside}</span> : null}
+    </span>
+  );
+  const hint = q.hint ? <span className={quiet}>{q.hint}</span> : null;
+  const write = (key: string, v: string) => answer(key, (was) => ({ text: { ...was.text, [key]: v } }));
+
+  if (q.kind === "one" || q.kind === "many") {
+    const options = q.options ?? [];
+    const picked = q.kind === "many" ? (answers.lists[q.key] ?? []) : [answers.text[q.key]];
+    const full = q.kind === "many" && q.most !== undefined && picked.length >= q.most;
+    return (
+      <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
+        <legend className="mb-1.5">{label}</legend>
+        {hint}
+        <div className="flex flex-wrap gap-2">
+          {options.map((o) => {
+            const chosen = picked.includes(o.id);
+            const blocked = full && !chosen;
+            return (
+              <label key={o.id} className={`${pill} ${chosen ? on : off} ${blocked ? "opacity-60" : ""}`}>
+                <input
+                  type={q.kind === "many" ? "checkbox" : "radio"}
+                  name={q.key}
+                  className={over}
+                  checked={chosen}
+                  disabled={blocked}
+                  onChange={() =>
+                    q.kind === "many" ? answer(q.key, (was) => ({ lists: { ...was.lists, [q.key]: chosen ? picked.filter((p) => p !== o.id) as string[] : ([...picked, o.id] as string[]) } })) : write(q.key, o.id)
+                  }
+                />
+                {o.label}
+              </label>
+            );
+          })}
+        </div>
+        <Problem text={problem} />
+      </fieldset>
+    );
+  }
+  const value = answers.text[q.key] ?? "";
+  const invalid = problem ? true : undefined;
+  return (
+    <label className={field}>
+      {label}
+      {hint}
+      {q.kind === "lines" ? (
+        <textarea className={`${textarea} text-base`} rows={2} value={value} maxLength={LINES_MAX} onChange={(e) => write(q.key, e.target.value)} aria-invalid={invalid} />
+      ) : q.kind === "day" ? (
+        <input type="date" className={tall} value={value} min={today} onChange={(e) => write(q.key, e.target.value)} aria-invalid={invalid} />
+      ) : (
+        <input className={tall} value={value} maxLength={LINE_MAX} onChange={(e) => write(q.key, e.target.value)} aria-invalid={invalid} />
+      )}
+      {q.example ? <span className={quiet}>Like: {q.example}</span> : null}
+      <Problem text={problem} />
+    </label>
+  );
+}

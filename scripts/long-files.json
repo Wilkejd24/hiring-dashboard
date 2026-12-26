@@ -1,6 +1,4 @@
 {
-  "app/(staff)/communications/requests/ask-form.tsx": 303,
-  "app/(staff)/communications/requests/design-card.tsx": 315,
   "app/(staff)/kept-changes.tsx": 311,
   "app/(staff)/motion.tsx": 329,
   "app/(staff)/receipts/(mine)/check/[id]/check-form.tsx": 461,
@@ -28,7 +26,6 @@
   "src/access/applicant.ts": 588,
   "src/access/calendar.ts": 344,
   "src/access/candidates.ts": 468,
-  "src/access/communication-requests.ts": 317,
   "src/access/communications.ts": 506,
   "src/access/documents.ts": 383,
   "src/access/import.ts": 345,

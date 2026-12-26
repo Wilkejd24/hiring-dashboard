@@ -10,12 +10,18 @@ import { AUDIENCE_MAX, REASON_MAX, REQUEST_NOTE_MAX, WHAT_MAX, type RequestInput
 import { addWorkdays } from "@/src/communications/design";
 import { isActivePerson, listActivePeople, readChurchDeadlines } from "@/src/communications/plan";
 import { readDeadlines, type Deadlines } from "@/src/communications/deadlines";
-import { cleanAnswers, noticeFor, readAnswers, statusOf, type Answers, type JobKind } from "@/src/communications/request";
-import { countRequestNews, listDraftsToCheck, listNewRequests, listPartsOf, listRequestsOf, listUnseenOf, lockRequestTx, type RequestRow } from "@/src/communications/request-queries";
+import { dropAttachmentsTx, onRequest } from "@/src/communications/attachments";
+import type { ShownAttachment } from "@/src/communications/attachment-model";
+import { cleanAnswers, readAnswers, statusOf, type Answers, type JobKind } from "@/src/communications/request";
+import { countRequestNews, listDraftsToCheck, listPartsOf, listRequestsOf, listUnseenOf, lockRequestTx, type RequestRow } from "@/src/communications/request-queries";
 import { findEvent, linkEventTx } from "@/src/communications/planning-center";
 import { communicationRequest } from "@/src/communications/schema";
+import { saveAttachmentsTx } from "./attachment-save";
+import { deleteAttachmentFiles } from "./attachment-uploads";
+import { shownAttachmentsTx } from "./attachment-views";
 import { assertOpen, Refusal } from "./communications";
 import { isAccessRefused, withAccess, withCountAccess, type Actor, type UserActor } from "./index";
+import { viewerOfTx } from "./request-viewer";
 
 /**
  * Staff requests through the data access layer (story 22.3). Asking and reading one's own need `communications.view`;
@@ -118,7 +124,7 @@ export type AskEvent = { id: string; name: string; date: string; time: string; p
 
 /** What the Ask screen needs, with the Planning Center event it starts from; `request` is the person's own unanswered one being changed. */
 export async function getAskForm(actor: Actor | null, id: string | null = null, now: Date = new Date(), eventId: string | null = null) {
-  return read<{ today: string; request: MyRequest | null; event: AskEvent | null; deadlines: Deadlines; me: string; people: { id: string; name: string }[] }>(
+  return read<{ today: string; request: MyRequest | null; attachments: ShownAttachment[]; event: AskEvent | null; deadlines: Deadlines; me: string; people: { id: string; name: string }[] }>(
     actor,
     VIEW,
     "communication_request.form_opened",
@@ -133,48 +139,9 @@ export async function getAskForm(actor: Actor | null, id: string | null = null, 
       // One being changed keeps the deadlines it was sent under.
       const deadlines = found ? readDeadlines(found.deadlines) : await readChurchDeadlines(tx);
       // Whoever handles requests may write one down for someone else.
-      return { today, event, deadlines, request: found ? mine(found) : null, me: a.userId, people: can(a, MANAGE) ? await listActivePeople(tx) : [] };
-    },
-  );
-}
-
-export type WaitingRequest = {
-  id: string;
-  asker: string;
-  what: string;
-  date: string | null;
-  answers: Answers;
-  /** `changed`: something changed after a yes. `asker`: we asked them something and wait for them. */
-  turn: "answer" | "changed" | "asker";
-  answerBy: string;
-  /** Something is asked for sooner than the time it takes. */
-  short: boolean;
-};
-
-export async function listWaitingRequests(actor: Actor | null, now: Date = new Date()): Promise<{ today: string; requests: WaitingRequest[] }> {
-  return read<{ today: string; requests: WaitingRequest[] }>(
-    actor,
-    MANAGE,
-    "communication_request.waiting_listed",
-    (r) => r.requests.length,
-    async (tx) => {
-      const today = churchDate(now);
-      const requests = (await listNewRequests(tx)).map(({ request: r, asker }): WaitingRequest => {
-        const answers = readAnswers(r.answers, r.onDate);
-        const asked = churchDate(r.createdAt);
-        return {
-          id: r.id,
-          asker,
-          what: r.what,
-          date: r.onDate,
-          answers,
-          turn: r.state !== "new" ? "changed" : r.waitingOn === "asker" ? "asker" : "answer",
-          answerBy: answerBy(r),
-          short: answers.needs.some((n) => noticeFor(n, answers, r.onDate, asked, readDeadlines(r.deadlines))?.late),
-        };
-      });
-      // Theirs to answer sinks under ours.
-      return { today, requests: requests.sort((x, y) => Number(x.turn === "asker") - Number(y.turn === "asker")) };
+      const viewer = found ? await viewerOfTx(tx, a, found) : null;
+      const attachments = found && viewer ? await shownAttachmentsTx(tx, a, viewer, found) : [];
+      return { today, event, deadlines, attachments, request: found ? mine(found) : null, me: a.userId, people: can(a, MANAGE) ? await listActivePeople(tx) : [] };
     },
   );
 }
@@ -224,16 +191,28 @@ function clean(input: RequestInput, today: string, keep: string | null) {
   return { what, audience, onDate: when === "date" ? day : null, details: note, answers: told.answers };
 }
 
+/** Stored files a change let go of are deleted once it has been saved, and only then. */
+async function thenDelete(run: (dropped: string[]) => Promise<ActionResult<{ id: string }>>) {
+  const dropped: string[] = [];
+  const result = await run(dropped);
+  if (result.ok) await deleteAttachmentFiles(dropped);
+  return result;
+}
+
+const asksForDesign = (answers: Answers) => ({ design: answers.needs.includes("design"), notes: true });
+
 export async function sendRequest(actor: Actor | null, input: RequestInput, now: Date = new Date()) {
-  return change(actor, VIEW, "communication_request.sent", async (tx, a) => {
+  return thenDelete((dropped) => change(actor, VIEW, "communication_request.sent", async (tx, a) => {
     const id = uuidv7();
     const at = new Date();
     const askedBy = text(input?.askedBy) || a.userId;
     if (askedBy !== a.userId && !(can(a, MANAGE) && isId(askedBy) && (await isActivePerson(tx, askedBy)))) throw new Refusal("invalid_input", "Check the highlighted fields.", { askedBy: "Choose who asked." });
-    await tx.insert(communicationRequest).values({ id, requestedBy: askedBy, ...clean(input, churchDate(now), null), deadlines: await readChurchDeadlines(tx), createdAt: at, updatedAt: at });
+    const values = clean(input, churchDate(now), null);
+    await tx.insert(communicationRequest).values({ id, requestedBy: askedBy, ...values, deadlines: await readChurchDeadlines(tx), createdAt: at, updatedAt: at });
+    dropped.push(...(await saveAttachmentsTx(tx, a, id, input.attachments, asksForDesign(values.answers))));
     if (typeof input?.eventId === "string" && input.eventId) await linkEventTx(tx, input.eventId, id);
     return id;
-  });
+  }));
 }
 
 /** The person's own unanswered request, locked, as they saw it. */
@@ -249,23 +228,27 @@ async function lockOwnTx(tx: Tx, actor: UserActor, id: string, stamp: string) {
 export const after = (row: RequestRow) => new Date(Math.max(Date.now(), row.updatedAt.getTime() + 1));
 
 export async function changeRequest(actor: Actor | null, id: string, stamp: string, input: RequestInput, now: Date = new Date()) {
-  return change(actor, VIEW, "communication_request.changed", async (tx, a) => {
+  return thenDelete((dropped) => change(actor, VIEW, "communication_request.changed", async (tx, a) => {
     const row = await lockOwnTx(tx, a, id, stamp);
+    const values = clean(input, churchDate(now), row.onDate);
     await tx
       .update(communicationRequest)
       // Changing it answers whatever we asked.
-      .set({ ...clean(input, churchDate(now), row.onDate), waitingOn: null, updatedAt: after(row) })
+      .set({ ...values, waitingOn: null, updatedAt: after(row) })
       .where(eq(communicationRequest.id, id));
+    dropped.push(...(await saveAttachmentsTx(tx, a, id, input.attachments, asksForDesign(values.answers))));
     return id;
-  });
+  }));
 }
 
 export async function takeBackRequest(actor: Actor | null, id: string, stamp: string) {
-  return change(actor, VIEW, "communication_request.taken_back", async (tx, a) => {
+  return thenDelete((dropped) => change(actor, VIEW, "communication_request.taken_back", async (tx, a) => {
     await lockOwnTx(tx, a, id, stamp);
+    // Their stored files are queued first: the rows would go with the request and take the keys with them.
+    dropped.push(...(await dropAttachmentsTx(tx, onRequest(id))));
     await tx.delete(communicationRequest).where(eq(communicationRequest.id, id));
     return id;
-  });
+  }));
 }
 
 /** For whoever answers: the request still unanswered, locked, as they saw it. */

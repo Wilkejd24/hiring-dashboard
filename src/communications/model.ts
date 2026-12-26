@@ -1,3 +1,4 @@
+import type { AttachmentsInput } from "./attachment-model";
 import type { Answers, RequestWhen } from "./request";
 
 /** Words and shapes shared by the server and the browser (epic 22). No database here. */
@@ -94,6 +95,8 @@ export type RequestInput = {
   askedBy: string;
   /** Story 22.9: the Planning Center event it was started from. */
   eventId?: string;
+  /** Story 22.13. A form left open from before it sends none. */
+  attachments?: AttachmentsInput;
 };
 
 export type RequestState = "new" | "accepted" | "declined";

@@ -1,0 +1,23 @@
+import type { Answers } from "@/src/communications/request";
+import { input } from "@/app/ui/styles";
+
+/** The looks and small pieces the request form and its parts share. */
+
+export const field = "flex min-w-0 flex-col gap-1.5";
+export const name = "text-sm font-semibold";
+export const quiet = "text-[13px] font-normal text-text-muted";
+export const tall = `${input} min-h-12 text-base`;
+export const pill = "relative inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent";
+export const on = "border-accent bg-accent-soft text-accent";
+export const off = "border-border-strong bg-surface text-text";
+export const over = "absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-[inherit] opacity-0";
+
+export type Change = (key: string, change: (was: Answers) => Partial<Answers>) => void;
+
+export function Problem({ text }: { text?: string }) {
+  return text ? (
+    <span role="alert" className="text-[13px] font-semibold text-danger-text">
+      {text}
+    </span>
+  ) : null;
+}

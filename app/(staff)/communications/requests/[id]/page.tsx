@@ -13,6 +13,7 @@ import { SavedMessage } from "../../../roles/ui";
 import { load } from "../../load";
 import { AnswerForm } from "../answer-form";
 import { AddJob } from "../add-job";
+import { AttachmentLists } from "../attach/attachment-lists";
 import { CheckDraft, DesignCard } from "../design-card";
 import { JobItem } from "../job-row";
 import { STATUS_CHIP } from "../status";
@@ -39,6 +40,8 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   const design = view.design;
   const wide = design?.work != null;
   const answered = status === "planned" || status === "removed" || status === "declined";
+  // With the work once answered; until then, under what was asked, where whoever answers reads.
+  const lists = <AttachmentLists requestId={view.id} items={view.attachments} canAttach={view.canAttach} design={answers.needs.includes("design") || design !== null} />;
 
   return (
     <section className={`mx-auto flex w-full flex-col gap-5 ${wide ? "max-w-[1100px]" : "max-w-[820px]"}`}>
@@ -117,6 +120,8 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
 
       {canManage && status === "planned" ? <AddJob requestId={view.id} kinds={JOB_KINDS.filter((k) => !view.jobs.some((j) => j.kind === k))} /> : null}
 
+      {answered ? lists : null}
+
       {view.changed && canManage ? <Callout tone="warning" title={`${view.asker} says something changed`}>The plan has not moved. Change it yourself, and check what has already gone out.</Callout> : null}
       {view.changed && mine && !canManage ? <Callout tone="info" title="Communications knows something changed">The dates above stay until they have looked at it.</Callout> : null}
       {view.notes.length > 0 ? (
@@ -145,6 +150,7 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
       {wide ? <div className="min-w-0 min-[1100px]:col-start-2 min-[1100px]:row-span-2 min-[1100px]:row-start-1"><DesignCard key={design!.version} design={design!} asker={view.asker} mine={mine} /></div> : null}
       <div className="flex min-w-0 flex-col gap-5">
       <Told answers={answers} note={view.note} />
+      {answered ? null : lists}
       {view.answering ? <AnswerForm key={view.stamp} view={view} /> : null}
       </div>
       </div>
