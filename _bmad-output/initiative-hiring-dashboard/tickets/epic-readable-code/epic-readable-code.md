@@ -26,3 +26,9 @@ Production has real data and there is no hurry: each part is a PR of its own, te
 - `actor()` and `guarded()` are written again in the message, step, share link and bulk actions, and in keep-in-mind and records; the "Couldn't reach" and "Couldn't save" lines repeat in several files.
 - The hiring, comms and receipts schemas each keep their own `utc` column helper; `src/core/column-types.ts` has one.
 - Every icon in `app/ui/icons.tsx` is sent to every page. An icon only one screen uses could live beside that screen, which needs a line in DESIGN.md.
+- The communications tables are not in the lint list that keeps pages behind `src/access/`.
+- The same `isId` uuid check is written in several files.
+- A comment in `src/comms/starter-templates.ts` names `messages.test.ts`; the check is now in `message-starter-templates.test.ts`.
+
+## Where it stands (2026-12-26)
+1 done. 2 done: no app file is over 300 lines. 4 begun: the six longest test files are split, about 60 are left. **3, the move, is next**, in the thread that did C and D: one PR that only moves and renames paths, then a second for the repeats above.

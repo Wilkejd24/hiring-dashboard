@@ -303,3 +303,5 @@ Checks: `hq/tools/specs-lanes.sh` runs named browser specs in two lanes, each wi
 2026-12-26: #381 live. #382 (Receipts split) merged as 8debdb2a, releasing. Its first full run was void: a second `git fetch` at the same moment made the script's own fetch fail and it tested HQ's checkout instead (2,688 tests, not 2,767). hq/tools/check.sh (now kept here) stops when it has no copy with the change in it. Always compare the test count with the last run. Next, same thread: the last app files (access index, leaving, today, perf script), then the shared scratch-database helper and the long test files; then the move to components/ and data/.
 
 2026-12-26: #382 live. #383 (access gate, leaving, today, perf script split) compared line by line with main, passed 2,767 tests and 34 specs, merged. Only test files are left over 300 lines (PR 4, same thread).
+
+2026-12-26: #383 live. #384 (scratch-database helper with a retry, six longest test files split) passed 2,767 tests, same names and 10,320 checks as before, merged. The move (epic 25, step 3) is given to the same thread. Until it is merged, open no other build: it touches nearly every import.
