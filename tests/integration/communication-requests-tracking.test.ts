@@ -3,9 +3,9 @@
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { AccessRefusedError } from "@/data/access";
-import { changeRequest, countRequestsForMenu, getAskForm, listUnseenAnswers, markAnswersSeen } from "@/data/access/communication-requests";
-import { listWaitingRequests } from "@/data/access/communication-waiting";
-import { askTheAsker, getRequest, listAllJobs, listDoneThisMonth, listMyJobs, setJobDone, writeBack } from "@/data/access/communication-answers";
+import { changeRequest, countRequestsForMenu, getAskForm, listUnseenAnswers, markAnswersSeen } from "@/data/access/communications-requests";
+import { listWaitingRequests } from "@/data/access/communications-waiting";
+import { askTheAsker, getRequest, listAllJobs, listDoneThisMonth, listMyJobs, setJobDone, writeBack } from "@/data/access/communications-answers";
 import { getDeadlines, saveDeadlines } from "@/data/access/communications-settings";
 import { DEFAULT_DEADLINES, type Deadlines } from "@/data/communications/deadlines";
 import type { RequestInput } from "@/data/communications/model";

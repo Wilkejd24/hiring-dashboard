@@ -2,7 +2,7 @@ import { churchDate } from "@/data/core/church-date";
 import { readDeadlines } from "@/data/communications/deadlines";
 import { noticeFor, readAnswers, type Answers } from "@/data/communications/request";
 import { listNewRequests } from "@/data/communications/request-queries";
-import { answerBy, read } from "./communication-requests";
+import { answerBy, read } from "./communications-requests";
 import type { Actor } from "./index";
 
 /** Story 22.3: what waits for whoever answers requests. */

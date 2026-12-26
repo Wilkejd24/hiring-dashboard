@@ -2,7 +2,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { AccessRefusedError, type UserActor } from "@/data/access";
-import { getRequest, listAllJobs, listMyJobs, setJobDone } from "@/data/access/communication-answers";
+import { getRequest, listAllJobs, listMyJobs, setJobDone } from "@/data/access/communications-answers";
 import { CHANGED, getItem, getPlan, getToDo } from "@/data/access/communications";
 import { addDesignToItem, addJob, askForFacts, checkFacts, getBrief, getItemDesign, listMyDrafts, markSent, removeJob, saveBrief } from "@/data/access/communications-design";
 import { auditEvents, giveCommunicationsTo } from "./helpers";

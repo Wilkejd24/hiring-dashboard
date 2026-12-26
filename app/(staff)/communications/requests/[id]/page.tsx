@@ -4,7 +4,7 @@ import { Callout } from "@/components/display/callout";
 import { Chip } from "@/components/display/chip";
 import Link from "@/components/controls/link";
 import { button, link } from "@/components/controls/styles";
-import { getRequest } from "@/data/access/communication-answers";
+import { getRequest } from "@/data/access/communications-answers";
 import { WEEKDAY_NAMES, addDays, longDay, monthDay, shortDay, weekdayOf } from "@/data/communications/days";
 import { REQUEST_STATUS_WORDS } from "@/data/communications/model";
 import { JOB_KINDS, JOB_NAMES } from "@/data/communications/request";

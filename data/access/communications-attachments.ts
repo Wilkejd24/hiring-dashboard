@@ -7,7 +7,7 @@ import { can } from "@/data/identity/permissions";
 import { getFileStore } from "@/data/platform/files";
 import { saveAttachmentsTx } from "./attachment-save";
 import { deleteAttachmentFiles } from "./attachment-uploads";
-import { change, REQUEST_GONE } from "./communication-requests";
+import { change, REQUEST_GONE } from "./communications-requests";
 import { Refusal } from "./communications";
 import { withAccess, type Actor } from "./index";
 import { viewerOfTx } from "./request-viewer";

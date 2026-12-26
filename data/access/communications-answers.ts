@@ -14,7 +14,7 @@ import { askerName, findJob, listDoneSince, listNotes, listOpenJobs, lockRequest
 import { communicationJob, communicationRequest, communicationRequestNote } from "@/data/communications/schema";
 import type { DesignStep } from "@/data/communications/design";
 import { listDesignJobs, stepOf } from "@/data/communications/work";
-import { after, answerBy, answerTx, change, hasNews, lockWaitingTx, read, REQUEST_CHANGED, REQUEST_GONE, stampOf } from "./communication-requests";
+import { after, answerBy, answerTx, change, hasNews, lockWaitingTx, read, REQUEST_CHANGED, REQUEST_GONE, stampOf } from "./communications-requests";
 import { readDesignTx, type DesignView } from "./communications-design";
 import { cleanItem, handles, invalid, putOnPlanTx, Refusal } from "./communications";
 import { withAccess, type Actor, type UserActor } from "./index";

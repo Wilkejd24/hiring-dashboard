@@ -1,7 +1,7 @@
 // Made-up Receipts, Communications and portal data. hiring.seed.ts calls it where the modules exist.
 import { sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
-import { sendRequest } from "@/data/access/communication-requests";
+import { sendRequest } from "@/data/access/communications-requests";
 import { addItem, getAddForm } from "@/data/access/communications";
 import { savePortalLink, savePortalNotice } from "@/data/access/portal";
 import { addAccount, addChartYear } from "@/data/access/receipts-setup";

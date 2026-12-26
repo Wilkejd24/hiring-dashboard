@@ -23,7 +23,7 @@ import { blankAnswers, JOB_KINDS, LINES_MAX, type JobKind } from "@/data/communi
 import { findJob, listDraftsToCheck, lockRequestTx, requestForItem, type RequestRow } from "@/data/communications/request-queries";
 import { communicationDesignWork, communicationJob, communicationRequest } from "@/data/communications/schema";
 import { listDesignJobs, stepOf, type DesignJobNow } from "@/data/communications/work";
-import { change, read, REQUEST_GONE } from "./communication-requests";
+import { change, read, REQUEST_GONE } from "./communications-requests";
 import { changed, handles, invalid, ITEM_GONE, Refusal } from "./communications";
 import type { Actor, UserActor } from "./index";
 import { isId } from "@/data/core/ids";
