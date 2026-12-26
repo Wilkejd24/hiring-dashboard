@@ -277,7 +277,7 @@ const OPEN_TYPES = [
   // "onboarding" is the New hires list, with no one record; listNewHires applies the limit to each hire itself.
   "access_log", "applicant_link", "automatic_email", "calendar_connection", "communication_item", "communication_plan", "communication_request", "communication_setup", "company_file", "comparison", "inbound_email", "intake_attempt", "interview_template", "message_release", "planning_center_event",
   "message_template", "onboarding", "onboarding_good_to_know", "onboarding_reminders", "onboarding_template", "portal_link", "portal_notice", "purge_run", "receipt", "receipt_file", "receipt_hand_in", "receipt_move", "receipt_move_file", "receipt_person", "receipt_place", "receipt_setup", "receipt_spending", "receipt_trip", "records", "report", "scheduling_settings", "settings",
-  "staff_calendar_connection", "system", "user", "website_kit",
+  "staff_calendar_connection", "system", "time_off", "time_off_setup", "user", "website_kit",
 ];
 
 it("classifies every record type the data access layer uses", () => {
