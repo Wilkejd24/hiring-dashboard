@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { DOCUMENT_ACCEPT, DOCUMENT_HINT } from "@/src/core/document-types";
 import type { NewHireDetails } from "@/src/hiring/new-hire-details-seal";
+import { FieldError } from "../../../field-error";
+import { control as inputClass } from "../../../field-styles";
 
 /**
  * E08-REQ-40..45, 39: the new hire's task forms, phone first (one column, 16px text so iOS doesn't zoom, 44px
@@ -15,7 +17,6 @@ import type { NewHireDetails } from "@/src/hiring/new-hire-details-seal";
 
 type Answer = { ok: true } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
 
-const inputClass = "block min-h-11 w-full rounded-(--radius) border border-border bg-surface px-3 py-2 text-base text-text placeholder:text-text-muted hover:border-border-strong focus:border-brand aria-[invalid=true]:border-danger-solid";
 const submitClass =
   "min-h-11 w-full rounded-(--radius) border border-accent bg-accent px-4 text-base font-semibold text-white enabled:hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto";
 
@@ -49,14 +50,6 @@ function usePost(taskId: string) {
     }
   }
   return { fields, error, pending, saved, send };
-}
-
-function FieldError({ id, message }: { id: string; message?: string }) {
-  return message ? (
-    <p id={id} role="alert" className="mt-1 border-l-4 border-danger-solid pl-2 text-sm font-semibold text-text">
-      {message}
-    </p>
-  ) : null;
 }
 
 function FormError({ message }: { message: string | null }) {

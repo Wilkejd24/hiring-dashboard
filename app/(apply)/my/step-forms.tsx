@@ -9,6 +9,8 @@ import { BODY_TOO_LARGE, filesTooLarge } from "@/src/hiring/intake-form";
 import { FILE_UNREADABLE, unreadableFileFields } from "@/src/hiring/form-files";
 import { AssessmentFields, assessmentValues, dropEmptyFiles } from "../assessment-fields";
 import { readDraft, writeDraft } from "./drafts";
+import { FieldError } from "../field-error";
+import { control as input } from "../field-styles";
 
 /**
  * E04-REQ-30, 33, 34: the intro video and assessments steps on the
@@ -19,18 +21,8 @@ import { readDraft, writeDraft } from "./drafts";
 
 type Answer = { ok: true } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
 
-const input = "block min-h-11 w-full rounded-(--radius) border border-border bg-surface px-3 py-2 text-base text-text placeholder:text-text-muted hover:border-border-strong focus:border-brand aria-[invalid=true]:border-danger-solid";
 const submitClass =
   "min-h-11 w-full rounded-(--radius) border border-accent bg-accent px-4 text-base font-semibold text-white enabled:hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto";
-
-function FieldError({ id, message }: { id: string; message?: string }) {
-  if (!message) return null;
-  return (
-    <p id={id} role="alert" className="mt-1 border-l-4 border-danger-solid pl-2 text-sm font-semibold text-text">
-      {message}
-    </p>
-  );
-}
 
 function FormError({ message, testId }: { message: string | null; testId: string }) {
   if (!message) return null;
