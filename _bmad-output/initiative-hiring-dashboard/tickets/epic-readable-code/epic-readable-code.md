@@ -23,3 +23,6 @@ Production has real data and there is no hurry: each part is a PR of its own, te
 
 ## Noticed on the way, for the move
 - The first-name one-liner exists five times: `firstNameOf` in onboarding, `communications/week.ts`, two files under `roles/`, `src/access/today.ts`. One shared place, if they behave the same.
+- `actor()` and `guarded()` are written again in the message, step, share link and bulk actions, and in keep-in-mind and records; the "Couldn't reach" and "Couldn't save" lines repeat in several files.
+- The hiring, comms and receipts schemas each keep their own `utc` column helper; `src/core/column-types.ts` has one.
+- Every icon in `app/ui/icons.tsx` is sent to every page. An icon only one screen uses could live beside that screen, which needs a line in DESIGN.md.
