@@ -305,3 +305,5 @@ Checks: `hq/tools/specs-lanes.sh` runs named browser specs in two lanes, each wi
 2026-12-26: #382 live. #383 (access gate, leaving, today, perf script split) compared line by line with main, passed 2,767 tests and 34 specs, merged. Only test files are left over 300 lines (PR 4, same thread).
 
 2026-12-26: #383 live. #384 (scratch-database helper with a retry, six longest test files split) passed 2,767 tests, same names and 10,320 checks as before, merged. The move (epic 25, step 3) is given to the same thread. Until it is merged, open no other build: it touches nearly every import.
+
+2026-12-26: #384 live. #385, the move (src/ to data/, shared files to components/, 667 renames), checked line by line, in full testing with all 104 specs. PR 6 is being prepared behind it: shared pieces still beside one screen (hq/tools/shared.py counts them; roles/ui.tsx is used by 136 files) and the repeats in epic 25.
