@@ -2,37 +2,33 @@ import { fieldErrors } from "@/src/core/errors";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { assertNotArchivedTx } from "@/src/hiring/archive";
 import { applicationIdSchema } from "@/src/hiring/candidates";
+import { addTaskTx, editTaskTx, markTaskDoneTx, skipTaskTx, type TaskChange } from "@/src/hiring/onboarding-tasks";
 import {
-  addTaskTx,
   cancelOnboardingSchema,
-  cancelOnboardingTx,
-  changeStartDateSchema,
-  changeStartDateTx,
   checklistTaskSchema,
   doneTaskSchema,
-  editTaskTx,
+  skipTaskSchema,
+  startOnboardingSchema,
+} from "@/src/hiring/onboarding-task-input";
+import { cancelOnboardingTx, startOnboardingTx, type OnboardingCancelled, type OnboardingStarted } from "@/src/hiring/onboarding";
+import {
+  changeStartDateSchema,
+  changeStartDateTx,
   getOnboardingTx,
-  getOnboardingViewTx,
   hirePrepTx,
-  markTaskDoneTx,
+  type HirePrep,
+  type OnboardingSummary,
+  type StartDateChange,
+} from "@/src/hiring/hire-start-date";
+import { getOnboardingViewTx, type OnboardingView } from "@/src/hiring/onboarding-view";
+import {
   markWelcomeSentTx,
   saveWelcomeDetailsTx,
   welcomeDetailsSchema,
   welcomeSendContextTx,
-  skipTaskSchema,
-  skipTaskTx,
-  startOnboardingSchema,
-  startOnboardingTx,
-  taskApplicationIdTx,
-  type HirePrep,
-  type OnboardingCancelled,
-  type OnboardingStarted,
-  type OnboardingSummary,
-  type OnboardingView,
-  type StartDateChange,
-  type TaskChange,
   type WelcomeSaved,
-} from "@/src/hiring/onboarding";
+} from "@/src/hiring/onboarding-welcome";
+import { taskApplicationIdTx } from "@/src/hiring/onboarding-lock";
 import { previewContextTx, welcomeViewTx, type WelcomeView } from "@/src/hiring/hire-page";
 import { hireTasksTx, type HireTaskView } from "@/src/hiring/new-hire-task-views";
 import { activeWelcomeTemplateTx, ensureWelcomeTemplateTx } from "@/src/comms/templates";

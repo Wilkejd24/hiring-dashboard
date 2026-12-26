@@ -3,7 +3,7 @@ import * as z from "zod";
 import type { Tx } from "@/src/platform/db";
 import { applicationIdSchema } from "./candidates";
 import { appendHistoryTx } from "./history";
-import { createOnboardingTx, startDateField } from "./onboarding";
+import { createOnboardingTx, startDateField } from "./hire-start-date";
 import { HiringInputError } from "./errors";
 import {
   applicationRatings,

@@ -8,7 +8,7 @@ import { chipClass } from "@/app/ui/chip";
 import { Check } from "@/app/ui/icons";
 import type { TemplateOption } from "@/src/access/messages";
 import type { NewHire } from "@/src/access/onboarding-staff";
-import type { TaskView } from "@/src/hiring/onboarding";
+import type { TaskView } from "@/src/hiring/onboarding-view";
 import { HIRE_TASK_KIND_LABELS } from "@/src/hiring/onboarding-labels";
 import { PHASES, dayWords, dueChip, longDayWords, monthDayWords, phaseOf, type PhaseKey } from "@/src/hiring/onboarding-model";
 import { addDays } from "@/src/hiring/start-date";

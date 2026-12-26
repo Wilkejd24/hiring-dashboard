@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { churchDate } from "@/src/core/church-date";
-import { getOnboardingViewTx, type OnboardingView } from "@/src/hiring/onboarding";
+import { getOnboardingViewTx, type OnboardingView } from "@/src/hiring/onboarding-view";
 import { markQuickWordReadTx, quickWordAnswersTx, type QuickWordAnswer } from "@/src/hiring/quick-word";
 import { quickWordKeys } from "@/src/hiring/quick-word-model";
 import { fail, ok, type ActionResult } from "@/src/core/result";

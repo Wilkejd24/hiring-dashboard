@@ -45,7 +45,7 @@ import { fieldErrors } from "@/src/core/errors";
 import { fail, type ActionResult } from "@/src/core/result";
 import type { StageChange } from "@/src/hiring/stage-changes";
 import { candidateSchema } from "@/src/hiring/candidates";
-import type { HirePrep } from "@/src/hiring/onboarding";
+import type { HirePrep } from "@/src/hiring/hire-start-date";
 import { requireStaffSession } from "@/src/identity/session";
 import { errorFields } from "@/src/core/log";
 

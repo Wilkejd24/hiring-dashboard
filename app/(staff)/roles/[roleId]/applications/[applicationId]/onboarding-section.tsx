@@ -1,6 +1,6 @@
 import Link from "@/app/ui/link";
 import { Card } from "@/app/ui/card";
-import type { OnboardingView } from "@/src/hiring/onboarding";
+import type { OnboardingView } from "@/src/hiring/onboarding-view";
 import { button } from "@/app/ui/styles";
 import { formatChurchDate } from "../../../../format";
 
