@@ -38,7 +38,6 @@
   "src/access/applicant.ts": 588,
   "src/access/calendar.ts": 344,
   "src/access/candidates.ts": 468,
-  "src/access/communication-requests.ts": 317,
   "src/access/communications.ts": 506,
   "src/access/documents.ts": 383,
   "src/access/import.ts": 345,

@@ -11,6 +11,7 @@ import { AccessRefusedError } from "@/src/access";
 import { Refused } from "@/app/(staff)/refused";
 import { ROLE_PERMISSIONS } from "@/src/identity/permissions";
 import { accessFor, actorFor, addCandidateOk, addUser, auditEvents, openRole, ownerDb, resetDatabase, signIn } from "./helpers";
+import { requestActions } from "./fixtures/staff-access-requests";
 import { TEST_BASE_URL } from "./test-env";
 
 const request = vi.hoisted(() => ({ cookie: "", kept: [] as unknown[][] }));
@@ -266,6 +267,9 @@ const ROUTES: Record<string, RouteDecision> = {
   "app/(staff)/interviews/confirm/[token]/route.ts": { method: "GET", status: 403 },
   "app/(staff)/interviews/decline/[token]/route.ts": { method: "GET", status: 403 },
   "app/(staff)/my-calendar/connect/route.ts": { method: "POST", status: 403 },
+  "app/(staff)/communications/requests/[id]/files/route.ts": { method: "GET", status: 404 },
+  "app/(staff)/communications/requests/files/[id]/route.ts": { method: "GET", status: 404 },
+  "app/(staff)/communications/requests/upload/route.ts": { method: "POST", status: 404 },
   "app/(staff)/records/export/candidates/[personId]/route.ts": { method: "GET", status: 403 },
   "app/(staff)/records/export/system/route.ts": { method: "GET", status: 403 },
   // Story 21.2: the receipt module is closed here, so there is nothing (receipts-add.test.ts opens it).
@@ -526,24 +530,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     addToPlanAction: () => [{ title: "x", places: [{ placeId: X(), days: ["2027-01-10"] }], notes: "", audience: "", eventId: "" }],
   },
   // Story 22.3: requests are everyone's once the module is open; here it is closed (communication-requests.test.ts).
-  [`${APP}/communications/requests/actions.ts`]: {
-    sendRequestAction: () => [{ what: "x", audience: "x", when: "unsure", date: "", note: "" }],
-    changeRequestAction: () => [X(), "2027-01-05T00:00:00.000Z", { what: "x", audience: "x", when: "unsure", date: "", note: "" }],
-    takeBackRequestAction: () => [X(), "2027-01-05T00:00:00.000Z"],
-    declineRequestAction: () => [X(), "2027-01-05T00:00:00.000Z", "x"],
-    markAnswersSeenAction: () => [[]],
-    sayYesAction: () => [X(), "2027-01-05T00:00:00.000Z", { level: 1, placeIds: [], when: "event", date: "", weeks: "", jobs: [], line: "" }],
-    askTheAskerAction: () => [X(), "2027-01-05T00:00:00.000Z", "x"],
-    writeBackAction: () => [X(), "2027-01-05T00:00:00.000Z", "x"],
-    settleChangeAction: () => [X(), "2027-01-05T00:00:00.000Z", ""],
-    setJobDoneAction: () => [X(), { done: true, link: "" }],
-    saveBriefAction: () => [X(), { version: "x", values: {} }],
-    markSentAction: () => [X(), "x", true],
-    askForFactsAction: () => [X(), "x", "https://example.org"],
-    checkFactsAction: () => [X(), "x", { right: true, note: "" }],
-    addJobAction: () => [X(), "design"],
-    removeJobAction: () => [X()],
-  },
+  [`${APP}/communications/requests/actions.ts`]: requestActions(X),
   [`${APP}/settings/communications/actions.ts`]: {
     connectPlanningCenterAction: () => [{ id: "x", secret: "x" }],
     disconnectPlanningCenterAction: () => [],

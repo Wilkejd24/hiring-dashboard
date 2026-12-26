@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { user } from "@/src/core/schema";
 import type { Db, Tx } from "@/src/platform/db";
+import { listAttachments } from "./attachments";
 import { designNow, waitsForDesign, type BriefFrom, type DesignNow, type DesignStep, type DesignStored, type PlaceDesign } from "./design";
 import { dueOf, nextAhead, type Due } from "./due";
 import type { PlaceIcon } from "./model";
@@ -26,9 +27,10 @@ export async function listDesignJobs(db: Db | Tx, of: { requestIds: string[] } |
     .leftJoin(communicationDesignWork, eq(communicationDesignWork.jobId, communicationJob.id))
     .where(and(eq(communicationJob.kind, "design"), which))
     .orderBy(asc(communicationJob.createdAt), asc(communicationJob.id));
+  const attachments = await listAttachments(db, rows.map((r) => r.request.id));
   return rows.map(({ job, request, design }) => {
     const stored = design as DesignRow | null;
-    const from = { what: request.what, audience: request.audience, onDate: request.onDate, answers: readAnswers(request.answers, request.onDate) };
+    const from = { what: request.what, audience: request.audience, onDate: request.onDate, answers: readAnswers(request.answers, request.onDate), attachments: attachments.filter((a) => a.requestId === request.id) as BriefFrom["attachments"] };
     return { jobId: job.id, requestId: request.id, itemId: request.itemId, doneOn: job.doneOn, stored, from, now: designNow(stored, job, from, today) };
   });
 }

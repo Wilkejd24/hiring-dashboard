@@ -6,6 +6,7 @@ import { user } from "@/src/core/schema";
 import { can, type Permission } from "@/src/identity/permissions";
 import type { Tx } from "@/src/platform/db";
 import { isDay } from "@/src/communications/days";
+import { listAttachments } from "@/src/communications/attachments";
 import {
   BRIEF_TEXT_MAX,
   FILE_TYPES,
@@ -60,6 +61,8 @@ export type DesignView = {
   factsNote: string;
   /** The asker can be asked about the facts: they can open the module, and do not handle requests themselves. */
   askerChecks: boolean;
+  /** Story 22.13: stored files to add to their form, and how many attachments came after the brief went. */
+  files: { count: number; addedSince: number };
   /** For whoever works on it; null for the asker. */
   work: { values: BriefValues; designUrl: string } | null;
 };
@@ -70,6 +73,12 @@ async function asksAbout(tx: Tx, askerId: string) {
   const [asker] = await tx.select().from(user).where(eq(user.id, askerId));
   if (!asker?.active) return false;
   return !can(asker, MANAGE) && can(asker, VIEW);
+}
+
+/** `sentAt`: null unless it is with the design team; "" for one sent before attachments, so all of them came after. */
+async function filesOf(tx: Tx, requestId: string, sentAt: string | null) {
+  const rows = await listAttachments(tx, [requestId]);
+  return { count: rows.filter((r) => r.storageKey).length, addedSince: sentAt === null ? 0 : rows.filter((r) => !sentAt || r.createdAt > new Date(sentAt)).length };
 }
 
 /** The design of a request the caller has already been allowed to read, or null when it has none. */
@@ -93,6 +102,7 @@ export async function readDesignTx(tx: Tx, a: UserActor, row: RequestRow, ownerI
     facts: asked?.facts ?? null,
     factsNote: asked?.factsNote ?? "",
     askerChecks: await asksAbout(tx, row.requestedBy),
+    files: await filesOf(tx, row.id, now.state === "with_design" ? (stored?.brief.sentAt ?? "") : null),
     work: handles(a) || ownerId === a.userId ? { values: now.values, designUrl: await readDesignUrl(tx) } : null,
   };
 }
@@ -193,7 +203,7 @@ export async function markSent(actor: Actor | null, jobId: string, version: stri
     if (d.now.state !== (sent ? "to_send" : "with_design")) throw changed();
     const { values } = d.now;
     // What was on screen when it went is what was sent.
-    if (sent) await writeTx(tx, d, { sentOn: today, firstDraftOn: values.firstDraftOn, finalOn: values.finalOn, brief: { ...d.stored?.brief, values } });
+    if (sent) await writeTx(tx, d, { sentOn: today, firstDraftOn: values.firstDraftOn, finalOn: values.finalOn, brief: { ...d.stored?.brief, values, sentAt: new Date().toISOString() } });
     else await writeTx(tx, d, { sentOn: null, firstDraftOn: null, finalOn: null, draftLink: "", facts: null, factsNote: "" });
     return row.id;
   });
