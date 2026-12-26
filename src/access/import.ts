@@ -11,18 +11,18 @@ import {
 import { MAX_CSV_BYTES, readImportCsv, type ImportFile } from "@/src/core/import-format";
 import { listZip, readZipEntry, ZipReadError } from "@/src/core/import-zip";
 import { fail, ok, type ActionResult } from "@/src/core/result";
+import { assignmentsSchema, importChoicesSchema, zipEntriesSchema } from "@/src/hiring/import-choices";
 import {
-  assignmentsSchema,
   importCandidatesTx,
-  importChoicesSchema,
   importRoleTx,
-  previewImportTx,
-  zipEntriesSchema,
-  type ImportPreview,
   type ImportResult,
+} from "@/src/hiring/import";
+import {
+  previewImportTx,
+  type ImportPreview,
   type PreviewFiles,
   type PreviewRow,
-} from "@/src/hiring/import";
+} from "@/src/hiring/import-preview";
 import type { RoleStatus } from "@/src/hiring/model";
 import { role } from "@/src/hiring/schema";
 import { roleIdSchema } from "@/src/hiring/roles";
