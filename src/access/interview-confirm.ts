@@ -10,8 +10,8 @@ import { errorFields } from "@/src/core/log";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { buildInvite, addressOf, ICS_FILENAME, icsContentType } from "@/src/comms/ics";
 import { messageEmail } from "@/src/comms/email-body";
-import { appBaseUrl, candidateInterviewEmail, eventDescription, interviewSummary, locationText, staffInterviewEmail, type InterviewFacts } from "@/src/comms/interview-emails";
-import { queueSystemMessageTx, SystemMessageInputError, type QueuedSystemMessage } from "@/src/comms/messages";
+import { appBaseUrl, eventDescription, interviewSummary, locationText, type InterviewFacts } from "@/src/comms/interview-emails/event-words"; import { candidateInterviewEmail } from "@/src/comms/interview-emails/to-candidate"; import { staffInterviewEmail } from "@/src/comms/interview-emails/to-staff";
+import { queueSystemMessageTx, SystemMessageInputError, type QueuedSystemMessage } from "@/src/comms/messages/system-send";
 import { answersTx, requiredInterviewersTx } from "@/src/hiring/interview-answers";
 import { readConfirmToken, type ConfirmClaims } from "@/src/hiring/confirm-token";
 import { HiringInputError } from "@/src/hiring/errors";
@@ -24,7 +24,7 @@ import { runAfterResponse } from "@/src/http/after-response";
 import { getDb } from "@/src/platform/db";
 import { sendEmail } from "@/src/platform/email";
 import { teamBusy } from "./team-availability";
-import { deleteEvent, googleErrorKind, GoogleCalendarError, insertEvent } from "@/src/platform/google-calendar";
+import { deleteEvent, insertEvent } from "@/src/platform/google-calendar/events"; import { googleErrorKind, GoogleCalendarError } from "@/src/platform/google-calendar/errors";
 import { automaticTemplateTx } from "@/src/comms/automatic-templates";
 
 /**

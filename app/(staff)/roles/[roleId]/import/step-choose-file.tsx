@@ -1,5 +1,6 @@
 /** Step 1 of the import: choose the CSV file and, if wanted, the Drive folder ZIP. */
-import { IMPORT_COLUMNS, IMPORT_COLUMNS_CSV, MAX_ZIP_FILES, ZIP_LIMIT_LABEL, zipFiles, type ZipEntry } from "@/src/core/import-format";
+import { IMPORT_COLUMNS, IMPORT_COLUMNS_CSV } from "@/src/core/import-format";
+import { MAX_ZIP_FILES, ZIP_LIMIT_LABEL, zipFiles, type ZipEntry } from "@/src/core/import-zip-rules";
 import { ErrorBox, secondaryButton, textButton } from "../../ui";
 import { FilePicker } from "./file-picker";
 import type { Role } from "./import-types";

@@ -11,16 +11,16 @@ import { disconnectOwnCalendar, getTeamCalendars } from "@/src/access/staff-cale
 import { calendarConnection, interview, staffCalendarConnection } from "@/src/hiring/schema";
 import { setAfterResponseForTests } from "@/src/http/after-response";
 import { getDb } from "@/src/platform/db";
+import { connectionAad } from "@/src/platform/google-calendar/church-connection";
 import {
-  connectionAad,
   freshFakeState,
-  GOOGLE_SCOPES,
   readFakeState,
-  setRetryDelaysForTests,
-  teamFreeBusy,
   writeFakeState,
   type FakeState,
-} from "@/src/platform/google-calendar";
+} from "@/src/platform/google-calendar/fake-state";
+import { GOOGLE_SCOPES } from "@/src/platform/google-calendar/scopes";
+import { setRetryDelaysForTests } from "@/src/platform/google-calendar/retrying-transport";
+import { teamFreeBusy } from "@/src/platform/google-calendar/free-busy";
 import { seal } from "@/src/platform/secret-box";
 import { actorFor, addCandidateOk, addUser, auditEvents, openRole, ownerDb, resetDatabase, signIn } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";

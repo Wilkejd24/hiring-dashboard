@@ -3,7 +3,7 @@
 import Link from "@/app/ui/link";
 import { useState } from "react";
 import type { ImportOutcome, ImportPreview } from "@/src/access/import";
-import { distinctValues, namesOutcomes, namesStages, type DistinctValue } from "@/src/core/import-format";
+import { distinctValues, namesOutcomes, namesStages, type DistinctValue } from "@/src/core/import-values";
 import { roleStatusLabel } from "@/src/hiring/model";
 import { ErrorBox, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../ui";
 import { ImportProgress } from "./import-progress";

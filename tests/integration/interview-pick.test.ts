@@ -24,7 +24,7 @@ import { pickableDays } from "@/src/hiring/interview-offers";
 import { defaultSchedulingSettings } from "@/src/hiring/scheduling-settings";
 import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
 import { getDb } from "@/src/platform/db";
-import { GOOGLE_SCOPES, connectionAad, freshFakeState, readFakeState, setMeetPollMsForTests, setRetryDelaysForTests, writeFakeState } from "@/src/platform/google-calendar";
+import { GOOGLE_SCOPES } from "@/src/platform/google-calendar/scopes"; import { connectionAad } from "@/src/platform/google-calendar/church-connection"; import { freshFakeState, readFakeState, writeFakeState } from "@/src/platform/google-calendar/fake-state"; import { setMeetPollMsForTests } from "@/src/platform/google-calendar/events"; import { setRetryDelaysForTests } from "@/src/platform/google-calendar/retrying-transport";
 import { seal } from "@/src/platform/secret-box";
 import { needsReasons, actorFor, addCandidateOk, addUser, auditEvents, clearEmails, openRole, ownerDb, readEmails, resetDatabase, signIn } from "./helpers";
 

@@ -1,6 +1,6 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { document, documentText } from "@/src/core/schema";
-import type { DraftInput } from "@/src/platform/ai";
+import type { DraftInput } from "@/src/platform/ai-writeup-draft";
 import type { Tx } from "@/src/platform/db";
 import { getApplicationTx } from "./candidates";
 import { listNotesTx } from "./notes";

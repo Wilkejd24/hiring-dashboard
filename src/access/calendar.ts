@@ -15,17 +15,12 @@ import {
 import { can } from "@/src/identity/permissions";
 import { user } from "@/src/core/schema";
 import { getDb } from "@/src/platform/db";
-import {
-  connectionAad,
-  exchangeAuthorizationCode,
-  googleConfig,
-  googleErrorFields,
-  googleErrorKind,
-  hasRequiredScopes,
-  revoke,
-  sameText,
-  verifyOAuthCookie,
-} from "@/src/platform/google-calendar";
+import { connectionAad } from "@/src/platform/google-calendar/church-connection";
+import { exchangeAuthorizationCode, revoke } from "@/src/platform/google-calendar/authorization";
+import { googleConfig } from "@/src/platform/google-calendar/settings";
+import { googleErrorFields, googleErrorKind } from "@/src/platform/google-calendar/errors";
+import { hasRequiredScopes } from "@/src/platform/google-calendar/scopes";
+import { sameText, verifyOAuthCookie } from "@/src/platform/google-calendar/oauth-handshake";
 import { open, seal } from "@/src/platform/secret-box";
 
 /**

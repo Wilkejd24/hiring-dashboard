@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { requestedTimeEmail } from "@/src/comms/interview-emails";
+import { requestedTimeEmail } from "@/src/comms/interview-emails/to-staff";
 import { signInEmail } from "@/src/identity/email-templates";
 
 const BRANDED = /background|#[0-9a-f]{6}|<img|max-width|Roboto Mono|uppercase|letter-spacing/i;

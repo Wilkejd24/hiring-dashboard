@@ -2,25 +2,31 @@ import { describe, expect, it } from "vitest";
 import {
   choiceKey,
   distinctValues,
-  IMPORT_COLUMNS,
-  IMPORT_COLUMNS_CSV,
-  indeedTextName,
-  matchFile,
-  MAX_ZIP_BYTES,
-  MAX_ZIP_FILES,
-  nameForms,
-  normalizeName,
-  parseCsv,
   parseImportDate,
   preselectOutcome,
   preselectStage,
   ratingForSort,
+} from "@/src/core/import-values";
+import {
+  IMPORT_COLUMNS,
+  IMPORT_COLUMNS_CSV,
   readImportCsv,
+} from "@/src/core/import-format";
+import {
+  indeedTextName,
+  MAX_ZIP_BYTES,
+  MAX_ZIP_FILES,
   zipEntryBaseName,
   zipFileProblem,
   zipFiles,
   zipLimitProblem,
-} from "@/src/core/import-format";
+} from "@/src/core/import-zip-rules";
+import {
+  matchFile,
+  nameForms,
+  normalizeName,
+} from "@/src/core/import-file-matching";
+import { parseCsv } from "@/src/core/csv";
 import { listZip, readZipEntry, ZipReadError } from "@/src/core/import-zip";
 import { driveCsv, driveZip, zipOf } from "../fixtures/drive-folder";
 

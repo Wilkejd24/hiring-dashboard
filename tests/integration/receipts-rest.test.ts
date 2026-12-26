@@ -24,7 +24,7 @@ import { getHandInSummary, handIn, markPaidBack } from "@/src/access/receipts-ha
 import { addTrip, changeTrip, deleteTrip, getMileage, putBackTrip } from "@/src/access/receipts-mileage";
 import { addAccount, addChartYear, saveMileageRate } from "@/src/access/receipts-setup";
 import { getSpending } from "@/src/access/receipts-spending";
-import { FAKE_RECEIPT, setAiReceiptServiceForTests } from "@/src/platform/ai";
+import { FAKE_RECEIPT, setAiReceiptServiceForTests } from "@/src/platform/ai-receipt-reading";
 import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
 import { NO_FILTERS, SAVED_FILTERS_MAX, matchesFilters } from "@/src/receipts/list-filters";
 import { receipt, receiptHandIn, receiptHandInItem, receiptPerson, receiptTrip } from "@/src/receipts/schema";

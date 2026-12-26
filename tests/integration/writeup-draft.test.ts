@@ -11,11 +11,9 @@ import { document, documentText } from "@/src/core/schema";
 import { WRITEUP_TEXT_MAX } from "@/src/hiring/model";
 import { application, applicationDocument, applicationHistory, candidateWriteup } from "@/src/hiring/schema";
 import { buildDraftInput, DRAFT_DOCUMENTS_MAX, DRAFT_NOTES_MAX } from "@/src/hiring/writeup-draft";
+import { AI_DRAFT_BETA, AI_DRAFT_MODEL, AiDraftError } from "@/src/platform/ai";
 import {
-  AI_DRAFT_BETA,
-  AI_DRAFT_MODEL,
   AI_DRAFT_TEXT_MAX,
-  AiDraftError,
   anthropicDraftService,
   DRAFT_SYSTEM_PROMPT,
   draftUserMessage,
@@ -25,7 +23,7 @@ import {
   type AiDraftService,
   type DraftInput,
   type WriteupDraftTexts,
-} from "@/src/platform/ai";
+} from "@/src/platform/ai-writeup-draft";
 import { getDb } from "@/src/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, ownerDb, resetDatabase } from "./helpers";
 

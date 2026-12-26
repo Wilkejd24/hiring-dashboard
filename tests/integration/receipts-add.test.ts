@@ -17,7 +17,7 @@ import {
   RECEIPT_SYSTEM_PROMPT,
   setAiReceiptServiceForTests,
   type ReceiptInput,
-} from "@/src/platform/ai";
+} from "@/src/platform/ai-receipt-reading";
 import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
 import { sniffPictureOrPdf } from "@/src/core/file-kind";
 import { RECEIPT_FILE_MAX_BYTES, RECEIPT_MAX_FILES } from "@/src/receipts/model";

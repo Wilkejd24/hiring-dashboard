@@ -2,7 +2,7 @@ import { asc, eq, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import type { Tx } from "@/src/platform/db";
 import type { PortalLinkInput, PortalLinkItem, PortalNotice, PortalNoticeInput, PortalPlace } from "./portal-model";
-import { portalLink, portalNotice } from "./schema";
+import { portalLink, portalNotice } from "./portal-schema";
 
 /** Story 19.3: the portal home's links and notice, inside a transaction. src/access/portal.ts decides who may. */
 

@@ -23,7 +23,7 @@ import { checkDocumentFile, checkResultFile, type DocumentMediaType } from "@/sr
 import { findLinkTx, hashToken, isTokenShaped, linkState } from "@/src/hiring/applicant-links";
 import { assessmentFileField, assessmentKeys, checkAssessments, type AssessmentKey } from "@/src/hiring/assessments";
 import { getDb } from "@/src/platform/db";
-import { CHURCH_NAME, renderAutoEmail } from "@/src/comms/automatic-emails";
+import { CHURCH_NAME } from "@/src/comms/automatic-emails/fields"; import { renderAutoEmail } from "@/src/comms/automatic-emails/render";
 import { automaticTemplateTx } from "@/src/comms/automatic-templates";
 import { asStoredFile, deleteStored, storeUploads, type CheckedUpload } from "./stored-files";
 import { canEmailLinks, emailLinkTx, sendAfterResponse, withApplicantAccess, type LinkEmail } from "./applicant";

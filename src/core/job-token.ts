@@ -8,6 +8,8 @@
  * short secret fails closed.
  */
 
+import { fromBase64Url, toBase64Url } from "./base64url";
+
 export const JOB_TOKEN_SECONDS = 60;
 
 export const jobs = ["text_sweep", "purge", "message_release", "onboarding_reminders", "interview_sync", "posts_write"] as const;
@@ -20,22 +22,6 @@ const encoder = new TextEncoder();
 function secretFrom(value: string | undefined): string {
   if (!value || value.length < MIN_SECRET_LENGTH) throw new Error("FILE_LINK_SECRET is not set (at least 32 characters).");
   return value;
-}
-
-function toBase64Url(bytes: Uint8Array): string {
-  let binary = "";
-  for (const b of bytes) binary += String.fromCharCode(b);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-function fromBase64Url(text: string): Uint8Array<ArrayBuffer> | null {
-  if (!/^[A-Za-z0-9_-]+$/.test(text)) return null;
-  try {
-    const binary = atob(text.replace(/-/g, "+").replace(/_/g, "/"));
-    return Uint8Array.from(binary, (c) => c.charCodeAt(0));
-  } catch {
-    return null;
-  }
 }
 
 async function keyFor(secret: string): Promise<CryptoKey> {

@@ -6,7 +6,7 @@ import { churchDate } from "@/src/core/church-date";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { storageDeletion } from "@/src/hiring/schema";
 import { can } from "@/src/identity/permissions";
-import { AI_DRAFT_MODEL, AiReceiptError, getAiReceiptService, type ReceiptInputFile } from "@/src/platform/ai";
+import { AI_DRAFT_MODEL } from "@/src/platform/ai"; import { AiReceiptError, getAiReceiptService, type ReceiptInputFile } from "@/src/platform/ai-receipt-reading";
 import { getDb, type Tx } from "@/src/platform/db";
 import { getFileStore } from "@/src/platform/files";
 import { listAccounts, listChartYears, type Account } from "@/src/receipts/accounts";

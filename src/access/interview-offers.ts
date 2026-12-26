@@ -9,8 +9,8 @@ import { hiringResult, permissionFirst } from "./roles";
 import { EMAIL_NOT_CONFIGURED } from "./steps";
 import { recordAuditEvent } from "@/src/core/audit";
 import { fail, ok, type ActionResult } from "@/src/core/result";
-import { offerInterviewEmail, withdrawnInterviewEmail } from "@/src/comms/interview-emails";
-import { queueSystemMessageTx, SystemMessageInputError } from "@/src/comms/messages";
+import { offerInterviewEmail, withdrawnInterviewEmail } from "@/src/comms/interview-emails/to-candidate";
+import { queueSystemMessageTx, SystemMessageInputError } from "@/src/comms/messages/system-send";
 import { assertNotArchivedTx } from "@/src/hiring/archive";
 import { HiringInputError } from "@/src/hiring/errors";
 import { issueLinkTx } from "@/src/hiring/applicant-links";
@@ -20,7 +20,7 @@ import { interviewTypeLabel, readSchedulingSettingsTx } from "@/src/hiring/sched
 import { applicationIdSchema } from "@/src/hiring/candidates";
 import { interview, interviewInterviewer } from "@/src/hiring/schema";
 import { getDb } from "@/src/platform/db";
-import { GoogleCalendarError } from "@/src/platform/google-calendar";
+import { GoogleCalendarError } from "@/src/platform/google-calendar/errors";
 import { slotWindow } from "@/src/hiring/slots";
 import { automaticTemplateTx } from "@/src/comms/automatic-templates";
 

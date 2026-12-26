@@ -10,7 +10,7 @@ import { postsView } from "@/src/hiring/role-posts-view";
 import { moneyAmounts } from "@/src/hiring/role-posts-check";
 import { role, rolePosts } from "@/src/hiring/schema";
 import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
-import { AiDraftError, anthropicPostsService, fakePostsService, setAiPostsServiceForTests, type AiPostsService, type PostsInput } from "@/src/platform/ai";
+import { AiDraftError } from "@/src/platform/ai"; import { anthropicPostsService, fakePostsService, setAiPostsServiceForTests, type AiPostsService, type PostsInput } from "@/src/platform/ai-job-posts";
 import { getDb } from "@/src/platform/db";
 import { actorFor, addUser, auditEvents, openRole, ownerDb, resetDatabase } from "./helpers";
 

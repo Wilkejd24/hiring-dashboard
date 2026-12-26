@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import { v7 as uuidv7 } from "uuid";
 import type { TemplateOption } from "@/src/access/messages";
 import { unfilledFillIns } from "@/src/comms/fill-ins";
-import type { MessageDraft } from "@/src/comms/messages";
+import type { MessageDraft } from "@/src/comms/messages/templates";
 import { cancelMessageAction, draftMessageAction } from "../message-actions";
 import { announceSaved, Dialog, ErrorBox, inputClass, primaryButton, secondaryButton, useUnsavedGuard } from "../ui";
 import { bulkSendAction } from "./bulk-actions";

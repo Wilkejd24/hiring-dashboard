@@ -7,7 +7,8 @@ import {
   importStepSchema,
   previewImport,
 } from "@/src/access/import";
-import { MAX_CSV_BYTES, MAX_ZIP_BYTES, ZIP_LIMIT_LABEL } from "@/src/core/import-format";
+import { MAX_CSV_BYTES } from "@/src/core/import-format";
+import { MAX_ZIP_BYTES, ZIP_LIMIT_LABEL } from "@/src/core/import-zip-rules";
 import { extractDocumentText } from "@/src/access/text-extraction";
 import { fail, type ActionResult } from "@/src/core/result";
 import { runAfterResponse } from "@/src/http/after-response";

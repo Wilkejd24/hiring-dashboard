@@ -4,7 +4,7 @@ import { churchDate } from "@/src/core/church-date";
 import { fieldErrors } from "@/src/core/errors";
 import { deletePortalLinkTx, listPortalLinks, movePortalLinkTx, readPortalNotice, removePortalNoticeTx, savePortalLinkTx, savePortalNoticeTx } from "@/src/core/portal";
 import { httpsAddress, portalLinkSchema, portalNoticeSchema, type PortalLinkItem, type PortalNotice } from "@/src/core/portal-model";
-import { portalNotice } from "@/src/core/schema";
+import { portalNotice } from "@/src/core/portal-schema";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { getDb } from "@/src/platform/db";
 import { assertAccess, isAccessRefused, withAccess, type Actor, type UserActor } from "./index";

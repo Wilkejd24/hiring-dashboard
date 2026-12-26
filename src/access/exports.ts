@@ -1,6 +1,7 @@
 import * as z from "zod";
 import { zipStream } from "@/src/core/zip-stream";
-import { candidateRecordTx, candidateZipEntries, candidateZipName, type CandidateRecord, type OpenStoredFile } from "@/src/records/candidate-export";
+import { candidateRecordTx, type CandidateRecord } from "@/src/records/candidate-export";
+import { candidateZipEntries, candidateZipName, type OpenStoredFile } from "@/src/records/candidate-zip";
 import { systemSnapshotTx, systemZipEntries, systemZipName, type SystemSnapshot } from "@/src/records/system-export";
 import { can } from "@/src/identity/permissions";
 import { getActorStateTx } from "@/src/identity/users";

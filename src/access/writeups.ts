@@ -4,7 +4,8 @@ import { applicationIdSchema } from "@/src/hiring/candidates";
 import { draftInputTx } from "@/src/hiring/writeup-draft";
 import { saveWriteupTx, WRITE_SOMETHING_FIRST, writeupSchema, type WriteupSaved, type WriteupView } from "@/src/hiring/writeups";
 import { APPLICATION_NOT_FOUND } from "./candidates";
-import { AiDraftError, getAiDraftService, type WriteupDraftTexts } from "@/src/platform/ai";
+import { AiDraftError } from "@/src/platform/ai";
+import { getAiDraftService, type WriteupDraftTexts } from "@/src/platform/ai-writeup-draft";
 import { withAccess, type Actor } from "./index";
 import { hiringResult, permissionFirst } from "./roles";
 
@@ -19,7 +20,7 @@ import { hiringResult, permissionFirst } from "./roles";
 
 export type { WriteupView, WriteupDraftTexts };
 /** E03-REQ-12: whether Draft with AI is offered (an Anthropic key is set). */
-export { aiDraftAvailable } from "@/src/platform/ai";
+export { aiDraftAvailable } from "@/src/platform/ai-writeup-draft";
 
 export const AI_DRAFT_FAILED = "The draft didn't work. Try again, or write it yourself.";
 export const AI_DRAFT_UNAVAILABLE = "AI drafting isn't set up.";

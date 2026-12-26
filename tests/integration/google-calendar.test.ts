@@ -10,32 +10,31 @@ import {
   FAKE_CODE,
   FAKE_REFRESH_TOKEN,
   FAKE_ROTATED_REFRESH_TOKEN,
-  GOOGLE_SCOPES,
-  GoogleCalendarError,
-  accessToken,
+  readFakeState,
+  writeFakeState,
+  freshFakeState,
+} from "@/src/platform/google-calendar/fake-state";
+import { GOOGLE_SCOPES, hasRequiredScopes } from "@/src/platform/google-calendar/scopes";
+import { GoogleCalendarError, googleErrorFields, type GoogleOAuthError } from "@/src/platform/google-calendar/errors";
+import { accessToken, connectionAad } from "@/src/platform/google-calendar/church-connection";
+import {
   authorizeUrl,
-  codeChallengeFor,
-  connectionAad,
-  emailFromIdToken,
   exchangeAuthorizationCode,
-  freeBusy,
-  googleErrorFields,
-  type GoogleOAuthError,
-  hasRequiredScopes,
+  revoke,
+} from "@/src/platform/google-calendar/authorization";
+import {
+  codeChallengeFor,
+  emailFromIdToken,
   oauthCookieFrom,
   oauthCookieHeader,
   randomUrlToken,
-  readFakeState,
-  redirectUri,
-  revoke,
-  setGoogleCalendarServiceForTests,
-  setRetryDelaysForTests,
   signOAuthCookie,
   verifyOAuthCookie,
-  writeFakeState,
-  freshFakeState,
-  type GoogleTransport,
-} from "@/src/platform/google-calendar";
+} from "@/src/platform/google-calendar/oauth-handshake";
+import { freeBusy } from "@/src/platform/google-calendar/free-busy";
+import { redirectUri } from "@/src/platform/google-calendar/settings";
+import { setGoogleCalendarServiceForTests, setRetryDelaysForTests } from "@/src/platform/google-calendar/retrying-transport";
+import { type GoogleTransport } from "@/src/platform/google-calendar/transport";
 import { open, seal } from "@/src/platform/secret-box";
 import { addUser, auditEvents, ownerDb, resetDatabase } from "./helpers";
 

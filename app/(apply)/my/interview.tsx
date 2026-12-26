@@ -1,4 +1,4 @@
-import { phoneLine } from "@/src/comms/interview-emails";
+import { phoneLine } from "@/src/comms/interview-emails/event-words";
 import type { ApplicantInterview } from "@/src/access/applicant";
 import { button } from "@/app/ui/styles";
 import { CHURCH_TIME_ZONE } from "../../(staff)/format";

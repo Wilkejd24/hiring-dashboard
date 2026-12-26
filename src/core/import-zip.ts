@@ -1,5 +1,5 @@
 import { unzipSync } from "fflate";
-import type { ZipEntry } from "./import-format";
+import type { ZipEntry } from "./import-zip-rules";
 
 /**
  * Reads the import ZIP with fflate (AD-22): the listing comes from the ZIP's

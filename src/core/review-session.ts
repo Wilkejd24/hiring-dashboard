@@ -15,6 +15,10 @@
  * short secret fails closed (throws).
  */
 
+import { fromBase64Url, toBase64Url } from "./base64url";
+
+export { toBase64Url };
+
 export const LINK_TOKEN_BYTES = 32;
 /** base64url of 32 bytes, no padding. */
 export const LINK_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
@@ -37,22 +41,6 @@ const encoder = new TextEncoder();
 function secretFrom(value: string | undefined): string {
   if (!value || value.length < MIN_SECRET_LENGTH) throw new Error("FILE_LINK_SECRET is not set (at least 32 characters).");
   return value;
-}
-
-export function toBase64Url(bytes: Uint8Array): string {
-  let binary = "";
-  for (const b of bytes) binary += String.fromCharCode(b);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-function fromBase64Url(text: string): Uint8Array<ArrayBuffer> | null {
-  if (!/^[A-Za-z0-9_-]+$/.test(text)) return null;
-  try {
-    const binary = atob(text.replace(/-/g, "+").replace(/_/g, "/"));
-    return Uint8Array.from(binary, (c) => c.charCodeAt(0));
-  } catch {
-    return null;
-  }
 }
 
 /** AD-24: a new share link token, 256 random bits as 43 base64url characters. */

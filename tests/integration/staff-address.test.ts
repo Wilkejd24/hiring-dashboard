@@ -17,7 +17,7 @@ import { createAuth } from "@/src/identity/auth";
 import { handleAuthRequest } from "@/src/identity/auth-routes";
 import { requestSignInLink } from "@/src/identity/sign-in";
 import { getDb } from "@/src/platform/db";
-import { redirectUri } from "@/src/platform/google-calendar";
+import { redirectUri } from "@/src/platform/google-calendar/settings";
 import worker from "@/worker";
 import { actorFor, addCandidateOk, addUser, clearEmails, linkFrom, openRole, readEmails, resetDatabase } from "./helpers";
 import openNext from "./stubs/open-next-worker";

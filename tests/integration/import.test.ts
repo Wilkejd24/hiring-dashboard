@@ -9,7 +9,7 @@ import { searchCandidates } from "@/src/access/search";
 import { changeRoleStatus, createRole, getRole, saveStages } from "@/src/access/roles";
 import { AccessRefusedError } from "@/src/access";
 import { documentMediaTypes, MAX_DOCUMENT_BYTES } from "@/src/core/document-types";
-import { MAX_ZIP_BYTES, SKIP_STAGE } from "@/src/core/import-format";
+import { MAX_ZIP_BYTES } from "@/src/core/import-zip-rules"; import { SKIP_STAGE } from "@/src/core/import-values";
 import { document, documentText, person } from "@/src/core/schema";
 import { application, applicationDocument, applicationHistory } from "@/src/hiring/schema";
 import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";

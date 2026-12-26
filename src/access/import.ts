@@ -5,12 +5,10 @@ import { htmlToText } from "@/src/core/html-text";
 import {
   indeedTextName,
   isHtmlName,
-  MAX_CSV_BYTES,
-  readImportCsv,
   zipLimitProblem,
-  type ImportFile,
   type ZipEntry,
-} from "@/src/core/import-format";
+} from "@/src/core/import-zip-rules";
+import { MAX_CSV_BYTES, readImportCsv, type ImportFile } from "@/src/core/import-format";
 import { listZip, readZipEntry, ZipReadError } from "@/src/core/import-zip";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import {

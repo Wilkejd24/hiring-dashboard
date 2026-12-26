@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { answerKeys, stepKeys, type Progress, type ProgressItem, type ProgressState } from "@/src/core/getting-started-model";
-import { gettingStarted } from "@/src/core/schema";
+import { gettingStarted } from "@/src/core/portal-schema";
 import { getDb } from "@/src/platform/db";
 import type { UserActor } from "./index";
 

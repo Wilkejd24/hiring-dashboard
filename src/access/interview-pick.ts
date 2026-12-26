@@ -2,7 +2,7 @@ import { sendAsks, whoMaySeeTx, type Ask } from "./interview-asks";
 import { requiredInterviewersTx } from "@/src/hiring/interview-answers";
 import { eq } from "drizzle-orm";
 import { errorFields } from "@/src/core/log";
-import { placeLine } from "@/src/comms/interview-emails";
+import { placeLine } from "@/src/comms/interview-emails/event-words";
 import { runAfterResponse } from "@/src/http/after-response";
 import { interviewContextTx, lockInterviewersTx, staffByIdsTx, type StaffChoice } from "@/src/hiring/interviews";
 import {
@@ -18,7 +18,7 @@ import { readSchedulingSettingsTx, type SchedulingSettings } from "@/src/hiring/
 import { interview, role } from "@/src/hiring/schema";
 import { slotWindow, type BusyInterval } from "@/src/hiring/slots";
 import { getDb, type Tx } from "@/src/platform/db";
-import { googleErrorKind, GoogleCalendarError } from "@/src/platform/google-calendar";
+import { googleErrorKind, GoogleCalendarError } from "@/src/platform/google-calendar/errors";
 import { teamBusy } from "./team-availability";
 import { recordCappedRefusal, withApplicantAccess } from "./applicant";
 import { calendarStateTx, type CalendarState } from "./interviews";

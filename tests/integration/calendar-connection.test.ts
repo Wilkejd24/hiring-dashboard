@@ -13,13 +13,13 @@ import {
   FAKE_CODE,
   FAKE_EMAIL,
   FAKE_REFRESH_TOKEN,
-  GOOGLE_SCOPES,
-  connectionAad,
   freshFakeState,
   readFakeState,
-  signOAuthCookie,
   writeFakeState,
-} from "@/src/platform/google-calendar";
+} from "@/src/platform/google-calendar/fake-state";
+import { GOOGLE_SCOPES } from "@/src/platform/google-calendar/scopes";
+import { connectionAad } from "@/src/platform/google-calendar/church-connection";
+import { signOAuthCookie } from "@/src/platform/google-calendar/oauth-handshake";
 import { open } from "@/src/platform/secret-box";
 import { actorFor, addUser, auditEvents, ownerDb, resetDatabase, signIn } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
@@ -397,7 +397,7 @@ describe("no secret anywhere (E14-REQ-08, INV-9, INV-10)", () => {
     await connectThrough(cookies.hm);
     await comeBack(cookies.hm, undefined, { code: FAKE_CODE, state: "x" });
     await writeFakeState({ ...(await readFakeState()), revokeStatus: 500, revoked: false });
-    const { freeBusy } = await import("@/src/platform/google-calendar");
+    const { freeBusy } = await import("@/src/platform/google-calendar/free-busy");
     await freeBusy(new Date(), new Date());
     await disconnectCalendar(actorFor(hm));
 

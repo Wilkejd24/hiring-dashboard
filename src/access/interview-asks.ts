@@ -5,7 +5,7 @@ import { isRecordAllowed } from "./role-limit";
 import { staffBaseUrl } from "@/src/core/addresses";
 import { user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
-import { requestedTimeEmail } from "@/src/comms/interview-emails";
+import { requestedTimeEmail } from "@/src/comms/interview-emails/to-staff";
 import { errorFields } from "@/src/core/log";
 import { confirmExpiry, signConfirmToken } from "@/src/hiring/confirm-token";
 import type { StaffChoice } from "@/src/hiring/interviews";

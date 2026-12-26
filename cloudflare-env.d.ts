@@ -27,7 +27,7 @@ interface CloudflareEnv {
   TURNSTILE_SECRET_KEY?: string;
   /** Turnstile site key (public), shown in the apply page's widget. */
   TURNSTILE_SITE_KEY?: string;
-  /** Google OAuth client ID (Internal app, Web application) for Settings > Calendar (Epic 14). Read only by src/platform/google-calendar.ts. Unset: the tab says Google Calendar isn't set up. */
+  /** Google OAuth client ID (Internal app, Web application) for Settings > Calendar (Epic 14). Read only by src/platform/google-calendar/. Unset: the tab says Google Calendar isn't set up. */
   GOOGLE_CLIENT_ID?: string;
   /** Google OAuth client secret for the same client. Secret; never logged. Unset: the tab says Google Calendar isn't set up. */
   GOOGLE_CLIENT_SECRET?: string;
