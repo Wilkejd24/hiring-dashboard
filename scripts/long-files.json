@@ -1,5 +1,4 @@
 {
-  "tests/e2e/onboarding.spec.ts": 409,
   "tests/e2e/profile.spec.ts": 406,
   "tests/e2e/steps.spec.ts": 445,
   "tests/e2e/usability.spec.ts": 481
