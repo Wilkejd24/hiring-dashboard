@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { acceptsByName, DOCUMENT_ACCEPT } from "@/src/core/document-types";
-import { addCandidateAction, type AddCandidateState } from "../actions";
+import { addCandidateAction, type AddCandidateState } from "../candidate-actions";
 import { EmailInput, PhoneInput } from "@/app/ui/contact-inputs";
 import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton, useUnsavedGuard, useChanged } from "../ui";
 

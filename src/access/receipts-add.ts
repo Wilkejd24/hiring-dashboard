@@ -3,9 +3,7 @@ import { PDFDocument } from "pdf-lib";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import { churchDate } from "@/src/core/church-date";
-import { errorFields } from "@/src/core/log";
 import { fail, ok, type ActionResult } from "@/src/core/result";
-import { storageDeletedTx, storageDeleteFailedTx } from "@/src/hiring/storage-deletions";
 import { storageDeletion } from "@/src/hiring/schema";
 import { can } from "@/src/identity/permissions";
 import { AI_DRAFT_MODEL } from "@/src/platform/ai"; import { AiReceiptError, getAiReceiptService, type ReceiptInputFile } from "@/src/platform/ai-receipt-reading";
@@ -14,7 +12,7 @@ import { getFileStore } from "@/src/platform/files";
 import { listAccounts, listChartYears, type Account } from "@/src/receipts/accounts";
 import { pickChartYear, yearOfDate } from "@/src/receipts/chart-year";
 import { closeIfEmptyTx, lockHandInOfTx, notesFor, putBackTx } from "@/src/receipts/hand-in";
-import { sniffReceiptFile, type ReceiptMediaType } from "@/src/receipts/file-kind";
+import { sniffPictureOrPdf, type PictureOrPdfType } from "@/src/core/file-kind";
 import { readSavedFilters, savedFilterSchema, SAVED_FILTER_NAME_MAX, SAVED_FILTERS_MAX, type SavedFilter } from "@/src/receipts/list-filters";
 import { isDate } from "@/src/receipts/mileage";
 import {
@@ -44,6 +42,7 @@ import { readReceiptSettings } from "@/src/receipts/settings";
 import type { Choice, Use } from "@/src/receipts/suggest";
 import { normalizeVendor } from "@/src/receipts/vendor";
 import { assertAccess, withAccess, type Actor, type UserActor } from "./index";
+import { removeStored } from "./remove-stored";
 import { financeInUseTx } from "./receipts-finance";
 
 /**
@@ -53,6 +52,7 @@ import { financeInUseTx } from "./receipts-finance";
  * amount, card digits or file name. Finance's way to a handed-in receipt's files comes with story 21.4.
  */
 
+const FILE_DELETE_FAILED = "receipt.file_delete_failed";
 const isId = (id: string) => z.uuid().safeParse(id).success;
 
 /** `run` for an actor the module is open to; null (nothing found, no event) otherwise. */
@@ -343,32 +343,16 @@ async function pdfPages(bytes: Uint8Array): Promise<number | null> {
   }
 }
 
-/** Deletes stored objects that no row came to hold, or that a delete queued. A failure stays queued for the daily purge. */
-async function removeStored(keys: string[]) {
-  if (keys.length === 0) return;
-  await getDb().insert(storageDeletion).values(keys.map((storageKey) => ({ storageKey }))).onConflictDoNothing();
-  for (const key of keys) {
-    try {
-      await getFileStore().delete(key);
-      await getDb().transaction((tx) => storageDeletedTx(tx, key));
-    } catch (error) {
-      const fields = errorFields(error);
-      console.error("receipt.file_delete_failed", fields);
-      await getDb().transaction((tx) => storageDeleteFailedTx(tx, key, fields.code ?? fields.error)).catch((inner) => console.error("receipt.file_delete_failed", errorFields(inner)));
-    }
-  }
-}
-
 export async function addReceiptFile(actor: Actor | null, input: AddReceiptFile): Promise<ActionResult<AddedReceiptFile>> {
   const { receiptId, fileId, original } = input;
   const gone = () => fail<AddedReceiptFile>("not_found", "This receipt was not found.");
   if (!isId(receiptId) || !isId(fileId)) return gone();
   if (original.byteLength > RECEIPT_FILE_MAX_BYTES) return fail("too_large", RECEIPT_TOO_LARGE);
-  const mediaType: ReceiptMediaType | null = sniffReceiptFile(original);
+  const mediaType: PictureOrPdfType | null = sniffPictureOrPdf(original);
   if (!mediaType) return fail("wrong_type", RECEIPT_WRONG_TYPE);
   const isPdf = mediaType === "application/pdf";
   // The browser's copies are taken only when they are what they say: small JPEGs, of a picture.
-  const copy = (bytes: Uint8Array | null, max: number) => (!isPdf && bytes && bytes.byteLength <= max && sniffReceiptFile(bytes) === "image/jpeg" ? bytes : null);
+  const copy = (bytes: Uint8Array | null, max: number) => (!isPdf && bytes && bytes.byteLength <= max && sniffPictureOrPdf(bytes) === "image/jpeg" ? bytes : null);
   const readable = copy(input.readable, RECEIPT_READABLE_MAX_BYTES);
   const thumbnail = copy(input.thumbnail, RECEIPT_THUMBNAIL_MAX_BYTES);
   // Kept only beside a readable copy, and only when it saves something.
@@ -444,7 +428,7 @@ export async function addReceiptFile(actor: Actor | null, input: AddReceiptFile)
     used = result.ok && result.added === true;
     return result.ok ? ok(result.data) : result;
   } finally {
-    if (!used) await removeStored(stored.map((s) => s.key));
+    if (!used) await removeStored(stored.map((s) => s.key), FILE_DELETE_FAILED);
   }
 }
 
@@ -768,7 +752,7 @@ export async function deleteReceipt(actor: Actor | null, id: string): Promise<Ac
   }, handInDetails);
   if (!done) return fail("not_found", "This receipt was not found.");
   if (!done.ok) return done;
-  await removeStored(done.keys ?? []);
+  await removeStored(done.keys ?? [], FILE_DELETE_FAILED);
   return ok(done.data);
 }
 

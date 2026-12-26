@@ -81,6 +81,8 @@ const PEOPLE: Person[] = (["admin", "hiring_manager", "interviewer", "staff"] as
 /** `null` is a database where the setting was never saved. */
 const SETTINGS: OpenTo[] = [null, "nobody", "admins", "everyone"];
 
+const NEW_SINCE: Permission[] = ["communications.own_job", "time_off.use", "time_off.set_up"];
+
 describe("migration 0087", () => {
   const statements = readFileSync(MIGRATION, "utf8").split("--> statement-breakpoint").map((s) => s.replace(/^\s*--.*$/gm, "").trim());
 
@@ -121,8 +123,8 @@ describe("migration 0087", () => {
         const now = new Map(rows.map((r: Access & { id: string }) => [r.id, r]));
         for (const p of PEOPLE) {
           for (const permission of permissions) {
-            // New in this story, for everyone: a job already given to them.
-            if (permission === "communications.own_job") continue;
+            // New since: a job already given to them (19.22), and time off (epic 24).
+            if (NEW_SINCE.includes(permission)) continue;
             const label = JSON.stringify({ ...p, id: undefined, receipts, communications, permission });
             if (can(now.get(p.id), permission) !== couldBefore(p, receipts, communications, permission)) expect.fail(label);
             compared += 1;
@@ -144,7 +146,7 @@ describe("migration 0087", () => {
           await compare(receipts, communications);
         }
       }
-      expect(compared).toBe(PEOPLE.length * (permissions.length - 1) * (SETTINGS.length ** 2 + 1));
+      expect(compared).toBe(PEOPLE.length * (permissions.length - NEW_SINCE.length) * (SETTINGS.length ** 2 + 1));
       expect(await old()).toEqual(was);
     });
   });

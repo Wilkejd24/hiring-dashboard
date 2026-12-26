@@ -9,8 +9,9 @@ import { announceSaved, Dialog, ErrorBox, secondaryButton, textButton } from "..
 import { ArchiveDialog } from "./applications/[applicationId]/archive-controls";
 import { DocumentViewer } from "./applications/[applicationId]/document-viewer";
 import { HiredDialog } from "./applications/[applicationId]/hired-dialog";
-import { SendMessageDialog } from "./applications/[applicationId]/messages-card";
-import { moves, ReasonDialog, type Candidate, type Move } from "./applications/[applicationId]/move-menu";
+import { SendMessageDialog } from "./applications/[applicationId]/send-message-dialog";
+import { moves, type Candidate, type Move } from "./applications/[applicationId]/move-wording";
+import { ReasonDialog } from "./applications/[applicationId]/reason-dialog";
 import { NoteDialog } from "./applications/[applicationId]/note-dialog";
 import { downloadDocument } from "./applications/[applicationId]/overview-document";
 import { ScheduleInterviewDialog } from "./applications/[applicationId]/schedule-interview-dialog";

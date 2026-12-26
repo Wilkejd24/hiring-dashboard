@@ -5,7 +5,7 @@ import { Avatar } from "@/app/ui/avatar";
 import { button } from "@/app/ui/styles";
 import Link from "@/app/ui/link";
 import type { TodayAction, TodayRow } from "@/src/hiring/today";
-import { OfferedMoveButton } from "../roles/[roleId]/applications/[applicationId]/move-menu";
+import { OfferedMoveButton } from "../roles/[roleId]/applications/[applicationId]/offered-move-button";
 import { answerRequestAction, confirmRequestAction } from "../roles/[roleId]/applications/[applicationId]/offer-actions";
 import { confirmedMessage } from "../roles/[roleId]/applications/[applicationId]/offered-actions";
 import { DismissAlertButton } from "../needs-you/dismiss-alert-button";

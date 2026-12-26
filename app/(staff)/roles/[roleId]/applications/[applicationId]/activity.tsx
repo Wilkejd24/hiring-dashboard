@@ -8,7 +8,10 @@ import { mayDiscard } from "../../../../leaving";
 import { secondaryButton } from "../../../ui";
 import { buildActivity, matchesFilter, type ActivityEntry, type ActivityFilter } from "./activity-model";
 import { HistoryEntryRow } from "./history-card";
-import { ContactRow, LogContactDialog, MessageRow, ReplyRow } from "./messages-card";
+import { ContactRow } from "./contact-row";
+import { LogContactDialog } from "./log-contact-dialog";
+import { MessageRow } from "./message-row";
+import { ReplyRow } from "./reply-row";
 import { NoteRow } from "./notes-card";
 import type { Mentionable } from "@/src/hiring/mention-text";
 
