@@ -61,7 +61,8 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       { source: `/:path((?!${INDEXABLE_PATHS}).*)`, headers: [noindexHeader] },
       // E13-REQ-11: every path but the embed and the file route refuses other sites' frames.
-      { source: "/:path((?!embed/jobs/?$|files/).*)", headers: noFramingHeaders },
+      // Story 22.13: a request's attachment sends its own, with these framing rules in it.
+      { source: "/:path((?!embed/jobs/?$|files/|communications/requests/files/).*)", headers: noFramingHeaders },
       { source: "/files/:path*", headers: [sameOriginFrameHeader] },
       { source: "/embed/jobs", headers: embedFramingHeaders },
       // INV-3, E04-REQ-21: the applicant's own pages are never cached or shared.
