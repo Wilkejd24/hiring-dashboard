@@ -2,7 +2,7 @@
 
 // Cancel and Save under a form in the Receipts accounts dialogs.
 
-import { primaryButton, secondaryButton } from "../../roles/ui";
+import { primaryButton, secondaryButton } from "@/components/controls/styles";
 
 export function Buttons({ close, pending, submit }: { close: () => void; pending: boolean; submit: string }) {
   return (

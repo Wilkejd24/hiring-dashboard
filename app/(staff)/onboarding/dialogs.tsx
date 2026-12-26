@@ -7,7 +7,11 @@ import { addOnboardingTaskAction, editOnboardingTaskAction, startOnboardingActio
 import type { FormState } from "../roles/hiring-action-guard";
 import { TaskFileField } from "../roles/[roleId]/applications/[applicationId]/task-file-field";
 import { StaffNote } from "./staff-note";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useChanged, useUnsavedGuard } from "../roles/ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, textButton } from "@/components/controls/styles";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 
 /** The onboarding dialogs (stories 8.4): start, add or edit a task, and a required reason or note. */
 

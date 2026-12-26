@@ -1,7 +1,7 @@
 "use client";
 
 import { button } from "@/components/controls/styles";
-import { ErrorBox } from "../roles/ui";
+import { ErrorBox } from "@/components/forms/form-messages";
 import { markReadyAction } from "./actions";
 import { useSave } from "./use-save";
 

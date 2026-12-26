@@ -6,7 +6,7 @@ import { Palette } from "@/components/icons/icons";
 import { button } from "@/components/controls/styles";
 import type { ItemDesign } from "@/data/access/communications-design";
 import { mayLeave } from "@/components/unsaved-work/leaving";
-import { ErrorBox } from "../../roles/ui";
+import { ErrorBox } from "@/components/forms/form-messages";
 import { DesignChip } from "../requests/design-chip";
 import { addDesignToItemAction } from "../actions";
 import { useSave } from "../use-save";

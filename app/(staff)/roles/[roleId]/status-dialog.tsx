@@ -6,7 +6,11 @@ import { useActionState } from "react";
 import type { RoleStatus } from "@/data/hiring/model";
 import { changeRoleStatusAction } from "../role-actions";
 import type { FormState } from "../hiring-action-guard";
-import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton, useUnsavedGuard, useFormChanged } from "../ui";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, textButton } from "@/components/controls/styles";
+import { submitKeepingText } from "@/components/forms/submit-keeping-text";
+import { useUnsavedGuard, useFormChanged } from "@/components/unsaved-work/leaving";
 
 export type Item =
   | { kind: "now"; label: string; to: RoleStatus }

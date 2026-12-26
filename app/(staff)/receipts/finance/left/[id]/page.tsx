@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Chip } from "@/components/display/chip";
 import Link from "@/components/controls/link";
 import { getLeftReceipts } from "@/data/access/leaving";
-import { SavedMessage } from "../../../../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { NotHandedIn } from "../../../../settings/users/[id]/leaving";
 import { financeActor } from "../../load";
 

@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useState } from "react";
 import { Plus } from "@/components/icons/icons";
 import { button } from "@/components/controls/styles";
-import { Dialog } from "../roles/ui";
+import { Dialog } from "@/components/dialogs/dialog";
 import { AddForm, type Given, type Start } from "./add-form";
 
 // The window for adding straight to the plan, and the buttons that open it.

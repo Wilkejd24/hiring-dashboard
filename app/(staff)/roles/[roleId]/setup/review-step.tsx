@@ -4,10 +4,11 @@ import { useState, type ReactNode } from "react";
 import Link from "@/components/controls/link";
 import { useRouter } from "next/navigation";
 import type { RoleStatus } from "@/data/hiring/model";
-import { link as linkClass } from "@/components/controls/styles";
+import { link as linkClass, primaryButton } from "@/components/controls/styles";
 import { changeRoleStatusAction } from "../../role-actions";
 import { RoleStatusBadge } from "../../badges";
-import { announceSaved, ErrorBox, primaryButton } from "../../ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { ErrorBox } from "@/components/forms/form-messages";
 import { stepHref } from "./setup-model";
 
 export type StepSummary = { n: number; name: string; summary: string; done: boolean; required: boolean; missing: string };

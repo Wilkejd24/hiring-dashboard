@@ -7,7 +7,7 @@ import { Avatar } from "@/components/display/avatar";
 import type { NewHire } from "@/data/access/onboarding-staff";
 import type { TaskView } from "@/data/hiring/onboarding-view";
 import { PHASES, longDayWords, type PhaseKey } from "@/data/hiring/onboarding-model";
-import { primaryButton, secondaryButton } from "../../roles/ui";
+import { primaryButton, secondaryButton } from "@/components/controls/styles";
 import { MoreMenu, type MoreItem } from "../../roles/[roleId]/applications/[applicationId]/more-menu";
 
 export function PersonHead({

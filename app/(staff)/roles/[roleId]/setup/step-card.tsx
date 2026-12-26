@@ -2,7 +2,8 @@
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { CandidateStep, StepQuestion } from "@/data/hiring/setup-definition";
 import { MAX_STEP_QUESTIONS, moveStage, STEP_INSTRUCTIONS_MAX, STEP_TITLE_MAX, stepKindLabel } from "@/data/hiring/setup-text";
-import { FieldError, inputClass, secondaryButton } from "../../ui";
+import { FieldError } from "@/components/forms/form-messages";
+import { inputClass, secondaryButton } from "@/components/controls/styles";
 import { newQuestion } from "./new-step";
 import { QuestionFields } from "./question-fields";
 import { RowButtons } from "./row-buttons";

@@ -2,7 +2,8 @@
 
 // What the scheduler shows instead of the form: no email address, or the calendar couldn't be opened.
 
-import { ErrorBox, primaryButton, secondaryButton } from "../../../ui";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { primaryButton, secondaryButton } from "@/components/controls/styles";
 
 export function NoEmailNotice({ candidateName, onClose }: { candidateName: string; onClose: () => void }) {
   return (

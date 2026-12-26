@@ -4,7 +4,9 @@ import { useState, useTransition } from "react";
 import type { NewHire } from "@/data/access/onboarding-staff";
 import { QUICK_WORD_QUESTIONS } from "@/data/hiring/quick-word-model";
 import { formatDay } from "@/components/formatting/format";
-import { announceSaved, ErrorBox, textButton } from "../../roles/ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { textButton } from "@/components/controls/styles";
 import { markAnswerReadAction } from "./actions";
 
 type Answers = NonNullable<NewHire["answers"]>;

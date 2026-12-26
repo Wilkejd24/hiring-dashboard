@@ -2,7 +2,10 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { announceSaved, Dialog, ErrorBox, secondaryButton } from "../../roles/ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { secondaryButton } from "@/components/controls/styles";
 import { button } from "@/components/controls/styles";
 import { disconnectCalendarAction } from "./actions";
 

@@ -2,7 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Dialog, ErrorBox, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../ui";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
+import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { textarea } from "@/components/controls/styles";
 import { PIECE_TEXT_MAX, type PostPiece } from "@/data/hiring/role-posts-model";
 import type { PieceView } from "@/data/hiring/role-posts-view";

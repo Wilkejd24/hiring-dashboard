@@ -1,9 +1,9 @@
 /** The rows for boards that are not on the list, and the button that adds another. */
 import { useState } from "react";
 import { Plus } from "@/components/icons/icons";
-import { link as linkClass } from "@/components/controls/styles";
+import { link as linkClass, secondaryButton } from "@/components/controls/styles";
 import type { BoardPostRow } from "@/data/hiring/board-posts";
-import { ErrorBox, secondaryButton } from "../../ui";
+import { ErrorBox } from "@/components/forms/form-messages";
 import { editPostAction, markOtherPostedAction } from "./actions";
 import { ROW } from "./board-row";
 import { DatesDialog } from "./dates-dialog";

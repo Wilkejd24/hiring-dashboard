@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Ellipsis } from "@/components/icons/icons";
-import { iconButton, menu as menuLook, menuItem } from "@/components/controls/styles";
-import { Dialog, secondaryButton } from "../../../ui";
+import { iconButton, menu as menuLook, menuItem, secondaryButton } from "@/components/controls/styles";
+import { Dialog } from "@/components/dialogs/dialog";
 
 export type MoreItem =
   | { kind: "action"; id: string; label: string; onSelect: () => void; testId?: string }

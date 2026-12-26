@@ -3,7 +3,7 @@
 // The top of the form: book a time or let them pick, and how invites will go out.
 
 import type { ScheduleData } from "@/data/access/interviews";
-import { primaryButton, secondaryButton } from "../../../ui";
+import { primaryButton, secondaryButton } from "@/components/controls/styles";
 import type { EditInterview } from "./schedule-interview-dialog";
 
 export function ScheduleModeToggle({

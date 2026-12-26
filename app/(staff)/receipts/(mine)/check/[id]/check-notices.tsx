@@ -3,11 +3,11 @@
 import { useRouter } from "next/navigation";
 import { Check } from "@/components/icons/icons";
 import Link from "@/components/controls/link";
-import { link } from "@/components/controls/styles";
+import { link, textButton } from "@/components/controls/styles";
 import type { ReceiptView } from "@/data/access/receipts-add";
 import { shownState } from "@/data/receipts/model";
 import { formatCents } from "@/data/receipts/money";
-import { ErrorBox, textButton } from "../../../../roles/ui";
+import { ErrorBox } from "@/components/forms/form-messages";
 import type { useSave } from "../../../../settings/receipts/use-save";
 import { dayWords } from "../../../words";
 import { putBackReceiptAction } from "./actions";

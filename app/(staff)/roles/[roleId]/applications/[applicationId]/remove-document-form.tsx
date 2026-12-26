@@ -3,7 +3,8 @@
 // What the "Remove this document?" dialog says and does.
 
 import { useState } from "react";
-import { ErrorBox, primaryButton, textButton } from "../../../ui";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { primaryButton, textButton } from "@/components/controls/styles";
 import { removeDocumentAction } from "./document-actions";
 import type { CardDocument } from "./documents-card";
 import { FORBIDDEN } from "./send-file";

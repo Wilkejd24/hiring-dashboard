@@ -1,8 +1,7 @@
 /** One stage in the editor's list: its drag handle, name, move and remove buttons and suggested message. */
 import type { PointerEvent as ReactPointerEvent } from "react";
-import { select as selectClass } from "@/components/controls/styles";
+import { select as selectClass, inputClass } from "@/components/controls/styles";
 import type { Stage } from "@/data/hiring/setup-definition";
-import { inputClass } from "../../ui";
 import { iconButton } from "./row-buttons";
 import { ArrowDown, ArrowUp, GripVertical, X } from "./row-icons";
 

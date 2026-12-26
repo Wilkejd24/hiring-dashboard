@@ -4,7 +4,11 @@ import { useActionState, useState } from "react";
 import { acceptsByName, DOCUMENT_ACCEPT } from "@/data/core/document-types";
 import { addCandidateAction, type AddCandidateState } from "../candidate-actions";
 import { EmailInput, PhoneInput } from "@/components/controls/contact-inputs";
-import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton, useUnsavedGuard, useChanged } from "../ui";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, textButton } from "@/components/controls/styles";
+import { submitKeepingText } from "@/components/forms/submit-keeping-text";
+import { useUnsavedGuard, useChanged } from "@/components/unsaved-work/leaving";
 
 /**
  * E02-UX-73..78: + Add candidate. A matching email address first shows the

@@ -8,7 +8,11 @@ import { churchDate } from "@/data/core/church-date";
 import { FEEDBACK_BODY_MAX, FEEDBACK_SOURCE_MAX } from "@/data/hiring/vote-model";
 import { editFeedbackAction, recordFeedbackAction } from "../../../committee-actions";
 import type { FormState } from "../../../hiring-action-guard";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, textButton } from "@/components/controls/styles";
+import { useUnsavedGuard, useChanged } from "@/components/unsaved-work/leaving";
 import { COULD_NOT_SAVE } from "./connection-error";
 
 type FeedbackFields = { receivedOn?: string; source?: string; body?: string };

@@ -6,7 +6,11 @@ import type { OnboardingView } from "@/data/hiring/onboarding-view";
 import { formatDay } from "@/components/formatting/format";
 import { saveWelcomeDetailsAction, sendWelcomeAction, type WelcomeForm } from "../../../onboarding-actions";
 import type { FormState } from "../../../hiring-action-guard";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
+import { useUnsavedGuard, useChanged } from "@/components/unsaved-work/leaving";
 
 const MAX_ITEMS = 10;
 

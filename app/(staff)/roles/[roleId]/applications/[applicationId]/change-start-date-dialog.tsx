@@ -3,7 +3,11 @@
 import { useState, useTransition } from "react";
 import { startDateRange } from "@/data/hiring/start-date";
 import { changeStartDateAction } from "../../../onboarding-actions";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, textButton } from "@/components/controls/styles";
+import { useUnsavedGuard, useChanged } from "@/components/unsaved-work/leaving";
 
 /**
  * Story 8.1 (E08-REQ-07): ⋯ More → Change start date…, for a Hired application. A date and a reason; the history

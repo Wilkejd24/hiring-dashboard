@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { CancelInterviewDialog } from "./cancel-interview-dialog";
 import { ScheduleInterviewDialog, type EditInterview } from "./schedule-interview-dialog";
-import { secondaryButton, textButton } from "../../../ui";
+import { secondaryButton, textButton } from "@/components/controls/styles";
 
 /**
  * Epic 14, story 14.3 (E14-REQ-20, 22, 24): the actions on one Scheduled interview's row: Change and Cancel interview, or

@@ -3,7 +3,10 @@
 import { useState, useTransition } from "react";
 import { Card } from "@/components/display/card";
 import { NOTICE_LINE_MAX, NOTICE_TITLE_MAX, type PortalNotice } from "@/data/core/portal-model";
-import { announceSaved, ErrorBox, FieldError, inputClass, primaryButton, textButton, useChanged, useUnsavedGuard } from "../../roles/ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, textButton } from "@/components/controls/styles";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { removePortalNoticeAction, savePortalNoticeAction } from "./actions";
 
 const label = "mb-1 block text-sm font-semibold";

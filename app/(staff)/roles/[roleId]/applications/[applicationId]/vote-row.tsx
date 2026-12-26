@@ -4,7 +4,7 @@
 
 import { voteBodyLabel, voteOutcomeLabel, type VoteBody } from "@/data/hiring/vote-model";
 import { formatChurchDate, formatDay } from "@/components/formatting/format";
-import { secondaryButton } from "../../../ui";
+import { secondaryButton } from "@/components/controls/styles";
 import type { VoteItem } from "./vote-next-steps";
 
 export function VoteRow({

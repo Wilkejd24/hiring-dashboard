@@ -9,7 +9,7 @@ import { ok } from "@/data/core/result";
 import type { StepKey } from "@/data/core/getting-started-model";
 import { finishStepAction } from "../../getting-started/actions";
 import { darkButton, plainButton, quietButton } from "../../getting-started/looks";
-import { Dialog } from "../../roles/ui";
+import { Dialog } from "@/components/dialogs/dialog";
 import { ListHeader } from "../(mine)/list-header";
 import { ReceiptList } from "../(mine)/receipt-list";
 import { CheckReceipt } from "../(mine)/check/[id]/check-form";

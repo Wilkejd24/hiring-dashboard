@@ -2,7 +2,7 @@
 
 // The Schedule interview dialog, also used to change an interview or offer new times.
 
-import { Dialog } from "../../../ui";
+import { Dialog } from "@/components/dialogs/dialog";
 import type { PlaceKind } from "./interview-place";
 import { ScheduleForm } from "./schedule-interview-form";
 

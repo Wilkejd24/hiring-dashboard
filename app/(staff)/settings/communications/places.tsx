@@ -7,8 +7,8 @@ import { WEEKDAY_NAMES } from "@/data/communications/days";
 import { LEVEL_NAMES, LEVELS, PLACE_NAME_MAX, type PlaceRule } from "@/data/communications/model";
 import { PlaceGlyph } from "../../communications/place-icon";
 import { useSave } from "../../communications/use-save";
-import { mayDiscard } from "@/components/unsaved-work/leaving";
-import { ErrorBox, useChanged, useUnsavedGuard } from "../../roles/ui";
+import { mayDiscard, useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
+import { ErrorBox } from "@/components/forms/form-messages";
 import { movePlaceAction, savePlaceAction } from "./actions";
 
 const UNSAVED = "Discard your changes to this place?";

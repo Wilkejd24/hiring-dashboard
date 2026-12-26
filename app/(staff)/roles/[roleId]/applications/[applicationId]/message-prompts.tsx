@@ -5,7 +5,8 @@
 import { useEffect, useState, type RefObject } from "react";
 import type { TemplateOption } from "@/data/access/messages";
 import { defaultDecisionTemplate, type SendableMessageKind } from "@/data/comms/model";
-import { Dialog, primaryButton, textButton } from "../../../ui";
+import { Dialog } from "@/components/dialogs/dialog";
+import { primaryButton, textButton } from "@/components/controls/styles";
 import { DECISION_EVENT, STAGE_MOVE_EVENT, type DecisionAnnounced, type StageMoveAnnounced } from "./move-announcements";
 import type { ProfileActionsProps } from "./profile-actions-props";
 

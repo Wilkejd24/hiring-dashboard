@@ -5,7 +5,7 @@ import { acceptsCandidates, acceptsImport } from "@/data/hiring/model";
 import { can } from "@/data/identity/permissions";
 import { requireStaffSession } from "@/data/identity/session";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { NotAvailable, RoleHeader } from "../role-header";
 import { ShareLinksCard } from "../share-links-card";
 

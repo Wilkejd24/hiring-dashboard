@@ -3,7 +3,8 @@
 // Where the interview is: the address, phone number or video link.
 
 import { PhoneInput } from "@/components/controls/contact-inputs";
-import { FieldError, inputClass } from "../../../ui";
+import { FieldError } from "@/components/forms/form-messages";
+import { inputClass } from "@/components/controls/styles";
 import { WHERE_LABEL, type PlaceKind } from "./interview-place";
 import { field } from "./schedule-field-label";
 import type { EditInterview } from "./schedule-interview-dialog";

@@ -5,7 +5,7 @@ import { Card } from "@/components/display/card";
 import { SHORT_POSTS } from "@/data/hiring/short-posts";
 import type { PostPiece } from "@/data/hiring/role-posts-model";
 import type { PieceView, PostsView } from "@/data/hiring/role-posts-view";
-import { textButton } from "../../ui";
+import { textButton } from "@/components/controls/styles";
 import { CopyButton, CopyFailed, useCopy } from "./copy";
 import { EditBox, PieceMenu, StaleNote, useEditor, useWriting, WriteOther } from "./writing";
 

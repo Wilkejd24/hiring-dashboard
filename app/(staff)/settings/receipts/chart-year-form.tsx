@@ -3,7 +3,9 @@
 // The form that adds a year's chart of accounts, empty or copied.
 
 import { useState } from "react";
-import { ErrorBox, FieldError, inputClass, useChanged, useUnsavedGuard } from "../../roles/ui";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass } from "@/components/controls/styles";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { addChartYearAction } from "./actions";
 import { label } from "./field-label";
 import { Buttons } from "./form-buttons";

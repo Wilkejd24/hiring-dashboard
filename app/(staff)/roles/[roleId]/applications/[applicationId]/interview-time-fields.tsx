@@ -4,7 +4,8 @@
 
 import type { ScheduleData } from "@/data/access/interviews";
 import { formatChurchClock } from "@/data/hiring/slots";
-import { FieldError, inputClass, textButton } from "../../../ui";
+import { FieldError } from "@/components/forms/form-messages";
+import { inputClass, textButton } from "@/components/controls/styles";
 import { field } from "./schedule-field-label";
 import type { EditInterview } from "./schedule-interview-dialog";
 import type { InterviewAvailability } from "./use-interview-availability";

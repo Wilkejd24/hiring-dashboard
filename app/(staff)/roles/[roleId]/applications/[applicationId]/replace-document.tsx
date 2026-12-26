@@ -3,7 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { acceptsByName, DOCUMENT_ACCEPT, DOCUMENT_HINT } from "@/data/core/document-types";
-import { Dialog, ErrorBox, primaryButton, textButton, useUnsavedGuard } from "../../../ui";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { primaryButton, textButton } from "@/components/controls/styles";
+import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { FORBIDDEN, sendFile } from "./send-file";
 
 /** A button that opens the file picker for one document file. */

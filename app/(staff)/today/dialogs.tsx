@@ -7,7 +7,8 @@ import { HiredDialog } from "../roles/[roleId]/applications/[applicationId]/hire
 import { SendMessageDialog } from "../roles/[roleId]/applications/[applicationId]/send-message-dialog";
 import { NoteDialog } from "../roles/[roleId]/applications/[applicationId]/note-dialog";
 import { ScheduleInterviewDialog } from "../roles/[roleId]/applications/[applicationId]/schedule-interview-dialog";
-import { ErrorBox, SavedMessage } from "../roles/ui";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { SavedMessage } from "@/components/display/saved-message";
 import { todayDialogAction, type TodayDialogData } from "./actions";
 
 /**

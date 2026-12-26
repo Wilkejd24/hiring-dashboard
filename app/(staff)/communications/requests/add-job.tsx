@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Plus } from "@/components/icons/icons";
 import { button } from "@/components/controls/styles";
 import { JOB_NAMES, type JobKind } from "@/data/communications/request";
-import { ErrorBox } from "../../roles/ui";
+import { ErrorBox } from "@/components/forms/form-messages";
 import { useSave } from "../use-save";
 import { addJobAction } from "./actions";
 

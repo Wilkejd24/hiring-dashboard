@@ -1,9 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { button } from "@/components/controls/styles";
+import { button, inputClass, primaryButton, textButton } from "@/components/controls/styles";
 import { cancelInterviewAction } from "./interview-actions";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard } from "../../../ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 
 const NOTE_MAX = 1000;
 const DESTRUCTIVE_BUTTON = button({ variant: "danger" });

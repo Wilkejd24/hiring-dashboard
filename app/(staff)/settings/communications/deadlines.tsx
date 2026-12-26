@@ -6,7 +6,8 @@ import { Palette, Users } from "@/components/icons/icons";
 import { button, select } from "@/components/controls/styles";
 import { ANSWER_DAYS_MAX, DEADLINE_WEEKS_MAX, TEAM_TIME, tooShort, type DeadlineKind, type Deadlines, type Season } from "@/data/communications/deadlines";
 import { useSave } from "../../communications/use-save";
-import { ErrorBox, useChanged, useUnsavedGuard } from "../../roles/ui";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { saveDeadlinesAction } from "./actions";
 
 const OURS: [DeadlineKind, string][] = [

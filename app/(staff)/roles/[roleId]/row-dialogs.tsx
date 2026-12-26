@@ -2,10 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { button as buttonLook } from "@/components/controls/styles";
+import { button as buttonLook, secondaryButton, textButton } from "@/components/controls/styles";
 import type { RowDialog, RowDialogData } from "@/data/access/row-actions";
 import type { RowActionKey } from "@/data/hiring/row-actions";
-import { announceSaved, Dialog, ErrorBox, secondaryButton, textButton } from "../ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
 import { ArchiveDialog } from "./applications/[applicationId]/archive-controls";
 import { DocumentViewer } from "./applications/[applicationId]/document-viewer";
 import { HiredDialog } from "./applications/[applicationId]/hired-dialog";

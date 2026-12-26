@@ -2,7 +2,8 @@
 
 // What went wrong when booking, and the ways to try again.
 
-import { ErrorBox, secondaryButton } from "../../../ui";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { secondaryButton } from "@/components/controls/styles";
 import type { interviewSubmit } from "./interview-submit";
 import type { EditInterview } from "./schedule-interview-dialog";
 import type { ScheduleFields } from "./use-schedule-fields";

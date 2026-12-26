@@ -6,7 +6,7 @@ import Link from "@/components/controls/link";
 import { button } from "@/components/controls/styles";
 import type { CalendarView, EventLine } from "@/data/access/communications-calendar";
 import { longDay } from "@/data/communications/days";
-import { ErrorBox } from "../../roles/ui";
+import { ErrorBox } from "@/components/forms/form-messages";
 import { skipEventAction } from "../actions";
 import { useSave } from "../use-save";
 

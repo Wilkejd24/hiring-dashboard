@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { ChevronDown } from "@/components/icons/icons";
-import { input } from "@/components/controls/styles";
+import { input, secondaryButton } from "@/components/controls/styles";
 import type { Account } from "@/data/access/receipts-add";
 import type { Suggestion } from "@/data/receipts/suggest";
-import { Dialog, secondaryButton } from "../../../../roles/ui";
+import { Dialog } from "@/components/dialogs/dialog";
 
 /** Chooses an account from one year's chart: the suggestions first, then search by number or name. */
 export function AccountPicker({

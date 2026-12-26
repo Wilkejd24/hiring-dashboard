@@ -9,18 +9,11 @@ import {
   SCORECARD_COMMENT_MAX,
   type RecommendationId,
 } from "@/data/hiring/scorecard-text";
-import {
-  announceSaved,
-  Dialog,
-  ErrorBox,
-  FieldError,
-  inputClass,
-  primaryButton,
-  secondaryButton,
-  textButton,
-  useUnsavedGuard,
-  useChanged,
-} from "../../../ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
+import { useUnsavedGuard, useChanged } from "@/components/unsaved-work/leaving";
 import { saveScorecardAction } from "./scorecard-actions";
 
 /** "2 Yes · 1 Not sure", in the recommendations' own order. */

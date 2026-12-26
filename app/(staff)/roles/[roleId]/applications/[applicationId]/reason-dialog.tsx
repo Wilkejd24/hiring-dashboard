@@ -10,8 +10,11 @@ import { moveAction } from "../../../move-actions";
 import type { FormState } from "../../../hiring-action-guard";
 import { draftMessageAction, retryMessageAction, sendMessageAction } from "../../../message-actions";
 import { announceDecision, announceStageMove } from "./move-announcements";
-import { button } from "@/components/controls/styles";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard } from "../../../ui";
+import { button, inputClass, primaryButton, textButton } from "@/components/controls/styles";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { CONNECTION } from "./connection-error";
 import type { Candidate, Move } from "./move-wording";
 

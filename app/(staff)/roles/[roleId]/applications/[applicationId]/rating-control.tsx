@@ -5,8 +5,10 @@ import { applicationRatings, ratingLabel, type ApplicationRating } from "@/data/
 import { setRatingAction } from "../../../rating-actions";
 import type { FormState } from "../../../hiring-action-guard";
 import { RatingBadge } from "../../../badges";
-import { select } from "@/components/controls/styles";
-import { announceSaved, ErrorBox, inputClass, useUnsavedGuard } from "../../../ui";
+import { select, inputClass } from "@/components/controls/styles";
+import { announceSaved } from "@/components/display/saved-message";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 
 const ADD_NOTE = "__note";
 

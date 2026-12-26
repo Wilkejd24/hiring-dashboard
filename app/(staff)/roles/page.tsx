@@ -22,7 +22,7 @@ import { button } from "@/components/controls/styles";
 import { EmptyState } from "@/components/display/empty-state";
 import { NewRoleButton } from "./new-role-dialog";
 import { DeleteDraftButton, DraftDeletedNotice } from "./delete-draft";
-import { SavedMessage } from "./ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { InterviewsWeekCard } from "../needs-you/interviews-week-card";
 
 export const dynamic = "force-dynamic";

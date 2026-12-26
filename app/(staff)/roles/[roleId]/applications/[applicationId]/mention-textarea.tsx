@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { matchPeople, mentionQuery, type Mentionable } from "@/data/hiring/mention-text";
-import { inputClass } from "../../../ui";
+import { inputClass } from "@/components/controls/styles";
 
 const MAX_SHOWN = 6;
 

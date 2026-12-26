@@ -7,7 +7,8 @@ import { link as linkStyle } from "@/components/controls/styles";
 import type { DesignView } from "@/data/access/communications-design";
 import { monthDay } from "@/data/communications/days";
 import { BRIEF_NAMES, type BriefValues } from "@/data/communications/design";
-import { announceSaved, ErrorBox } from "../../roles/ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { ErrorBox } from "@/components/forms/form-messages";
 
 /** Each answer in the order of the design team's form, with its own copy button. */
 export function BriefRows({ design, values }: { design: DesignView; values: BriefValues }) {

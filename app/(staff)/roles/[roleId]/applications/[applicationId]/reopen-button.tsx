@@ -3,7 +3,7 @@
 // The Reopen… button of an ended application, with its reason dialog.
 
 import { useRef, useState } from "react";
-import { secondaryButton } from "../../../ui";
+import { secondaryButton } from "@/components/controls/styles";
 import { moves, type Candidate, type Move } from "./move-wording";
 import { ReasonDialog } from "./reason-dialog";
 

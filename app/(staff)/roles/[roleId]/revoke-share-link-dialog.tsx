@@ -5,7 +5,10 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { ShareLinkItem } from "@/data/access/share-links";
-import { announceSaved, Dialog, ErrorBox, primaryButton, textButton } from "../ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { primaryButton, textButton } from "@/components/controls/styles";
 import { revokeShareLinkAction } from "../share-link-actions";
 
 /** E03-REQ-21: revoke, after a confirmation. */

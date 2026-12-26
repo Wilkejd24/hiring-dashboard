@@ -3,7 +3,7 @@
 // The template editor's Add task and Edit buttons, which open the task dialog.
 
 import { useRef, useState } from "react";
-import { primaryButton, secondaryButton } from "../../../roles/ui";
+import { primaryButton, secondaryButton } from "@/components/controls/styles";
 import { TaskDialog, type TaskFormValues, type Users } from "./task-dialog";
 
 function useOpener() {

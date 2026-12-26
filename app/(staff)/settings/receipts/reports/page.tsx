@@ -4,7 +4,7 @@ import { getChurchReportEmails } from "@/data/access/receipts-setup";
 import { requireStaffSession } from "@/data/identity/session";
 import { ReportEmailsForm } from "../../../receipts/send-to/form";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { SettingHeading } from "../../setting-heading";
 import { setChurchReportEmailsAction } from "../actions";
 

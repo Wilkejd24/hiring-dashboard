@@ -43,3 +43,10 @@ export const link = "font-semibold text-accent no-underline hover:underline hove
 export const menu = "ui-menu rounded-(--radius-lg) border border-border bg-surface p-1 shadow-pop";
 export const menuItem =
   "flex min-h-9 w-full items-center gap-2 rounded-(--radius) px-3 text-left text-sm text-text no-underline hover:bg-surface-subtle hover:no-underline max-[759px]:min-h-11";
+
+/** The looks above (DESIGN.md "Components") under the names for the ~45 files that use them. */
+export const inputClass = input;
+export const primaryButton = button({ variant: "primary" });
+export const secondaryButton = button({ variant: "secondary" });
+export const textButton =
+  "rounded-(--radius) px-3 py-1.5 text-sm font-semibold text-text underline underline-offset-4 enabled:hover:decoration-2 disabled:cursor-not-allowed disabled:opacity-50";

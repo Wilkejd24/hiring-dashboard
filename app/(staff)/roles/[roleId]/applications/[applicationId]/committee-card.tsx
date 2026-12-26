@@ -9,7 +9,7 @@ import { voteBodies, voteBodyLabel, voteOutcomeLabel, type VoteBody } from "@/da
 import { type ApplicationOutcome } from "@/data/hiring/model";
 import type { Stage } from "@/data/hiring/setup-definition";
 import { formatChurchDate, formatDay } from "@/components/formatting/format";
-import { secondaryButton } from "../../../ui";
+import { secondaryButton } from "@/components/controls/styles";
 import { OfferedMoveButton } from "./offered-move-button";
 import { type Candidate } from "./move-wording";
 import { FeedbackDialog } from "./feedback-dialog";

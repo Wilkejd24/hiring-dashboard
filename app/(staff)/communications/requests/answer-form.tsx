@@ -7,7 +7,8 @@ import { chosenPlaces, planDates } from "@/data/communications/dates";
 import { isDay, monthDay } from "@/data/communications/days";
 import { LEVEL_NAMES, LEVELS, REASON_MAX, WEEKS_MAX, type Level, type Timing } from "@/data/communications/model";
 import { JOB_KINDS, JOB_NAMES, readyBy } from "@/data/communications/request";
-import { ErrorBox, useChanged, useUnsavedGuard } from "../../roles/ui";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { useSave } from "../use-save";
 import { askTheAskerAction, declineRequestAction, sayYesAction } from "./actions";
 

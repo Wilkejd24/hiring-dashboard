@@ -8,7 +8,7 @@ import { requireStaffSession } from "@/data/identity/session";
 import Link from "@/components/controls/link";
 import { dayCount } from "@/components/formatting/format";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../../ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { NotAvailable } from "../../role-header";
 import { ActivityTimeline } from "./activity";
 import { buildActivity } from "./activity-model";

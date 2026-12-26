@@ -5,7 +5,10 @@
 import { useState } from "react";
 import type { ImportMode, ImportPreview } from "@/data/access/receipts-setup";
 import { IMPORT_MAX_CHARS } from "@/data/receipts/model";
-import { announceSaved, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, useUnsavedGuard } from "../../roles/ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, secondaryButton } from "@/components/controls/styles";
+import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { applyImportAction, previewImportAction } from "./actions";
 import { label } from "./field-label";
 import { useSave } from "./use-save";

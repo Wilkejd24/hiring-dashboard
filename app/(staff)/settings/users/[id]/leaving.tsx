@@ -11,7 +11,7 @@ import { countWords, needsWords } from "@/data/receipts/hand-in-model";
 import { formatMiles } from "@/data/receipts/mileage";
 import { formatCents } from "@/data/receipts/money";
 import { formatDayTime } from "@/components/formatting/format";
-import { SavedMessage } from "../../../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { tripTitle } from "../../../receipts/hand-in/words";
 import { dayWords } from "../../../receipts/words";
 import { financeInUse } from "@/components/menu/receipts-open";

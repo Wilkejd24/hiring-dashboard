@@ -3,7 +3,7 @@
 // Shown after times are saved without an email: the scheduling link and a message to copy.
 
 import { useState } from "react";
-import { inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
+import { inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
 
 export function OfferLinkPanel({ sent, firstName, onClose }: { sent: { url: string; roleTitle: string }; firstName: string; onClose: () => void }) {
   const [copied, setCopied] = useState<string | null>(null);

@@ -4,7 +4,11 @@ import { useRef, useState, useTransition } from "react";
 import { FILL_INS, FILL_IN_MEANINGS } from "@/data/comms/fill-ins";
 import { BODY_MAX_LENGTH, messageKindLabel, SUBJECT_MAX_LENGTH, type TemplateKind } from "@/data/comms/model";
 import { TEMPLATE_NAME_MAX_LENGTH, templateFieldErrors } from "@/data/comms/template-schema";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useChanged, useUnsavedGuard } from "../../roles/ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import {
   createTemplateAction,
   restoreTemplateAction,

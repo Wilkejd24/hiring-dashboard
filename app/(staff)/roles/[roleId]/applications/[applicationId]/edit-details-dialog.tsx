@@ -6,7 +6,11 @@ import { updateApplicantAction } from "../../../candidate-actions";
 import type { FormState } from "../../../hiring-action-guard";
 import { EmailInput, PhoneInput } from "@/components/controls/contact-inputs";
 import { formatPhone } from "@/data/core/phone-format";
-import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton, useUnsavedGuard, useChanged } from "../../../ui";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, textButton } from "@/components/controls/styles";
+import { submitKeepingText } from "@/components/forms/submit-keeping-text";
+import { useUnsavedGuard, useChanged } from "@/components/unsaved-work/leaving";
 
 type Details = { applicationId: string; name: string; email: string; phone: string; source: string };
 

@@ -5,7 +5,10 @@
 import { useState, useTransition } from "react";
 import type { MessageItem } from "@/data/access/messages";
 import { resendMessageAction, type SendResult } from "../../../message-actions";
-import { announceSaved, Dialog, ErrorBox, primaryButton, textButton } from "../../../ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { primaryButton, textButton } from "@/components/controls/styles";
 import { CONNECTION } from "./connection-error";
 import { STATUS_ANNOUNCEMENT } from "./message-status-announcement";
 

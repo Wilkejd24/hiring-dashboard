@@ -11,7 +11,7 @@ import type { ActionResult } from "@/data/core/result";
 import { formatRate, parseMilesX100, rateForDate, tripCents } from "@/data/receipts/mileage";
 import { formatCents } from "@/data/receipts/money";
 import { PURPOSE_MAX, USUAL_NAME_MAX, type TripEnd, type TripInput } from "@/data/receipts/trip-model";
-import { useChanged, useUnsavedGuard } from "../../roles/ui";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { dayWords } from "../words";
 import { addTripAction, changeTripAction, putBackTripAction } from "./actions";
 import { miles as milesText } from "./format";

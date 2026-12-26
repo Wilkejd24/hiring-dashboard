@@ -10,7 +10,7 @@ import { ok, type ActionResult } from "@/data/core/result";
 import { handInTotals, many, problemWords, type HandInReceipt, type HandInTrip } from "@/data/receipts/hand-in-model";
 import { formatMiles } from "@/data/receipts/mileage";
 import { formatCents } from "@/data/receipts/money";
-import { ErrorBox } from "../../roles/ui";
+import { ErrorBox } from "@/components/forms/form-messages";
 import { PdfLink } from "../open-pdf";
 import { dayWords } from "../words";
 import { handInAction, takeBackAction } from "./actions";

@@ -3,9 +3,8 @@
 import { useId, useState, type ReactNode } from "react";
 import Link from "@/components/controls/link";
 import { Card } from "@/components/display/card";
-import { link as linkClass } from "@/components/controls/styles";
+import { link as linkClass, textButton } from "@/components/controls/styles";
 import type { PieceView, PostsView } from "@/data/hiring/role-posts-view";
-import { textButton } from "../../ui";
 import { CopyButton, CopyFailed, useCopy } from "./copy";
 import { EditBox, PieceMenu, StaleNote, useEditor, useWriting, WritingStatus } from "./writing";
 

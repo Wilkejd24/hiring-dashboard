@@ -6,7 +6,7 @@ import { requireStaffSession } from "@/data/identity/session";
 import { rateForDate, rateReminder } from "@/data/receipts/mileage";
 import { financeInUse } from "@/components/menu/receipts-open";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { SettingHeading } from "../../setting-heading";
 import { Rates } from "../rates";
 

@@ -4,7 +4,7 @@ import { getPortalSettings } from "@/data/access/portal";
 import { churchDate } from "@/data/core/church-date";
 import { requireStaffSession } from "@/data/identity/session";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { Links } from "./links";
 import { NoticeForm } from "./notice-form";
 

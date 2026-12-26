@@ -1,11 +1,12 @@
 "use client";
 
 import { Chip } from "@/components/display/chip";
-import { button } from "@/components/controls/styles";
+import { button, secondaryButton } from "@/components/controls/styles";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { cancelBatchAction, cancelMessageAction, sendNowAction } from "./message-actions";
-import { announceSaved, ErrorBox, secondaryButton } from "./ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { ErrorBox } from "@/components/forms/form-messages";
 
 /**
  * Story 9.4 (E09-REQ-11..13, 16, AD-E9-4): a message waits 5 minutes as Scheduled. These controls show the

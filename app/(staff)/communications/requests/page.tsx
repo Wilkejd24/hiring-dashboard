@@ -14,7 +14,7 @@ import { isAway, toMake } from "@/data/communications/next";
 import { can } from "@/data/identity/permissions";
 import { requireStaffSession } from "@/data/identity/session";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { load, one } from "../load";
 import { AskButton } from "./ask-button";
 import { DesignChip } from "./design-chip";

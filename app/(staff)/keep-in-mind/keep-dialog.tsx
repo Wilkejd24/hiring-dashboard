@@ -2,8 +2,11 @@
 
 import Link from "@/components/controls/link";
 import { useState, useTransition } from "react";
-import { link } from "@/components/controls/styles";
-import { announceSaved, Dialog, ErrorBox, inputClass, primaryButton, textButton, useUnsavedGuard } from "../roles/ui";
+import { link, inputClass, primaryButton, textButton } from "@/components/controls/styles";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { keepInMindAction, removeFromKeepInMindAction } from "./actions";
 
 /** Story 16.8: mark a person to keep in mind, change the note, or take them off the list. */

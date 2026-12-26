@@ -4,7 +4,8 @@
 
 import { useId, useState } from "react";
 import { MAX_STAGE_NAME } from "@/data/hiring/setup-text";
-import { inputClass, primaryButton, secondaryButton, useUnsavedGuard } from "../ui";
+import { inputClass, primaryButton, secondaryButton } from "@/components/controls/styles";
+import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import type { StageChanges } from "./use-stage-changes";
 
 export const UNSAVED_NAME = "Discard this unsaved name?";

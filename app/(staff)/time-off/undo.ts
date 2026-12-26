@@ -1,6 +1,6 @@
 import { startTransition } from "react";
 import type { ActionResult } from "@/data/core/result";
-import { announceSaved } from "../roles/ui";
+import { announceSaved } from "@/components/display/saved-message";
 
 /** The saved message with Undo in it. The row it was pressed on may be gone by then, so nothing here belongs to one. */
 export function announceWithUndo(message: string, undo: () => Promise<ActionResult<unknown>>, undone: string) {

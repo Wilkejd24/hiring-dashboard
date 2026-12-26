@@ -5,7 +5,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { SendableMessageKind } from "@/data/comms/model";
-import { secondaryButton } from "../../../ui";
+import { secondaryButton } from "@/components/controls/styles";
 import { ChangeStartDateDialog } from "./change-start-date-dialog";
 import { EditDetailsDialog } from "./edit-details-dialog";
 import { HiredDialog } from "./hired-dialog";

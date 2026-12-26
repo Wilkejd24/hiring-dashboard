@@ -5,7 +5,10 @@ import { useRef, useState, type ReactNode } from "react";
 import { Camera, Car, Upload } from "@/components/icons/icons";
 import Link from "@/components/controls/link";
 import { RECEIPT_ACCEPT, RECEIPT_MAX_FILES } from "@/data/receipts/model";
-import { Dialog, ErrorBox, primaryButton, secondaryButton, useUnsavedGuard } from "../roles/ui";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { primaryButton, secondaryButton } from "@/components/controls/styles";
+import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { keep, refusalOf, requestReading, send, type Waiting } from "./queue";
 
 /**

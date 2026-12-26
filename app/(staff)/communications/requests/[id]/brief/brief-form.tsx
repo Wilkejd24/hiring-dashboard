@@ -7,7 +7,9 @@ import { button, input, textarea } from "@/components/controls/styles";
 import type { Brief } from "@/data/access/communications-design";
 import { BRIEF_NAMES, BRIEF_TEXT_MAX, DESIGN_STATE_NAMES, FILE_TYPES, SIZES, type BriefValues } from "@/data/communications/design";
 import { monthDay } from "@/data/communications/days";
-import { announceSaved, ErrorBox, useChanged, useUnsavedGuard } from "../../../../roles/ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { saveBriefAction } from "../../actions";
 import { useSave } from "../../../use-save";
 

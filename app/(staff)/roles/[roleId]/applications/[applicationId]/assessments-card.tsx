@@ -15,7 +15,11 @@ import { assessmentValues } from "../../../../../(apply)/assessment-fields";
 import { OneAssessment } from "../../../../../(apply)/one-assessment";
 import { formatDay } from "@/components/formatting/format";
 import { recordAssessmentAction } from "../../../assessment-actions";
-import { announceSaved, Dialog, ErrorBox, primaryButton, secondaryButton, textButton, useUnsavedGuard, useFormChanged } from "../../../ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
+import { useUnsavedGuard, useFormChanged } from "@/components/unsaved-work/leaving";
 import { documentLinkAction } from "./document-actions";
 
 const SOURCE_TEXT = { form: "From the application form", step: "From the assessments step", staff: "Recorded" } as const;

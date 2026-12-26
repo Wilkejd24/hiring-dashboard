@@ -7,7 +7,7 @@ import { useState, useTransition } from "react";
 import type { ScheduleData } from "@/data/access/interviews";
 import { INTERVIEW_LENGTH_DEFAULT } from "@/data/hiring/interview-types";
 import { OFFER_WINDOW_DEFAULT } from "@/data/hiring/offer-model";
-import { useUnsavedGuard, useChanged } from "../../../ui";
+import { useUnsavedGuard, useChanged } from "@/components/unsaved-work/leaving";
 import { churchDateTime } from "./church-date-time";
 import { churchAddress, type PlaceKind } from "./interview-place";
 import type { EditInterview } from "./schedule-interview-dialog";

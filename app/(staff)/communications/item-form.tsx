@@ -20,7 +20,8 @@ import {
   type PlaceRule,
   type Timing,
 } from "@/data/communications/model";
-import { ErrorBox, useChanged, useUnsavedGuard } from "../roles/ui";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { deleteItemAction, updateItemAction } from "./actions";
 import { useSave } from "./use-save";
 

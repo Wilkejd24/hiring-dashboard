@@ -6,7 +6,7 @@ import { actorFromSession } from "@/data/access";
 import { getMileageHandIns, getReportEmails } from "@/data/access/receipts-report";
 import { requireStaffSession } from "@/data/identity/session";
 import { sendsTo } from "@/data/receipts/report-emails";
-import { SavedMessage } from "../../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { financeInUse } from "@/components/menu/receipts-open";
 import { AddReceipt } from "../add-receipt";
 import { HandInBar } from "../hand-in-bar";

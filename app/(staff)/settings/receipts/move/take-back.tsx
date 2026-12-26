@@ -5,7 +5,9 @@
 import { useState } from "react";
 import { Card } from "@/components/display/card";
 import type { TakeBackCounts } from "@/data/access/receipts-move";
-import { Dialog, ErrorBox, primaryButton, secondaryButton } from "../../../roles/ui";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { primaryButton, secondaryButton } from "@/components/controls/styles";
 import { step } from "./api";
 import { count, message } from "./move-wording";
 

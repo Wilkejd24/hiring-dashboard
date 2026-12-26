@@ -7,7 +7,7 @@ import { placeChip } from "@/data/communications/due";
 import type { PlaceRule } from "@/data/communications/model";
 import { dayWords } from "@/data/communications/next";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { AddButton, AddSpot, AddWindow } from "../add-window";
 import { load, one } from "../load";
 import { AskButton } from "../requests/ask-button";

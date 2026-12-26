@@ -2,7 +2,8 @@
 import type { Dispatch, SetStateAction } from "react";
 import { FILL_INS } from "@/data/comms/fill-ins";
 import { BODY_MAX_LENGTH, SUBJECT_MAX_LENGTH } from "@/data/comms/model";
-import { FieldError, inputClass } from "../../ui";
+import { FieldError } from "@/components/forms/form-messages";
+import { inputClass } from "@/components/controls/styles";
 import type { Fields, Recipient, Template } from "./decision-batch-model";
 
 type Draft = { templateId: string; subject: string; body: string };

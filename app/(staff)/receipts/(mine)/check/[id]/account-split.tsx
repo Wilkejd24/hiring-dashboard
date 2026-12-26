@@ -1,6 +1,7 @@
 /** Which account a receipt is filed under, or how its total is split over several. */
 
-import { FieldError, inputClass, textButton } from "../../../../roles/ui";
+import { FieldError } from "@/components/forms/form-messages";
+import { inputClass, textButton } from "@/components/controls/styles";
 import { SPLIT_MAX } from "@/data/receipts/model";
 import { formatCents } from "@/data/receipts/money";
 import type { suggestAccounts } from "@/data/receipts/suggest";

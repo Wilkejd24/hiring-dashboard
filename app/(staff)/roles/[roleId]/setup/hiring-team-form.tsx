@@ -2,7 +2,10 @@
 
 import { useActionState } from "react";
 import type { RolePage } from "@/data/access/roles";
-import { ErrorBox, FieldError, inputClass, secondaryButton, submitKeepingText, useUnsavedGuard, useFormChanged } from "../../ui";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, secondaryButton } from "@/components/controls/styles";
+import { submitKeepingText } from "@/components/forms/submit-keeping-text";
+import { useUnsavedGuard, useFormChanged } from "@/components/unsaved-work/leaving";
 import { saveRoleTeamAction } from "./team-actions";
 
 const choice = "flex min-h-8 items-center gap-2 text-base max-[759px]:min-h-11";

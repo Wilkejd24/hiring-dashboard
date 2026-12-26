@@ -1,6 +1,6 @@
 "use client";
 
-import { textButton } from "../../../ui";
+import { textButton } from "@/components/controls/styles";
 import { openProfileDialog } from "./profile-dialogs";
 
 /** The Details card's Edit: asks the header (story 8) to open Edit details. */

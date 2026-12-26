@@ -2,7 +2,8 @@
 
 // The two optional notes: one to the candidate, one for the interviewers.
 
-import { FieldError, inputClass } from "../../../ui";
+import { FieldError } from "@/components/forms/form-messages";
+import { inputClass } from "@/components/controls/styles";
 import { field } from "./schedule-field-label";
 import type { ScheduleFields } from "./use-schedule-fields";
 

@@ -6,18 +6,11 @@ import { acceptsByName, formatFileSize, MAX_DOCUMENT_BYTES } from "@/data/core/d
 import { answerField, VIDEO_NOTE_MAX, VIDEO_URL_MAX } from "@/data/hiring/answers";
 import { LONG_ANSWER_MAX, SHORT_ANSWER_MAX } from "@/data/hiring/setup-text";
 import { recordStepAction } from "../../../step-actions";
-import {
-  announceSaved,
-  Dialog,
-  ErrorBox,
-  FieldError,
-  inputClass,
-  primaryButton,
-  secondaryButton,
-  textButton,
-  useUnsavedGuard,
-  useFormChanged,
-} from "../../../ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
+import { useUnsavedGuard, useFormChanged } from "@/components/unsaved-work/leaving";
 
 const ACCEPT = ".pdf,.docx,.doc";
 const labelClass = "mb-1 block text-sm font-semibold";

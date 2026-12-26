@@ -9,7 +9,7 @@ import { button, input } from "@/components/controls/styles";
 import type { ReceiptListRow } from "@/data/access/receipts-add";
 import { NO_FILTERS, activeFilters, matchesFilters, type ListFilters, type SavedFilter } from "@/data/receipts/list-filters";
 import { formatCents } from "@/data/receipts/money";
-import { ErrorBox } from "../../roles/ui";
+import { ErrorBox } from "@/components/forms/form-messages";
 import { WaitingUploads } from "../waiting-uploads";
 import { dayWords } from "../words";
 import { setReceiptPaidByAction } from "./check/[id]/actions";

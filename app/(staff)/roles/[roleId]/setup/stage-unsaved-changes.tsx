@@ -1,5 +1,5 @@
 /** What shows while stage changes are held past Draft: the warning, Save stages and Discard. */
-import { primaryButton, textButton } from "../../ui";
+import { primaryButton, textButton } from "@/components/controls/styles";
 
 export function StageUnsavedChanges({
   applicationCount,

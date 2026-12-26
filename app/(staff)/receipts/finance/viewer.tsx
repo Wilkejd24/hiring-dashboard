@@ -8,7 +8,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "@/components/icons/icons";
 import { button } from "@/components/controls/styles";
-import { SavedMessage } from "../../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { Zoom } from "../pages-view";
 import { SendBack } from "./buttons";
 import { Shell, useViewer } from "./viewer-shell";

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { DocumentViewer, type ViewerDocument } from "../applications/[applicationId]/document-viewer";
 import { downloadDocument } from "../applications/[applicationId]/overview-document";
-import { textButton } from "../../ui";
+import { textButton } from "@/components/controls/styles";
 
 /** One candidate's files, each opening in the same viewer as the profile. */
 export function CompareFiles({ documents, applicantName }: { documents: ViewerDocument[]; applicantName: string }) {

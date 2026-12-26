@@ -10,7 +10,8 @@ import { DeleteDraftDialog } from "../delete-draft";
 import type { StageList } from "./use-stage-changes";
 import { Ellipsis } from "@/components/icons/icons";
 import { iconButton, menu, menuItem } from "@/components/controls/styles";
-import { announceSaved, ErrorBox } from "../ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { ErrorBox } from "@/components/forms/form-messages";
 import { StatusDialog, type Item } from "./status-dialog";
 
 const EditStagesDialog = dynamic(() => import("./edit-stages-dialog").then((m) => m.EditStagesDialog));

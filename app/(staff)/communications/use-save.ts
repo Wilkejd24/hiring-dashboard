@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import type { ActionResult } from "@/data/core/result";
-import { announceSaved } from "../roles/ui";
+import { announceSaved } from "@/components/display/saved-message";
 
 export type SaveError = { message: string; fields: Record<string, string>; code?: string };
 

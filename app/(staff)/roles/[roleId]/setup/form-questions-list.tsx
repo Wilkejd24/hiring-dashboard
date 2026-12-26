@@ -2,7 +2,8 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { FormQuestion } from "@/data/hiring/setup-definition";
 import { MAX_FORM_QUESTIONS, moveStage } from "@/data/hiring/setup-text";
-import { FieldError, secondaryButton } from "../../ui";
+import { FieldError } from "@/components/forms/form-messages";
+import { secondaryButton } from "@/components/controls/styles";
 import { QuestionFields } from "./question-fields";
 
 export function FormQuestionsList({

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check } from "@/components/icons/icons";
-import { announceSaved, secondaryButton } from "../../ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { secondaryButton } from "@/components/controls/styles";
 
 /** Copies text (and optionally html); false when the browser refuses. */
 async function copyToClipboard(text: string, html: string | null): Promise<boolean> {

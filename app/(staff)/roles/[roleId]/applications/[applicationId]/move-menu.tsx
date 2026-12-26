@@ -5,8 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Stage } from "@/data/hiring/setup-definition";
 import { openProfileDialog } from "./profile-dialogs";
-import { menu as menuLook, menuItem } from "@/components/controls/styles";
-import { primaryButton } from "../../../ui";
+import { menu as menuLook, menuItem, primaryButton } from "@/components/controls/styles";
 import { moves, type Candidate, type Move } from "./move-wording";
 import { ReasonDialog, type TellInfo } from "./reason-dialog";
 

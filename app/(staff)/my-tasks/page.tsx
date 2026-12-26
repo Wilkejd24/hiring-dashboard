@@ -2,7 +2,7 @@ import { actorFromSession } from "@/data/access";
 import { listMyTasks } from "@/data/access/my-tasks";
 import Link from "@/components/controls/link";
 import { requireStaffSession } from "@/data/identity/session";
-import { SavedMessage } from "../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { TaskList } from "./task-list";
 
 export const dynamic = "force-dynamic";

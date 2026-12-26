@@ -2,7 +2,8 @@
 
 // The error boxes at the foot of the Documents card: refused files and failed saves.
 
-import { ErrorBox, textButton } from "../../../ui";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { textButton } from "@/components/controls/styles";
 import type { Refused } from "./use-document-uploads";
 
 export function DocumentProblems({

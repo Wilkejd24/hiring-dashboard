@@ -12,7 +12,7 @@ import { can } from "@/data/identity/permissions";
 import { requireStaffSession } from "@/data/identity/session";
 import { formatDay, timeAgo } from "@/components/formatting/format";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../../ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { Answers } from "../applications/[applicationId]/steps-card";
 import { OverviewAssessments } from "../applications/[applicationId]/overview-assessments";
 import { NotAvailable } from "../role-header";

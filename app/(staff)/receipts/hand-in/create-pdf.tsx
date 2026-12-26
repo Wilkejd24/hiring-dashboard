@@ -9,7 +9,7 @@ import type { HandInScreen } from "@/data/access/receipts-hand-in";
 import type { ActionResult } from "@/data/core/result";
 import { handInTotals, many, type HandInReceipt } from "@/data/receipts/hand-in-model";
 import { formatCents } from "@/data/receipts/money";
-import { ErrorBox } from "../../roles/ui";
+import { ErrorBox } from "@/components/forms/form-messages";
 import { useOpenPdf } from "../open-pdf";
 import { emailReceiptsAction, handInAction, takeBackAction } from "./actions";
 import { EMAIL_GONE, EmailButton, emailedWords, NO_ANSWER, SendsTo, usePressKey } from "./email-press";

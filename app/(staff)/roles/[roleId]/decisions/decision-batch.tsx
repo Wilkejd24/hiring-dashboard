@@ -7,7 +7,8 @@ import { fillInValues, fillTemplate, unknownFillIns } from "@/data/comms/fill-in
 import { decidedOutcomes, defaultDecisionTemplate, type DecidedOutcome } from "@/data/comms/model";
 import { outcomeLabel } from "@/data/hiring/model";
 import { sendDecisionBatchAction, type DecisionBatchActionResult } from "../../message-actions";
-import { announceSaved, useUnsavedGuard, useChanged } from "../../ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { useUnsavedGuard, useChanged } from "@/components/unsaved-work/leaving";
 import { sendable, type Fields, type Recipient, type Template } from "./decision-batch-model";
 import { DecisionMessageCard } from "./decision-message-card";
 import { DecisionRecipientList } from "./decision-recipient-list";

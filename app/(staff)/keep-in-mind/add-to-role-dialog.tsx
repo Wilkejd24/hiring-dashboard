@@ -4,8 +4,11 @@ import Link from "@/components/controls/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import type { OtherRoleOptions } from "@/data/access/other-role";
-import { link } from "@/components/controls/styles";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard, useChanged } from "../roles/ui";
+import { link, inputClass, primaryButton, textButton } from "@/components/controls/styles";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { useUnsavedGuard, useChanged } from "@/components/unsaved-work/leaving";
 import { addToOtherRoleAction, otherRoleOptionsAction } from "./actions";
 
 /**

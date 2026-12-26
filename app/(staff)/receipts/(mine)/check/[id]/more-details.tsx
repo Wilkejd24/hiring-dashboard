@@ -3,11 +3,11 @@
 import type { ReactNode } from "react";
 import { Card } from "@/components/display/card";
 import { SegmentedControl } from "@/components/controls/segmented-control";
-import { textarea } from "@/components/controls/styles";
+import { textarea, secondaryButton, textButton } from "@/components/controls/styles";
 import type { ReceiptView } from "@/data/access/receipts-add";
 import { PAYMENT_MAX, PURPOSE_MAX } from "@/data/receipts/model";
 import { formatCents } from "@/data/receipts/money";
-import { ErrorBox, FieldError, secondaryButton, textButton } from "../../../../roles/ui";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import type { useSave } from "../../../../settings/receipts/use-save";
 import { Label, type Field } from "./check-fields";
 

@@ -2,7 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { ANSWER_MAX, GOOD_TO_KNOW_MAX, QUESTION_MAX, type GoodToKnowItem } from "@/data/hiring/hire-page-model";
-import { announceSaved, ErrorBox, inputClass, primaryButton, secondaryButton, textButton, useChanged, useUnsavedGuard } from "../../../roles/ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { saveGoodToKnowAction } from "../actions";
 
 const written = (item: GoodToKnowItem) => item.question.trim() !== "" || item.answer.trim() !== "";

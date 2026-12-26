@@ -3,7 +3,11 @@
 import { useRef, useState, useTransition } from "react";
 import { cancelOfferAction, confirmRequestAction, copySchedulingLinkAction } from "./offer-actions";
 import { ScheduleInterviewDialog } from "./schedule-interview-dialog";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../../ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
+import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 
 /** What Confirm says afterwards, the calendar warnings included (also used on Today). */
 export function confirmedMessage(result: { busyWarning: boolean; unreadable: string[] }): string {

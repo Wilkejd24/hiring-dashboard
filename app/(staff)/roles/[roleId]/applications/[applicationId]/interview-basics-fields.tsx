@@ -5,7 +5,8 @@
 import { formatPhone } from "@/data/core/phone-format";
 import type { ScheduleData } from "@/data/access/interviews";
 import { INTERVIEW_TYPES } from "@/data/hiring/interview-types";
-import { FieldError, inputClass, primaryButton, secondaryButton } from "../../../ui";
+import { FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, secondaryButton } from "@/components/controls/styles";
 import { churchAddress, kindFor } from "./interview-place";
 import { field } from "./schedule-field-label";
 import type { EditInterview } from "./schedule-interview-dialog";

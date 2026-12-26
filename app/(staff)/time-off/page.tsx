@@ -6,7 +6,7 @@ import { actorFromSession } from "@/data/access";
 import { getEveryone } from "@/data/access/time-off-everyone";
 import { getMyTimeOff } from "@/data/access/time-off-views";
 import { requireStaffSession } from "@/data/identity/session";
-import { SavedMessage } from "../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { AddButton } from "./add-button";
 import { EveryoneView } from "./everyone";
 import { MyYearView, YearNav } from "./my-year";

@@ -8,7 +8,7 @@ import { button } from "@/components/controls/styles";
 import { getPlan, type Plan } from "@/data/access/communications";
 import { addDays, longDay, monthDay, weekStart, weekWords } from "@/data/communications/days";
 import { Refused } from "@/components/display/refused";
-import { SavedMessage } from "../roles/ui";
+import { SavedMessage } from "@/components/display/saved-message";
 import { AddButton, AddWindow } from "./add-window";
 import { load, one } from "./load";
 import { OverNote } from "./over-note";

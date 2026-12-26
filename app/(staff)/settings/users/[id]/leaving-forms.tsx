@@ -11,7 +11,10 @@ import { centsToInput, formatCents } from "@/data/receipts/money";
 import { PdfPages, Zoom, Zoomable } from "../../../receipts/pages-view";
 import { dayWords } from "../../../receipts/words";
 import { revokeShareLinkAction } from "../../../roles/share-link-actions";
-import { announceSaved, Dialog, ErrorBox, useChanged, useUnsavedGuard } from "../../../roles/ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { fillLeftReceiptAction, handInForAction } from "./leaving-actions";
 
 function useAct() {

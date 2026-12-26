@@ -4,7 +4,8 @@ import { useState, useTransition } from "react";
 import { button } from "@/components/controls/styles";
 import { applicationRatings, ratingLabel, type ApplicationRating } from "@/data/hiring/model";
 import { setRatingAction } from "../../rating-actions";
-import { announceSaved, ErrorBox } from "../../ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { ErrorBox } from "@/components/forms/form-messages";
 
 /** Story 18.2: the rating as one tap each; tapping the chosen one clears it. It does not move on to the next person. */
 export function ReviewRating({ applicationId, rating }: { applicationId: string; rating: ApplicationRating | null }) {

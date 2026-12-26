@@ -3,7 +3,11 @@
 import { useActionState, useState } from "react";
 import { createRoleAction } from "./role-actions";
 import type { FormState } from "./hiring-action-guard";
-import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton, useUnsavedGuard, useFormChanged } from "./ui";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { inputClass, primaryButton, textButton } from "@/components/controls/styles";
+import { submitKeepingText } from "@/components/forms/submit-keeping-text";
+import { useUnsavedGuard, useFormChanged } from "@/components/unsaved-work/leaving";
 
 /** E02-UX-04: + New role → title and the two flags → Create draft. */
 export function NewRoleButton() {

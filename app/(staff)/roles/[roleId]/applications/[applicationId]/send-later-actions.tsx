@@ -3,7 +3,11 @@
 import { useState, useTransition } from "react";
 import { sendLaterValue } from "@/data/comms/send-later";
 import { cancelMessageAction, rescheduleMessageAction, sendNowAction } from "../../../message-actions";
-import { announceSaved, Dialog, ErrorBox, primaryButton, secondaryButton, textButton, useUnsavedGuard, useChanged } from "../../../ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { Dialog } from "@/components/dialogs/dialog";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
+import { useUnsavedGuard, useChanged } from "@/components/unsaved-work/leaving";
 import { CONNECTION } from "./connection-error";
 import { SendTimeFields } from "./send-time-fields";
 

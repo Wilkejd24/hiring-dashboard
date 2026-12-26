@@ -5,7 +5,8 @@ import { acceptsByName, DOCUMENT_ACCEPT, DOCUMENT_HINT, formatFileSize } from "@
 import type { TaskView } from "@/data/hiring/onboarding-view";
 import { discardCompanyFileAction } from "../../../../settings/onboarding/actions";
 import { uploadCompanyFile } from "../../../../settings/onboarding/[id]/company-file-upload";
-import { FieldError, secondaryButton, textButton } from "../../../ui";
+import { FieldError } from "@/components/forms/form-messages";
+import { secondaryButton, textButton } from "@/components/controls/styles";
 
 /**
  * The "File to read" field of this person's task dialog, so a file can be attached to a task already copied to a

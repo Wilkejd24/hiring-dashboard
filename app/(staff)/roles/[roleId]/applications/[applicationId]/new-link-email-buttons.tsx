@@ -5,7 +5,9 @@
 import { useState, useTransition } from "react";
 import { stepAction } from "../../../step-actions";
 import { sendWelcomeAction } from "../../../onboarding-actions";
-import { announceSaved, ErrorBox, secondaryButton } from "../../../ui";
+import { announceSaved } from "@/components/display/saved-message";
+import { ErrorBox } from "@/components/forms/form-messages";
+import { secondaryButton } from "@/components/controls/styles";
 import { CONNECTION } from "./connection-error";
 
 /**

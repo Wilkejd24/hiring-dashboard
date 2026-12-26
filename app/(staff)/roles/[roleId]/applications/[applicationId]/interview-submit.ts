@@ -2,7 +2,7 @@
 
 // What the form's buttons do: send times to pick from, book or change the interview, or switch to email invites.
 
-import { announceSaved } from "../../../ui";
+import { announceSaved } from "@/components/display/saved-message";
 import { churchDateTime } from "./church-date-time";
 import { bookInterviewAction, changeInterviewAction } from "./interview-actions";
 import type { PlaceKind } from "./interview-place";
