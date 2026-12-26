@@ -6,6 +6,8 @@ Planning documents live in `_bmad-output/`; the architecture is in `_bmad-output
 
 ## Layout
 
+How the code is organized, and the rules every file follows: [CLAUDE.md](CLAUDE.md).
+
 ```text
 app/(staff)/            signed-in staff pages (portal home, Today, roles, settings); inside Hiring the header holds the candidate search box
 app/r/, app/(review)/   share links: `/r#<token>` (static opener), `/r/open` (POST), the link holders' pages `/review/<linkId>/…` (no sign-in)

@@ -269,3 +269,6 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-26, time off: the hiring manager agreed to the drawings, one backup beside the approver, and two automatic emails ("you have a request", "you have an answer"): "Yes to all of it". Building in the Time off thread, migration 0091, two PRs: 24.1 with 24.2, then 24.3 with 24.4. Next free migration 0093 (0092 is for story 22.13, attachments on a communications request). After release an admin chooses the approver and the backup in Settings; until then nothing shows.
 
 2026-12-26, hiring manager: "also your builds are taking longer and longer". Measured: a release on GitHub takes about 7 to 8 minutes, no longer than before (13 to 15 for a stretch on 2026-12-24). What went wrong in the time off build: `playwright test home` ran all 173 browser tests, since "home" matches `/home/user/`. Every brief from now on names `hq/tools/specs.sh <exact names>`. Every check stays; what may be saved is running the wrong ones, building the app once per spec, and running parts one after another.
+
+2026-12-26: epic 25, readable code (the owner's rules, `CLAUDE.md`). Every brief says: read CLAUDE.md first. No PR may add a file to `scripts/long-files.json` or raise a number.
+2026-12-26: story 22.13 attachments: "Ready to build". Own Sonnet build thread, migration 0092.
