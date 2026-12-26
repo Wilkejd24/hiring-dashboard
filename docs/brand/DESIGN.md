@@ -377,7 +377,7 @@ jobs headline.
 `lucide-react`, imported one by one through `app/ui/icons.tsx` (the only file that
 imports the package), so the set stays small and consistent. 16px in buttons and chips,
 18px in navigation and list rows, 20px in empty states. Stroke 1.75 on public pages. In the staff portal the line is as heavy
-as the bold words beside it (`globals.css`): 2.4 up to 15px, 2.25 at 16px, 2.1 at 18–20px, 2 at
+as the bold words beside it (`base.css`): 2.4 up to 15px, 2.25 at 16px, 2.1 at 18–20px, 2 at
 22–28px, 1.75 from 32px. Colour
 `currentColor`. Decorative icons get `aria-hidden`; an icon-only button has an
 `aria-label`.

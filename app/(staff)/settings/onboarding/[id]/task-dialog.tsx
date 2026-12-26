@@ -1,50 +1,17 @@
 "use client";
 
+// The Add task and Edit task dialog of the template editor (story 8.3).
+
 import { useRef, useState, useTransition } from "react";
-import { acceptsByName, DOCUMENT_ACCEPT, DOCUMENT_HINT, formatFileSize } from "@/src/core/document-types";
-import type { ActionResult } from "@/src/core/result";
-import {
-  ASSIGNEE_LABELS,
-  assigneeKinds,
-  HIRE_TASK_KIND_LABELS,
-  hireTaskKinds,
-  type AssigneeKind,
-  type HireTaskKind,
-} from "@/src/hiring/onboarding-labels";
-import {
-  DUE_DAY_MAX,
-  DUE_DAY_MIN,
-  HIRE_TASK_KIND_HINTS,
-  TASK_DETAILS_MAX,
-  TASK_TITLE_MAX,
-  templateTaskFieldErrors,
-} from "@/src/hiring/onboarding-template-model";
-import {
-  announceSaved,
-  Dialog,
-  ErrorBox,
-  FieldError,
-  inputClass,
-  primaryButton,
-  secondaryButton,
-  textButton,
-  useChanged,
-  useUnsavedGuard,
-} from "../../../roles/ui";
+import { acceptsByName } from "@/src/core/document-types";
+import { ASSIGNEE_LABELS, assigneeKinds, HIRE_TASK_KIND_LABELS, hireTaskKinds, type AssigneeKind, type HireTaskKind } from "@/src/hiring/onboarding-labels";
+import { DUE_DAY_MAX, DUE_DAY_MIN, HIRE_TASK_KIND_HINTS, TASK_DETAILS_MAX, TASK_TITLE_MAX, templateTaskFieldErrors } from "@/src/hiring/onboarding-template-model";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton, useChanged, useUnsavedGuard } from "../../../roles/ui";
 import { StaffNote } from "../../../onboarding/staff-note";
-import {
-  addTaskAction,
-  discardCompanyFileAction,
-  moveTaskAction,
-  removeTaskAction,
-  updateTaskAction,
-} from "../actions";
-
-/** The template editor's controls (story 8.3, E08-REQ-16..19): the task dialog, Move up/down and Remove. */
-
-const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
-const iconButton =
-  "rounded-(--radius) border border-border bg-surface px-2.5 py-1.5 text-sm font-semibold text-text enabled:hover:border-border-strong enabled:hover:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-40";
+import { CONNECTION } from "../../../roles/[roleId]/applications/[applicationId]/connection-error";
+import { addTaskAction, discardCompanyFileAction, updateTaskAction } from "../actions";
+import { CompanyFileField, type UploadState } from "./company-file-field";
+import { uploadCompanyFile } from "./company-file-upload";
 
 export type TaskFormValues = {
   title: string;
@@ -69,125 +36,12 @@ const EMPTY: TaskFormValues = {
   file: null,
 };
 
-type Users = { id: string; name: string; isStaff: boolean }[];
-
-function useOpener() {
-  const button = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
-  const close = () => {
-    setOpen(false);
-    requestAnimationFrame(() => button.current?.focus());
-  };
-  return { button, open, show: () => setOpen(true), close };
-}
-
-export function AddTaskButton({ templateId, users }: { templateId: string; users: Users }) {
-  const { button, open, show, close } = useOpener();
-  return (
-    <>
-      <button ref={button} type="button" className={primaryButton} onClick={show}>
-        + Add task
-      </button>
-      {open ? <TaskDialog users={users} templateId={templateId} onClose={close} /> : null}
-    </>
-  );
-}
-
-export function EditTaskButton({ taskId, users, values, templateUpdatedAt }: { taskId: string; users: Users; values: TaskFormValues; templateUpdatedAt: string }) {
-  const { button, open, show, close } = useOpener();
-  return (
-    <>
-      <button ref={button} type="button" className={secondaryButton} onClick={show} aria-label={`Edit task ${values.title}`}>
-        Edit
-      </button>
-      {open ? <TaskDialog users={users} taskId={taskId} values={values} templateUpdatedAt={templateUpdatedAt} onClose={close} /> : null}
-    </>
-  );
-}
-
-/** E08-REQ-19: one place up or down among the tasks that share a due day. */
-export function MoveTaskButtons({ taskId, title, canMoveUp, canMoveDown }: { taskId: string; title: string; canMoveUp: boolean; canMoveDown: boolean }) {
-  const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-
-  function move(direction: "up" | "down") {
-    setError(null);
-    startTransition(async () => {
-      try {
-        const result = await moveTaskAction(taskId, direction);
-        if (!result.ok) return setError(result.error.message);
-        announceSaved("Task moved");
-        // The row re-renders in its new place: put focus back on the same button.
-        requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(`move-${direction}-${taskId}`)?.focus()));
-      } catch {
-        setError(CONNECTION);
-      }
-    });
-  }
-
-  return (
-    <>
-      <button id={`move-up-${taskId}`} type="button" className={iconButton} disabled={pending || !canMoveUp} onClick={() => move("up")} aria-label={`Move ${title} up`} title={canMoveUp ? "Move up" : "First of its due day"}>
-        ↑
-      </button>
-      <button id={`move-down-${taskId}`} type="button" className={iconButton} disabled={pending || !canMoveDown} onClick={() => move("down")} aria-label={`Move ${title} down`} title={canMoveDown ? "Move down" : "Last of its due day"}>
-        ↓
-      </button>
-      {error ? (
-        <div className="basis-full">
-          <ErrorBox>{error}</ErrorBox>
-        </div>
-      ) : null}
-    </>
-  );
-}
-
-export function RemoveTaskButton({ taskId, title }: { taskId: string; title: string }) {
-  const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-
-  function remove() {
-    if (!window.confirm(`Remove "${title}" from this template? Checklists already started keep it.`)) return;
-    setError(null);
-    startTransition(async () => {
-      try {
-        const result = await removeTaskAction(taskId);
-        if (!result.ok) return setError(result.error.message);
-        announceSaved("Task removed");
-      } catch {
-        setError(CONNECTION);
-      }
-    });
-  }
-
-  return (
-    <>
-      <button type="button" className={secondaryButton} disabled={pending} onClick={remove} aria-label={`Remove task ${title}`}>
-        {pending ? "Removing…" : "Remove"}
-      </button>
-      {error ? (
-        <div className="basis-full">
-          <ErrorBox>{error}</ErrorBox>
-        </div>
-      ) : null}
-    </>
-  );
-}
+export type Users = { id: string; name: string; isStaff: boolean }[];
 
 type Errors = Partial<Record<string, string>>;
 
-type UploadState = { status: "idle" } | { status: "uploading"; name: string } | { status: "error"; message: string };
-
-/** POSTs one file to the template files route; the answer is the JSON `ActionResult`. */
-export async function uploadCompanyFile(file: File): Promise<ActionResult<{ id: string; fileName: string; byteSize: number }>> {
-  const body = new FormData();
-  body.append("file", file);
-  const response = await fetch("/settings/onboarding/files", { method: "POST", body });
-  return (await response.json()) as ActionResult<{ id: string; fileName: string; byteSize: number }>;
-}
-
 /** E08-REQ-16, 17, 18: the task dialog, for Add task and Edit. */
-function TaskDialog({ users, templateId, taskId, values, templateUpdatedAt: openedAt, onClose }: { users: Users; templateId?: string; taskId?: string; values?: TaskFormValues; templateUpdatedAt?: string; onClose: () => void }) {
+export function TaskDialog({ users, templateId, taskId, values, templateUpdatedAt: openedAt, onClose }: { users: Users; templateId?: string; taskId?: string; values?: TaskFormValues; templateUpdatedAt?: string; onClose: () => void }) {
   const start = values ?? EMPTY;
   // The template's timestamp as of when this dialog opened (the form's values are frozen then too).
   const [templateUpdatedAt] = useState(openedAt);
@@ -369,43 +223,7 @@ function TaskDialog({ users, templateId, taskId, values, templateUpdatedAt: open
         ) : null}
 
         {isNewHire && form.hireTaskKind === "acknowledge" ? (
-          <div data-testid="task-file">
-            <p className="eyebrow">File to read</p>
-            {form.file ? (
-              <p className="mt-1 flex flex-wrap items-center gap-2 text-base">
-                <span className="break-all" data-testid="task-file-name">
-                  <a href={`/settings/onboarding/files/${form.file.id}`} target="_blank" rel="noreferrer" className="underline">
-                    {form.file.fileName}
-                  </a>
-                </span>
-                <span className="text-sm tabular-nums text-text-muted">{formatFileSize(form.file.byteSize)}</span>
-                <button type="button" className={textButton} disabled={busy} onClick={() => set("file", null)}>
-                  Remove file
-                </button>
-              </p>
-            ) : (
-              <p className="mt-1 text-sm text-text-muted">No file attached yet. Attach it before you use this template.</p>
-            )}
-            <label htmlFor="task-file-input" className={`${secondaryButton} mt-2 inline-block cursor-pointer`}>
-              {form.file ? "Replace file" : "Attach a file"}
-            </label>
-            <input
-              id="task-file-input"
-              ref={fileInput}
-              type="file"
-              accept={DOCUMENT_ACCEPT}
-              className="sr-only"
-              disabled={busy}
-              onChange={(e) => void chooseFile(e.target.files?.[0])}
-            />
-            <p className="mt-1 text-sm text-text-muted">{DOCUMENT_HINT}</p>
-            {upload.status === "uploading" ? (
-              <p role="status" className="mt-1 text-sm">
-                Uploading {upload.name}…
-              </p>
-            ) : null}
-            {upload.status === "error" ? <FieldError id="task-file-error" message={upload.message} /> : null}
-          </div>
+          <CompanyFileField file={form.file} upload={upload} busy={busy} inputRef={fileInput} onChoose={chooseFile} onRemove={() => set("file", null)} />
         ) : null}
 
         <div>

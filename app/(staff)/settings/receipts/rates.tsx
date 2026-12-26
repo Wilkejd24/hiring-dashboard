@@ -5,10 +5,9 @@ import { Card } from "@/app/ui/card";
 import { formatRate, IRS_RATES_URL, type Rate } from "@/src/receipts/mileage";
 import { RATE_CHECK_MONTHS } from "@/src/receipts/model";
 import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, useChanged, useUnsavedGuard } from "../../roles/ui";
+import { label } from "./field-label";
 import { confirmMileageRateAction, saveMileageRateAction, setRateCheckMonthsAction } from "./actions";
 import { useSave } from "./use-save";
-
-const label = "mb-1 block text-sm font-semibold";
 
 /** A church day written out, without the time zone moving it. */
 const written = (day: string) => new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));

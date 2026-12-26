@@ -1,18 +1,17 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, customType, date, index, integer, jsonb, pgTable, smallint, text, timestamp, unique, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { boolean, check, date, index, integer, jsonb, pgTable, smallint, text, timestamp, unique, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 import { user } from "@/src/core/schema";
 
 /**
  * Communications (epic 22, migration 0078). Every table the epic needs, so 22.2 (design work) and 22.3 (requests)
  * need no migration of their own. People are referenced without cascade. Nothing here refers to an applicant.
+ * The Planning Center tables (22.9) are in `planning-center-schema.ts`.
  */
 
 const stamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 };
-
-const bytea = customType<{ data: Uint8Array; driverData: Buffer }>({ dataType: () => "bytea" });
 
 /** One row (id 1). With no row the module is closed to everyone. */
 export const communicationSettings = pgTable(
@@ -272,50 +271,4 @@ export const communicationDesignWork = pgTable(
   (t) => [
     check("communication_design_work_facts_allowed", sql`${t.facts} in ('right', 'wrong')`),
   ],
-);
-
-/**
- * Story 22.9: the church's own Planning Center key, one row (id 1), sealed (src/platform/secret-box.ts). It is never
- * shown again once saved. No row: not connected.
- */
-export const planningCenterConnection = pgTable(
-  "planning_center_connection",
-  {
-    id: smallint("id").primaryKey().default(1),
-    sealed: bytea("sealed").notNull(),
-    connectedBy: uuid("connected_by")
-      .notNull()
-      .references(() => user.id),
-    connectedAt: timestamp("connected_at", { withTimezone: true }).notNull(),
-    /** When its events were last asked for, whether or not that worked. */
-    checkedAt: timestamp("checked_at", { withTimezone: true }),
-    /** When they were last read: how old the copy is. */
-    readAt: timestamp("read_at", { withTimezone: true }).notNull(),
-    /** Planning Center no longer accepts the key. */
-    refused: boolean("refused").notNull().default(false),
-  },
-  (t) => [check("planning_center_connection_one_row", sql`${t.id} = 1`)],
-);
-
-/**
- * Story 22.9: a copy of the events in Planning Center, one row an event however often it meets. `onDate` is the first
- * day it was seen with, so a course does not come up again each week. Only ever read from there; nothing is sent back.
- */
-export const planningCenterEvent = pgTable(
-  "planning_center_event",
-  {
-    id: text("id").primaryKey(),
-    name: text("name").notNull(),
-    onDate: date("on_date").notNull(),
-    time: text("time").notNull().default(""),
-    place: text("place").notNull().default(""),
-    /** Published, and not something that comes round every week or month. */
-    listed: boolean("listed").notNull(),
-    /** Someone said it needs no plan. */
-    skippedAt: timestamp("skipped_at", { withTimezone: true }),
-    /** What was asked for it. A request taken back leaves it without a plan again. */
-    requestId: uuid("request_id").references(() => communicationRequest.id, { onDelete: "set null" }),
-    updatedAt: stamps.updatedAt,
-  },
-  (t) => [index("planning_center_event_date_idx").on(t.onDate), index("planning_center_event_request_idx").on(t.requestId)],
 );

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { KEPT_MAX_AGE_MS, olderKept, openKept, readKept, writeKept } from "@/app/(staff)/kept-changes";
+import { KEPT_MAX_AGE_MS, olderKept, openKept, readKept, writeKept } from "@/app/(staff)/kept-copies";
 
 /** A copy of unsaved setup typing older than the role's latest save is set aside, never restored or dropped by itself. */
 

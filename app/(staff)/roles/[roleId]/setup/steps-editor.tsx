@@ -11,14 +11,8 @@ import { useStepSaver } from "./setup-steps";
 import { StepsReadonly } from "./steps-readonly";
 import { StepsUnsavedBar } from "./steps-unsaved-bar";
 import { useStepDrag } from "./use-step-drag";
-import {
-  OlderCopyNote,
-  RestoredNote,
-  SaveProblemText,
-  saveProblem,
-  useKeptChanges,
-  type SaveProblem,
-} from "../../../kept-changes";
+import { OlderCopyNote, RestoredNote, useKeptChanges } from "../../../kept-changes";
+import { SaveProblemText, saveProblem, type SaveProblem } from "../../../save-problem";
 
 const DISCARD = "Discard your step changes?";
 

@@ -5,7 +5,7 @@ import { TriangleAlert } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { button, input } from "@/app/ui/styles";
 import { openedDialog } from "../leaving";
-import { DialogLeaves } from "../motion";
+import { DialogLeaves } from "../dialog-leaves";
 import { holdUntilDrawn } from "../when-drawn";
 
 /** Asks before typed work is lost (story 19.29); here because the forms take their other pieces from this file. */
