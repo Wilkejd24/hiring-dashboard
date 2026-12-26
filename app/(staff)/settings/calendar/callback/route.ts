@@ -3,7 +3,8 @@ import { completeCalendarConnection } from "@/src/access/calendar";
 import { completeOwnCalendarConnection } from "@/src/access/staff-calendar";
 import { errorFields } from "@/src/core/log";
 import { staffSessionFrom } from "@/src/identity/session";
-import { oauthCookieFrom, oauthCookieHeader, redirectUri, verifyOAuthCookie } from "@/src/platform/google-calendar";
+import { oauthCookieFrom, oauthCookieHeader, verifyOAuthCookie } from "@/src/platform/google-calendar/oauth-handshake";
+import { redirectUri } from "@/src/platform/google-calendar/settings";
 
 export const dynamic = "force-dynamic";
 

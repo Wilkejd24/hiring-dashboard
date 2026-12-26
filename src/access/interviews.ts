@@ -61,7 +61,7 @@ import { offeredInterviewsTx, scheduledBusyTx } from "@/src/hiring/interview-off
 import { answersTx, requiredInterviewersTx } from "@/src/hiring/interview-answers";
 import { calendarsOf, readStaffBusy, teamBusy } from "./team-availability";
 import { OFFER_WINDOW_CHOICES } from "@/src/hiring/offer-model";
-import { deleteEvent, freeBusy, googleErrorKind, GoogleCalendarError, insertEvent, isGoogleConfigured, openEventReader, patchEvent } from "@/src/platform/google-calendar";
+import { deleteEvent, insertEvent, openEventReader, patchEvent } from "@/src/platform/google-calendar/events"; import { freeBusy } from "@/src/platform/google-calendar/free-busy"; import { googleErrorKind, GoogleCalendarError } from "@/src/platform/google-calendar/errors"; import { isGoogleConfigured } from "@/src/platform/google-calendar/settings";
 import { automaticTemplateTx } from "@/src/comms/automatic-templates";
 
 /**

@@ -20,7 +20,7 @@ import { interviewTypeLabel, readSchedulingSettingsTx } from "@/src/hiring/sched
 import { applicationIdSchema } from "@/src/hiring/candidates";
 import { interview, interviewInterviewer } from "@/src/hiring/schema";
 import { getDb } from "@/src/platform/db";
-import { GoogleCalendarError } from "@/src/platform/google-calendar";
+import { GoogleCalendarError } from "@/src/platform/google-calendar/errors";
 import { slotWindow } from "@/src/hiring/slots";
 import { automaticTemplateTx } from "@/src/comms/automatic-templates";
 

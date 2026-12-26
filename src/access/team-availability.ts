@@ -2,7 +2,9 @@ import { and, eq, inArray } from "drizzle-orm";
 import { calendarConnection, staffCalendarConnection } from "@/src/hiring/schema";
 import { staffByIdsTx } from "@/src/hiring/interviews";
 import { getDb, type Tx } from "@/src/platform/db";
-import { freeBusy, googleErrorKind, GoogleCalendarError, ownFreeBusy, teamFreeBusy, type BusyBlock } from "@/src/platform/google-calendar";
+import { freeBusy, ownFreeBusy, teamFreeBusy } from "@/src/platform/google-calendar/free-busy";
+import { googleErrorKind, GoogleCalendarError } from "@/src/platform/google-calendar/errors";
+import { type BusyBlock } from "@/src/platform/google-calendar/transport";
 
 /**
  * Epic 15, story 15.1 (E15-REQ-01..03): who is busy. Busy/free only, never event

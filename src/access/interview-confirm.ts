@@ -24,7 +24,7 @@ import { runAfterResponse } from "@/src/http/after-response";
 import { getDb } from "@/src/platform/db";
 import { sendEmail } from "@/src/platform/email";
 import { teamBusy } from "./team-availability";
-import { deleteEvent, googleErrorKind, GoogleCalendarError, insertEvent } from "@/src/platform/google-calendar";
+import { deleteEvent, insertEvent } from "@/src/platform/google-calendar/events"; import { googleErrorKind, GoogleCalendarError } from "@/src/platform/google-calendar/errors";
 import { automaticTemplateTx } from "@/src/comms/automatic-templates";
 
 /**

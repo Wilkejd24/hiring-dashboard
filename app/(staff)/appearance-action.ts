@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { APPEARANCE_COOKIE, appearanceOf } from "@/src/core/appearance";
 import { requireStaffSession } from "@/src/identity/session";
-import { appUrlIsHttps } from "@/src/platform/google-calendar";
+import { appUrlIsHttps } from "@/src/platform/google-calendar/settings";
 
 /**
  * Story 19.11: keeps the choice on this browser, not on the account. The server sets the cookie because Safari forgets

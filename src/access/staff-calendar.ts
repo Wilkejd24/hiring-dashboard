@@ -7,17 +7,12 @@ import { ok, type ActionResult } from "@/src/core/result";
 import { calendarConnection, staffCalendarConnection } from "@/src/hiring/schema";
 import { activeStaffTx } from "@/src/hiring/interviews";
 import { getDb } from "@/src/platform/db";
-import {
-  exchangeAuthorizationCode,
-  FREEBUSY_SCOPE,
-  googleConfig,
-  googleErrorFields,
-  googleErrorKind,
-  revoke,
-  sameText,
-  staffConnectionAad,
-  verifyOAuthCookie,
-} from "@/src/platform/google-calendar";
+import { exchangeAuthorizationCode, revoke } from "@/src/platform/google-calendar/authorization";
+import { FREEBUSY_SCOPE } from "@/src/platform/google-calendar/scopes";
+import { googleConfig } from "@/src/platform/google-calendar/settings";
+import { googleErrorFields, googleErrorKind } from "@/src/platform/google-calendar/errors";
+import { sameText, verifyOAuthCookie } from "@/src/platform/google-calendar/oauth-handshake";
+import { staffConnectionAad } from "@/src/platform/google-calendar/free-busy";
 import { open, seal } from "@/src/platform/secret-box";
 import type { CallbackInput } from "./calendar";
 

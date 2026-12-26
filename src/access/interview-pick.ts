@@ -18,7 +18,7 @@ import { readSchedulingSettingsTx, type SchedulingSettings } from "@/src/hiring/
 import { interview, role } from "@/src/hiring/schema";
 import { slotWindow, type BusyInterval } from "@/src/hiring/slots";
 import { getDb, type Tx } from "@/src/platform/db";
-import { googleErrorKind, GoogleCalendarError } from "@/src/platform/google-calendar";
+import { googleErrorKind, GoogleCalendarError } from "@/src/platform/google-calendar/errors";
 import { teamBusy } from "./team-availability";
 import { recordCappedRefusal, withApplicantAccess } from "./applicant";
 import { calendarStateTx, type CalendarState } from "./interviews";

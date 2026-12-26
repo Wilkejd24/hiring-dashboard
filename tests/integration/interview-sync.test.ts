@@ -10,15 +10,15 @@ import { POST as syncRoute, GET as syncGet } from "@/app/internal/interview-sync
 import { signJobToken } from "@/src/core/job-token";
 import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
 import { getDb } from "@/src/platform/db";
+import { GOOGLE_SCOPES } from "@/src/platform/google-calendar/scopes";
+import { connectionAad } from "@/src/platform/google-calendar/church-connection";
 import {
-  GOOGLE_SCOPES,
-  connectionAad,
   freshFakeState,
   readFakeState,
-  setMeetPollMsForTests,
-  setRetryDelaysForTests,
   writeFakeState,
-} from "@/src/platform/google-calendar";
+} from "@/src/platform/google-calendar/fake-state";
+import { setMeetPollMsForTests } from "@/src/platform/google-calendar/events";
+import { setRetryDelaysForTests } from "@/src/platform/google-calendar/retrying-transport";
 import { seal } from "@/src/platform/secret-box";
 import { actorFor, addCandidateOk, addUser, auditEvents, clearEmails, openRole, ownerDb, readEmails, resetDatabase } from "./helpers";
 

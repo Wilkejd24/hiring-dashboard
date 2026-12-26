@@ -3,15 +3,14 @@ import { startCalendarConnect, type CalendarNoticeCode } from "@/src/access/cale
 import { errorFields } from "@/src/core/log";
 import { isSameOrigin } from "@/src/http/same-origin";
 import { staffSessionFrom } from "@/src/identity/session";
+import { authorizeUrl } from "@/src/platform/google-calendar/authorization";
 import {
-  authorizeUrl,
   codeChallengeFor,
-  isGoogleConfigured,
   oauthCookieHeader,
   randomUrlToken,
-  redirectUri,
   signOAuthCookie,
-} from "@/src/platform/google-calendar";
+} from "@/src/platform/google-calendar/oauth-handshake";
+import { isGoogleConfigured, redirectUri } from "@/src/platform/google-calendar/settings";
 
 export const dynamic = "force-dynamic";
 
