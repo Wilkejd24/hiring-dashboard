@@ -5,7 +5,6 @@
  * The logos of the modules, Home and Settings are at the end: our own drawings, not from the set.
  */
 import {
-  ArrowRight as LucideArrowRight,
   Bold as LucideBold,
   Bookmark as LucideBookmark,
   BriefcaseBusiness as LucideBriefcaseBusiness,
@@ -21,26 +20,20 @@ import {
   ChevronLeft as LucideChevronLeft,
   ChevronRight as LucideChevronRight,
   Clock as LucideClock,
-  Columns3 as LucideColumns3,
   Download as LucideDownload,
   Ellipsis as LucideEllipsis,
   Megaphone as LucideMegaphone,
   Trash2 as LucideTrash2,
   ExternalLink as LucideExternalLink,
-  Hammer as LucideHammer,
   Heading as LucideHeading,
-  Heart as LucideHeart,
   Inbox as LucideInbox,
   Link as LucideLink,
   List as LucideList,
-  ListFilter as LucideListFilter,
   ListOrdered as LucideListOrdered,
   Mail as LucideMail,
   MapPin as LucideMapPin,
-  NotebookPen as LucideNotebookPen,
   Phone as LucidePhone,
   Plus as LucidePlus,
-  RefreshCw as LucideRefreshCw,
   Search as LucideSearch,
   Settings as LucideSettings,
   Share2 as LucideShare2,
@@ -52,7 +45,6 @@ import {
   Church as LucideChurch,
   Copy as LucideCopy,
   FileText as LucideFileText,
-  ListTodo as LucideListTodo,
   Folder as LucideFolder,
   KeyRound as LucideKeyRound,
   Palette as LucidePalette,
@@ -92,7 +84,6 @@ function make(Icon: React.ComponentType<LucideProps>, name: string) {
   return Wrapped;
 }
 
-export const ArrowRight = make(LucideArrowRight, "ArrowRight");
 export const Bold = make(LucideBold, "Bold");
 export const Bookmark = make(LucideBookmark, "Bookmark");
 export const ChartColumn = make(LucideChartColumn, "ChartColumn");
@@ -106,7 +97,6 @@ export const ChevronDown = make(LucideChevronDown, "ChevronDown");
 export const ChevronLeft = make(LucideChevronLeft, "ChevronLeft");
 export const ChevronRight = make(LucideChevronRight, "ChevronRight");
 export const Clock = make(LucideClock, "Clock");
-export const Columns3 = make(LucideColumns3, "Columns3");
 export const Download = make(LucideDownload, "Download");
 export const Ellipsis = make(LucideEllipsis, "Ellipsis");
 export const Megaphone = make(LucideMegaphone, "Megaphone");
@@ -116,11 +106,9 @@ export const Heading = make(LucideHeading, "Heading");
 export const Inbox = make(LucideInbox, "Inbox");
 export const Link = make(LucideLink, "Link");
 export const List = make(LucideList, "List");
-export const ListFilter = make(LucideListFilter, "ListFilter");
 export const ListOrdered = make(LucideListOrdered, "ListOrdered");
 export const Mail = make(LucideMail, "Mail");
 export const MapPin = make(LucideMapPin, "MapPin");
-export const NotebookPen = make(LucideNotebookPen, "NotebookPen");
 export const Phone = make(LucidePhone, "Phone");
 export const Plus = make(LucidePlus, "Plus");
 export const Search = make(LucideSearch, "Search");
@@ -128,16 +116,12 @@ export const Settings = make(LucideSettings, "Settings");
 export const Share2 = make(LucideShare2, "Share2");
 export const Star = make(LucideStar, "Star");
 export const TriangleAlert = make(LucideTriangleAlert, "TriangleAlert");
-export const Hammer = make(LucideHammer, "Hammer");
-export const Heart = make(LucideHeart, "Heart");
-export const RefreshCw = make(LucideRefreshCw, "RefreshCw");
 export const Users = make(LucideUsers, "Users");
 export const BookOpen = make(LucideBookOpen, "BookOpen");
 export const ChevronUp = make(LucideChevronUp, "ChevronUp");
 export const Church = make(LucideChurch, "Church");
 export const Copy = make(LucideCopy, "Copy");
 export const FileText = make(LucideFileText, "FileText");
-export const ListTodo = make(LucideListTodo, "ListTodo");
 export const Folder = make(LucideFolder, "Folder");
 export const KeyRound = make(LucideKeyRound, "KeyRound");
 export const Palette = make(LucidePalette, "Palette");
