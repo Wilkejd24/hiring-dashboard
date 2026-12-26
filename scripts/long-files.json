@@ -1,8 +1,4 @@
 {
-  "scripts/perf/measure.mjs": 638,
-  "src/access/index.ts": 402,
-  "src/access/leaving.ts": 406,
-  "src/access/today.ts": 582,
   "tests/e2e/apply.spec.ts": 311,
   "tests/e2e/communication-requests.spec.ts": 307,
   "tests/e2e/decisions.spec.ts": 301,
