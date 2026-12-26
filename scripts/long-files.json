@@ -19,7 +19,6 @@
   "app/(staff)/roles/[roleId]/decisions/decision-batch.tsx": 420,
   "app/(staff)/roles/[roleId]/import/import-wizard.tsx": 882,
   "app/(staff)/roles/[roleId]/setup/stage-editor.tsx": 486,
-  "app/(staff)/roles/[roleId]/setup/steps-editor.tsx": 616,
   "app/(staff)/roles/[roleId]/share-links-card.tsx": 399,
   "app/(staff)/roles/[roleId]/stage-board.tsx": 420,
   "app/(staff)/roles/[roleId]/stage-tools.tsx": 563,
