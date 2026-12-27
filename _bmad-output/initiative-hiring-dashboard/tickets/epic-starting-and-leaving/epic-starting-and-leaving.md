@@ -1,6 +1,13 @@
-# Epic 26: Starting and leaving
+# Epic 26: Onboarding and offboarding
 
-Status: draft, from the hiring manager's two paper lists (2026-12-26): "help me organize and better plan these two onboarding/offboarding lists and then we weill build them in our portal." Not agreed yet; nothing is drawn or built. Names of people, key labels and the original files stay out of this repository.
+Status: being drawn. From the hiring manager's two paper lists (2026-12-26): "help me organize and better plan these two onboarding/offboarding lists and then we weill build them in our portal."
+
+**Decided 2026-12-27.** Hiring manager: "Wouldn't the checklist just be an onboarding and off boarding process?" and "Yes, draw offboarding in the Onboarding module". So:
+- No separate checklist feature and no new module. The words are Onboarding and Offboarding (this file's "Starting" and "Leaving" mean those).
+- Onboarding: the list below becomes the module's own templates and tasks. Two additions: steps only for some people, and a record of what each person was given.
+- Offboarding: new, in the same module, working the same way, starting from what they were given. Turning off portal access stays one press that nothing delays.
+
+Drawings first; nothing is built until the hiring manager has agreed to them. Who does each step below is HQ's suggestion, not confirmed. Names of people, key labels and the original files stay out of this repository.
 
 ## Starting
 

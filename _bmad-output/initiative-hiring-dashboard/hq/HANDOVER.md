@@ -319,3 +319,5 @@ Checks: `hq/tools/specs-lanes.sh` runs named browser specs in two lanes, each wi
 2026-12-26: #389 (newcomer fixes, invented name in the tests) passed 2,767 tests and 44 browser test files; merged, releasing. Epic 25 is done.
 
 2026-12-26: #389 is live. The two readable-code threads and the time off build thread are archived. Next: epic 26 (starting and leaving), waiting for the hiring manager's go-ahead on drawings.
+
+2026-12-27, hiring manager: "Yes, draw offboarding in the Onboarding module". Epic 26 is onboarding and offboarding inside the Onboarding module, no separate checklists. Design thread "Offboarding" on `claude/offboarding`; when the drawings are agreed HQ opens a Sonnet build thread (next migration 0094).
