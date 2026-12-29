@@ -11,8 +11,8 @@ import remarkGfm from "remark-gfm";
 import { ALLOWED_ELEMENTS, limitNesting, remarkJobDescription, safeHref } from "@/data/hiring/description";
 
 const components = {
-  h3: ({ children }: { children?: ReactNode }) => <h3 className="mb-1.5 mt-[18px] text-base font-[650] first:mt-0">{children}</h3>,
-  h4: ({ children }: { children?: ReactNode }) => <h4 className="mb-1.5 mt-4 text-[15px] font-[650] first:mt-0">{children}</h4>,
+  h3: ({ children }: { children?: ReactNode }) => <h3 className="mb-2 mt-7 text-lg leading-[1.35] font-[650] first:mt-0">{children}</h3>,
+  h4: ({ children }: { children?: ReactNode }) => <h4 className="mb-1.5 mt-5 text-base font-[650] first:mt-0">{children}</h4>,
   p: ({ children }: { children?: ReactNode }) => <p className="mb-2.5 text-[15px] leading-[1.6] [overflow-wrap:anywhere]">{children}</p>,
   ul: ({ children }: { children?: ReactNode }) => <ul className="mb-2.5 list-disc pl-[22px] text-[15px] leading-[1.6]">{children}</ul>,
   ol: ({ children, start }: { children?: ReactNode; start?: number }) => (
