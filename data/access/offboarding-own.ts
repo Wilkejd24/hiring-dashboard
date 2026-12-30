@@ -7,12 +7,14 @@
 
 import { and, eq, isNull, ne } from "drizzle-orm";
 import * as z from "zod";
+import { churchDate } from "@/data/core/church-date";
 import { fail, ok, type ActionResult } from "@/data/core/result";
 import { offboarding, offboardingTask } from "@/data/offboarding/run-schema";
 import { isPortalStep } from "@/data/offboarding/step-kinds";
 import { taskTx, tickTx } from "@/data/offboarding/tasks";
 import { getDb, type Tx } from "@/data/platform/db";
 import type { UserActor } from "./index";
+import { listMyTasks, type MyTask, type MyTasks } from "./my-tasks";
 import { recordRunTx, runViewerTx, type RunViewer } from "./offboarding-door";
 import { namesTx, viewRunTx } from "./offboarding-view";
 import { hiringResult } from "./roles";
@@ -84,4 +86,20 @@ export async function completeOwnStep(actor: UserActor, taskId: unknown, now: Da
   }
   await recordRunTx(getDb() as unknown as Tx, actor.userId, "offboarding.updated", null, { rule: "not_assigned" }, "refused");
   return fail("not_found", OWN_STEP_GONE);
+}
+
+const asTask = ({ leaverName, lastDay, ...step }: OwnStep): MyTask => ({ ...step, hireName: leaverName, roleTitle: "", startDate: lastDay, leaving: true });
+
+/**
+ * A person's own onboarding tasks with their offboarding steps among them, for Home and My tasks. `onboarding` false
+ * leaves the onboarding ones out: a manager's are rows of Today already.
+ */
+export async function listTasksWithSteps(actor: UserActor, onboarding = true, now: Date = new Date()): Promise<MyTasks> {
+  const tasks = onboarding ? await listMyTasks(actor, now) : { open: [], done: [], today: churchDate(now) };
+  const steps = await listOwnSteps(actor, now);
+  return {
+    open: [...tasks.open, ...steps.open.map(asTask)].sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
+    done: [...tasks.done, ...steps.done.map(asTask)].sort((a, b) => b.doneAt!.getTime() - a.doneAt!.getTime()),
+    today: tasks.today,
+  };
 }

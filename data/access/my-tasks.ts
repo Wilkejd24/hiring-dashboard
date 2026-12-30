@@ -28,7 +28,12 @@ export type MyTask = {
   doneAt: Date | null;
   hireName: string;
   roleTitle: string;
+  /** For an offboarding step, the last day. */
   startDate: string;
+  /** An offboarding step (story 26.8), ticked by its own door. */
+  leaving?: true;
+  /** Its offboarding's page, for whoever runs it. */
+  href?: string | null;
 };
 
 export type MyTasks = { open: MyTask[]; done: MyTask[]; today: string };
