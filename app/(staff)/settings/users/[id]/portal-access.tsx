@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { button } from "@/components/controls/styles";
 import { Dialog } from "@/components/dialogs/dialog";
+import { ActionRow } from "@/components/display/action-row";
 import { Card } from "@/components/display/card";
 import { announceSaved } from "@/components/display/saved-message";
 import { turnOnAgain, useSetActive } from "@/components/onboarding/use-set-active";
@@ -12,19 +13,6 @@ import { FormError } from "../fields";
 // Story 26.1: turning someone's portal access off and on again, in one press. It reads nothing else first.
 
 const error = (state: UserFormState) => <FormError>{state && !state.ok ? state.error.message : null}</FormError>;
-
-/** One thing to do: what it is, what it does, and its button. */
-function Row({ title, line, children }: { title: string; line: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 max-[759px]:px-4">
-      <p className="flex min-w-0 flex-1 basis-60 flex-col">
-        <span className="font-semibold">{title}</span>
-        <span className="text-[13px] font-medium text-text-muted">{line}</span>
-      </p>
-      {children}
-    </div>
-  );
-}
 
 export function WhenTheyLeave({ id, firstName, isSelf }: { id: string; firstName: string; isSelf: boolean }) {
   const [state, formAction, pending] = useSetActive((done) => announceSaved("Portal access is off", { label: "Turn it back on", run: () => void turnOnAgain(done) }));
@@ -41,7 +29,7 @@ export function WhenTheyLeave({ id, firstName, isSelf }: { id: string; firstName
   return (
     <Card title={isSelf ? "When you leave" : `When ${firstName} leaves`} bodyClassName="p-0" data-testid="portal-access">
       {isSelf ? (
-        <Row title="Turn off portal access" line="Signs you out everywhere at once. Your work stays, and another Portal admin can turn it back on.">
+        <ActionRow title="Turn off portal access" line="Signs you out everywhere at once. Your work stays, and another Portal admin can turn it back on.">
           <button type="button" className={button({ variant: "secondary" })} onClick={() => setAsking(true)}>
             Turn off my access
           </button>
@@ -55,12 +43,12 @@ export function WhenTheyLeave({ id, firstName, isSelf }: { id: string; firstName
               {form("Turn off my access", "primary")}
             </div>
           </Dialog>
-        </Row>
+        </ActionRow>
       ) : (
         <>
-          <Row title="Turn off portal access" line="Signs them out everywhere at once. Their work stays, and you can turn it back on.">
+          <ActionRow title="Turn off portal access" line="Signs them out everywhere at once. Their work stays, and you can turn it back on.">
             {form("Turn off now", "secondary")}
-          </Row>
+          </ActionRow>
           {state && !state.ok ? <div className="px-5 pb-4 max-[759px]:px-4">{error(state)}</div> : null}
         </>
       )}
@@ -72,7 +60,7 @@ export function PortalAccessOff({ id, since }: { id: string; since: string | nul
   const [state, formAction, pending] = useSetActive(() => announceSaved("Portal access is on again"));
   return (
     <Card bodyClassName="p-0" data-testid="portal-access">
-      <Row title="Portal access is off" line={since ?? "They can’t sign in."}>
+      <ActionRow title="Portal access is off" line={since ?? "They can’t sign in."}>
         <form action={formAction}>
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="active" value="true" />
@@ -80,7 +68,7 @@ export function PortalAccessOff({ id, since }: { id: string; since: string | nul
             {pending ? "Saving…" : "Turn it back on"}
           </button>
         </form>
-      </Row>
+      </ActionRow>
       {state && !state.ok ? <div className="px-5 pb-4 max-[759px]:px-4">{error(state)}</div> : null}
     </Card>
   );
