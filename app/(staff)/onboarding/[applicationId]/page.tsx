@@ -3,6 +3,7 @@ import { actorFromSession, isAccessRefused } from "@/data/access";
 import { listMessageTemplates } from "@/data/access/messages";
 import { getNewHire, type NewHire } from "@/data/access/onboarding-staff";
 import { getGiven, type GivenView } from "@/data/access/onboarding-given";
+import { seesLeaving } from "@/data/access/offboarding-nav";
 import { errorFields } from "@/data/core/log";
 import { LIMITED_RULE } from "@/data/access/role-limit";
 import { can } from "@/data/identity/permissions";
@@ -46,9 +47,12 @@ export default async function NewHirePage({ params }: { params: Promise<{ applic
   }
   // Only for someone who may open it (story 19.22): onboarding alone does not bring the candidate.
   const profile = can(staff, "candidate.view") ? `/roles/${hire.roleId}/applications/${hire.applicationId}` : null;
+  // What the menu calls the list: only who sees leavings is told there are any.
+  const listName = (await seesLeaving(actor).catch(() => false)) ? "Starting and leaving" : "New hires";
   return (
     <>
       <PersonView
+        listName={listName}
         hire={hire}
         userId={staff.userId}
         canManage={writes && can(staff, "onboarding.manage")}
