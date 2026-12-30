@@ -1,5 +1,5 @@
 import { actorFromSession } from "@/data/access";
-import { listMyTasks } from "@/data/access/my-tasks";
+import { listTasksWithSteps } from "@/data/access/offboarding-own";
 import Link from "@/components/controls/link";
 import { requireStaffSession } from "@/data/identity/session";
 import { SavedMessage } from "@/components/display/saved-message";
@@ -10,11 +10,12 @@ export const metadata = { title: "Your tasks" };
 
 /**
  * Story 20.3: all of the reader's open onboarding tasks, with the written details, and those done in the last 30 days.
+ * Story 26.8: their offboarding steps are among them.
  * Anyone signed in may open it, and it only ever holds their own. No link leads from here into hiring or onboarding.
  */
 export default async function MyTasksPage() {
   const staff = await requireStaffSession();
-  const { open, done, today } = await listMyTasks(actorFromSession(staff));
+  const { open, done, today } = await listTasksWithSteps(actorFromSession(staff));
   return (
     <section className="flex flex-col gap-7 min-[760px]:px-2" data-testid="my-tasks">
       <header className="flex flex-col gap-1">

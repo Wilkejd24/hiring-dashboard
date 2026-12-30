@@ -4,6 +4,7 @@ import * as z from "zod";
 import type { AuditOutcome } from "@/data/core/schema";
 import * as schema from "@/data/core/schema";
 import { withAccess, type Actor } from "./index";
+import { notAboutTheirLeaving } from "./offboarding-log";
 
 /** The access log shows at most this many events, newest first (E01-REQ-14). */
 export const ACCESS_LOG_LIMIT = 200;
@@ -59,9 +60,9 @@ export async function listAccessLog(
         ...(paging.page && paging.page > 1 ? { page: paging.page } : {}),
       },
     },
-    async (tx) => {
+    async (tx, a) => {
       if (!userIdValid) return [];
-      const where: SQL[] = [];
+      const where: SQL[] = [notAboutTheirLeaving(a.userId)];
       if (userId) where.push(eq(schema.auditEvent.actorUserId, userId));
       if (recordId) where.push(eq(schema.auditEvent.recordId, recordId));
       const rows = await tx
@@ -84,7 +85,7 @@ export async function listAccessLog(
           recordUser,
           and(eq(schema.auditEvent.recordType, "user"), eq(sql`${recordUser.id}::text`, schema.auditEvent.recordId)),
         )
-        .where(where.length ? and(...where) : undefined)
+        .where(and(...where))
         .orderBy(desc(schema.auditEvent.occurredAt), desc(schema.auditEvent.id))
         .limit(paging.limit)
         .offset(paging.offset);

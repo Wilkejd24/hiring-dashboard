@@ -8,8 +8,9 @@ import { listOffboardingSteps, type ListStep } from "@/data/access/offboarding-s
 import { listAssignableUsers } from "@/data/access/onboarding-templates";
 import { requireStaffSession } from "@/data/identity/session";
 import { isPortalStep, PART_TITLES, stepParts, WHO_LABELS } from "@/data/offboarding/step-kinds";
-import { moveStepAction, type StepForm } from "./actions";
-import { AddStepButton, EditStepButton, RemoveStepButton, type Staff } from "./step-dialog";
+import { moveStepAction } from "./actions";
+import type { Staff, StepForm } from "@/components/onboarding/step-dialog";
+import { AddStepButton, EditStepButton, RemoveStepButton } from "./step-dialog";
 
 export const dynamic = "force-dynamic";
 

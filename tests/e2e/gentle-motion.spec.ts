@@ -98,7 +98,7 @@ test("the old page dissolves into the new one once, a press on the way still cou
   await menu.getByRole("link", { name: "Settings" }).dispatchEvent("click");
   await menu.getByRole("link", { name: "Onboarding" }).dispatchEvent("click");
   await expect(page).toHaveURL(/\/onboarding$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("New hires");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Starting and leaving");
   await expect(marks(page)).toHaveCount(0);
 
   // Back keeps the place on the page.

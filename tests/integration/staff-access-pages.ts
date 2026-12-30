@@ -26,6 +26,8 @@ export const PAGES: Record<string, PageDecision> = {
   // Story 20.2: the Onboarding module. `candidate.view`, so nothing of it for Staff (their own tasks are story 20.3).
   "app/(staff)/onboarding/(list)/page.tsx": "refused",
   "app/(staff)/onboarding/[applicationId]/page.tsx": "refused",
+  // Story 26.4: to Staff who run no offboarding, its address is one that was never used.
+  "app/(staff)/onboarding/leaving/[id]/page.tsx": "closed",
   "app/(staff)/records/page.tsx": { redirect: "/settings/records" },
   // Story 22.1: communications. Refused while the module is closed, as it starts; communications.test.ts opens it.
   "app/(staff)/communications/page.tsx": "refused",

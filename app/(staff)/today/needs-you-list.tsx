@@ -85,7 +85,7 @@ function LateRow({ late }: { late: number }) {
             <p className="m-0 text-sm text-text-muted">Onboarding</p>
           </div>
           <Link href="/onboarding" prefetch={false} className={`${button({ variant: "secondary" })} shrink-0`}>
-            Open<span className="sr-only"> New hires</span>
+            Open<span className="sr-only"> Onboarding</span>
           </Link>
         </div>
       </div>

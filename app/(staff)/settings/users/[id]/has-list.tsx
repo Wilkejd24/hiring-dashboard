@@ -10,6 +10,7 @@ import { formatChurchDate } from "@/components/formatting/format";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { useSave } from "@/components/forms/use-save";
 import { Check } from "@/components/icons/icons";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import type { PossessionLine } from "@/data/access/possessions";
 import { NOTE_MAX, OTHER, POSSESSION_LABELS, possessionKinds, type PossessionKind } from "@/data/offboarding/possession-kinds";
 import { savePossessionAction } from "./possession-actions";
@@ -52,7 +53,10 @@ function lineFor(saved: PossessionLine | undefined): string {
 export function HasList({ personId, lines, portalAccess }: { personId: string; lines: PossessionLine[]; portalAccess: boolean }) {
   const [editing, setEditing] = useState<Editing | null>(null);
   const { save, pending, error, fixed, clear } = useSave();
-  const open = (e: Editing) => (clear(), setEditing(e));
+  const [opened, setOpened] = useState<Editing | null>(null);
+  const changed = useChanged(editing, opened);
+  const mayClose = useUnsavedGuard(editing !== null && changed && !pending, "Discard your changes?");
+  const open = (e: Editing) => (clear(), setOpened(e), setEditing(e));
   const edit = (patch: Partial<Editing>) => (fixed(...Object.keys(patch)), setEditing((was) => was && { ...was, ...patch }));
 
   const rowFor = (kind: PossessionKind | typeof OTHER, title: string, saved: PossessionLine | undefined) => {
@@ -123,7 +127,7 @@ export function HasList({ personId, lines, portalAccess }: { personId: string; l
             ) : null}
             {error ? <ErrorBox>{error.message}</ErrorBox> : null}
             <div className="flex justify-end gap-2">
-              <button type="button" className={textButton} disabled={pending} onClick={() => setEditing(null)}>
+              <button type="button" className={textButton} disabled={pending} onClick={() => mayClose() && setEditing(null)}>
                 Cancel
               </button>
               <button type="submit" className={primaryButton} disabled={pending}>
