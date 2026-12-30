@@ -4,13 +4,12 @@ import { useActionState, useState } from "react";
 import { button } from "@/components/controls/styles";
 import { Dialog } from "@/components/dialogs/dialog";
 import { Card } from "@/components/display/card";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 import { announceSaved } from "@/components/display/saved-message";
 import { setUserActiveAction, type UserFormState } from "../actions";
 import { FormError } from "../fields";
 
 // Story 26.1: turning someone's portal access off and on again, in one press. It reads nothing else first.
-
-const FAILED = "Couldn’t save. Check your connection and try again.";
 
 const fields = (id: string, active: boolean) => {
   const data = new FormData();
@@ -22,7 +21,7 @@ const fields = (id: string, active: boolean) => {
 /** The one call, with what to say after it. A failure is answered in the same shape as a refusal. */
 async function setActive(data: FormData): Promise<NonNullable<UserFormState>> {
   const result = await setUserActiveAction(null, data).catch(() => null);
-  return result ?? { ok: false, error: { code: "save_failed", message: FAILED } };
+  return result ?? { ok: false, error: { code: "save_failed", message: COULD_NOT_SAVE } };
 }
 
 async function turnOnAgain(id: string) {
