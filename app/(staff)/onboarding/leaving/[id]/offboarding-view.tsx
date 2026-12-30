@@ -13,12 +13,20 @@ import { firstNameOf } from "@/data/core/first-name";
 import { longDayWords, monthDayWords } from "@/data/hiring/onboarding-model";
 import { groupsOf, type GroupKey } from "@/data/offboarding/days";
 import { stepParts, type StepPart } from "@/data/offboarding/step-kinds";
+import { countWords } from "@/data/receipts/hand-in-model";
 import { addTaskAction, editTaskAction } from "./actions";
 import { RunHead } from "./head";
+import { Leftovers } from "./leftovers";
 import { RightNow } from "./right-now";
 import { RunDialogs, type RunDialog } from "./run-dialogs";
 import { StepRow } from "./step-row";
 import { WhoCanSee } from "./who-can-see";
+
+/** Under the receipts step: how many are still out, and the panel that hands them in once it can. */
+function ReceiptsLeft({ view, panel }: { view: OffboardingPage; panel: React.ReactNode }) {
+  if (view.receipts.receipts + view.receipts.trips === 0) return null;
+  return panel ? <div className="mt-2">{panel}</div> : <p className="m-0 text-sm">{countWords(view.receipts)} not handed in yet</p>;
+}
 
 /** The day, or "Through" the last of them, beside a part's heading. */
 function aside(tasks: TaskView[], today: string): string | null {
@@ -27,7 +35,8 @@ function aside(tasks: TaskView[], today: string): string | null {
   return days.length === 1 ? longDayWords(days[0]!, today) : `Through ${monthDayWords(days.at(-1)!, today)}`;
 }
 
-export function OffboardingView({ view, viewerId }: { view: OffboardingPage; viewerId: string }) {
+/** `receiptsPanel`: handing their receipts in for them, once that can be done. */
+export function OffboardingView({ view, viewerId, receiptsPanel }: { view: OffboardingPage; viewerId: string; receiptsPanel: React.ReactNode }) {
   const groups = groupsOf(view.run);
   const inGroup = (key: GroupKey) => view.tasks.filter((t) => t.group === key);
   const [chosen, setChosen] = useState<GroupKey>(() => (groups.find((g) => inGroup(g.key).some((t) => t.state === "open")) ?? groups[0]!).key);
@@ -89,7 +98,10 @@ export function OffboardingView({ view, viewerId }: { view: OffboardingPage; vie
                 ) : tasks.length ? (
                   <ul className="m-0 list-none divide-y divide-divider rounded-(--radius-lg) border border-border bg-surface p-0 shadow-card">
                     {tasks.map((t) => (
-                      <StepRow key={t.id} task={t} view={view} viewerId={viewerId} onEdit={() => setEditing(t)} onEmailTo={() => setDialog("emailTo")} />
+                      <StepRow key={t.id} task={t} view={view} viewerId={viewerId} onEdit={() => setEditing(t)} onEmailTo={() => setDialog("emailTo")}>
+                        {t.mark === "receipts" ? <ReceiptsLeft view={view} panel={receiptsPanel} /> : null}
+                        {t.mark === "leftovers" ? <Leftovers view={view} /> : null}
+                      </StepRow>
                     ))}
                   </ul>
                 ) : (

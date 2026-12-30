@@ -38,6 +38,16 @@ export async function startOffboarding(actor: Actor | null, input: unknown, now:
   }
 }
 
+/**
+ * Story 26.7: what the page is sent of what the portal still lists. Only a Portal admin is told whose interviews and
+ * which links, as on the leaving step; anyone else only that something is left. Money is for a Portal admin, once
+ * the person can no longer sign in.
+ */
+function withoutNames(view: RunView, admin: boolean): RunView {
+  const listed = admin ? view.listed : { ...view.listed, links: [], interviews: [], hiddenLinks: view.listed.links.length + view.listed.hiddenLinks, hiddenInterviews: view.listed.interviews.length + view.listed.hiddenInterviews };
+  return { ...view, listed, receipts: admin && !view.person.active ? view.receipts : { ...view.receipts, totalCents: 0 } };
+}
+
 /** One offboarding, for its page. Null for one that isn't there and one that isn't theirs, alike. */
 export async function getOffboarding(actor: Actor | null, runId: string, now: Date = new Date()): Promise<OffboardingPage | null> {
   return getDb().transaction(async (tx) => {
@@ -50,7 +60,8 @@ export async function getOffboarding(actor: Actor | null, runId: string, now: Da
     }
     const view = await viewRunTx(tx, viewer!.actor, run, await namesTx(tx), now);
     await recordRunTx(tx, viewer!.userId, "offboarding.viewed", run.id);
-    return { ...view, ...(await runPeopleTx(tx, view)), mayManageAccess: viewer!.admin, today: churchDate(now) };
+    const people = await runPeopleTx(tx, view);
+    return { ...withoutNames(view, viewer!.admin), ...people, mayManageAccess: viewer!.admin, today: churchDate(now) };
   });
 }
 

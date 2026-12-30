@@ -16,10 +16,10 @@ import { Refused } from "@/components/display/refused";
 import { StatusBadge } from "../fields";
 import { AccessForm } from "./access-form";
 import { HasList } from "./has-list";
+import { LeftBehind } from "./left-behind";
 import { OffboardingRow } from "./offboarding-row";
 import { NameForm } from "./person-forms";
 import { PortalAccessOff, WhenTheyLeave } from "./portal-access";
-import { BeforeYoureDone } from "@/components/receipts/leaving";
 import { WelcomeRow } from "./welcome-row";
 
 export const dynamic = "force-dynamic";
@@ -62,7 +62,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
 
       {u.active ? null : (
         <Suspense fallback={<p className="text-base text-text-muted">Looking for anything left…</p>}>
-          <BeforeYoureDone staff={staff} userId={u.id} />
+          <LeftBehind staff={staff} personId={u.id} firstName={firstName} />
         </Suspense>
       )}
 
