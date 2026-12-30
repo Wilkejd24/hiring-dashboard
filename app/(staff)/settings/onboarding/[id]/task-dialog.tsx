@@ -5,6 +5,8 @@
 import { useRef, useState, useTransition } from "react";
 import { acceptsByName } from "@/data/core/document-types";
 import { ASSIGNEE_LABELS, HIRE_TASK_KIND_LABELS, hireTaskKinds, templateAssigneeKinds, type HireTaskKind, type TemplateAssigneeKind } from "@/data/hiring/onboarding-labels";
+import type { Fit } from "@/data/hiring/onboarding-fits";
+import type { Gives } from "@/data/hiring/onboarding-gives";
 import { DUE_DAY_MAX, DUE_DAY_MIN, HIRE_TASK_KIND_HINTS, TASK_DETAILS_MAX, TASK_TITLE_MAX, templateTaskFieldErrors } from "@/data/hiring/onboarding-template-model";
 import { announceSaved } from "@/components/display/saved-message";
 import { Dialog } from "@/components/dialogs/dialog";
@@ -15,6 +17,7 @@ import { StaffNote } from "@/components/onboarding/staff-note";
 import { CONNECTION } from "@/components/forms/connection-error";
 import { addTaskAction, discardCompanyFileAction, updateTaskAction } from "../actions";
 import { CompanyFileField, type UploadState } from "./company-file-field";
+import { TaskFitFields, TaskGivesField } from "./task-fit-fields";
 import { uploadCompanyFile } from "@/components/onboarding/company-file-upload";
 
 export type TaskFormValues = {
@@ -25,6 +28,8 @@ export type TaskFormValues = {
   /** The due day as typed. */
   dueDay: string;
   onlyIfMinors: boolean;
+  onlyFor: Fit[];
+  gives: Gives | "";
   hireTaskKind: HireTaskKind | "";
   file: { id: string; fileName: string; byteSize: number } | null;
 };
@@ -36,6 +41,8 @@ const EMPTY: TaskFormValues = {
   assigneeUserId: "",
   dueDay: "0",
   onlyIfMinors: false,
+  onlyFor: [],
+  gives: "",
   hireTaskKind: "",
   file: null,
 };
@@ -83,6 +90,8 @@ export function TaskDialog({ users, templateId, taskId, values, templateUpdatedA
     assigneeUserId: form.assigneeUserId || null,
     dueDay: form.dueDay,
     onlyIfMinors: form.onlyIfMinors,
+    onlyFor: form.onlyFor,
+    gives: form.gives || null,
     hireTaskKind: form.hireTaskKind || null,
     companyFileId: form.file?.id ?? null,
   });
@@ -226,6 +235,8 @@ export function TaskDialog({ users, templateId, taskId, values, templateUpdatedA
           </fieldset>
         ) : null}
 
+        {isNewHire ? null : <TaskGivesField value={form.gives} disabled={busy} error={errors.gives} onChange={(v) => set("gives", v)} />}
+
         {isNewHire && form.hireTaskKind === "acknowledge" ? (
           <CompanyFileField file={form.file} upload={upload} busy={busy} inputRef={fileInput} onChoose={chooseFile} onRemove={() => set("file", null)} />
         ) : null}
@@ -253,15 +264,7 @@ export function TaskDialog({ users, templateId, taskId, values, templateUpdatedA
           <FieldError id="task-dueDay-error" message={errors.dueDay} />
         </div>
 
-        <fieldset>
-          <legend className="eyebrow">Only some roles (optional)</legend>
-          <div className="mt-1 flex flex-col gap-2 text-base">
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked={form.onlyIfMinors} disabled={busy} onChange={(e) => set("onlyIfMinors", e.target.checked)} />
-              Only if the role works with minors
-            </label>
-          </div>
-        </fieldset>
+        <TaskFitFields onlyIfMinors={form.onlyIfMinors} onlyFor={form.onlyFor} disabled={busy} onMinors={(v) => set("onlyIfMinors", v)} onOnlyFor={(v) => set("onlyFor", v)} />
 
         {error ? <ErrorBox>{error}</ErrorBox> : null}
         <div className="flex justify-end gap-2">

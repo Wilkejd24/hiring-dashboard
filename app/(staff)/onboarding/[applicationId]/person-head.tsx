@@ -6,6 +6,7 @@ import Link from "@/components/controls/link";
 import { Avatar } from "@/components/display/avatar";
 import type { NewHire } from "@/data/access/onboarding-staff";
 import type { TaskView } from "@/data/hiring/onboarding-view";
+import { answersWords } from "@/data/hiring/onboarding-fits";
 import { PHASES, longDayWords, type PhaseKey } from "@/data/hiring/onboarding-model";
 import { primaryButton, secondaryButton } from "@/components/controls/styles";
 import { MoreMenu, type MoreItem } from "@/components/controls/more-menu";
@@ -52,6 +53,7 @@ export function PersonHead({
           <h1 className="m-0 break-words max-[759px]:pr-12">{hire.name}</h1>
           <p className="m-0 break-words text-sm text-text-muted max-[759px]:pr-12" data-testid="new-hire-line">
             {hire.roleTitle} · {startDate < today ? "started" : "starts"} {longDayWords(startDate, today)}
+            {view.fits ? ` · ${answersWords(view.fits)}` : ""}
             {view.welcome.buddyName ? ` · buddy: ${view.welcome.buddyName}` : ""}
           </p>
           {counted.length > 0 ? (

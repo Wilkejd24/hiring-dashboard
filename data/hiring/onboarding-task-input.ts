@@ -1,6 +1,8 @@
 // What the onboarding dialogs send: the template to start from, a task and the reasons.
 
 import * as z from "zod";
+import { needs } from "./onboarding-fits";
+import { NOTE_MAX } from "@/data/offboarding/possession-kinds";
 import {
   FILE_GONE,
   TASK_DETAILS_MAX,
@@ -23,7 +25,14 @@ const ISO_DAY = z
   .refine((d) => d >= "2000-01-01" && d <= "2100-12-31", { error: "Enter a due date near the start date." });
 
 /** E08-REQ-22: the template picked in the Start onboarding dialog. */
-export const startOnboardingSchema = z.object({ templateId: z.uuid({ error: "Choose a template." }) });
+export const startOnboardingSchema = z.object({
+  templateId: z.uuid({ error: "Choose a template." }),
+  /** Story 26.9: asked when the template has steps only for some people. */
+  fits: z
+    .object({ employment: z.enum(["employee", "contractor"]), fullTime: z.boolean(), pastor: z.boolean(), needs: z.array(z.enum(needs)).transform((v) => needs.filter((n) => v.includes(n))) })
+    .nullish()
+    .transform((v) => v ?? null),
+});
 
 /** E08-REQ-25: one task on one person's checklist, as the add and edit dialogs send it. */
 export const checklistTaskSchema = z
@@ -68,6 +77,11 @@ const reasonOf = (message: string) =>
 /** E08-REQ-25, 26: skipping or removing a task needs a reason. */
 export const skipTaskSchema = z.object({ reason: reasonOf("Enter a reason.") });
 /** E08-REQ-27: a staff member ticking a New hire task for them says why ("done on paper"). */
-export const doneTaskSchema = z.object({ note: z.string().trim().max(ONBOARDING_SKIP_MAX, { error: `Keep the note under ${ONBOARDING_SKIP_MAX} characters.` }).nullish().transform((v) => v || null) });
+export const doneTaskSchema = z.object({ note: z.string().trim().max(ONBOARDING_SKIP_MAX, { error: `Keep the note under ${ONBOARDING_SKIP_MAX} characters.` }).nullish().transform((v) => v || null), givenNote: z.string().trim().max(NOTE_MAX, { error: `Keep the note to ${NOTE_MAX} characters or fewer.` }).nullish().transform((v) => v || null) });
+/** Story 26.10: "Add something else" on a new hire's page. */
+export const addedLineSchema = z.object({
+  label: z.string({ error: "Say what it is." }).trim().min(1, { error: "Say what it is." }).max(NOTE_MAX, { error: `Keep the name to ${NOTE_MAX} characters or fewer.` }),
+  note: z.string().trim().max(NOTE_MAX, { error: `Keep the note to ${NOTE_MAX} characters or fewer.` }).nullish().transform((v) => v || null),
+});
 /** E08-REQ-30: cancelling needs a reason. */
 export const cancelOnboardingSchema = z.object({ reason: reasonOf("Enter a reason.") });

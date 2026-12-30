@@ -8,6 +8,8 @@ import type { Tx } from "@/data/platform/db";
 import { applicationIdSchema } from "./candidates";
 import { person, user } from "@/data/core/schema";
 import { assigneeKinds, hireTaskKinds } from "./onboarding-template-model";
+import type { Gives } from "./onboarding-gives";
+import type { FitAnswers, FitTask } from "./onboarding-fits";
 import { readiness, type Readiness, type TaskState } from "./onboarding-model";
 import * as schema from "./schema";
 
@@ -20,6 +22,8 @@ export type TaskView = {
   /** "Hiring manager", "New hire" or the staff member's name. */
   assigneeName: string;
   hireTaskKind: (typeof hireTaskKinds)[number] | null;
+  /** Story 26.10: what ticking it gives. The note written with it is only in "What we gave". */
+  gives: Gives | null;
   dueDate: string;
   state: TaskState;
   overdue: boolean;
@@ -64,7 +68,11 @@ export type OnboardingView = {
   readiness: Readiness;
   today: string;
   /** For the Start dialog (managers, before it is started): active templates, and the Staff people each would give a task. */
-  templates: { id: string; name: string; staffOwners: string[] }[];
+  templates: { id: string; name: string; staffOwners: string[]; steps: FitTask[] }[];
+  /** For the Start dialog: whether the role works with minors, which adds and keeps steps. */
+  worksWithMinors: boolean;
+  /** Story 26.9: what "Start onboarding" was told; null when it was not asked. */
+  fits: FitAnswers | null;
   /** For the task dialog (managers): anyone active. `isStaff` has no part in hiring (story 20.3). */
   staff: { id: string; name: string; isStaff: boolean }[];
   /** For the first-day contact (managers): anyone active. */
@@ -94,10 +102,13 @@ export async function getOnboardingViewTx(tx: Tx, applicationId: string, forMana
       buddyUserId: schema.onboarding.buddyUserId,
       supervisorUserId: schema.onboarding.supervisorUserId,
       email: person.email,
+      fits: schema.onboarding.fits,
+      worksWithMinors: schema.role.worksWithMinors,
     })
     .from(schema.onboarding)
     .innerJoin(schema.application, eq(schema.application.id, schema.onboarding.applicationId))
     .innerJoin(person, eq(person.id, schema.application.personId))
+    .innerJoin(schema.role, eq(schema.role.id, schema.application.roleId))
     .where(eq(schema.onboarding.applicationId, applicationId));
   if (!ob) return null;
   const rows = await tx
@@ -132,6 +143,7 @@ export async function getOnboardingViewTx(tx: Tx, applicationId: string, forMana
     assigneeUserId: r.assigneeUserId,
     assigneeName: r.assigneeKind === "new_hire" ? "New hire" : r.assigneeKind === "hiring_manager" ? "Hiring manager" : (names.get(r.assigneeUserId ?? "") ?? "Staff member"),
     hireTaskKind: r.hireTaskKind,
+    gives: r.gives,
     dueDate: r.dueDate,
     state: r.state as TaskState,
     overdue: r.state === "open" && r.dueDate < today,
@@ -166,8 +178,16 @@ export async function getOnboardingViewTx(tx: Tx, applicationId: string, forMana
         .where(inArray(schema.onboardingTemplateTask.templateId, active.map((t) => t.id)))
         .orderBy(asc(user.name))
     : [];
+  const steps = active.length
+    ? await tx
+        .select({ templateId: schema.onboardingTemplateTask.templateId, title: schema.onboardingTemplateTask.title, assigneeKind: schema.onboardingTemplateTask.assigneeKind, onlyIfMinors: schema.onboardingTemplateTask.onlyIfMinors, onlyFor: schema.onboardingTemplateTask.onlyFor })
+        .from(schema.onboardingTemplateTask)
+        .where(inArray(schema.onboardingTemplateTask.templateId, active.map((t) => t.id)))
+        .orderBy(asc(schema.onboardingTemplateTask.dueDay), asc(schema.onboardingTemplateTask.position))
+    : [];
   const templates = active.map((t) => ({
     ...t,
+    steps: steps.filter((s) => s.templateId === t.id).map((s) => ({ title: s.title, assigneeKind: s.assigneeKind, onlyIfMinors: s.onlyIfMinors, onlyFor: s.onlyFor })),
     staffOwners: [...new Set(owned.filter((o) => o.templateId === t.id && (!o.onlyIfMinors || o.worksWithMinors)).map((o) => o.name))],
   }));
   const everyone =
@@ -203,6 +223,8 @@ export async function getOnboardingViewTx(tx: Tx, applicationId: string, forMana
     readiness: readiness(tasks, ob.startDate),
     today,
     templates,
+    worksWithMinors: ob.worksWithMinors,
+    fits: ob.fits,
     staff,
     contacts,
   };

@@ -67,6 +67,8 @@ export const possession = pgTable(
     has: boolean("has").notNull(),
     note: text("note"),
     givenOn: date("given_on", { mode: "string" }),
+    /** Story 26.10: the onboarding that gave it. No foreign key: it stays when the applicant's records are deleted. */
+    onboardingId: uuid("onboarding_id"),
     updatedBy: uuid("updated_by")
       .notNull()
       .references(() => user.id),

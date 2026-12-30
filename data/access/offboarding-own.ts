@@ -5,7 +5,7 @@
  * leaving is never given a step (data/offboarding/who).
  */
 
-import { and, eq, isNotNull, isNull, ne, or } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import * as z from "zod";
 import { churchDate } from "@/data/core/church-date";
 import { fail, ok, type ActionResult } from "@/data/core/result";
@@ -16,6 +16,7 @@ import { getDb, type Tx } from "@/data/platform/db";
 import type { UserActor } from "./index";
 import { listMyTasks, type MyTask, type MyTasks } from "./my-tasks";
 import { recordRunTx, runViewerTx, type RunViewer } from "./offboarding-door";
+import { unfinished } from "./offboarding-open";
 import { namesTx, viewRunTx } from "./offboarding-view";
 import { hiringResult } from "./roles";
 
@@ -33,19 +34,26 @@ export type OwnStep = {
 
 export const OWN_STEP_GONE = "This task isn't available any more. Reload the page.";
 const DONE_KEPT_DAYS = 30;
+const doneSince = (now: Date) => new Date(now.getTime() - DONE_KEPT_DAYS * 86_400_000);
 
-/** The offboardings under way that may hold a step of this person's to see. */
-const mayHoldMine = (userId: string) => and(isNull(offboarding.endedAt), ne(offboarding.personId, userId), or(isNotNull(offboarding.shownAt), eq(offboarding.runnerId, userId)));
+/**
+ * The offboardings under way that may hold a step of this person's to see: those with a step open, or one ticked lately
+ * enough to be listed under Done.
+ */
+function mayHoldMine(userId: string, now: Date) {
+  const lately = sql`exists (select 1 from ${offboardingTask} where ${offboardingTask.offboardingId} = ${offboarding.id} and ${offboardingTask.doneAt} >= ${doneSince(now).toISOString()}::timestamptz)`;
+  return and(isNull(offboarding.endedAt), ne(offboarding.personId, userId), or(isNotNull(offboarding.shownAt), eq(offboarding.runnerId, userId)), or(unfinished(now), lately));
+}
 
-const openRunsTx = (tx: Tx, viewer: RunViewer) => tx.select().from(offboarding).where(mayHoldMine(viewer.userId));
+const openRunsTx = (tx: Tx, viewer: RunViewer, now: Date) => tx.select().from(offboarding).where(mayHoldMine(viewer.userId, now));
 
 export async function listOwnSteps(actor: UserActor, now: Date = new Date()): Promise<{ open: OwnStep[]; done: OwnStep[] }> {
   // Nearly always there is none, and Home asks on every visit: one question before the rest.
-  const [any] = await getDb().select({ id: offboarding.id }).from(offboarding).where(mayHoldMine(actor.userId)).limit(1);
+  const [any] = await getDb().select({ id: offboarding.id }).from(offboarding).where(mayHoldMine(actor.userId, now)).limit(1);
   if (!any) return { open: [], done: [] };
   return getDb().transaction(async (tx) => {
     const viewer = await runViewerTx(tx, actor);
-    const runs = viewer ? await openRunsTx(tx, viewer) : [];
+    const runs = viewer ? await openRunsTx(tx, viewer, now) : [];
     const names = runs.length ? await namesTx(tx) : new Map();
     const steps: OwnStep[] = [];
     for (const run of runs) {
@@ -56,7 +64,7 @@ export async function listOwnSteps(actor: UserActor, now: Date = new Date()): Pr
       const href = run.runnerId === viewer!.userId ? `/onboarding/leaving/${run.id}` : null;
       for (const t of mine) steps.push({ id: t.id, title: t.title, details: t.details, dueDate: t.due, doneAt: t.doneAt, leaverName: view.person.name, lastDay: run.lastDay, href });
     }
-    const since = now.getTime() - DONE_KEPT_DAYS * 86_400_000;
+    const since = doneSince(now).getTime();
     return {
       open: steps.filter((s) => !s.doneAt).sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
       done: steps.filter((s) => s.doneAt && s.doneAt.getTime() >= since).sort((a, b) => b.doneAt!.getTime() - a.doneAt!.getTime()),
@@ -71,7 +79,7 @@ export async function completeOwnStep(actor: UserActor, taskId: unknown, now: Da
     const done = await getDb().transaction(async (tx) => {
       const viewer = id.success ? await runViewerTx(tx, actor) : null;
       if (!viewer) return false;
-      for (const run of await openRunsTx(tx, viewer)) {
+      for (const run of await openRunsTx(tx, viewer, now)) {
         const [there] = await tx.select({ id: offboardingTask.id }).from(offboardingTask).where(and(eq(offboardingTask.id, id.data!), eq(offboardingTask.offboardingId, run.id)));
         if (!there) continue;
         await tx.select({ id: offboarding.id }).from(offboarding).where(eq(offboarding.id, run.id)).for("no key update");

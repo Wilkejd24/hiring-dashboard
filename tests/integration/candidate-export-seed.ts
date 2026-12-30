@@ -25,6 +25,7 @@ import {
   newHireDetails,
   onboarding,
   onboardingAnswer,
+  onboardingExtra,
   onboardingTask,
   safeguardCheck,
   shareLink,
@@ -159,6 +160,9 @@ export async function seedApplication(opts: {
   // Story 20.4: the hire's own answer.
   await db.insert(onboardingAnswer).values({ onboardingId, question: "before", body: `${tag} quick word`, answeredAt: new Date() });
   add(tokens, "onboarding_answer", `${tag} quick word`);
+  // Story 26.10: a thing given that no step names, waiting for their portal account.
+  await db.insert(onboardingExtra).values({ id: uuidv7(), onboardingId, label: `${tag} lanyard`, givenOn: "2027-02-01", addedBy: hm.userId });
+  add(tokens, "onboarding_extra", `${tag} lanyard`);
 
   const feedbackId = uuidv7();
   await db.insert(committeeFeedback).values({

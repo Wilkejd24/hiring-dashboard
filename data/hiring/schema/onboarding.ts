@@ -20,6 +20,8 @@ import {
 import { bytea, listOf, utc } from "@/data/core/column-types";
 import { documentMediaTypes, type DocumentMediaType } from "@/data/core/document-types";
 import { document, user } from "@/data/core/schema";
+import { fitFlags, type Fit, type FitAnswers } from "@/data/hiring/onboarding-fits";
+import { gives, type Gives } from "@/data/hiring/onboarding-gives";
 import { hireTaskKinds, templateAssigneeKinds, type AssigneeKind, type HireTaskKind, type TemplateAssigneeKind } from "../onboarding-labels";
 import type { QuickWordKey } from "../quick-word-model";
 import { application } from "./applications";
@@ -40,6 +42,10 @@ export const onboarding = pgTable(
     status: text("status").notNull().default("not_started"),
     /** Story 8.4: the template the checklist was copied from, and the cancellation (AD-E8-3). */
     templateId: uuid("template_id").references(() => onboardingTemplate.id),
+    /** Story 26.9: what "Start onboarding" was told, when the template asked. */
+    fits: jsonb("fits").$type<FitAnswers>(),
+    /** Story 26.10: the new hire's portal account, once a Portal admin has said which it is. */
+    staffUserId: uuid("staff_user_id").references(() => user.id),
     cancelledAt: utc("cancelled_at"),
     cancelledBy: uuid("cancelled_by").references(() => user.id),
     cancelReason: text("cancel_reason"),
@@ -115,6 +121,9 @@ export const onboardingTask = pgTable(
     assigneeUserId: uuid("assignee_user_id").references(() => user.id),
     hireTaskKind: text("hire_task_kind").$type<HireTaskKind>(),
     companyFileId: uuid("company_file_id").references(() => companyFile.id),
+    /** Story 26.10: what ticking this step gives, and the short note written when it was ticked. */
+    gives: text("gives").$type<Gives>(),
+    givenNote: text("given_note"),
     dueDate: date("due_date", { mode: "string" }).notNull(),
     state: text("state").notNull().default("open"),
     doneAt: utc("done_at"),
@@ -136,6 +145,7 @@ export const onboardingTask = pgTable(
     check("onboarding_task_state_known", sql`${t.state} in ('open', 'done', 'skipped')`),
     check("onboarding_task_skipped_reason", sql`(${t.state} = 'skipped') = (${t.skipReason} is not null)`),
     check("onboarding_task_done_at", sql`(${t.state} = 'done') = (${t.doneAt} is not null)`),
+    check("onboarding_task_given_note_length", sql`${t.givenNote} is null or char_length(${t.givenNote}) between 1 and 80`),
     check("onboarding_task_title_length", sql`char_length(${t.title}) between 1 and 120`),
   ],
 );
@@ -249,15 +259,21 @@ export const onboardingTemplateTask = pgTable(
     assigneeUserId: uuid("assignee_user_id").references(() => user.id),
     dueDay: integer("due_day").notNull(),
     onlyIfMinors: boolean("only_if_minors").notNull().default(false),
+    /** Story 26.9: a step only for these; all must be true. None: everyone. */
+    onlyFor: text("only_for").array().$type<Fit[]>().notNull().default(sql`'{}'`),
     /** Unused since 2026-12-22: such tasks are copied like any other; kept to avoid a migration. */
     onlyIfMinisterial: boolean("only_if_ministerial").notNull().default(false),
+    /** Story 26.10: what ticking the copied step gives. */
+    gives: text("gives").$type<Gives>(),
     hireTaskKind: text("hire_task_kind").$type<HireTaskKind>(),
     companyFileId: uuid("company_file_id").references(() => companyFile.id),
   },
   (t) => [
+    check("onboarding_template_task_gives_known", sql`${t.gives} is null or (${t.gives} in (${sql.raw(gives.map((g) => `'${g}'`).join(", "))}) and ${t.assigneeKind} <> 'new_hire')`),
     index("onboarding_template_task_template_idx").on(t.templateId, t.dueDay, t.position),
     check("onboarding_template_task_title_length", sql`char_length(${t.title}) between 1 and 120`),
     check("onboarding_template_task_details_length", sql`${t.details} is null or char_length(${t.details}) between 1 and 2000`),
+    check("onboarding_template_task_only_for_known", sql`${t.onlyFor} <@ array[${sql.raw(fitFlags.map((f) => `'${f}'`).join(", "))}]::text[]`),
     check("onboarding_template_task_due_day_range", sql`${t.dueDay} between -60 and 90`),
     check("onboarding_template_task_assignee_kind", sql`${t.assigneeKind} in (${listOf(templateAssigneeKinds)})`),
     check("onboarding_template_task_hire_kind", sql`${t.hireTaskKind} is null or ${t.hireTaskKind} in (${sql.raw(hireTaskKinds.map((k) => `'${k}'`).join(", "))})`),

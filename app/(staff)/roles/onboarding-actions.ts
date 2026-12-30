@@ -2,6 +2,7 @@
 
 // Server actions for a hire's onboarding: start date, checklist tasks, welcome and cancelling.
 
+import type { FitAnswers } from "@/data/hiring/onboarding-fits";
 import {
   addOnboardingTask,
   cancelOnboarding,
@@ -33,7 +34,7 @@ async function onboardingAction<T>(call: (who: Awaited<ReturnType<typeof actor>>
   return bare(result);
 }
 
-export async function startOnboardingAction(applicationId: string, input: { templateId: string }): Promise<FormState> {
+export async function startOnboardingAction(applicationId: string, input: { templateId: string; fits: FitAnswers | null }): Promise<FormState> {
   return onboardingAction((who) => startOnboarding(who, applicationId, input));
 }
 export type ChecklistTaskForm = {
@@ -56,7 +57,7 @@ export async function editOnboardingTaskAction(taskId: string, input: ChecklistT
 export async function skipOnboardingTaskAction(taskId: string, input: { reason: string }): Promise<FormState> {
   return onboardingAction((who) => skipOnboardingTask(who, taskId, input));
 }
-export async function completeOnboardingTaskAction(taskId: string, input: { note?: string }): Promise<FormState> {
+export async function completeOnboardingTaskAction(taskId: string, input: { note?: string; givenNote?: string }): Promise<FormState> {
   return onboardingAction((who) => completeOnboardingTask(who, taskId, input));
 }
 export type WelcomeForm = {

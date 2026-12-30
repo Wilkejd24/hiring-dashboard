@@ -33,9 +33,20 @@ export function useViewer() {
 
   useEffect(() => {
     if (open || !opener.current) return;
-    const back = opener.current.isConnected ? opener.current : document.getElementById("receipts-heading");
-    back?.focus({ preventScroll: true });
+    const row = opener.current;
     opener.current = null;
+    const toHeading = () => document.getElementById("receipts-heading")?.focus({ preventScroll: true });
+    if (!row.isConnected) return toHeading();
+    row.focus({ preventScroll: true });
+    // The page may still be asked for again, and take the row away after it has had the focus.
+    const gone = new MutationObserver(() => {
+      if (row.isConnected) return;
+      gone.disconnect();
+      // Not if the person has moved on to something else.
+      if (document.activeElement === document.body) toHeading();
+    });
+    gone.observe(document.body, { childList: true, subtree: true });
+    return () => gone.disconnect();
   }, [open]);
 
   return {

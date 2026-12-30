@@ -624,6 +624,20 @@
       "when": 1802200000000,
       "tag": "0096_offboardings",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1802300000000,
+      "tag": "0097_starting_list",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1802400000000,
+      "tag": "0098_what_we_gave",
+      "breakpoints": true
     }
   ]
 }

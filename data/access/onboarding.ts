@@ -122,7 +122,7 @@ export function startOnboarding(actor: Actor | null, applicationId: string, inpu
     schema: startOnboardingSchema,
     input,
     applicationId: forApplication(applicationId),
-    run: (tx, i, userId) => startOnboardingTx(tx, applicationId, userId, i.templateId),
+    run: (tx, i, userId) => startOnboardingTx(tx, applicationId, userId, i.templateId, i.fits),
     details: (r: OnboardingStarted) => ({ applicationId: r.applicationId, templateId: r.templateId, taskCount: r.taskCount, leftOut: r.leftOut }),
     result: (r) => ({ taskCount: r.taskCount, leftOut: r.leftOut }),
   });
@@ -186,7 +186,7 @@ export function completeOnboardingTask(actor: Actor | null, taskId: string, inpu
     schema: doneTaskSchema,
     input,
     applicationId: forTask(taskId),
-    run: (tx, i, userId, canManage) => markTaskDoneTx(tx, taskId, userId, canManage, i.note),
+    run: (tx, i, userId, canManage) => markTaskDoneTx(tx, taskId, userId, canManage, i.note, i.givenNote),
     details: taskDetails,
     result: (r: TaskChange) => ({ taskId: r.taskId }),
   });

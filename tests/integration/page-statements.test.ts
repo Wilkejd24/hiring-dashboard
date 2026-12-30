@@ -7,7 +7,10 @@ import { saveProgress } from "@/data/access/getting-started";
 import { recordHire } from "@/data/access/moves";
 import { addOnboardingTask, startOnboarding } from "@/data/access/onboarding";
 import { askForTimeOff } from "@/data/access/time-off-asking";
+import { startOffboarding } from "@/data/access/offboarding";
+import { endOffboarding } from "@/data/access/offboarding-change";
 import { saveTimeOffSetup } from "@/data/access/time-off-setup";
+import { possessionKinds } from "@/data/offboarding/possession-kinds";
 import { timeOff } from "@/data/time-off/schema";
 import { STARTER_TEMPLATE_ID } from "@/data/hiring/onboarding-template-model";
 import { v7 as uuidv7 } from "uuid";
@@ -121,4 +124,16 @@ describe("database statements per view", () => {
       }
     });
   }
+
+  it("asks nothing more of the menu for finished offboardings", async () => {
+    request.cookie = await signIn("admin@example.org");
+    const leave = async (name: string) => {
+      const who = await addUser({ email: `${name}@example.org`, name, appRole: "staff" });
+      return unwrap(await startOffboarding(admin, { personId: who.id, lastDay: "2027-01-14", runnerId: admin.userId, has: possessionKinds }, TODAY)).id;
+    };
+    await leave("Under Way");
+    const one = await statementsFor(() => menuCounts());
+    for (const name of ["Stayed One", "Stayed Two"]) unwrap(await endOffboarding(admin, await leave(name)));
+    expect(await statementsFor(() => menuCounts())).toBe(one);
+  });
 });
