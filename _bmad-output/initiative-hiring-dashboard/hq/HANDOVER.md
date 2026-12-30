@@ -327,3 +327,5 @@ Checks: `hq/tools/specs-lanes.sh` runs named browser specs in two lanes, each wi
 2026-12-30: offboarding agreed ("The split is right", "Build it as drawn"). One Sonnet build thread on `claude/offboarding-build`, releases A to D in the epic, migrations 0094 to 0098 given out; next free 0099.
 
 2026-12-30: jobs address (#392) live and checked. #391 (26.1, turn off access in one press) passed 2,769 tests and 5 browser files; merged, releasing. Next from the build thread: release B.
+
+2026-12-30: 26.1 live. #393 (26.2, 26.3; migrations 0094, 0095) passed 2,786 tests and 12 browser files; merged, releasing. The hiring manager must choose who is Office, Tech and Payroll in Settings, Onboarding, Steps. Release C asked to keep "Turn off now" working when the rest of the person's page fails.
