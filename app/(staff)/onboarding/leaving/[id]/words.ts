@@ -3,7 +3,7 @@
 import type { OffboardingPage, TaskView } from "@/data/access/offboarding";
 import { formatDay } from "@/components/formatting/format";
 import { firstNameOf } from "@/data/core/first-name";
-import { dayWords, longDayWords } from "@/data/hiring/onboarding-model";
+import { dayWords, longDayWords, monthDayWords } from "@/data/hiring/onboarding-model";
 import { daysBetween } from "@/data/hiring/start-date";
 
 /** "Late" or "Today" on an open step; nothing otherwise. */
@@ -13,9 +13,13 @@ export function chipOf(t: TaskView, today: string): { text: string; late: boolea
   return t.due === today ? { text: "Today", late: false } : null;
 }
 
-function dueWords(due: string, today: string): string {
+/** The last day is said in full, other days shorter; on a same-day offboarding, today is just "Today". */
+function dueWords(due: string, view: OffboardingPage): string {
+  const { today, run } = view;
   if (due < today) return `Was due ${dayWords(due, today)}`;
-  return `Due ${daysBetween(today, due) < 2 ? dayWords(due, today) : longDayWords(due, today)}`;
+  if (run.sameDay && due === today) return "Today";
+  if (daysBetween(today, due) < 2) return `Due ${dayWords(due, today)}`;
+  return `Due ${due === run.lastDay ? longDayWords(due, today) : monthDayWords(due, today)}`;
 }
 
 function doneLine(t: TaskView, view: OffboardingPage): string {
@@ -29,8 +33,8 @@ function doneLine(t: TaskView, view: OffboardingPage): string {
 export function lineOf(t: TaskView, view: OffboardingPage, viewerId: string): string {
   if (t.state === "skipped") return "Not needed";
   if (t.state === "done") return doneLine(t, view);
-  const due = dueWords(t.due, view.today);
-  const who = t.assigneeId === viewerId ? "You" : firstNameOf(t.assigneeName);
+  const due = dueWords(t.due, view);
+  const who = firstNameOf(t.assigneeName);
   if (t.mark === "receipts") return `${due} · ${firstNameOf(view.person.name)} hands them in, and this ticks itself`;
   if (t.mark === "leftovers") return `${due} · ${who} · ticks itself`;
   if (t.mark === "portal_access") return `${due} · ${who} · ticks itself when access is off`;

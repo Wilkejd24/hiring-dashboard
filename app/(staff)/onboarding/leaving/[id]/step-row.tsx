@@ -3,7 +3,6 @@
 // One step of an offboarding: its tick, who and when, and its menu.
 
 import { MoreMenu, type MoreItem } from "@/components/controls/more-menu";
-import { button } from "@/components/controls/styles";
 import { Avatar } from "@/components/display/avatar";
 import { chipClass } from "@/components/display/chip";
 import { Check } from "@/components/icons/icons";
@@ -15,6 +14,7 @@ import { hadNoneAction, skipAction, tickAction } from "./actions";
 import { useRunAct } from "./use-run-act";
 import { chipOf, detailsOf, lineOf } from "./words";
 
+const accentButton = "inline-flex min-h-8 items-center self-start font-semibold text-accent hover:underline max-[759px]:min-h-11";
 const circle = "flex size-6 items-center justify-center rounded-full border-2";
 
 export function StepRow({ task: t, view, viewerId, onEdit, onEmailTo, children }: { task: TaskView; view: OffboardingPage; viewerId: string; onEdit: () => void; onEmailTo: () => void; children?: React.ReactNode }) {
@@ -63,8 +63,8 @@ export function StepRow({ task: t, view, viewerId, onEdit, onEmailTo, children }
             <p className="m-0 flex flex-wrap items-center gap-x-3 text-sm">
               <span>Not on record. Ask {first}.</span>
               {open && t.takesBack ? (
-                <button type="button" className={button({ variant: "ghost", size: "sm" })} aria-label={`They didn't have one: ${t.title}`} disabled={pending} onClick={() => act(() => hadNoneAction(id, t.id), "Taken off the list")}>
-                  They didn&apos;t have one
+                <button type="button" className={accentButton} aria-label={`They didn’t have one: ${t.title}`} disabled={pending} onClick={() => act(() => hadNoneAction(id, t.id), "Taken off the list")}>
+                  They didn’t have one
                 </button>
               ) : null}
             </p>
@@ -72,8 +72,8 @@ export function StepRow({ task: t, view, viewerId, onEdit, onEmailTo, children }
         ) : null}
         {details ? <p className="m-0 mt-1 break-words text-sm whitespace-pre-wrap">{details}</p> : null}
         {open && (t.mark === "takeover" || (t.mark === "email" && t.state !== "done")) ? (
-          <button type="button" className={`${button({ variant: "ghost", size: "sm" })} -ml-2 mt-1`} onClick={onEmailTo}>
-            {view.emailToName ? "Change who gets their email" : "Choose who gets their email"}
+          <button type="button" className={`${accentButton} mt-1`} aria-label={`${view.emailToName ? "Change who" : "Choose who"} gets their email`} onClick={onEmailTo}>
+            {view.emailToName ? "Change who" : "Choose who"}
           </button>
         ) : null}
         {children}
@@ -82,7 +82,8 @@ export function StepRow({ task: t, view, viewerId, onEdit, onEmailTo, children }
       <div className="flex shrink-0 items-center gap-2 pt-1 max-[379px]:flex-col-reverse max-[379px]:items-end">
         {chip ? <span className={chipClass(chip.late ? "danger" : "warning")}>{chip.text}</span> : null}
         <span className="max-[759px]:hidden">
-          <Avatar name={t.assigneeName} id={t.assigneeId} size={32} />
+          {/* Their own steps are drawn with their initials, though someone else ticks them. */}
+          {t.who === "leaver" ? <Avatar name={view.person.name} id={view.person.id} size={32} /> : <Avatar name={t.assigneeName} id={t.assigneeId} size={32} />}
         </span>
         {items.length ? <MoreMenu label={`More for “${t.title}”`} items={items} danger={[]} /> : <span className="size-9 max-[759px]:hidden" />}
       </div>

@@ -9,6 +9,7 @@ import { withAccess, type Actor } from "./index";
 
 export type StartChoices = {
   me: string;
+  myName: string;
   today: string;
   /** Every staff member but the one asking, those whose access is already off included. */
   staff: { id: string; name: string; active: boolean; /** Something about them is on record. */ onRecord: boolean; /** What the record says they never had. */ not: PossessionKind[] }[];
@@ -21,6 +22,7 @@ export async function getStartChoices(actor: Actor | null, now: Date = new Date(
     const lines = staff.length ? await tx.select({ personId: possession.personId, kind: possession.kind, has: possession.has }).from(possession).where(inArray(possession.personId, staff.map((u) => u.id))) : [];
     return {
       me: a.userId,
+      myName: users.find((u) => u.id === a.userId)?.name ?? "",
       today: churchDate(now),
       staff: staff.map((u) => {
         const theirs = lines.filter((l) => l.personId === u.id);

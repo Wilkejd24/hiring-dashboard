@@ -51,7 +51,7 @@ test("start it, work it, show the others their steps, and keep it from the perso
     const keys = page.getByTestId("offboarding-task").filter({ hasText: "Keys and fob" });
     await keys.getByRole("checkbox", { name: "Keys and fob" }).click();
     await expect(keys).toContainText("Marked done by");
-    await page.getByRole("button", { name: "Add a step to As soon as you know" }).click();
+    await page.getByRole("button", { name: "Add a step" }).click();
     await page.getByRole("dialog").getByLabel("Title").fill("Plan a send-off");
     await page.getByRole("dialog").getByRole("button", { name: "Add step" }).click();
     await expect(page.getByText("Plan a send-off", { exact: true })).toBeVisible();

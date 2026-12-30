@@ -55,7 +55,7 @@ function StartDialog({ choices, personId, onClose }: { choices: StartChoices; pe
   const person = choices.staff.find((s) => s.id === who);
   const name = person ? firstNameOf(person.name) : null;
   const has = (kind: PossessionKind) => !(unticked[kind] ?? person?.not.includes(kind) ?? false);
-  const runners = [{ id: choices.me, name: "You" }, ...choices.staff.filter((s) => s.active && s.id !== who)];
+  const runners = [{ id: choices.me, name: `${choices.myName} (you)` }, ...choices.staff.filter((s) => s.active && s.id !== who)];
 
   function submit() {
     setError(null);
@@ -104,7 +104,7 @@ function StartDialog({ choices, personId, onClose }: { choices: StartChoices; pe
         </div>
         <div className="flex flex-col items-start gap-2">
           <span className="eyebrow">Last day</span>
-          <SegmentedControl label="Last day" segments={[...WHEN]} selected={when} onSelect={(key) => setWhen(key as "today" | "later")} />
+          <SegmentedControl label="Last day" segments={[...WHEN]} selected={when} onSelect={(key) => setWhen(key as "today" | "later")} block />
           {when === "later" ? <input type="date" aria-label="Last day, the date" className={inputClass} value={day} min={choices.today} onChange={(e) => setDay(e.target.value)} /> : null}
           <FieldError id="leaving-day-error" message={fields.lastDay} />
         </div>
@@ -128,7 +128,7 @@ function StartDialog({ choices, personId, onClose }: { choices: StartChoices; pe
               {person.onRecord ? `Ticked from ${name}’s record. ` : `Nothing is on record for ${name} yet, so everything is ticked. `}
               Untick what they never had. Not sure? Leave it.
             </p>
-            <div className="grid gap-x-4 min-[480px]:grid-cols-2">
+            <div className="grid grid-cols-2 gap-x-4">
               {possessionKinds.map((kind) => (
                 <label key={kind} className="flex min-h-9 items-center gap-2 text-sm max-[759px]:min-h-11">
                   <input type="checkbox" className="size-4 shrink-0" checked={has(kind)} onChange={(e) => setUnticked((u) => ({ ...u, [kind]: !e.target.checked }))} />
@@ -138,7 +138,7 @@ function StartDialog({ choices, personId, onClose }: { choices: StartChoices; pe
             </div>
           </fieldset>
         ) : null}
-        <p className="m-0 text-sm text-text-muted">Only Portal admins and whoever runs it will see this. Nobody is told, and no email goes out.</p>
+        <p className="m-0 rounded-(--radius) bg-surface-subtle p-3 text-sm text-text-muted">Only Portal admins and whoever runs it will see this. Nobody is told, and no email goes out.</p>
         {error ? <ErrorBox>{error}</ErrorBox> : null}
         <div className="flex justify-end gap-2">
           <button type="button" className={textButton} disabled={saving} onClick={onClose}>

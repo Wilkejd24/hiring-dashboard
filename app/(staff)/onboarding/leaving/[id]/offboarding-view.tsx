@@ -5,14 +5,14 @@
 import { useState } from "react";
 import Link from "@/components/controls/link";
 import type { MoreItem } from "@/components/controls/more-menu";
-import { textButton } from "@/components/controls/styles";
+import { secondaryButton } from "@/components/controls/styles";
 import { SavedMessage } from "@/components/display/saved-message";
 import { StepDialog } from "@/components/onboarding/step-dialog";
 import type { OffboardingPage, TaskView } from "@/data/access/offboarding";
 import { firstNameOf } from "@/data/core/first-name";
 import { longDayWords, monthDayWords } from "@/data/hiring/onboarding-model";
 import { groupsOf, type GroupKey } from "@/data/offboarding/days";
-import { stepParts, type StepPart } from "@/data/offboarding/step-kinds";
+import { PART_TITLES, stepParts, type StepPart } from "@/data/offboarding/step-kinds";
 import { countWords } from "@/data/receipts/hand-in-model";
 import { addTaskAction, editTaskAction } from "./actions";
 import { RunHead } from "./head";
@@ -28,11 +28,13 @@ function ReceiptsLeft({ view, panel }: { view: OffboardingPage; panel: React.Rea
   return panel ? <div className="mt-2">{panel}</div> : <p className="m-0 text-sm">{countWords(view.receipts)} not handed in yet</p>;
 }
 
-/** The day, or "Through" the last of them, beside a part's heading. */
-function aside(tasks: TaskView[], today: string): string | null {
-  const days = [...new Set(tasks.map((t) => t.due))].sort();
-  if (!days.length) return null;
-  return days.length === 1 ? longDayWords(days[0]!, today) : `Through ${monthDayWords(days.at(-1)!, today)}`;
+/** Beside a part's heading: its day, "Through" the last of them, or nothing. */
+function aside(key: GroupKey, tasks: TaskView[], today: string): string | null {
+  const last = tasks.map((t) => t.due).sort().at(-1);
+  if (!last || key === "know" || key === "right_now" || key === "then_today") return null;
+  if (key === "week_after" || key === "this_week") return `Through ${monthDayWords(last, today)}`;
+  if (key === "later") return monthDayWords(last, today);
+  return last === today ? "Today" : longDayWords(last, today);
 }
 
 /** `receiptsPanel`: handing their receipts in for them, once that can be done. */
@@ -82,15 +84,13 @@ export function OffboardingView({ view, viewerId, receiptsPanel }: { view: Offbo
         <div className="flex min-w-0 flex-col gap-6">
           {groups.map((g) => {
             const tasks = inGroup(g.key);
-            // A step is added to one of the list's five parts; "Right now" takes none.
-            const part = (stepParts as readonly string[]).includes(g.key) ? (g.key as StepPart) : g.key === "this_week" ? "week_after" : g.key === "then_today" ? "turn_off" : null;
             return (
               <section key={g.key} id={`part-${g.key}`} className="flex scroll-mt-20 flex-col gap-2.5" aria-labelledby={`part-${g.key}-title`} data-testid={`part-${g.key}`}>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                   <h2 id={`part-${g.key}-title`} className="m-0">
                     {g.title}
                   </h2>
-                  <p className="m-0 text-sm text-text-muted">{aside(tasks, view.today)}</p>
+                  <p className="m-0 text-sm text-text-muted">{aside(g.key, tasks, view.today)}</p>
                 </div>
                 {g.hint ? <p className="m-0 text-sm text-text-muted">{g.hint.replace("them", first)}</p> : null}
                 {g.key === "right_now" ? (
@@ -107,14 +107,14 @@ export function OffboardingView({ view, viewerId, receiptsPanel }: { view: Offbo
                 ) : (
                   <p className="m-0 text-sm text-text-muted">Nothing in this part.</p>
                 )}
-                {open && part ? (
-                  <button type="button" className={`${textButton} self-start`} aria-label={`Add a step to ${g.title}`} onClick={() => setAdding(part)}>
-                    Add a step
-                  </button>
-                ) : null}
               </section>
             );
           })}
+          {open ? (
+            <button type="button" className={`${secondaryButton} min-h-11 self-start`} onClick={() => setAdding("know")}>
+              Add a step
+            </button>
+          ) : null}
         </div>
         <aside className="flex flex-col gap-4">
           <WhoCanSee view={view} />
@@ -122,7 +122,14 @@ export function OffboardingView({ view, viewerId, receiptsPanel }: { view: Offbo
       </div>
 
       <RunDialogs open={dialog} view={view} onClose={() => setDialog(null)} />
-      {adding ? <StepDialog staff={view.staff} onSave={(form) => addTaskAction(view.run.id, adding, form)} onClose={() => setAdding(null)} /> : null}
+      {adding ? (
+        <StepDialog
+          staff={view.staff}
+          when={{ value: adding, options: stepParts.map((key) => ({ key, label: PART_TITLES[key] })), onChange: (key) => setAdding(key as StepPart) }}
+          onSave={(form) => addTaskAction(view.run.id, adding, form)}
+          onClose={() => setAdding(null)}
+        />
+      ) : null}
       {editing ? (
         <StepDialog
           staff={view.staff}

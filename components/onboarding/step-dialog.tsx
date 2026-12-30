@@ -20,8 +20,11 @@ export type StepForm = { title: string; details: string; who: string; whoUserId:
 
 const EMPTY: StepForm = { title: "", details: "", who: "supervisor", whoUserId: "", takesBack: "" };
 
+/** Which part a new step goes in, where the button that opened this didn't say. */
+type When = { value: string; options: { key: string; label: string }[]; onChange: (key: string) => void };
+
 /** `onSave` adds the step when there are no `values`, and changes it when there are. */
-export function StepDialog({ staff, values, onSave, onClose }: { staff: Staff; values?: StepForm; onSave: (form: StepForm) => Promise<ActionResult<unknown>>; onClose: () => void }) {
+export function StepDialog({ staff, values, when, onSave, onClose }: { staff: Staff; values?: StepForm; when?: When; onSave: (form: StepForm) => Promise<ActionResult<unknown>>; onClose: () => void }) {
   const editing = values !== undefined;
   const [form, setForm] = useState<StepForm>(values ?? EMPTY);
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
@@ -72,6 +75,20 @@ export function StepDialog({ staff, values, onSave, onClose }: { staff: Staff; v
           <textarea id="step-details" rows={3} className={inputClass} value={form.details} maxLength={STEP_DETAILS_MAX} disabled={saving} onChange={(e) => set("details", e.target.value)} {...describe("details")} />
           <FieldError id="step-details-error" message={errors.details} />
         </div>
+        {when ? (
+          <div>
+            <label htmlFor="step-when" className="eyebrow block">
+              When
+            </label>
+            <select id="step-when" className={inputClass} value={when.value} disabled={saving} onChange={(e) => when.onChange(e.target.value)}>
+              {when.options.map((o) => (
+                <option key={o.key} value={o.key}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
         <div>
           <label htmlFor="step-who" className="eyebrow block">
             Who does it
