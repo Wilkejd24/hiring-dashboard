@@ -550,7 +550,7 @@ A bar or sheet of its own leaves room with `env(safe-area-inset-top)` and `env(s
 Fixed, 64px plus the safe area, top hairline (logo 22px or line icon 20px over an 11px 600 label).
 The open entry's icon sits on a pill in the module's fill (charcoal outside a module), its
 label in `--text`. Outside a module: Home and the modules. Inside one: Home and its pages.
-Hiring: Home, Today, Roles, Search. Onboarding: Home, New hires, Checklists, Good to know
+Hiring: Home, Today, Roles, Search. Onboarding: Home, New hires, Steps, Good to know
 (the outer bar for those who can't open the last two). Receipts: Home, Receipts, +,
 Spending, Mileage, the + exactly in the middle. Communications: Home, This week, Calendar,
 To do, Requests. Settings is not here: it is the gear in the top bar. A page's own sticky
