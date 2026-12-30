@@ -6,12 +6,12 @@ import { addOffboardingStep, moveOffboardingStep, removeOffboardingStep, updateO
 import type { StepPart } from "@/data/offboarding/step-kinds";
 import { errorFields } from "@/data/core/log";
 import { fail, type ActionResult } from "@/data/core/result";
+import type { StepForm } from "@/components/onboarding/step-dialog";
 import { requireStaffSession } from "@/data/identity/session";
 import { CONNECTION } from "@/components/forms/connection-error";
 
 /** Server actions for Settings → Onboarding → Offboarding (story 26.2). */
 
-export type StepForm = { title: string; details: string; who: string; whoUserId: string; takesBack: string };
 
 const input = (f: StepForm) => ({ ...f, whoUserId: f.whoUserId || null });
 
