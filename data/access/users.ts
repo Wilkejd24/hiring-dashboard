@@ -1,8 +1,9 @@
-import { eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { calendarConnection } from "@/data/hiring/schema";
 import { upcomingInterviewCountTx } from "@/data/hiring/interviews";
 import { can } from "@/data/identity/permissions";
 import { recordAuditEvent } from "@/data/core/audit";
+import { auditEvent, user } from "@/data/core/schema";
 import { fail, ok, type ActionResult } from "@/data/core/result";
 import {
   createUserSchema,
@@ -63,6 +64,20 @@ export async function getUser(actor: Actor | null, id: string): Promise<UserSumm
   return withAccess(actor, { permission: "user.manage", action: "user.viewed", record: { type: "user", id } }, (tx) =>
     getUserTx(tx, id),
   );
+}
+
+/** Story 26.1: since when their portal access is off and who turned it off, as the log has it. Not itself recorded. */
+export async function accessOff(actor: Actor | null, id: string): Promise<{ at: Date; by: string } | null> {
+  await assertAccess(actor, { permission: "user.manage", action: "user.viewed", record: { type: "user", id } });
+  if (!userIdSchema.safeParse(id).success) return null;
+  const [row] = await getDb()
+    .select({ at: auditEvent.occurredAt, by: user.name })
+    .from(auditEvent)
+    .innerJoin(user, eq(user.id, auditEvent.actorUserId))
+    .where(and(eq(auditEvent.recordId, id), eq(auditEvent.action, "user.deactivated"), eq(auditEvent.outcome, "allowed")))
+    .orderBy(desc(auditEvent.occurredAt))
+    .limit(1);
+  return row ?? null;
 }
 
 const created = (u: UserSummary) => {

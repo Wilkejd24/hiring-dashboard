@@ -191,9 +191,15 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   await ivan.goto("/roles");
   await expect(ivan.getByText(REFUSED)).toBeVisible();
   await expect(nav(ivan).getByRole("link", { name: "Hiring" })).toHaveCount(0);
-  await admin.getByText("Deactivate", { exact: true }).click();
-  await admin.getByRole("button", { name: "Deactivate person" }).click();
-  await expect(admin.getByRole("button", { name: "Reactivate person" })).toBeVisible();
+  // Story 26.1: one press, no question first, and the message takes it back.
+  const access = admin.getByTestId("portal-access");
+  await access.getByRole("button", { name: "Turn off now" }).click();
+  await expect(access).toContainText("Portal access is off");
+  await expect(access).toContainText(/Since today, .+, by Admin/);
+  await admin.getByTestId("saved-message").getByRole("button", { name: "Turn it back on" }).click();
+  await expect(access.getByRole("button", { name: "Turn off now" })).toBeVisible();
+  await access.getByRole("button", { name: "Turn off now" }).click();
+  await expect(access).toContainText("Portal access is off");
 
   // The interviewer's next request goes to sign-in.
   await ivan.goto("/");
@@ -220,9 +226,11 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   await portalAdmin.click();
   await admin.getByRole("button", { name: "Save changes" }).click();
   await expect(admin.getByRole("alert").filter({ hasText: LAST_ADMIN })).toBeVisible();
-  await admin.getByText("Deactivate", { exact: true }).click();
-  await admin.getByRole("button", { name: "Deactivate my account" }).click();
-  await expect(admin.getByRole("alert").filter({ hasText: LAST_ADMIN })).toHaveCount(2);
+  // Turning off your own access asks first, and the last Portal admin is still refused.
+  await admin.getByRole("button", { name: "Turn off my access" }).click();
+  const asked = admin.getByRole("dialog", { name: "Turn off your access?" });
+  await asked.getByRole("button", { name: "Turn off my access" }).click();
+  await expect(asked.getByRole("alert").filter({ hasText: LAST_ADMIN })).toBeVisible();
   await admin.reload();
   await expect(portalAdmin).toBeChecked();
   await expect(nav(admin).getByRole("link", { name: "Settings", exact: true })).toBeVisible();

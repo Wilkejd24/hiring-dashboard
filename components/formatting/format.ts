@@ -40,6 +40,11 @@ export function formatDayTime(value: Date, now: Date = new Date()): string {
   return `${formatDay(value, now)}, ${formatTime(value)}`;
 }
 
+/** "today, 9:42 AM" on the same day in church time, else as `formatDayTime`. */
+export function formatSince(value: Date, now: Date = new Date()): string {
+  return formatDay(value, now) === formatDay(now, now) ? `today, ${formatTime(value)}` : formatDayTime(value, now);
+}
+
 /** Story 9.2: "just now", "5 minutes ago", "1 hour ago", "3 days ago", "2 months ago" (never negative). */
 export function timeAgo(value: Date, now: Date = new Date()): string {
   const seconds = Math.max(0, Math.floor((now.getTime() - value.getTime()) / 1000));

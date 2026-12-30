@@ -11,7 +11,6 @@ import { countWords, needsWords } from "@/data/receipts/hand-in-model";
 import { formatMiles } from "@/data/receipts/mileage";
 import { formatCents } from "@/data/receipts/money";
 import { formatDayTime } from "@/components/formatting/format";
-import { SavedMessage } from "@/components/display/saved-message";
 import { tripTitle } from "./hand-in-names";
 import { dayWords } from "./words";
 import { financeInUse } from "@/components/menu/receipts-open";
@@ -121,7 +120,6 @@ function Section({ children }: { children: React.ReactNode }) {
     <section className="flex flex-col gap-4" aria-labelledby="leaving-heading">
       <h2 id="leaving-heading">Before you’re done</h2>
       {children}
-      <SavedMessage />
     </section>
   );
 }

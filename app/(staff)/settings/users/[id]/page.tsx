@@ -5,15 +5,16 @@ import { ChevronLeft, ChevronRight } from "@/components/icons/icons";
 import Link from "@/components/controls/link";
 import { link } from "@/components/controls/styles";
 import { actorFromSession, isAccessRefused } from "@/data/access";
-import { getUser, type UserSummary } from "@/data/access/users";
+import { accessOff, getUser, type UserSummary } from "@/data/access/users";
 import { lastWelcomeSent } from "@/data/access/welcome";
 import { settledAccess } from "@/data/identity/permissions";
 import { requireStaffSession } from "@/data/identity/session";
-import { formatDateTime } from "@/components/formatting/format";
+import { formatDateTime, formatSince } from "@/components/formatting/format";
 import { Refused } from "@/components/display/refused";
 import { StatusBadge } from "../fields";
 import { AccessForm } from "./access-form";
-import { ActiveForm, NameForm } from "./person-forms";
+import { NameForm } from "./person-forms";
+import { PortalAccessOff, WhenTheyLeave } from "./portal-access";
 import { BeforeYoureDone } from "@/components/receipts/leaving";
 import { WelcomeRow } from "./welcome-row";
 
@@ -36,6 +37,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
   const isSelf = u.id === staff.userId;
   const access = settledAccess({ appRole: u.appRole, onboardingLevel: u.onboardingLevel, receiptsLevel: u.receiptsLevel, communicationsLevel: u.communicationsLevel, financeAccess: u.financeAccess });
   const welcomed = u.active ? await lastWelcomeSent(actorFromSession(staff), u.id) : null;
+  const off = u.active ? null : await accessOff(actorFromSession(staff), u.id);
 
   return (
     <section className="flex flex-col gap-5">
@@ -81,9 +83,11 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
         </ul>
       </Fold>
 
-      <Fold title={u.active ? "Deactivate" : "Reactivate"} line={u.active ? "Signs them out everywhere at once. Their work stays." : "They can sign in again, with what is set above."}>
-        <ActiveForm id={u.id} active={u.active} isSelf={isSelf} />
-      </Fold>
+      {u.active ? (
+        <WhenTheyLeave id={u.id} firstName={firstName} isSelf={isSelf} />
+      ) : (
+        <PortalAccessOff id={u.id} since={off ? `Since ${formatSince(off.at)}, by ${off.by}` : null} />
+      )}
     </section>
   );
 }

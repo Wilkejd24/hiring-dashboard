@@ -119,8 +119,7 @@ test("an admin sees what someone left, hands it in and finishes up", async ({ br
     await expect(page.getByText("Paper Lantern")).toHaveCount(0);
     await shots(page, "active");
 
-    await page.getByText("Deactivate", { exact: true }).click();
-    await page.getByRole("button", { name: "Deactivate person" }).click();
+    await page.getByRole("button", { name: "Turn off now" }).click();
     await expect(page.getByRole("heading", { name: "Before you’re done" })).toBeVisible();
     const receipts = page.getByTestId("leaving-receipts");
     await expect(receipts.getByTestId("leaving-total")).toHaveText("2 receipts and 1 trip · $57.08");
