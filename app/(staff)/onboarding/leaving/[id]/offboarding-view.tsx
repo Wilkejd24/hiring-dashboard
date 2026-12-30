@@ -15,6 +15,7 @@ import { groupsOf, type GroupKey } from "@/data/offboarding/days";
 import { stepParts, type StepPart } from "@/data/offboarding/step-kinds";
 import { addTaskAction, editTaskAction } from "./actions";
 import { RunHead } from "./head";
+import { RightNow } from "./right-now";
 import { RunDialogs, type RunDialog } from "./run-dialogs";
 import { StepRow } from "./step-row";
 import { WhoCanSee } from "./who-can-see";
@@ -83,7 +84,9 @@ export function OffboardingView({ view, viewerId }: { view: OffboardingPage; vie
                   <p className="m-0 text-sm text-text-muted">{aside(tasks, view.today)}</p>
                 </div>
                 {g.hint ? <p className="m-0 text-sm text-text-muted">{g.hint.replace("them", first)}</p> : null}
-                {tasks.length ? (
+                {g.key === "right_now" ? (
+                  <RightNow view={view} tasks={tasks} viewerId={viewerId} onEdit={setEditing} onEmailTo={() => setDialog("emailTo")} />
+                ) : tasks.length ? (
                   <ul className="m-0 list-none divide-y divide-divider rounded-(--radius-lg) border border-border bg-surface p-0 shadow-card">
                     {tasks.map((t) => (
                       <StepRow key={t.id} task={t} view={view} viewerId={viewerId} onEdit={() => setEditing(t)} onEmailTo={() => setDialog("emailTo")} />
