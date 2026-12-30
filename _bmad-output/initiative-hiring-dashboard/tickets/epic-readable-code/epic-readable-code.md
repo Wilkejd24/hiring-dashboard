@@ -20,3 +20,16 @@ HQ's reading of the three words: the framework ties a page's address to its fold
 5. **Read it as a newcomer**: someone who hasn't seen the code finds five things from README and CLAUDE.md alone; what trips them is fixed.
 
 Production has real data and there is no hurry: each part is a PR of its own, tested in full.
+
+## Noticed on the way, for the move
+- The first-name one-liner exists five times: `firstNameOf` in onboarding, `communications/week.ts`, two files under `roles/`, `src/access/today.ts`. One shared place, if they behave the same.
+- `actor()` and `guarded()` are written again in the message, step, share link and bulk actions, and in keep-in-mind and records; the "Couldn't reach" and "Couldn't save" lines repeat in several files.
+- The hiring, comms and receipts schemas each keep their own `utc` column helper; `src/core/column-types.ts` has one.
+- Every icon in `app/ui/icons.tsx` is sent to every page. An icon only one screen uses could live beside that screen, which needs a line in DESIGN.md.
+- The communications tables are not in the lint list that keeps pages behind `src/access/`.
+- The same `isId` uuid check is written in several files.
+- A comment in `src/comms/starter-templates.ts` names `messages.test.ts`; the check is now in `message-starter-templates.test.ts`.
+
+## Where it stands (2026-12-26, night): done
+All five steps are done: rules, no file over 300 lines with tests included (`scripts/long-files.json` is empty), the move (#385), shared pieces and joined repeats (#386), long tests (#387, #388), newcomer read-through and its fixes (#389).
+Left apart on purpose, because they behave differently: two ways of taking a first name, about 20 inline uuid checks, other "Couldn't" wordings, the share image and committee pieces under `app/`.

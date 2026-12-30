@@ -39,7 +39,7 @@ context:
 
 | ID | Scenario | Input / State | Expected Output / Behavior | Error Handling |
 |----|----------|--------------|---------------------------|----------------|
-| E05-REQ-02 | Draft | Template "Application update", candidate "Sam Rivera", role "Youth Pastor", sender "Justin Wilke" | Subject/body with Sam, Youth Pastor, Justin filled in; kind from template | Unknown or retired template → not_found |
+| E05-REQ-02 | Draft | Template "Application update", candidate "Sam Rivera", role "Youth Pastor", sender "Dana Reed" | Subject/body with Sam, Youth Pastor, Dana filled in; kind from template | Unknown or retired template → not_found |
 | E05-REQ-03, 09 | Send edited text | Edited subject and body | Row stored with exactly that text, to = person's email, Reply-To = sender email; capture file holds the same | — |
 | E05-REQ-04 | Unfilled fill-in | Body contains `{first name}` | invalid_input naming `{first name}`; no row | — |
 | E05-REQ-05 | Limits | Empty subject; 201-char subject; 10,001-char body | invalid_input with field errors | — |

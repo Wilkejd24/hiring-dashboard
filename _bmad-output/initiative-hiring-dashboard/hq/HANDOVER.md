@@ -272,3 +272,56 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 
 2026-12-26: epic 25, readable code (the owner's rules, `CLAUDE.md`). Every brief says: read CLAUDE.md first. No PR may add a file to `scripts/long-files.json` or raise a number.
 2026-12-26: story 22.13 attachments: "Ready to build". Own Sonnet build thread, migration 0092.
+
+Threads open 2026-12-26 (Sonnet): attachments build `claude/request-attachments` (0092); readable code A `claude/readable-hiring-screens`, B `claude/readable-hiring-data`, each sending several small PRs. Time off part 1 in its own thread (0091). To open later: time off 24.3 with 24.4, readable code C and D, the move, the tests.
+
+2026-12-26, afternoon: #372 (sign-in split) live. #374 (time off step 1, 0091) merged as 252f6017 and releasing; tell the hiring manager when live: an admin chooses approver and backup in Settings, Time off, until then staff see nothing. Second half (24.3, 24.4) is built by a Sonnet thread on `claude/time-off-whos-off`. #373 (onboarding split) was tested together with #374, all green: merge it next. #376 (attachments, 0092) read; its builder merges main and fixes who may remove a file through "Change it"; then the full check, then release. #375 (core split) read, holds until #376 is on main. Next free migration 0093.
+Checks: `hq/tools/specs-lanes.sh` runs named browser specs in two lanes, each with its own database; `specs-alone.sh` one after the other. Several specs on one database fail for lack of an admin or a sign-in email. A lane without a network card makes the browser say offline, and then links do nothing.
+
+2026-12-26: time off step 1 is live (0091 applied); told the hiring manager to choose approver and backup in Settings, Time off. #373 merged as d2fa83d3, releasing.
+
+2026-12-26: #373 live. #377 (apply form, role setup split) merged after a full check together with #376. #376 waits only for Home's script to come back under 225 kB (it reached 226). Then #375. Part B's next splits (comms, hiring, access) are ready locally.
+
+2026-12-26: #376 (attachments, 0092) merged as 4b238f0b, releasing; tell the hiring manager when live. #378 (profile, board and role actions split) in full check with 33 specs, then merge. Then #375. Epic 25 part D (Communications) may start once attachments are live; part C (Receipts, Settings) may start now that time off step 1 is in, but keep off app/(staff)/time-off.
+
+2026-12-26: #379 (time off step 2: Who's off, everyone's calendar, changing, cancelling, adding; no migration; head 73816278) is read and approved; full check runs after #378's. Once live, tell the hiring manager, and that days still in Planning Center are added by hand once.
+
+2026-12-26, hiring manager: "For time off there is no need for a backup. The approved approved their own requests." Story 24.5, migration 0093, goes into #379 before it is released (so the "backup" in the line above no longer holds). Next free migration is 0094. Later: a migration that drops `time_off_settings.backup_id`.
+
+2026-12-26: #376 attachments live, hiring manager told. #378 merged (ba7a33bb), releasing; epic 25 part A done, its thread archived. Next: #375 (part B: core, records, platform, comms) after it merges main, then B's hiring and access PRs, then parts C and D in one new Sonnet thread. #379 waits for story 24.5 (one approver).
+
+2026-12-26: #378 live. #375 merged (bd47f618), releasing. Epic 25 parts C and D opened as one Sonnet thread (branch claude/readable-receipts-settings-comms). Part B still owes hiring and access.
+
+2026-12-26: 24.5 read and approved (#379 head 90b46c35, migration 0093). #379 and #380 (part B, last: hiring and access) are in one full check together; merge #380, then #379 after looking for waiting requests on the live site (counts only). In the drawer: "permission denied to terminate process" when a test drops its database is Postgres cleaning up; a retry in the test helper would end it.
+
+2026-12-26: hiring manager: "skip the broser test and launch the time off fix." #379 merged as be39ca72 (0093) after all 2,767 vitest tests and both time off specs passed; the other browser specs were still running and were not waited for. They go on for #380 only.
+
+2026-12-26: #379 live (0093 applied). #380 passed all 47 specs and is next. The hiring manager sent two paper checklists (new employee, last day): "help me organize and better plan these two onboarding/offboarding lists and then we weill build them in our portal." Organized as draft epic 26 (tickets/epic-starting-and-leaving), sent back to them as a Word document; waiting for their corrections, then a design thread. Staff names and key labels stay out of the repository.
+
+2026-12-26: #380 live. #381 (Settings, Communications, shared files split) passed 2,767 tests and 36 specs, merged. Receipts split is next, same thread. Noticed there, for the move: the communications tables are not in the lint list that keeps pages behind access; the "Couldn't reach the dashboard" line is written about 20 times; the uuid check is repeated.
+
+2026-12-26: #381 live. #382 (Receipts split) merged as 8debdb2a, releasing. Its first full run was void: a second `git fetch` at the same moment made the script's own fetch fail and it tested HQ's checkout instead (2,688 tests, not 2,767). hq/tools/check.sh (now kept here) stops when it has no copy with the change in it. Always compare the test count with the last run. Next, same thread: the last app files (access index, leaving, today, perf script), then the shared scratch-database helper and the long test files; then the move to components/ and data/.
+
+2026-12-26: #382 live. #383 (access gate, leaving, today, perf script split) compared line by line with main, passed 2,767 tests and 34 specs, merged. Only test files are left over 300 lines (PR 4, same thread).
+
+2026-12-26: #383 live. #384 (scratch-database helper with a retry, six longest test files split) passed 2,767 tests, same names and 10,320 checks as before, merged. The move (epic 25, step 3) is given to the same thread. Until it is merged, open no other build: it touches nearly every import.
+
+2026-12-26: #384 live. #385, the move (src/ to data/, shared files to components/, 667 renames), checked line by line, in full testing with all 104 specs. PR 6 is being prepared behind it: shared pieces still beside one screen (hq/tools/shared.py counts them; roles/ui.tsx is used by 136 files) and the repeats in epic 25.
+
+2026-12-26: #385, the move, passed 2,767 tests and all 104 specs (177 browser tests), merged as 2ada9c98, releasing. `src/` is now `data/`, shared pieces are in `components/`. Older notes and stories still name the old folders. PR 6 is next (shared pieces beside one screen, repeats); after it, builds may open again.
+
+2026-12-26: #385 live. #386 (shared pieces, repeats joined) passed 2,767 tests and all 177 browser tests; wording and log lines compared, same. Merged, releasing. Builds may open again.
+
+2026-12-26: #386 live. #387 (42 long integration tests split) passed 2,767 tests, merged. Next PR, same thread: README and file names from the newcomer read-through, a real person's name in 12 test files made up, then the 16 long browser specs. The same name is out of the planning notes; old commits still have it (rewriting history is not approved).
+
+2026-12-26: #388 (16 long browser specs split) merged; scripts/long-files.json is empty: no file over 300 lines. One small PR is left for epic 25: invented name in the tests, newcomer fixes.
+
+2026-12-26: #389 (newcomer fixes, invented name in the tests) passed 2,767 tests and 44 browser test files; merged, releasing. Epic 25 is done.
+
+2026-12-26: #389 is live. The two readable-code threads and the time off build thread are archived. Next: epic 26 (starting and leaving), waiting for the hiring manager's go-ahead on drawings.
+
+2026-12-27, hiring manager: "Yes, draw offboarding in the Onboarding module". Epic 26 is onboarding and offboarding inside the Onboarding module, no separate checklists. Design thread "Offboarding" on `claude/offboarding`; when the drawings are agreed HQ opens a Sonnet build thread (next migration 0094).
+
+2026-12-29, hiring manager: "we need to change the address for the website so jobs.ccconbell.com goes to the jobs page." It did for visitors; browsers that had used the portal were sent to it on purpose (19.13). Now the bare jobs address is the jobs page for everyone.
+
+2026-12-30: offboarding agreed ("The split is right", "Build it as drawn"). One Sonnet build thread on `claude/offboarding-build`, releases A to D in the epic, migrations 0094 to 0098 given out; next free 0099.
