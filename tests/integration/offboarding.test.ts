@@ -64,7 +64,8 @@ describe("starting an offboarding", () => {
     expect((await view(p, runId)).finished).toBe(true);
     expect((await change.setOffboardingLastDay(p.admin, runId, "2027-02-01", NOW)).ok).toBe(false);
     await start(p);
-    expect((await listOffboardings(p.admin, NOW)).runs).toHaveLength(2);
+    const list = await listOffboardings(p.admin, NOW);
+    expect([list.runs.length, list.finished.map((r) => r.id)]).toEqual([1, [runId]]);
   });
 });
 

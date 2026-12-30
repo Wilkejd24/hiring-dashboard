@@ -58,6 +58,7 @@ export const PURGE_HANDLED_TABLES: readonly string[] = [
   getTableName(schema.onboardingTask),
   getTableName(schema.newHireDetails),
   getTableName(schema.onboardingAnswer),
+  getTableName(schema.onboardingExtra),
   // Epic 16: rows keyed by the message, deleted before `message`.
   getTableName(messageAttachment),
   // Epic 14: rows keyed by the interview, deleted before `interview`.
@@ -162,6 +163,12 @@ export async function deleteApplicationDataTx(
     tx,
     schema.onboardingAnswer,
     inArray(schema.onboardingAnswer.onboardingId, tx.select({ id: schema.onboarding.id }).from(schema.onboarding).where(eq(schema.onboarding.applicationId, applicationId))),
+  );
+  // Story 26.10: only the lines still waiting for an account. Lines moved to a staff member's record stay.
+  result.rows[getTableName(schema.onboardingExtra)] = await deleteWhere(
+    tx,
+    schema.onboardingExtra,
+    inArray(schema.onboardingExtra.onboardingId, tx.select({ id: schema.onboarding.id }).from(schema.onboarding).where(eq(schema.onboarding.applicationId, applicationId))),
   );
   result.rows[getTableName(schema.onboardingTask)] = await deleteWhere(
     tx,

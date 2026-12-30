@@ -30,7 +30,7 @@ export function barFor(items: NavItem[], section: ReturnType<typeof sectionOf>):
   const current = items.find((i) => i.key === section);
   if (!current) return outer;
   const pages = PAGES[section].flatMap((key) => (current.pages ?? []).filter((p) => p.key === key));
-  // Onboarding has its own bar only for those who can open Checklists and Good to know.
+  // Onboarding has its own bar only for those who can open Steps and Good to know.
   if (section === "onboarding" && pages.length < 2) return outer;
   const home = outer.filter((i) => i.key === "home");
   // Receipts itself is the module's first tab.

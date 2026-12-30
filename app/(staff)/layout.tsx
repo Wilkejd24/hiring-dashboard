@@ -64,7 +64,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   ];
   // A menu that can't tell says nothing of it, and the page still draws.
   const leaving = await seesLeaving(actorFromSession(staff)).catch(() => false);
-  // Story 20.2: Checklists and Good to know are the Settings pages that exist, for those who keep them.
+  // Story 20.2: Steps and Good to know are the Settings pages that exist, for those who keep them.
   const onboardingPages: NavItem[] = [
     // Story 26.5: only someone who may see a leaving is told that the page holds them.
     leaving ? { key: "new-hires", href: "/onboarding", label: "Starting and leaving", short: "People" } : { key: "new-hires", href: "/onboarding", label: "New hires" },

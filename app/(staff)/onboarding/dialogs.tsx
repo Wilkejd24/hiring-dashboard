@@ -1,109 +1,19 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import type { TaskView } from "@/data/hiring/onboarding-view";
 import { ASSIGNEE_LABELS, HIRE_TASK_KIND_LABELS, assigneeKinds, hireTaskKinds } from "@/data/hiring/onboarding-labels";
-import { addOnboardingTaskAction, editOnboardingTaskAction, startOnboardingAction, type ChecklistTaskForm } from "../roles/onboarding-actions";
+import { addOnboardingTaskAction, editOnboardingTaskAction, type ChecklistTaskForm } from "../roles/onboarding-actions";
 import type { FormState } from "../../../data/access/hiring-action-guard";
 import { TaskFileField } from "./task-file-field";
+import { Actions, FormError, useSubmit } from "./dialog-parts";
 import { StaffNote } from "@/components/onboarding/staff-note";
-import { announceSaved } from "@/components/display/saved-message";
 import { Dialog } from "@/components/dialogs/dialog";
-import { ErrorBox, FieldError } from "@/components/forms/form-messages";
-import { inputClass, primaryButton, textButton } from "@/components/controls/styles";
+import { FieldError } from "@/components/forms/form-messages";
+import { inputClass } from "@/components/controls/styles";
 import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
-import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
-/** The onboarding dialogs (stories 8.4): start, add or edit a task, and a required reason or note. */
-
-type Errors = { message: string; fields: Record<string, string> } | null;
-
-/** Runs one action, keeps the dialog's text on a failure, and closes on success. */
-function useSubmit(done: string, onClose: () => void) {
-  const [error, setError] = useState<Errors>(null);
-  const [pending, start] = useTransition();
-  const run = (call: () => Promise<FormState>) => {
-    setError(null);
-    start(async () => {
-      let result: FormState;
-      try {
-        result = await call();
-      } catch {
-        setError({ message: COULD_NOT_SAVE, fields: {} });
-        return;
-      }
-      if (result?.ok) {
-        announceSaved(done);
-        onClose();
-      } else if (result) setError({ message: result.error.message, fields: result.error.fields ?? {} });
-    });
-  };
-  return { error, pending, run, fields: error?.fields ?? {} };
-}
-
-function FormError({ error }: { error: Errors }) {
-  return error && Object.keys(error.fields).length === 0 ? (
-    <div className="mt-3">
-      <ErrorBox>{error.message}</ErrorBox>
-    </div>
-  ) : null;
-}
-
-function Actions({ onClose, pending, verb, disabled = false }: { onClose: () => void; pending: boolean; verb: string; disabled?: boolean }) {
-  return (
-    <div className="mt-4 flex justify-end gap-2">
-      <button type="button" className={textButton} disabled={pending} onClick={onClose}>
-        Cancel
-      </button>
-      <button type="submit" className={primaryButton} disabled={pending || disabled}>
-        {pending ? `${verb}…` : verb}
-      </button>
-    </div>
-  );
-}
-
-/** E08-REQ-22, 23: pick a template; tasks that don't fit the role are left out. */
-export function StartDialog({ open, onClose, applicationId, templates, firstName, hireName }: { hireName: string; open: boolean; onClose: () => void; applicationId: string; templates: { id: string; name: string; staffOwners: string[] }[]; firstName: string }) {
-  const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
-  const { error, pending, run, fields } = useSubmit("Onboarding started", onClose);
-  useUnsavedGuard(useChanged(templateId) && !pending, "Discard the template you chose?");
-  return (
-    <Dialog open={open} onClose={() => (pending ? undefined : onClose())} title="Start onboarding" testId="onboarding-start-dialog">
-      <form
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (templateId) run(() => startOnboardingAction(applicationId, { templateId }));
-        }}
-      >
-        {templates.length === 0 ? (
-          <p className="text-base">No template is available. Add one in Settings → Onboarding first.</p>
-        ) : (
-          <>
-            <label htmlFor="onboarding-template" className="mb-1 block text-sm font-semibold">
-              Template
-            </label>
-            <select id="onboarding-template" className={inputClass} value={templateId} disabled={pending} onChange={(e) => setTemplateId(e.target.value)} aria-invalid={fields.templateId ? true : undefined}>
-              {templates.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-            <FieldError id="onboarding-template-error" message={fields.templateId} />
-            {templates.find((t) => t.id === templateId)?.staffOwners.map((name) => <StaffNote key={name} name={name} hire={hireName} />)}
-            <p className="mt-2 text-sm text-text-muted">
-              Copies the template&apos;s tasks onto {firstName}&apos;s checklist, each due on the start date plus its days. Tasks that don&apos;t apply to this role are left out, and a role that works with minors always gets a background check task. Changing the
-              template later doesn&apos;t change this checklist.
-            </p>
-          </>
-        )}
-        <FormError error={error} />
-        <Actions onClose={onClose} pending={pending} verb="Start onboarding" disabled={templates.length === 0} />
-      </form>
-    </Dialog>
-  );
-}
+/** The onboarding dialogs for one task (story 8.4): add or edit it, and a required reason or note. */
 
 const EMPTY: ChecklistTaskForm = { title: "", details: "", assigneeKind: "hiring_manager", assigneeUserId: "", hireTaskKind: "", dueDate: "" };
 

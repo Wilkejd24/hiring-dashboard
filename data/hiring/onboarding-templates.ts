@@ -7,6 +7,8 @@ import { seesOnlyTasks } from "@/data/identity/permissions";
 import { accessColumns, whoSeesOnlyTasks } from "@/data/identity/who-can";
 import type { Tx } from "@/data/platform/db";
 import { HiringInputError } from "./errors";
+import type { Fit } from "./onboarding-fits";
+import type { Gives } from "./onboarding-gives";
 import {
   compareTemplateTasks,
   DUPLICATE_ONBOARDING_TEMPLATE_NAME,
@@ -56,6 +58,8 @@ export type TemplateTaskItem = {
   assigneeStaff: boolean;
   dueDay: number;
   onlyIfMinors: boolean;
+  onlyFor: Fit[];
+  gives: Gives | null;
   hireTaskKind: HireTaskKind | null;
   file: { id: string; fileName: string; mediaType: DocumentMediaType; byteSize: number } | null;
 };
@@ -136,6 +140,8 @@ export async function getTemplateTx(tx: Tx, id: string): Promise<TemplateDetail 
       assigneeOnlyTasks: whoSeesOnlyTasks(),
       dueDay: schema.onboardingTemplateTask.dueDay,
       onlyIfMinors: schema.onboardingTemplateTask.onlyIfMinors,
+      onlyFor: schema.onboardingTemplateTask.onlyFor,
+      gives: schema.onboardingTemplateTask.gives,
       hireTaskKind: schema.onboardingTemplateTask.hireTaskKind,
       fileId: schema.companyFile.id,
       fileName: schema.companyFile.fileName,
@@ -158,6 +164,8 @@ export async function getTemplateTx(tx: Tx, id: string): Promise<TemplateDetail 
     assigneeStaff: t.assigneeUserId !== null && t.assigneeOnlyTasks === true,
     dueDay: t.dueDay,
     onlyIfMinors: t.onlyIfMinors,
+    onlyFor: t.onlyFor,
+    gives: t.gives,
     hireTaskKind: t.hireTaskKind,
     file: t.fileId ? { id: t.fileId, fileName: t.fileName!, mediaType: t.fileMediaType!, byteSize: t.fileByteSize! } : null,
   }));
@@ -213,6 +221,8 @@ export async function createTemplateTx(tx: Tx, userId: string, name: string, cop
         assigneeUserId: t.assigneeUserId,
         dueDay: t.dueDay,
         onlyIfMinors: t.onlyIfMinors,
+        onlyFor: t.onlyFor,
+        gives: t.gives,
         hireTaskKind: t.hireTaskKind,
         companyFileId: t.file?.id ?? null,
       })),

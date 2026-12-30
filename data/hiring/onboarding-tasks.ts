@@ -10,6 +10,7 @@ import { NotPermittedError } from "@/data/core/errors";
 import { ASSIGNEE_GONE, FILE_GONE } from "./onboarding-template-model";
 import { TASK_NOT_OPEN, TASK_NOT_YOURS } from "./onboarding-model";
 import { discardCompanyFileTx } from "./company-files";
+import { syncGivenTx } from "./onboarding-given";
 import * as schema from "./schema";
 import type { ChecklistTaskInput } from "./onboarding-task-input";
 import { lockByApplication, requireActive, lockByTask } from "./onboarding-lock";
@@ -21,7 +22,7 @@ async function assertAssignee(tx: Tx, input: ChecklistTaskInput) {
   if (!u) throw new HiringInputError("invalid_input", "Check the highlighted fields.", { assigneeUserId: ASSIGNEE_GONE });
 }
 
-export type TaskChange = { applicationId: string; roleId: string; onboardingId: string; taskId: string; change: "added" | "edited" | "reassigned" | "done" | "skipped" };
+export type TaskChange = { applicationId: string; roleId: string; onboardingId: string; taskId: string; change: "added" | "edited" | "reassigned" | "done" | "skipped" | "reopened" };
 
 async function assertFile(tx: Tx, fileId: string | null) {
   if (!fileId) return;
@@ -78,6 +79,7 @@ export async function editTaskTx(tx: Tx, taskId: string, _actorUserId: string, i
       assigneeUserId: input.assigneeUserId,
       hireTaskKind: input.hireTaskKind,
       companyFileId,
+      gives: input.assigneeKind === "new_hire" ? null : task.gives,
       dueDate: input.dueDate,
       updatedAt: new Date(),
     })
@@ -111,7 +113,7 @@ export async function skipTaskTx(tx: Tx, taskId: string, actorUserId: string, re
  * onboarding (`canManage`). A New hire task: only a user who manages onboarding, and only with a note ("done on
  * paper"); the new hire's own submission (story 8.6) writes its own `done_at` with no `done_by`.
  */
-export async function markTaskDoneTx(tx: Tx, taskId: string, actorUserId: string, canManage: boolean, note: string | null): Promise<TaskChange | null> {
+export async function markTaskDoneTx(tx: Tx, taskId: string, actorUserId: string, canManage: boolean, note: string | null, givenNote: string | null = null): Promise<TaskChange | null> {
   const found = await lockByTask(tx, taskId);
   if (!found) return null;
   const { ob, task } = found;
@@ -125,8 +127,25 @@ export async function markTaskDoneTx(tx: Tx, taskId: string, actorUserId: string
   const now = new Date();
   await tx
     .update(schema.onboardingTask)
-    .set({ state: "done", doneAt: now, doneBy: actorUserId, doneNote: task.assigneeKind === "new_hire" ? note : null, updatedAt: now })
+    .set({ state: "done", doneAt: now, doneBy: actorUserId, doneNote: task.assigneeKind === "new_hire" ? note : null, givenNote: task.gives ? givenNote : null, updatedAt: now })
     .where(eq(schema.onboardingTask.id, taskId));
+  if (task.gives) await syncGivenTx(tx, ob.id, task.gives, actorUserId);
   await appendHistoryTx(tx, { applicationId: ob.applicationId, actorUserId, kind: "onboarding_task_done", fromValue: null, toValue: null, reason: task.assigneeKind === "new_hire" ? note : null, subjectId: taskId });
   return { applicationId: ob.applicationId, roleId: ob.roleId, onboardingId: ob.id, taskId, change: "done" };
+}
+
+/**
+ * Story 26.10: unticking a step that gives something takes it back off the record. Who may tick it may untick it.
+ * The staff portal step that ticked itself stays ticked: naming another account is what changes it.
+ */
+export async function untickTaskTx(tx: Tx, taskId: string, actorUserId: string, canManage: boolean): Promise<TaskChange | null> {
+  const found = await lockByTask(tx, taskId);
+  if (!found) return null;
+  const { ob, task } = found;
+  requireActive(ob);
+  if (task.state !== "done" || !task.gives || !task.doneBy) throw new HiringInputError("task_not_open", TASK_NOT_OPEN);
+  if (!canManage && !(task.assigneeKind === "user" && task.assigneeUserId === actorUserId)) throw new NotPermittedError("task_not_yours", TASK_NOT_YOURS);
+  await tx.update(schema.onboardingTask).set({ state: "open", doneAt: null, doneBy: null, givenNote: null, updatedAt: new Date() }).where(eq(schema.onboardingTask.id, taskId));
+  await syncGivenTx(tx, ob.id, task.gives, actorUserId);
+  return { applicationId: ob.applicationId, roleId: ob.roleId, onboardingId: ob.id, taskId, change: "reopened" };
 }

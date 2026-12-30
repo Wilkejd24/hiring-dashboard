@@ -1,4 +1,6 @@
 import Link from "@/components/controls/link";
+import { GIVES_LABELS } from "@/data/hiring/onboarding-gives";
+import { FIT_LABELS } from "@/data/hiring/onboarding-fits";
 import { Chip } from "@/components/display/chip";
 import { notFound } from "next/navigation";
 import { actorFromSession, isAccessRefused } from "@/data/access";
@@ -107,6 +109,8 @@ function toFormValues(t: TemplateTaskItem): TaskFormValues {
     assigneeUserId: t.assigneeUserId ?? "",
     dueDay: String(t.dueDay),
     onlyIfMinors: t.onlyIfMinors,
+    onlyFor: t.onlyFor,
+    gives: t.gives ?? "",
     hireTaskKind: t.hireTaskKind ?? "",
     file: t.file ? { id: t.file.id, fileName: t.file.fileName, byteSize: t.file.byteSize } : null,
   };
@@ -126,6 +130,8 @@ function TaskSummary({ task }: { task: TemplateTaskItem }) {
           {task.title}
         </b>
         {task.onlyIfMinors ? <Chip>Only if the role works with minors</Chip> : null}
+        {task.gives ? <Chip>Gives: {GIVES_LABELS[task.gives].toLowerCase()}</Chip> : null}
+        {task.onlyFor.length > 0 ? <Chip>Only for: {task.onlyFor.map((f) => FIT_LABELS[f].toLowerCase()).join(", ")}</Chip> : null}
       </div>
       <p className="text-sm tabular-nums">
         <span className="font-semibold text-text-muted">{dueDayLabel(task.dueDay)}</span> · {who}

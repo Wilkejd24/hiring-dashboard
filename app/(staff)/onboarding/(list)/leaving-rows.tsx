@@ -3,6 +3,7 @@
 import Link from "@/components/controls/link";
 import { Avatar } from "@/components/display/avatar";
 import { chipClass } from "@/components/display/chip";
+import type { FinishedRun } from "@/data/access/offboarding";
 import { lateTasks, type RunView } from "@/data/access/offboarding-view";
 import { dayWords, longDayWords } from "@/data/hiring/onboarding-model";
 
@@ -16,7 +17,7 @@ export function LeavingRows({ rows, today, testId }: { rows: RunView[]; today: s
     <ul className="m-0 list-none divide-y divide-divider rounded-(--radius-lg) border border-border bg-surface p-0 shadow-card" data-testid={testId}>
       {rows.map((view) => {
         const late = lateTasks(view, today);
-        const next = view.finished ? undefined : nextOf(view, today);
+        const next = nextOf(view, today);
         return (
           <li
             key={view.run.id}
@@ -31,7 +32,6 @@ export function LeavingRows({ rows, today, testId }: { rows: RunView[]; today: s
                 </Link>
                 <p className="m-0 break-words text-sm text-text-muted">
                   Last day {longDayWords(view.run.lastDay, today)}
-                  {view.run.endedAt ? " · stayed" : ""}
                 </p>
               </div>
             </div>
@@ -57,6 +57,28 @@ export function LeavingRows({ rows, today, testId }: { rows: RunView[]; today: s
           </li>
         );
       })}
+    </ul>
+  );
+}
+
+/** Those finished, under Finished: the name, the last day and whether they stayed. The rest is read when one is opened. */
+export function LeftRows({ rows, today, testId }: { rows: FinishedRun[]; today: string; testId: string }) {
+  return (
+    <ul className="m-0 list-none divide-y divide-divider rounded-(--radius-lg) border border-border bg-surface p-0 shadow-card" data-testid={testId}>
+      {rows.map((run) => (
+        <li key={run.id} className="relative flex items-center gap-3 px-5 py-3.5 hover:bg-surface-subtle max-[759px]:px-4" data-testid="leaving-row">
+          <Avatar name={run.name} id={run.personId} size={40} />
+          <div className="min-w-0">
+            <Link href={`/onboarding/leaving/${run.id}`} prefetch={false} className="break-words font-semibold text-text no-underline after:absolute after:inset-0 after:content-[''] hover:underline">
+              {run.name}
+            </Link>
+            <p className="m-0 break-words text-sm text-text-muted">
+              Last day {longDayWords(run.lastDay, today)}
+              {run.stayed ? " · stayed" : ""}
+            </p>
+          </div>
+        </li>
+      ))}
     </ul>
   );
 }

@@ -6,6 +6,10 @@ import { Card } from "@/components/display/card";
 import type { TemplateOption } from "@/data/access/messages";
 import type { NewHire } from "@/data/access/onboarding-staff";
 import type { TaskView } from "@/data/hiring/onboarding-view";
+import { PORTAL } from "@/data/hiring/onboarding-gives";
+import type { GivenView } from "@/data/hiring/onboarding-given-view";
+import { untickTaskAction } from "./given-actions";
+import { WhatWeGave } from "./what-we-gave";
 import { PHASES, phaseOf, type PhaseKey } from "@/data/hiring/onboarding-model";
 import { formatDay } from "@/components/formatting/format";
 import { completeOnboardingTaskAction } from "../../roles/onboarding-actions";
@@ -33,6 +37,7 @@ export function PersonView({
   canTickOwn,
   canSend,
   templates,
+  given,
   profileHref,
   children,
 }: {
@@ -45,6 +50,8 @@ export function PersonView({
   /** May send this person a message (`message.send` and an email address). */
   canSend: boolean;
   templates: TemplateOption[];
+  /** "What we gave" (story 26.10), for who manages onboarding. */
+  given: GivenView | "failed" | null;
   /** Null for someone without Hiring. */
   profileHref: string | null;
   /** What the new hire has sent in, for those who may see it. */
@@ -63,6 +70,25 @@ export function PersonView({
 
   const byPhase = (key: PhaseKey) => view.tasks.filter((t) => phaseOf(t.dueDate, startDate) === key).sort((a, b) => RANK[a.state] - RANK[b.state]);
   const canTick = (t: TaskView) => active && canTickOwn && t.state === "open" && (canManage || (t.assigneeKind === "user" && t.assigneeUserId === userId));
+
+  // Story 26.10: a step that gives something can be unticked, which takes it back off the record.
+  const canUntick = (t: TaskView) => active && canTickOwn && t.state === "done" && t.gives !== null && t.doneByName !== null && (canManage || (t.assigneeKind === "user" && t.assigneeUserId === userId));
+
+  function untick(task: TaskView) {
+    setTickError(null);
+    setTicking(task.id);
+    startTick(async () => {
+      try {
+        const result = await untickTaskAction(task.id);
+        if (result.ok) announceSaved("Unticked");
+        else setTickError(result.error.message);
+      } catch {
+        setTickError(COULD_NOT_SAVE);
+      } finally {
+        setTicking(null);
+      }
+    });
+  }
 
   function tick(task: TaskView) {
     setTickError(null);
@@ -121,8 +147,18 @@ export function PersonView({
         onWelcome={() => setDialog({ kind: "welcome" })}
       />
 
-      <div className="flex flex-col gap-6 min-[1100px]:grid min-[1100px]:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] min-[1100px]:items-start">
-        <div className="flex min-w-0 flex-col gap-6" data-testid="onboarding-tasks">
+      {/* On a phone "What we gave" comes before the steps; beside them, at the top of the right column. */}
+      <div className="flex flex-col gap-6 min-[1100px]:grid min-[1100px]:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] min-[1100px]:grid-rows-[auto_1fr] min-[1100px]:items-start">
+        {given ? (
+          <div className="min-w-0 min-[1100px]:col-start-2 min-[1100px]:row-start-1">
+            {given === "failed" ? (
+              <p className="m-0 text-base">Couldn’t load what we gave {first}. Reload the page.</p>
+            ) : (
+              <WhatWeGave given={given} applicationId={hire.applicationId} first={first} canChange={canManage} />
+            )}
+          </div>
+        ) : null}
+        <div className="flex min-w-0 flex-col gap-6 min-[1100px]:col-start-1 min-[1100px]:row-span-2 min-[1100px]:row-start-1" data-testid="onboarding-tasks">
           {status === "not_started" ? (
             <Card title="Onboarding hasn't been started" data-testid="new-hire-not-started">
               <p className="m-0 text-base">{first} has no checklist yet.</p>
@@ -144,7 +180,8 @@ export function PersonView({
                     canTick={canTick(t)}
                     canManage={canManage && active}
                     busy={ticking === t.id}
-                    onTick={() => (t.assigneeKind === "new_hire" ? setDialog({ kind: "paper", task: t }) : tick(t))}
+                    onTick={() => (t.assigneeKind === "new_hire" ? setDialog({ kind: "paper", task: t }) : t.gives && t.gives !== PORTAL ? setDialog({ kind: "give", task: t }) : tick(t))}
+                    onUntick={canUntick(t) ? () => untick(t) : undefined}
                     onEdit={() => setDialog({ kind: "edit", task: t })}
                     onSkip={() => setDialog({ kind: "skip", task: t })}
                   />
@@ -162,7 +199,7 @@ export function PersonView({
           ) : null}
         </div>
 
-        <div className="flex min-w-0 flex-col gap-6">
+        <div className={`flex min-w-0 flex-col gap-6 min-[1100px]:col-start-2 ${given ? "min-[1100px]:row-start-2" : "min-[1100px]:row-start-1"}`}>
           <TheirSide hire={hire} first={first} />
           {hire.answers ? <QuickWordAnswers applicationId={hire.applicationId} firstName={first} answers={hire.answers} canMarkRead={canManage} /> : null}
           {canManage && status !== "cancelled" ? (

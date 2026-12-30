@@ -2,6 +2,8 @@ import Link from "@/components/controls/link";
 import { actorFromSession, isAccessRefused } from "@/data/access";
 import { listMessageTemplates } from "@/data/access/messages";
 import { getNewHire, type NewHire } from "@/data/access/onboarding-staff";
+import { getGiven, type GivenView } from "@/data/access/onboarding-given";
+import { errorFields } from "@/data/core/log";
 import { LIMITED_RULE } from "@/data/access/role-limit";
 import { can } from "@/data/identity/permissions";
 import { requireStaffSession } from "@/data/identity/session";
@@ -32,6 +34,16 @@ export default async function NewHirePage({ params }: { params: Promise<{ applic
   const writes = !hire.invitedOnly && !hire.archived;
   const sends = writes && can(staff, "message.send") && Boolean(hire.email);
   const templates = sends ? await listMessageTemplates(actor) : [];
+  // Story 26.10: a read that fails says so in its own place and takes nothing else with it.
+  let given: GivenView | "failed" | null = null;
+  if (!hire.invitedOnly && can(staff, "onboarding.manage")) {
+    try {
+      given = await getGiven(actor, applicationId);
+    } catch (error) {
+      console.error("onboarding.given_failed", errorFields(error));
+      given = "failed";
+    }
+  }
   // Only for someone who may open it (story 19.22): onboarding alone does not bring the candidate.
   const profile = can(staff, "candidate.view") ? `/roles/${hire.roleId}/applications/${hire.applicationId}` : null;
   return (
@@ -43,6 +55,7 @@ export default async function NewHirePage({ params }: { params: Promise<{ applic
         canTickOwn={writes}
         canSend={sends}
         templates={templates}
+        given={given}
         profileHref={profile}
       >
         {hire.invitedOnly ? null : <OnboardingSubmissions actor={actor} applicationId={hire.applicationId} documentsHref={profile && `${profile}?tab=application`} />}

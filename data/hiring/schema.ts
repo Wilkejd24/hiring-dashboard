@@ -10,5 +10,6 @@ export * from "./schema/share-links";
 export * from "./schema/committee";
 export * from "./schema/records";
 export * from "./schema/onboarding";
+export * from "./schema/onboarding-given";
 export * from "./schema/calendar";
 export * from "./schema/interviews";
