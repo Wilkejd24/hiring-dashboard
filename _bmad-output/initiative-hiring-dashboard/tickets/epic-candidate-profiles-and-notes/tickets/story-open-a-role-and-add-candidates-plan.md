@@ -145,7 +145,7 @@ After the patches: `npm run typecheck`, `npm run lint`, `npm test` (160 passed),
 ## Design Notes
 
 - **Close-out in this story:** the Mark filled / Close role dialog asks only for the count (whole number ≥ 0). Open applications stay open until story 2.3 adds the decline reason and E02-REQ-49 to the same dialog. The "Reopen a Closed role" test seeds Declined applications directly to prove reopen leaves them alone. Leave a `tickets.py note` for story 2.3.
-- **Close-out summary:** the role page shows "Filled · Emailed attachments during this hire: 2" (Closed likewise). The "Dec 14 by Justin" part needs who/when, which the arch-epic `role` table lacks; story 2.3 adds it with its decline summary (note it).
+- **Close-out summary:** the role page shows "Filled · Emailed attachments during this hire: 2" (Closed likewise). The "Dec 14 by Dana" part needs who/when, which the arch-epic `role` table lacks; story 2.3 adds it with its decline summary (note it).
 - **Same person (E02-UX-76):** two-step submit. The first submit with a matching email returns `same_person` with the person's name and roles (recorded as `applicant.viewed` on the person) and saves nothing; the dialog shows the notice and the second **Add candidate** sends `confirmSamePerson`. No email or no match saves on the first submit.
 - **Duplicate (E02-REQ-40):** the action returns the existing application id; the client navigates to its profile with `?notice=duplicate`, which shows the message.
 - **Stage edits on a Filled role** are refused like details (terminal role). Draft edits save each change at once (whole definition per save); past Draft the editor batches and **Save stages** inserts one version. Unsaved changes warn on tab change and `beforeunload`.

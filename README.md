@@ -474,7 +474,7 @@ Staff use `staff.ccconbell.com`; job listings, applying, applicants' own pages, 
 2. **DNS record:** at Hover, one CNAME record, `staff` to the Pages project's address. Wait until `https://staff.ccconbell.com/sign-in` loads over HTTPS. Do not announce it yet: emailed sign-in links still open the jobs address.
 3. **Google redirect URI:** add `https://staff.ccconbell.com/settings/calendar/callback` to the OAuth client. Keep the old one: it is what a rollback uses. Calendars already connected stay connected.
 4. **`STAFF_URL`:** set it to `https://staff.ccconbell.com` (as `BETTER_AUTH_URL` is set, in the deploy steps). Leave `BETTER_AUTH_URL` alone.
-5. **Check:** sign in on the staff address; open an old staff link and an old `/` bookmark on the jobs address; open the staff address's `/jobs`; send a test application on the jobs address; copy a job's link from its role page (it must be the jobs address); connect a calendar. Then tell staff.
+5. **Check:** sign in on the staff address; open an old staff link on the jobs address; open the bare jobs address (the jobs page); open the staff address's `/jobs`; send a test application on the jobs address; copy a job's link from its role page (it must be the jobs address); connect a calendar. Then tell staff.
 
 Nothing else changes: the Turnstile widget (people apply only on the jobs address), the Resend webhook, the website snippet and the scheduled jobs keep the jobs address.
 
@@ -482,7 +482,7 @@ Nothing else changes: the Turnstile widget (people apply only on the jobs addres
 
 - Sign-in links, the emails and links meant for staff, and the Google return address use `STAFF_URL`. Everything for applicants, committees, new hires and the public, the sitemap, the feed, the embed and calendar invite ids keep `BETTER_AUTH_URL`.
 - A staff page asked for on the jobs address is redirected to the same page on the staff address, and a public page the other way (302, `no-store`). A sign-in link sent before the switch still works. Document links, static files and `/internal/*` answer on both.
-- `/` on the jobs address opens the portal in a browser staff have used there, and `/jobs` for anyone else.
+- `/` on the jobs address is `/jobs` for everyone, staff included. The portal is at the staff address only.
 - Everyone on staff signs in once more, because a cookie belongs to one host. A form left open on the jobs address can still be saved.
 - Saves and sign-ins are accepted only on these two hosts, and only from a page of the same host. On any other host, `workers.dev` and `pages.dev` included, they are refused with 403. `X-Forwarded-Host` is ignored.
 - A new public page (one with no sign-in) must be added to `PUBLIC` in `data/http/staff-host.ts`, or it is sent to the staff address; a test checks this.

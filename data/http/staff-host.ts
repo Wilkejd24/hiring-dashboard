@@ -1,5 +1,4 @@
 import { splitAddresses, type Addresses } from "@/data/core/addresses";
-import { APPEARANCE_COOKIE } from "@/data/core/appearance";
 
 /**
  * Story 19.13: which address answers which page, once `STAFF_URL` is set (data/core/addresses.ts). The Worker entry
@@ -21,18 +20,9 @@ export function sideOf(pathname: string): "home" | "public" | "either" | "staff"
   return first === "" || EITHER.has(first) ? "either" : "staff";
 }
 
-/** Marks a browser staff used on the jobs address, so a saved icon for `/` still opens the portal after that session ends. Says nothing about who. */
-export const STAFF_BROWSER_COOKIE = "staff_browser";
-const STAFF_COOKIES = new Set([STAFF_BROWSER_COOKIE, APPEARANCE_COOKIE, "better-auth.session_token", "__Secure-better-auth.session_token"]);
-
-function isStaffBrowser(request: Request): boolean {
-  return (request.headers.get("cookie") ?? "").split(";").some((part) => STAFF_COOKIES.has(part.split("=")[0].trim()));
-}
-
-function moved(origin: string, path: string, staffBrowser = false): Response {
+function moved(origin: string, path: string): Response {
   // Joined as text: a path starting with "//" must not be read as another host. 302, so the switch can be undone.
-  const headers = new Headers({ Location: `${origin}${path}`, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
-  if (staffBrowser) headers.append("Set-Cookie", `${STAFF_BROWSER_COOKIE}=1; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax${origin.startsWith("https:") ? "; Secure" : ""}`);
+  const headers = { Location: `${origin}${path}`, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
   return new Response(null, { status: 302, headers });
 }
 
@@ -41,10 +31,9 @@ function otherAddress(request: Request, url: URL, { jobs, staff }: Addresses): R
   const side = sideOf(url.pathname);
   const path = `${url.pathname}${url.search}`;
   if (url.origin === jobs) {
-    const known = isStaffBrowser(request);
-    // A visitor who types the bare address wants the jobs; staff's old bookmark or icon wants the portal.
-    if (side === "home") return known ? moved(staff, path, true) : moved(jobs, "/jobs");
-    return side === "staff" ? moved(staff, path, known) : null;
+    // The bare address is the jobs page for everyone, staff included (hiring manager, 2026-12-29).
+    if (side === "home") return moved(jobs, "/jobs");
+    return side === "staff" ? moved(staff, path) : null;
   }
   if (url.origin === staff && side === "public") {
     // Settings > Website previews the embedded list in a frame, which only its own address may show.
