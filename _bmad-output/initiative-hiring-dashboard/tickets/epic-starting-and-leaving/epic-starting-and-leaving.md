@@ -189,4 +189,13 @@ Names of people, key labels and the original files stay out of this repository.
 
 - Which spreadsheet is meant by "the spreadsheet" and "the account spreadsheet". The steps say it in the paper list's words until then.
 - What the payroll provider and the lawyer say on state reporting, housing allowance, mandated reporters and yearly trainings. Nothing waits for it: the steps can be changed in Settings.
-- For HQ: how long a finished offboarding is kept. Until decided, nothing deletes it.
+- How long a finished offboarding is kept: HQ's default is that it is kept (it holds ticks and short notes only). Nothing deletes it.
+
+## Releases (HQ)
+
+| Release | Stories | Migrations |
+| --- | --- | --- |
+| A | 26.1 | none |
+| B | 26.2, 26.3 | 0094, 0095 |
+| C | 26.4 to 26.8 together | 0096 |
+| D | 26.9, 26.10 | 0097, 0098 |

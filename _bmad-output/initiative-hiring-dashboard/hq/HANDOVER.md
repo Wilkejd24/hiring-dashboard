@@ -323,3 +323,5 @@ Checks: `hq/tools/specs-lanes.sh` runs named browser specs in two lanes, each wi
 2026-12-27, hiring manager: "Yes, draw offboarding in the Onboarding module". Epic 26 is onboarding and offboarding inside the Onboarding module, no separate checklists. Design thread "Offboarding" on `claude/offboarding`; when the drawings are agreed HQ opens a Sonnet build thread (next migration 0094).
 
 2026-12-29, hiring manager: "we need to change the address for the website so jobs.ccconbell.com goes to the jobs page." It did for visitors; browsers that had used the portal were sent to it on purpose (19.13). Now the bare jobs address is the jobs page for everyone.
+
+2026-12-30: offboarding agreed ("The split is right", "Build it as drawn"). One Sonnet build thread on `claude/offboarding-build`, releases A to D in the epic, migrations 0094 to 0098 given out; next free 0099.
