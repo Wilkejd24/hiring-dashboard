@@ -1,13 +1,17 @@
 # Epic 26: Onboarding and offboarding
 
-Status: being drawn. From the hiring manager's two paper lists (2026-12-26): "help me organize and better plan these two onboarding/offboarding lists and then we weill build them in our portal."
+Status: drawings agreed 2026-12-30, ready to build. From the hiring manager's two paper lists (2026-12-26): "help me organize and better plan these two onboarding/offboarding lists and then we weill build them in our portal."
 
 **Decided 2026-12-27.** Hiring manager: "Wouldn't the checklist just be an onboarding and off boarding process?" and "Yes, draw offboarding in the Onboarding module". So:
 - No separate checklist feature and no new module. The words are Onboarding and Offboarding (this file's "Starting" and "Leaving" mean those).
 - Onboarding: the list below becomes the module's own templates and tasks. Two additions: steps only for some people, and a record of what each person was given.
 - Offboarding: new, in the same module, working the same way, starting from what they were given. Turning off portal access stays one press that nothing delays.
 
-Drawings first; nothing is built until the hiring manager has agreed to them. Who does each step below is HQ's suggestion, not confirmed. Names of people, key labels and the original files stay out of this repository.
+**Agreed 2026-12-30.** Shown the drawings and the split below, the hiring manager: "The split is right", then "Build it as drawn", asked together with who may see it. Drawings and notes: `ux-offboarding-2026-12/`.
+
+The split they were shown was the one for leaving. The same four jobs are used for starting; who does each starting step was not asked about by itself, and can be changed in Settings.
+
+Names of people, key labels and the original files stay out of this repository.
 
 ## Starting
 
@@ -155,6 +159,34 @@ Drawings first; nothing is built until the hiring manager has agreed to them. Wh
 - The portal keeps ticks, never the papers: no tax form, I-9, bank detail, insurance choice or password is stored.
 - Email: the old order (forward, then suspend) stops new mail, because Google blocks new mail to a suspended account.
 
+## Rules for every story
+
+- **Who sees a leaving:** Portal admins and whoever runs it. Nobody else learns of it from a page, a count, a search, an error, an email or the log. Never the person leaving, an admin included.
+- **Turning off portal access** is one press, works without an offboarding, and never waits for one or fails with one.
+- **Never stored:** why someone left, passwords, tax forms, I-9s, bank, insurance or health data. No box asks for a reason.
+- **No email** goes out, except what onboarding already sends.
+- Offboarding belongs to a staff member (a person in Settings, People), not to an application. It must work with nothing on record.
+- It reuses the onboarding screens' pieces: a piece both need moves to `components/onboarding/`.
+
+## Stories, in build order
+
+| Story | What it brings | Migration |
+| --- | --- | --- |
+| [26.1](tickets/story-turn-off-access.md) Turn off access in one press | The button in plain sight on a person's page | No |
+| [26.2](tickets/story-steps-and-who-does-what.md) The steps, and who does what | Settings: the offboarding list beside the onboarding ones; Office, Tech and Payroll | Yes |
+| [26.3](tickets/story-what-they-have.md) What they have | The record of what a staff member was given | Yes |
+| [26.4](tickets/story-someones-offboarding.md) Someone's offboarding | Starting it, and the page | Yes |
+| [26.5](tickets/story-starting-and-leaving-page.md) Starting and leaving | The module's first page with both kinds | No |
+| [26.6](tickets/story-when-it-is-today.md) When it is today | Access and email first | No |
+| [26.7](tickets/story-join-the-leaving-step.md) Join the leaving step | Receipts, interviews and links inside the offboarding | No |
+| [26.8](tickets/story-show-them-their-steps.md) Show them their steps | The others see and tick their own | No |
+| [26.9](tickets/story-only-the-steps-that-fit.md) Only the steps that fit | Onboarding by kind of job, with their own list | Yes |
+| [26.10](tickets/story-what-we-gave-a-new-hire.md) What we gave a new hire | Onboarding fills the record | Yes |
+
+26.1 stands alone and is worth having first. 26.2 to 26.4 go in order. 26.5 to 26.8 need 26.4 and are best released together, because until 26.8 nobody but an admin or whoever runs it can tick a step. 26.9 needs 26.2; 26.10 needs 26.3 and 26.9.
+
 ## Open
 
-Who does each step; which spreadsheet; whether the two paper folders are still needed; whether keys depend on the role; what payroll and the lawyer say on state reporting, housing allowance, mandated reporters and yearly trainings.
+- Which spreadsheet is meant by "the spreadsheet" and "the account spreadsheet". The steps say it in the paper list's words until then.
+- What the payroll provider and the lawyer say on state reporting, housing allowance, mandated reporters and yearly trainings. Nothing waits for it: the steps can be changed in Settings.
+- For HQ: how long a finished offboarding is kept. Until decided, nothing deletes it.
