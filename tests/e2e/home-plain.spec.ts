@@ -167,8 +167,8 @@ test("Home without the module buttons, for an admin, an interviewer and someone 
   await phone.reload({ waitUntil: "networkidle" });
   await shot(phone, "admin-phone-dark");
 
-  // The row opens New hires.
-  await phone.getByTestId("home-late").getByRole("link", { name: "Open New hires" }).click();
+  // The row opens the Onboarding module.
+  await phone.getByTestId("home-late").getByRole("link", { name: "Open Onboarding" }).click();
   await expect(phone).toHaveURL(/\/onboarding$/);
   await pool.query("DELETE FROM portal_link");
   await pool.end();

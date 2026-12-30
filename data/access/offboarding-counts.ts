@@ -2,7 +2,8 @@
 
 import { can } from "@/data/identity/permissions";
 import type { Tx } from "@/data/platform/db";
-import type { UserActor } from "./index";
+import { churchDate } from "@/data/core/church-date";
+import { withCountAccess, type Actor, type UserActor } from "./index";
 import { namesTx, viewRunTx, lateTasks } from "./offboarding-view";
 import { runsSeenTx } from "./offboarding";
 
@@ -15,4 +16,14 @@ export async function lateLeavingTx(tx: Tx, actor: UserActor, today: string, now
   const late: string[] = [];
   for (const run of runs) late.push(...lateTasks(await viewRunTx(tx, actor, run, names, now), today).map((t) => t.id));
   return late;
+}
+
+/**
+ * The same for someone with no Onboarding module who runs one: late leaving steps only, less those already listed.
+ * Everyone may ask; what is counted follows who they are.
+ */
+export function countLateLeaving(actor: Actor | null, listed: readonly string[] = [], now: Date = new Date()): Promise<number> {
+  return withCountAccess(actor, { permission: "time_off.use", action: "offboarding.counted", record: { type: "offboarding" } }, async (tx, a) => {
+    return (await lateLeavingTx(tx, a, churchDate(now), now)).filter((id) => !listed.includes(id)).length;
+  });
 }

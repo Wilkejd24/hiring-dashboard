@@ -2,6 +2,8 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 import { listAccessLog } from "@/data/access/access-log";
+import { countLateLeaving } from "@/data/access/offboarding-counts";
+import { seesLeaving } from "@/data/access/offboarding-nav";
 import { countLateTasksForHome, countLateTasksForMenu } from "@/data/access/onboarding-staff";
 import { getOffboarding, getPersonOffboarding, listOffboardings, startOffboarding } from "@/data/access/offboarding";
 import * as change from "@/data/access/offboarding-change";
@@ -71,6 +73,19 @@ describe("who may see that someone is leaving", () => {
     expect(await countLateTasksForHome(p.admin, { taskIds: [], applicationIds: [] }, LATER)).toBe(admin);
     expect(await countLateTasksForMenu(p.leaver, LATER)).toBe(0);
     expect(await countLateTasksForMenu(p.manager, LATER)).toBe(0);
+  });
+
+  it("changes the menu only for those who may see one, and counts for whoever runs one without the module", async () => {
+    const { p } = await started();
+    expect(await seesLeaving(p.admin)).toBe(true);
+    expect(await seesLeaving(p.runner)).toBe(true);
+    expect(await seesLeaving(p.office)).toBe(false);
+    expect(await seesLeaving(p.manager)).toBe(false);
+    // Morgan has no Onboarding module, and counts only the leaving steps.
+    const late = await countLateLeaving(p.runner, [], LATER);
+    expect(late).toBeGreaterThan(0);
+    expect(await countLateLeaving(p.office, [], LATER)).toBe(0);
+    expect(await countLateLeaving(p.leaver, [], LATER)).toBe(0);
   });
 
   it("keeps the log's lines about it from the person leaving, and names nobody in them", async () => {

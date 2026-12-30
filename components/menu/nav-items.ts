@@ -2,7 +2,8 @@ import { settingsGroupOf } from "@/components/menu/settings-list";
 
 export type NavKey = "home" | "hiring" | "today" | "roles" | "reports" | "keep-in-mind" | "onboarding" | "receipts" | "my-receipts" | "mileage" | "spending" | "finance" | "communications" | "this-week" | "comms-calendar" | "my-requests" | "new-hires" | "checklists" | "good-to-know" | "hiring-settings" | "receipts-settings" | "comms-settings" | "settings";
 /** `also`: sections this entry is marked for besides its own, where their module is not in the menu. */
-export type NavItem = { key: NavKey; href: string; label: string; pages?: NavItem[]; also?: string[] };
+/** `short`: what the phone's bar says when the label is too long for it. */
+export type NavItem = { key: NavKey; href: string; label: string; short?: string; pages?: NavItem[]; also?: string[] };
 
 /** Story 19.10: practice has its own bar in place of the top bar, and its own +. */
 export const isPractice = (pathname: string) => pathname.startsWith("/receipts/practice/");
