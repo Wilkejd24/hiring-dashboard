@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/display/empty-state";
 import { ChevronRight, Users } from "@/components/icons/icons";
 import { button } from "@/components/controls/styles";
 import { StartOffboarding } from "@/components/onboarding/start-offboarding";
-import { LeavingRows } from "./leaving-rows";
+import { LeavingRows, LeftRows } from "./leaving-rows";
 import { dayWords, longDayWords } from "@/data/hiring/onboarding-model";
 import type { NewHireRow } from "@/data/hiring/onboarding-staff";
 import { can } from "@/data/identity/permissions";
@@ -33,13 +33,11 @@ export default async function NewHiresPage() {
   } catch (error) {
     if (!isAccessRefused(error)) throw error;
   }
-  const { runs, admin, today } = await listOffboardings(actor);
-  const leaving = admin || runs.length > 0;
+  const { runs: under, finished: over, admin, today } = await listOffboardings(actor);
+  const leaving = admin || under.length + over.length > 0;
   if (!hires && !leaving) return <Refused />;
   const manages = can(staff, "onboarding.manage");
   const starting = hires?.current ?? [];
-  const under = runs.filter((r) => !r.finished);
-  const over = runs.filter((r) => r.finished);
   const finished = (hires?.finished.length ?? 0) + over.length;
   const none = starting.length === 0 && under.length === 0;
   return (
@@ -103,7 +101,7 @@ export default async function NewHiresPage() {
           </summary>
           <div className="mt-2 flex flex-col gap-3">
             {hires && hires.finished.length > 0 ? <Rows rows={hires.finished} today={today} manages={manages} testId="new-hires-finished-rows" /> : null}
-            {over.length > 0 ? <LeavingRows rows={over} today={today} testId="leaving-finished" /> : null}
+            {over.length > 0 ? <LeftRows rows={over} today={today} testId="leaving-finished" /> : null}
           </div>
         </details>
       ) : null}

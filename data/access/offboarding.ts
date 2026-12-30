@@ -3,17 +3,19 @@
  * leaving (./offboarding-door). Starting one is for Portal admins. The log gets ids and the kind of change only.
  */
 
-import { and, desc, eq, ne } from "drizzle-orm";
+import { and, desc, eq, ne, notInArray } from "drizzle-orm";
 import * as z from "zod";
 import { churchDate } from "@/data/core/church-date";
 import { fieldErrors } from "@/data/core/errors";
 import { fail, ok, type ActionResult } from "@/data/core/result";
+import { user } from "@/data/core/schema";
 import { offboarding } from "@/data/offboarding/run-schema";
 import { startSchema } from "@/data/offboarding/run-input";
 import { startRunTx } from "@/data/offboarding/runs";
 import { getDb, type Tx } from "@/data/platform/db";
 import { assertAccess, withAccess, type Actor } from "./index";
 import { RUN_RECORD, recordRunTx, runForTx, runViewerTx, type RunViewer } from "./offboarding-door";
+import { unfinished } from "./offboarding-open";
 import { runPeopleTx, type RunPeople } from "./offboarding-people";
 import { namesTx, viewRunTx, type RunView } from "./offboarding-view";
 import { hiringResult, permissionFirst } from "./roles";
@@ -65,25 +67,41 @@ export async function getOffboarding(actor: Actor | null, runId: string, now: Da
   });
 }
 
-/** The offboardings this person may see, newest first. Never one of their own. */
-export async function runsSeenTx(tx: Tx, viewer: RunViewer, open = false) {
-  const mine = viewer.admin ? undefined : eq(offboarding.runnerId, viewer.userId);
-  const rows = await tx.select().from(offboarding).where(and(ne(offboarding.personId, viewer.userId), mine)).orderBy(desc(offboarding.createdAt), desc(offboarding.id));
-  return open ? rows.filter((r) => !r.endedAt) : rows;
+/** Which offboardings this person may see. Never one of their own. */
+const seenBy = (viewer: RunViewer) => and(ne(offboarding.personId, viewer.userId), viewer.admin ? undefined : eq(offboarding.runnerId, viewer.userId));
+const newestFirst = [desc(offboarding.createdAt), desc(offboarding.id)];
+
+/** Those this person may see that still have a step open at `openAt`, newest first. */
+export async function runsSeenTx(tx: Tx, viewer: RunViewer, openAt: Date) {
+  return tx.select().from(offboarding).where(and(seenBy(viewer), unfinished(openAt))).orderBy(...newestFirst);
 }
 
-export type RunList = { runs: RunView[]; admin: boolean; today: string };
+/** A finished one on the first page: nothing else of it is read until it is opened. */
+export type FinishedRun = { id: string; personId: string; name: string; lastDay: string; stayed: boolean };
+export type RunList = { runs: RunView[]; finished: FinishedRun[]; admin: boolean; today: string };
+
+async function finishedTx(tx: Tx, viewer: RunViewer, openIds: string[]): Promise<FinishedRun[]> {
+  const rows = await tx
+    .select({ id: offboarding.id, personId: offboarding.personId, name: user.name, lastDay: offboarding.lastDay, endedAt: offboarding.endedAt })
+    .from(offboarding)
+    .innerJoin(user, eq(user.id, offboarding.personId))
+    .where(and(seenBy(viewer), openIds.length ? notInArray(offboarding.id, openIds) : undefined))
+    .orderBy(...newestFirst);
+  return rows.map(({ endedAt, ...row }) => ({ ...row, stayed: endedAt !== null }));
+}
 
 /** For the module's first page. Event `offboarding.listed`, only when there is something to see. */
 export async function listOffboardings(actor: Actor | null, now: Date = new Date()): Promise<RunList> {
   return getDb().transaction(async (tx) => {
     const viewer = await runViewerTx(tx, actor);
-    const found = viewer ? await runsSeenTx(tx, viewer) : [];
+    const found = viewer ? await runsSeenTx(tx, viewer, now) : [];
+    const finished = viewer ? await finishedTx(tx, viewer, found.map((r) => r.id)) : [];
     const names = found.length ? await namesTx(tx) : new Map();
     const runs: RunView[] = [];
     for (const run of found) runs.push(await viewRunTx(tx, viewer!.actor, run, names, now));
-    if (runs.length) await recordRunTx(tx, viewer!.userId, "offboarding.listed", null, { count: runs.length });
-    return { runs, admin: viewer?.admin ?? false, today: churchDate(now) };
+    const count = runs.length + finished.length;
+    if (count) await recordRunTx(tx, viewer!.userId, "offboarding.listed", null, { count });
+    return { runs, finished, admin: viewer?.admin ?? false, today: churchDate(now) };
   });
 }
 
@@ -93,7 +111,7 @@ export async function getPersonOffboarding(actor: Actor | null, personId: string
   return getDb().transaction(async (tx) => {
     const viewer = await runViewerTx(tx, actor);
     if (!viewer) return null;
-    const run = (await runsSeenTx(tx, viewer, true)).find((r) => r.personId === personId);
+    const run = (await runsSeenTx(tx, viewer, now)).find((r) => r.personId === personId);
     if (!run) return null;
     const view = await viewRunTx(tx, viewer.actor, run, await namesTx(tx), now);
     return view.finished ? null : { id: run.id, done: view.done, total: view.total };
