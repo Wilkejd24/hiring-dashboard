@@ -1,6 +1,9 @@
 /** Onboarding task kinds and their labels for browser components: no library imports (the rest is in `./onboarding-template-model`). */
 
-import { JOB_TITLES, jobs } from "@/data/offboarding/step-kinds";
+/** Story 26.2: the three jobs both lists use. Each is one staff member or nobody. */
+export const jobs = ["office", "tech", "payroll"] as const;
+export type Job = (typeof jobs)[number];
+export const JOB_TITLES: Record<Job, string> = { office: "Office", tech: "Tech", payroll: "Payroll" };
 
 export const assigneeKinds = ["hiring_manager", "user", "new_hire"] as const;
 
