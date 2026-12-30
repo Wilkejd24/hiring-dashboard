@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { button, input } from "@/components/controls/styles";
-import { setUserActiveAction, updateUserAction, type UserFormState } from "../actions";
+import { updateUserAction } from "../actions";
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { FormError } from "../fields";
 
@@ -41,21 +41,6 @@ export function NameForm({ id, name }: { id: string; name: string }) {
           <FormError>{error}</FormError>
         </div>
       ) : null}
-    </form>
-  );
-}
-
-export function ActiveForm({ id, active, isSelf }: { id: string; active: boolean; isSelf: boolean }) {
-  const [state, formAction, pending] = useActionState<UserFormState, FormData>(setUserActiveAction, null);
-  const label = active ? (isSelf ? "Deactivate my account" : "Deactivate person") : "Reactivate person";
-  return (
-    <form action={formAction} className="flex flex-col gap-3">
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="active" value={active ? "false" : "true"} />
-      <FormError>{state && !state.ok ? state.error.message : null}</FormError>
-      <button type="submit" disabled={pending} className={`${button({ variant: active ? "secondary" : "primary" })} self-start`}>
-        {pending ? "Saving…" : label}
-      </button>
     </form>
   );
 }
