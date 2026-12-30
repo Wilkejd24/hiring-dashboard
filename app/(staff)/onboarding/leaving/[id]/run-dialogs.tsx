@@ -6,6 +6,7 @@ import { useState } from "react";
 import { inputClass, primaryButton, textButton } from "@/components/controls/styles";
 import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox } from "@/components/forms/form-messages";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import type { OffboardingPage } from "@/data/access/offboarding";
 import { firstNameOf } from "@/data/core/first-name";
 import { emailToAction, endAction, lastDayAction, runnerAction } from "./actions";
@@ -21,6 +22,7 @@ export function RunDialogs({ open, view, onClose }: { open: RunDialog | null; vi
 function OneDialog({ kind, view, onClose }: { kind: RunDialog; view: OffboardingPage; onClose: () => void }) {
   const { act, pending, error } = useRunAct();
   const [value, setValue] = useState(kind === "lastDay" ? view.run.lastDay : kind === "runner" ? view.run.runnerId : (view.run.emailToId ?? ""));
+  const mayClose = useUnsavedGuard(useChanged(value) && !pending, "Discard your change?");
   const id = view.run.id;
   const first = firstNameOf(view.person.name);
   const titles = { lastDay: "Change the last day", runner: "Change who runs it", emailTo: `Who gets ${first}’s new email`, staying: `${first} is staying?` };
@@ -62,7 +64,7 @@ function OneDialog({ kind, view, onClose }: { kind: RunDialog; view: Offboarding
         )}
         {error ? <ErrorBox>{error}</ErrorBox> : null}
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className={textButton} disabled={pending} onClick={onClose}>
+          <button type="button" className={textButton} disabled={pending} onClick={() => mayClose() && onClose()}>
             Cancel
           </button>
           <button type="submit" className={primaryButton} disabled={pending}>

@@ -27,7 +27,9 @@ function doneLine(t: TaskView, view: OffboardingPage): string {
   if (t.mark === "receipts") return "Everything is handed in";
   if (t.mark === "leftovers") return "Nothing is left";
   const by = t.doneByName ? `Marked done by ${t.doneByName}${t.doneAt ? ` · ${formatDay(t.doneAt)}` : ""}` : "Done";
-  return t.mark === "takeover" && view.emailToName ? `${by} · Email goes to ${view.emailToName}` : by;
+  // Said on the takeover step; on the email step when Settings no longer has one.
+  const says = t.mark === "takeover" || (t.mark === "email" && !view.tasks.some((other) => other.mark === "takeover"));
+  return says && view.emailToName ? `${by} · Email goes to ${view.emailToName}` : by;
 }
 
 export function lineOf(t: TaskView, view: OffboardingPage, viewerId: string): string {
@@ -42,8 +44,9 @@ export function lineOf(t: TaskView, view: OffboardingPage, viewerId: string): st
   return `${due} · ${who}`;
 }
 
-/** The email step says who gets the new mail, once somebody has been chosen. */
+/** The email step says who gets the new mail, once somebody has been chosen, whatever its own words are by now. */
 export function detailsOf(t: TaskView, view: OffboardingPage): string | null {
-  if (t.mark !== "email" || !t.details || !view.emailToName) return t.details;
-  return t.details.replace("someone else", view.emailToName);
+  if (t.mark !== "email" || !view.emailToName) return t.details;
+  if (t.details?.includes("someone else")) return t.details.replace("someone else", view.emailToName);
+  return [t.details, `New mail goes to ${view.emailToName}.`].filter(Boolean).join("\n");
 }

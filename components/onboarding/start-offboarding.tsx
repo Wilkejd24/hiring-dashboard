@@ -10,6 +10,7 @@ import { SegmentedControl } from "@/components/controls/segmented-control";
 import { Dialog } from "@/components/dialogs/dialog";
 import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";
+import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import type { StartChoices } from "@/data/access/offboarding-start";
 import { firstNameOf } from "@/data/core/first-name";
 import { POSSESSION_LABELS, possessionKinds, type PossessionKind } from "@/data/offboarding/possession-kinds";
@@ -52,6 +53,8 @@ function StartDialog({ choices, personId, onClose }: { choices: StartChoices; pe
   const [fields, setFields] = useState<Partial<Record<string, string>>>({});
   const [error, setError] = useState<string | null>(null);
   const [saving, start] = useTransition();
+  const dirty = useChanged({ who, when, day, runner, unticked: Object.values(unticked).some(Boolean) ? unticked : null });
+  const mayClose = useUnsavedGuard(dirty && !saving, "Discard what you filled in?");
   const person = choices.staff.find((s) => s.id === who);
   const name = person ? firstNameOf(person.name) : null;
   const has = (kind: PossessionKind) => !(unticked[kind] ?? person?.not.includes(kind) ?? false);
@@ -141,7 +144,7 @@ function StartDialog({ choices, personId, onClose }: { choices: StartChoices; pe
         <p className="m-0 rounded-(--radius) bg-surface-subtle p-3 text-sm text-text-muted">Only Portal admins and whoever runs it will see this. Nobody is told, and no email goes out.</p>
         {error ? <ErrorBox>{error}</ErrorBox> : null}
         <div className="flex justify-end gap-2">
-          <button type="button" className={textButton} disabled={saving} onClick={onClose}>
+          <button type="button" className={textButton} disabled={saving} onClick={() => mayClose() && onClose()}>
             Cancel
           </button>
           <button type="submit" className={primaryButton} disabled={saving}>
