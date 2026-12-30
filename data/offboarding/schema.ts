@@ -1,10 +1,10 @@
-// The tables for offboarding: its list of steps and the three jobs both lists use.
+// The tables for offboarding: its list of steps, the three jobs both lists use, and what each staff member has.
 
 import { sql } from "drizzle-orm";
-import { check, index, integer, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, index, integer, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { listOf, utc } from "@/data/core/column-types";
 import { user } from "@/data/core/schema";
-import { possessionKinds, type PossessionKind } from "./possession-kinds";
+import { NOTE_MAX, OTHER, possessionKinds, type PossessionKind } from "./possession-kinds";
 import { jobs, stepMarks, stepParts, stepWhos, type Job, type StepMark, type StepPart, type StepWho } from "./step-kinds";
 
 /** Story 26.2: the one offboarding list. Starting an offboarding copies it, so changing it changes none already started. */
@@ -48,4 +48,36 @@ export const staffJob = pgTable(
     updatedAt: utc("updated_at").notNull().defaultNow(),
   },
   (t) => [check("staff_job_known", sql`${t.job} in (${listOf(jobs)})`)],
+);
+
+/**
+ * Story 26.3: what a staff member was given. No row means not on record. It belongs to the person in Settings, People,
+ * never to an application, so deleting an applicant's records leaves it. The note is never logged or searched.
+ */
+export const possession = pgTable(
+  "possession",
+  {
+    id: uuid("id").primaryKey(),
+    personId: uuid("person_id")
+      .notNull()
+      .references(() => user.id),
+    kind: text("kind").$type<PossessionKind | typeof OTHER>().notNull(),
+    /** What a line added by hand is. */
+    label: text("label"),
+    has: boolean("has").notNull(),
+    note: text("note"),
+    givenOn: date("given_on", { mode: "string" }),
+    updatedBy: uuid("updated_by")
+      .notNull()
+      .references(() => user.id),
+    updatedAt: utc("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("possession_person_idx").on(t.personId),
+    uniqueIndex("possession_person_kind_idx").on(t.personId, t.kind).where(sql`${t.kind} <> 'other'`),
+    check("possession_kind_known", sql`${t.kind} in (${listOf([...possessionKinds, OTHER])})`),
+    check("possession_label_when_other", sql`(${t.kind} = 'other') = (${t.label} is not null)`),
+    check("possession_label_length", sql`${t.label} is null or char_length(${t.label}) between 1 and ${sql.raw(String(NOTE_MAX))}`),
+    check("possession_note_length", sql`${t.note} is null or char_length(${t.note}) between 1 and ${sql.raw(String(NOTE_MAX))}`),
+  ],
 );

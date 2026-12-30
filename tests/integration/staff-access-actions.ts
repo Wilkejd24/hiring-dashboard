@@ -252,6 +252,7 @@ export const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> =
     inHandsAction: () => [staffId],
     setUserActiveAction: () => [null, form({ id: real.id, active: "false" })],
   },
+  [`${APP}/settings/users/[id]/possession-actions.ts`]: { savePossessionAction: () => [staffId, { kind: "keys", state: "has" }] },
   [`${APP}/settings/users/welcome-actions.ts`]: { sendWelcomeAction: () => [null, form({ id: real.id })] },
   [`${APP}/today/actions.ts`]: {
     laterAction: () => [{ subject: "application", id: A(), kinds: ["answer_needed"] }, false],
