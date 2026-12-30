@@ -9,7 +9,8 @@ import { cancelOnboardingAction, completeOnboardingTaskAction, skipOnboardingTas
 import { ChangeStartDateDialog } from "@/components/candidate/change-start-date-dialog";
 import { SendMessageDialog } from "@/components/messages/send-message-dialog";
 import { pageWarning, SendDialog } from "./welcome-editor";
-import { ReasonDialog, StartDialog, TaskDialog } from "../dialogs";
+import { ReasonDialog, TaskDialog } from "../dialogs";
+import { StartDialog } from "../start-dialog";
 
 export type Open =
   | { kind: "start" | "add" | "cancel" | "welcome" | "note" | "date" }
