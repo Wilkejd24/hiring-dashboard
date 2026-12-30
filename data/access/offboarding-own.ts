@@ -5,7 +5,7 @@
  * leaving is never given a step (data/offboarding/who).
  */
 
-import { and, eq, isNull, ne } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, ne, or } from "drizzle-orm";
 import * as z from "zod";
 import { churchDate } from "@/data/core/church-date";
 import { fail, ok, type ActionResult } from "@/data/core/result";
@@ -35,12 +35,14 @@ export const OWN_STEP_GONE = "This task isn't available any more. Reload the pag
 const DONE_KEPT_DAYS = 30;
 
 /** The offboardings under way that may hold a step of this person's to see. */
-async function openRunsTx(tx: Tx, viewer: RunViewer) {
-  const rows = await tx.select().from(offboarding).where(and(isNull(offboarding.endedAt), ne(offboarding.personId, viewer.userId)));
-  return rows.filter((r) => r.shownAt !== null || r.runnerId === viewer.userId);
-}
+const mayHoldMine = (userId: string) => and(isNull(offboarding.endedAt), ne(offboarding.personId, userId), or(isNotNull(offboarding.shownAt), eq(offboarding.runnerId, userId)));
+
+const openRunsTx = (tx: Tx, viewer: RunViewer) => tx.select().from(offboarding).where(mayHoldMine(viewer.userId));
 
 export async function listOwnSteps(actor: UserActor, now: Date = new Date()): Promise<{ open: OwnStep[]; done: OwnStep[] }> {
+  // Nearly always there is none, and Home asks on every visit: one question before the rest.
+  const [any] = await getDb().select({ id: offboarding.id }).from(offboarding).where(mayHoldMine(actor.userId)).limit(1);
+  if (!any) return { open: [], done: [] };
   return getDb().transaction(async (tx) => {
     const viewer = await runViewerTx(tx, actor);
     const runs = viewer ? await openRunsTx(tx, viewer) : [];
