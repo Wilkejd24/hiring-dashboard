@@ -186,7 +186,7 @@ export function completeOnboardingTask(actor: Actor | null, taskId: string, inpu
     schema: doneTaskSchema,
     input,
     applicationId: forTask(taskId),
-    run: (tx, i, userId, canManage) => markTaskDoneTx(tx, taskId, userId, canManage, i.note),
+    run: (tx, i, userId, canManage) => markTaskDoneTx(tx, taskId, userId, canManage, i.note, i.givenNote),
     details: taskDetails,
     result: (r: TaskChange) => ({ taskId: r.taskId }),
   });

@@ -6,6 +6,7 @@
 
 import type { HireTaskKind, TemplateAssigneeKind } from "./onboarding-labels";
 import type { Fit } from "./onboarding-fits";
+import type { Gives } from "./onboarding-gives";
 import { CHECK_IN_DETAILS } from "./onboarding-template-model";
 
 export const STARTING_LIST_ID = "0193c000-0000-7000-8000-00000000b000";
@@ -21,11 +22,12 @@ export type StartingStep = {
   dueDay: number;
   onlyIfMinors: boolean;
   onlyFor: Fit[];
+  gives: Gives | null;
 };
 
 const NOT_HERE = "The papers are not kept here.";
 
-type Row = [dueDay: number, title: string, who: TemplateAssigneeKind, more?: { only?: Fit[]; details?: string; kind?: HireTaskKind; minors?: boolean }];
+type Row = [dueDay: number, title: string, who: TemplateAssigneeKind, more?: { only?: Fit[]; details?: string; kind?: HireTaskKind; minors?: boolean; gives?: Gives }];
 
 const LIST: Row[] = [
   // Before the offer is final.
@@ -44,23 +46,23 @@ const LIST: Row[] = [
   [-14, "Send us a photo and a short bio", "new_hire", { kind: "upload" }],
   // The week before.
   [-7, "Workplace clean and ready", "office"],
-  [-7, "Set up email in Google and add them to the church calendar", "tech"],
-  [-7, "Invite them to the staff portal and choose their modules", "hiring_manager"],
-  [-7, "Access to Planning Center", "office"],
-  [-7, "Access to OneDrive and the Shared staff Drive", "tech"],
-  [-7, "Add their email to the copy machine for scans", "tech"],
-  [-7, "Accounts the role needs, such as Amazon", "office", { only: ["amazon"] }],
+  [-7, "Set up email in Google and add them to the church calendar", "tech", { gives: "email" }],
+  [-7, "Invite them to the staff portal and choose their modules", "hiring_manager", { gives: "portal" }],
+  [-7, "Access to Planning Center", "office", { gives: "planning_center" }],
+  [-7, "Access to OneDrive and the Shared staff Drive", "tech", { gives: "drives" }],
+  [-7, "Add their email to the copy machine for scans", "tech", { gives: "copy_scans" }],
+  [-7, "Accounts the role needs, such as Amazon", "office", { gives: "amazon", only: ["amazon"] }],
   [-7, "Get keys and fob ready", "office", { only: ["keys"] }],
-  [-7, "Name and title on the door", "office", { only: ["office"] }],
+  [-7, "Name and title on the door", "office", { gives: "door_name", only: ["office"] }],
   [-7, "Ask staff to send a welcome note or email", "hiring_manager"],
   [-7, "Add them to the spreadsheet", "office"],
   [-3, "Staff handbook acknowledged", "new_hire", { kind: "acknowledge" }],
   [-3, "Emergency contact", "new_hire", { kind: "details" }],
   [-3, "Child-safety policy acknowledged", "new_hire", { kind: "acknowledge", minors: true }],
   // First day. One handover line for each thing, so that each says who gave it.
-  [0, "Hand over keys and fob", "office", { only: ["keys"] }],
-  [0, "Hand over the computer or iPad", "tech", { only: ["computer"] }],
-  [0, "Hand over the charge card", "office", { only: ["charge_card"] }],
+  [0, "Hand over keys and fob", "office", { gives: "keys", only: ["keys"] }],
+  [0, "Hand over the computer or iPad", "tech", { gives: "computer", only: ["computer"] }],
+  [0, "Hand over the charge card", "office", { gives: "charge_card", only: ["charge_card"] }],
   [0, "Check their I-9 documents", "payroll", { only: ["employee"], details: `Due within 3 business days. ${NOT_HERE}` }],
   [0, "Building tour, with the copy room", "hiring_manager"],
   [0, "Introduce them to the staff", "hiring_manager"],
@@ -70,7 +72,7 @@ const LIST: Row[] = [
   [5, "Share key dates", "hiring_manager"],
   [5, "Share what is happening around the church and in other ministries", "hiring_manager"],
   [5, "Introduce them to the congregation, and to individual members", "hiring_manager"],
-  [5, "Photo and bio in the app and on the website", "office"],
+  [5, "Photo and bio in the app and on the website", "office", { gives: "photo" }],
   [5, "Set a date to create goals", "hiring_manager"],
   // First 90 days.
   [20, "Report the new hire to the state", "payroll", { details: "Within 20 days. The payroll provider may do it." }],
@@ -90,4 +92,5 @@ export const STARTING_STEPS: readonly StartingStep[] = LIST.map(([dueDay, title,
   dueDay,
   onlyIfMinors: more?.minors ?? false,
   onlyFor: more?.only ?? [],
+  gives: more?.gives ?? null,
 }));

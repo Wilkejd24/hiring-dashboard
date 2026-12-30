@@ -23,6 +23,7 @@ const SIGNED: Record<NonNullable<TaskView["hireTaskKind"]>, string> = {
 
 function doneLine(t: TaskView, first: string): string {
   const day = t.doneAt ? ` ${formatDay(t.doneAt)}` : "";
+  if (!t.doneByName && t.gives === "portal") return `Ticked itself${day ? ` ·${day}` : ""}`;
   if (!t.doneByName) return `${first} ${t.hireTaskKind ? SIGNED[t.hireTaskKind] : "did it"}${day}`;
   return `Marked done by ${t.doneByName}${day ? ` ·${day}` : ""}${t.doneNote ? ` · ${t.doneNote}` : ""}`;
 }
@@ -37,6 +38,7 @@ export function TaskRow({
   canManage,
   busy,
   onTick,
+  onUntick,
   onEdit,
   onSkip,
 }: {
@@ -47,6 +49,8 @@ export function TaskRow({
   canManage: boolean;
   busy: boolean;
   onTick: () => void;
+  /** Story 26.10: only for a done step that gave something. */
+  onUntick?: () => void;
   onEdit: () => void;
   onSkip: () => void;
 }) {
@@ -75,6 +79,12 @@ export function TaskRow({
           data-testid="onboarding-done"
         >
           <span className={`${circle} border-border-strong text-transparent group-hover:border-sage group-hover:text-sage group-disabled:animate-pulse`}>
+            <Check size={14} />
+          </span>
+        </button>
+      ) : onUntick ? (
+        <button type="button" className="flex size-11 shrink-0 items-center justify-center rounded-full" aria-label={`Untick “${t.title}”`} disabled={busy} onClick={onUntick} data-testid="onboarding-untick">
+          <span className={`${circle} border-sage bg-sage text-white`}>
             <Check size={14} />
           </span>
         </button>

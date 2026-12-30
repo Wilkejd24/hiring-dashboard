@@ -10,6 +10,7 @@ import { HiringInputError } from "./errors";
 import { appendHistoryTx } from "./history";
 import { TEMPLATE_GONE, compareTemplateTasks, type AssigneeKind } from "./onboarding-template-model";
 import { BACKGROUND_CHECK_TITLE, isStaffCheck, planSteps, type FitAnswers } from "./onboarding-fits";
+import { tickPortalStepTx } from "./onboarding-given";
 import { ONBOARDING_ALREADY_STARTED } from "./onboarding-model";
 import { addDays } from "./start-date";
 import * as schema from "./schema";
@@ -59,10 +60,11 @@ export async function startOnboardingTx(tx: Tx, applicationId: string, actorUser
     ...assignee(t),
     hireTaskKind: t.hireTaskKind,
     companyFileId: t.companyFileId,
+    gives: t.gives,
     dueDay: ob.worksWithMinors && isStaffCheck(t) ? Math.min(t.dueDay, 0) : t.dueDay,
   }));
   if (addCheck) {
-    copies.push({ copiedFrom: null, title: BACKGROUND_CHECK_TITLE, details: null, assigneeKind: "hiring_manager", assigneeUserId: null, hireTaskKind: null, companyFileId: null, dueDay: 0 });
+    copies.push({ copiedFrom: null, title: BACKGROUND_CHECK_TITLE, details: null, assigneeKind: "hiring_manager", assigneeUserId: null, hireTaskKind: null, companyFileId: null, gives: null, dueDay: 0 });
   }
   if (copies.length === 0) {
     throw new HiringInputError("invalid_input", "Check the highlighted fields.", { templateId: "This template has no tasks that apply to this role. Choose another or add tasks in Settings → Onboarding." });
@@ -78,6 +80,8 @@ export async function startOnboardingTx(tx: Tx, applicationId: string, actorUser
     })),
   );
   await tx.update(schema.onboarding).set({ status: "active", templateId, fits: asks ? answers : null, updatedAt: now }).where(eq(schema.onboarding.id, ob.id));
+  // Story 26.10: an account named before the start already has the portal.
+  await tickPortalStepTx(tx, ob.id);
   await appendHistoryTx(tx, { applicationId, actorUserId, kind: "onboarding_started", fromValue: null, toValue: templateId });
   return { applicationId, roleId: ob.roleId, onboardingId: ob.id, templateId, taskCount: copies.length, leftOut: all.length - kept.length };
 }

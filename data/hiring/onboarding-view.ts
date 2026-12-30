@@ -8,6 +8,7 @@ import type { Tx } from "@/data/platform/db";
 import { applicationIdSchema } from "./candidates";
 import { person, user } from "@/data/core/schema";
 import { assigneeKinds, hireTaskKinds } from "./onboarding-template-model";
+import type { Gives } from "./onboarding-gives";
 import type { FitAnswers, FitTask } from "./onboarding-fits";
 import { readiness, type Readiness, type TaskState } from "./onboarding-model";
 import * as schema from "./schema";
@@ -21,6 +22,8 @@ export type TaskView = {
   /** "Hiring manager", "New hire" or the staff member's name. */
   assigneeName: string;
   hireTaskKind: (typeof hireTaskKinds)[number] | null;
+  /** Story 26.10: what ticking it gives. The note written with it is only in "What we gave". */
+  gives: Gives | null;
   dueDate: string;
   state: TaskState;
   overdue: boolean;
@@ -140,6 +143,7 @@ export async function getOnboardingViewTx(tx: Tx, applicationId: string, forMana
     assigneeUserId: r.assigneeUserId,
     assigneeName: r.assigneeKind === "new_hire" ? "New hire" : r.assigneeKind === "hiring_manager" ? "Hiring manager" : (names.get(r.assigneeUserId ?? "") ?? "Staff member"),
     hireTaskKind: r.hireTaskKind,
+    gives: r.gives,
     dueDate: r.dueDate,
     state: r.state as TaskState,
     overdue: r.state === "open" && r.dueDate < today,

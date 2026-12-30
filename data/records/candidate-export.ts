@@ -28,6 +28,7 @@ import {
   newHireDetails,
   onboarding,
   onboardingAnswer,
+  onboardingExtra,
   onboardingTask,
   safeguardCheck,
   shareLink,
@@ -119,6 +120,8 @@ export async function candidateRecordTx(tx: Tx, personId: string, { withOnboardi
   const detailRows = await (onboardingIds.length ? tx.select().from(newHireDetails).where(inArray(newHireDetails.onboardingId, onboardingIds)) : none<typeof newHireDetails.$inferSelect>());
   // Story 20.4: the hire's own answers.
   const answers = await (onboardingIds.length ? tx.select().from(onboardingAnswer).where(inArray(onboardingAnswer.onboardingId, onboardingIds)).orderBy(asc(onboardingAnswer.answeredAt)) : none<typeof onboardingAnswer.$inferSelect>());
+  // Story 26.10: the lines not yet on a staff member's record.
+  const extras = await (onboardingIds.length ? tx.select().from(onboardingExtra).where(inArray(onboardingExtra.onboardingId, onboardingIds)) : none<typeof onboardingExtra.$inferSelect>());
   const openedDetails = new Map<string, unknown>();
   for (const d of detailRows) openedDetails.set(d.onboardingId, await openDetails(d.sealed, d.onboardingId));
   const messages = await (forApps ? tx.select().from(message).where(inArray(message.applicationId, appIds)).orderBy(asc(message.createdAt), asc(message.id)) : none<typeof message.$inferSelect>());
@@ -163,6 +166,7 @@ export async function candidateRecordTx(tx: Tx, personId: string, { withOnboardi
     [onboardingTask, onboardingTasks],
     [newHireDetails, detailRows],
     [onboardingAnswer, answers],
+    [onboardingExtra, extras],
     [committeeFeedback, feedback],
     [applicationVote, votes],
     [message, messages],
@@ -231,6 +235,7 @@ export async function candidateRecordTx(tx: Tx, personId: string, { withOnboardi
               newHire: detailRows.some((d) => d.onboardingId === o.id)
                 ? { ...ser(newHireDetails, detailRows.find((d) => d.onboardingId === o.id)!, ["onboardingId"]), details: openedDetails.get(o.id) ?? null, detailsUnreadable: !openedDetails.get(o.id) }
                 : null,
+              alsoGiven: extras.filter((x) => x.onboardingId === o.id).map((x) => ser(onboardingExtra, x, ["onboardingId"])),
               quickWords: answers.filter((x) => x.onboardingId === o.id).map((x) => ser(onboardingAnswer, x, ["onboardingId"])),
               tasks: onboardingTasks.filter((t) => t.onboardingId === o.id).map((t) => ser(onboardingTask, t, ["onboardingId"])),
             }

@@ -57,7 +57,7 @@ export async function editOnboardingTaskAction(taskId: string, input: ChecklistT
 export async function skipOnboardingTaskAction(taskId: string, input: { reason: string }): Promise<FormState> {
   return onboardingAction((who) => skipOnboardingTask(who, taskId, input));
 }
-export async function completeOnboardingTaskAction(taskId: string, input: { note?: string }): Promise<FormState> {
+export async function completeOnboardingTaskAction(taskId: string, input: { note?: string; givenNote?: string }): Promise<FormState> {
   return onboardingAction((who) => completeOnboardingTask(who, taskId, input));
 }
 export type WelcomeForm = {

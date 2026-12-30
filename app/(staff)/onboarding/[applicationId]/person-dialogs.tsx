@@ -9,12 +9,13 @@ import { cancelOnboardingAction, completeOnboardingTaskAction, skipOnboardingTas
 import { ChangeStartDateDialog } from "@/components/candidate/change-start-date-dialog";
 import { SendMessageDialog } from "@/components/messages/send-message-dialog";
 import { pageWarning, SendDialog } from "./welcome-editor";
+import { GiveDialog } from "./give-dialog";
 import { ReasonDialog, TaskDialog } from "../dialogs";
 import { StartDialog } from "../start-dialog";
 
 export type Open =
   | { kind: "start" | "add" | "cancel" | "welcome" | "note" | "date" }
-  | { kind: "edit" | "skip" | "paper"; task: TaskView }
+  | { kind: "edit" | "skip" | "paper" | "give"; task: TaskView }
   | null;
 
 export function PersonDialogs({
@@ -51,6 +52,7 @@ export function PersonDialogs({
           submit={(text) => skipOnboardingTaskAction(dialog.task.id, { reason: text })}
         />
       ) : null}
+      {dialog?.kind === "give" ? <GiveDialog taskId={dialog.task.id} title={`Mark “${dialog.task.title}” done`} onClose={close} /> : null}
       {dialog?.kind === "paper" ? (
         <ReasonDialog
           open

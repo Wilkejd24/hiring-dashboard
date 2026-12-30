@@ -2,6 +2,7 @@
 
 import * as z from "zod";
 import { needs } from "./onboarding-fits";
+import { NOTE_MAX } from "@/data/offboarding/possession-kinds";
 import {
   FILE_GONE,
   TASK_DETAILS_MAX,
@@ -76,6 +77,11 @@ const reasonOf = (message: string) =>
 /** E08-REQ-25, 26: skipping or removing a task needs a reason. */
 export const skipTaskSchema = z.object({ reason: reasonOf("Enter a reason.") });
 /** E08-REQ-27: a staff member ticking a New hire task for them says why ("done on paper"). */
-export const doneTaskSchema = z.object({ note: z.string().trim().max(ONBOARDING_SKIP_MAX, { error: `Keep the note under ${ONBOARDING_SKIP_MAX} characters.` }).nullish().transform((v) => v || null) });
+export const doneTaskSchema = z.object({ note: z.string().trim().max(ONBOARDING_SKIP_MAX, { error: `Keep the note under ${ONBOARDING_SKIP_MAX} characters.` }).nullish().transform((v) => v || null), givenNote: z.string().trim().max(NOTE_MAX, { error: `Keep the note to ${NOTE_MAX} characters or fewer.` }).nullish().transform((v) => v || null) });
+/** Story 26.10: "Add something else" on a new hire's page. */
+export const addedLineSchema = z.object({
+  label: z.string({ error: "Say what it is." }).trim().min(1, { error: "Say what it is." }).max(NOTE_MAX, { error: `Keep the name to ${NOTE_MAX} characters or fewer.` }),
+  note: z.string().trim().max(NOTE_MAX, { error: `Keep the note to ${NOTE_MAX} characters or fewer.` }).nullish().transform((v) => v || null),
+});
 /** E08-REQ-30: cancelling needs a reason. */
 export const cancelOnboardingSchema = z.object({ reason: reasonOf("Enter a reason.") });

@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { gives } from "./onboarding-gives";
 import { fitFlags } from "./onboarding-fits";
 import { hireTaskKinds, templateAssigneeKinds, type AssigneeKind, type HireTaskKind } from "./onboarding-labels";
 export * from "./onboarding-labels";
@@ -75,6 +76,7 @@ export const templateTaskSchema = z
     ),
     onlyIfMinors: z.boolean().default(false),
     onlyFor: z.array(z.enum(fitFlags)).default([]).transform((v) => fitFlags.filter((f) => v.includes(f))),
+    gives: z.enum(gives, { error: "Choose from the list." }).nullish().transform((v) => v ?? null),
     hireTaskKind: z.enum(hireTaskKinds, { error: "Choose what the new hire does." }).nullish().transform((v) => v ?? null),
     companyFileId: z.uuid().nullish().transform((v) => v ?? null),
   })
@@ -87,6 +89,7 @@ export const templateTaskSchema = z
     ...t,
     assigneeUserId: t.assigneeKind === "user" ? t.assigneeUserId : null,
     hireTaskKind: t.assigneeKind === "new_hire" ? t.hireTaskKind : null,
+    gives: t.assigneeKind === "new_hire" ? null : t.gives,
     companyFileId: t.assigneeKind === "new_hire" && t.hireTaskKind === "acknowledge" ? t.companyFileId : null,
   }));
 

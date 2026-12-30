@@ -50,6 +50,12 @@ export const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> =
     endAction: () => [X()],
     showStepsAction: () => [X()],
   },
+  [`${APP}/onboarding/[applicationId]/given-actions.ts`]: {
+    tieAccountAction: () => [A(), staffId],
+    addGivenAction: () => [A(), { label: "x", note: "" }],
+    removeGivenAction: () => [A(), X()],
+    untickTaskAction: () => [X()],
+  },
   [`${APP}/onboarding/[applicationId]/actions.ts`]: { markAnswerReadAction: () => [{ applicationId: A(), question: "before", answeredAt: AT() }] },
   [`${APP}/needs-you/alert-actions.ts`]: { dismissInterviewAlertAction: () => [X()] },
   [`${APP}/records/actions.ts`]: {

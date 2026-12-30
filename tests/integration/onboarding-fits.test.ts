@@ -1,7 +1,6 @@
 // Story 26.9: only the steps that fit, and the church's own list.
 
-import { readFileSync } from "node:fs";
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getOnboarding } from "@/data/access/onboarding-reads";
 import { startOnboarding } from "@/data/access/onboarding";
@@ -11,14 +10,7 @@ import { STARTER_TEMPLATE_ID } from "@/data/hiring/onboarding-template-model";
 import { onboardingTemplateTask } from "@/data/hiring/schema";
 import { STARTING_LIST_ID, STARTING_STEPS } from "@/data/hiring/starting-list";
 import { ownerDb, resetDatabase } from "./helpers";
-import { hiredSomeone } from "./onboarding-helpers";
-
-/** The list as the migration seeds it; the reset empties the templates and puts only the first one back. */
-async function seedList() {
-  for (const statement of readFileSync("db/migrations/0097_starting_list.sql", "utf8").split("--> statement-breakpoint")) {
-    if (/^(--[^\n]*\n)*\s*(INSERT|UPDATE)/.test(statement.trim())) await ownerDb().execute(sql.raw(statement));
-  }
-}
+import { hiredSomeone, seedStartingList } from "./onboarding-helpers";
 
 const rows = () => ownerDb().select().from(onboardingTemplateTask).where(eq(onboardingTemplateTask.templateId, STARTING_LIST_ID)).orderBy(asc(onboardingTemplateTask.position));
 
@@ -26,12 +18,12 @@ const answers = (patch: Partial<FitAnswers> = {}): FitAnswers => ({ employment: 
 
 beforeEach(async () => {
   await resetDatabase();
-  await seedList();
+  await seedStartingList();
 });
 
 describe("the church's own list", () => {
   it("is seeded as the module says", async () => {
-    expect((await rows()).map(({ id, position, title, details, assigneeKind, hireTaskKind, dueDay, onlyIfMinors, onlyFor }) => ({ id, position, title, details, assigneeKind, hireTaskKind, dueDay, onlyIfMinors, onlyFor }))).toEqual(STARTING_STEPS);
+    expect((await rows()).map(({ id, position, title, details, assigneeKind, hireTaskKind, dueDay, onlyIfMinors, onlyFor, gives }) => ({ id, position, title, details, assigneeKind, hireTaskKind, dueDay, onlyIfMinors, onlyFor, gives }))).toEqual(STARTING_STEPS);
   });
 
   it.each([
