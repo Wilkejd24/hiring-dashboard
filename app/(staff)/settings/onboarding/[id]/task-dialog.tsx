@@ -5,6 +5,7 @@
 import { useRef, useState, useTransition } from "react";
 import { acceptsByName } from "@/data/core/document-types";
 import { ASSIGNEE_LABELS, HIRE_TASK_KIND_LABELS, hireTaskKinds, templateAssigneeKinds, type HireTaskKind, type TemplateAssigneeKind } from "@/data/hiring/onboarding-labels";
+import { FIT_LABELS, fitFlags, type Fit } from "@/data/hiring/onboarding-fits";
 import { DUE_DAY_MAX, DUE_DAY_MIN, HIRE_TASK_KIND_HINTS, TASK_DETAILS_MAX, TASK_TITLE_MAX, templateTaskFieldErrors } from "@/data/hiring/onboarding-template-model";
 import { announceSaved } from "@/components/display/saved-message";
 import { Dialog } from "@/components/dialogs/dialog";
@@ -25,6 +26,7 @@ export type TaskFormValues = {
   /** The due day as typed. */
   dueDay: string;
   onlyIfMinors: boolean;
+  onlyFor: Fit[];
   hireTaskKind: HireTaskKind | "";
   file: { id: string; fileName: string; byteSize: number } | null;
 };
@@ -36,6 +38,7 @@ const EMPTY: TaskFormValues = {
   assigneeUserId: "",
   dueDay: "0",
   onlyIfMinors: false,
+  onlyFor: [],
   hireTaskKind: "",
   file: null,
 };
@@ -83,6 +86,7 @@ export function TaskDialog({ users, templateId, taskId, values, templateUpdatedA
     assigneeUserId: form.assigneeUserId || null,
     dueDay: form.dueDay,
     onlyIfMinors: form.onlyIfMinors,
+    onlyFor: form.onlyFor,
     hireTaskKind: form.hireTaskKind || null,
     companyFileId: form.file?.id ?? null,
   });
@@ -254,13 +258,20 @@ export function TaskDialog({ users, templateId, taskId, values, templateUpdatedA
         </div>
 
         <fieldset>
-          <legend className="eyebrow">Only some roles (optional)</legend>
+          <legend className="eyebrow">Only some roles or people (optional)</legend>
           <div className="mt-1 flex flex-col gap-2 text-base">
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={form.onlyIfMinors} disabled={busy} onChange={(e) => set("onlyIfMinors", e.target.checked)} />
               Only if the role works with minors
             </label>
+            {fitFlags.map((flag) => (
+              <label key={flag} className="flex items-center gap-2">
+                <input type="checkbox" checked={form.onlyFor.includes(flag)} disabled={busy} onChange={(e) => set("onlyFor", e.target.checked ? [...form.onlyFor, flag] : form.onlyFor.filter((f) => f !== flag))} />
+                Only for: {FIT_LABELS[flag]}
+              </label>
+            ))}
           </div>
+          <p className="mt-1 text-sm text-text-muted">With several ticked, all of them must be true.</p>
         </fieldset>
 
         {error ? <ErrorBox>{error}</ErrorBox> : null}

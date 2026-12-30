@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { fitFlags } from "./onboarding-fits";
 import { hireTaskKinds, templateAssigneeKinds, type AssigneeKind, type HireTaskKind } from "./onboarding-labels";
 export * from "./onboarding-labels";
 
@@ -73,6 +74,7 @@ export const templateTaskSchema = z
       z.number({ error: DUE_DAY_MESSAGE }).int({ error: DUE_DAY_MESSAGE }).min(DUE_DAY_MIN, { error: DUE_DAY_MESSAGE }).max(DUE_DAY_MAX, { error: DUE_DAY_MESSAGE }),
     ),
     onlyIfMinors: z.boolean().default(false),
+    onlyFor: z.array(z.enum(fitFlags)).default([]).transform((v) => fitFlags.filter((f) => v.includes(f))),
     hireTaskKind: z.enum(hireTaskKinds, { error: "Choose what the new hire does." }).nullish().transform((v) => v ?? null),
     companyFileId: z.uuid().nullish().transform((v) => v ?? null),
   })

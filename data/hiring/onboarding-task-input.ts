@@ -1,6 +1,7 @@
 // What the onboarding dialogs send: the template to start from, a task and the reasons.
 
 import * as z from "zod";
+import { needs } from "./onboarding-fits";
 import {
   FILE_GONE,
   TASK_DETAILS_MAX,
@@ -23,7 +24,14 @@ const ISO_DAY = z
   .refine((d) => d >= "2000-01-01" && d <= "2100-12-31", { error: "Enter a due date near the start date." });
 
 /** E08-REQ-22: the template picked in the Start onboarding dialog. */
-export const startOnboardingSchema = z.object({ templateId: z.uuid({ error: "Choose a template." }) });
+export const startOnboardingSchema = z.object({
+  templateId: z.uuid({ error: "Choose a template." }),
+  /** Story 26.9: asked when the template has steps only for some people. */
+  fits: z
+    .object({ employment: z.enum(["employee", "contractor"]), fullTime: z.boolean(), pastor: z.boolean(), needs: z.array(z.enum(needs)).transform((v) => needs.filter((n) => v.includes(n))) })
+    .nullish()
+    .transform((v) => v ?? null),
+});
 
 /** E08-REQ-25: one task on one person's checklist, as the add and edit dialogs send it. */
 export const checklistTaskSchema = z
