@@ -16,6 +16,7 @@ import { Refused } from "@/components/display/refused";
 import { StatusBadge } from "../fields";
 import { AccessForm } from "./access-form";
 import { HasList } from "./has-list";
+import { OffboardingRow } from "./offboarding-row";
 import { NameForm } from "./person-forms";
 import { PortalAccessOff, WhenTheyLeave } from "./portal-access";
 import { BeforeYoureDone } from "@/components/receipts/leaving";
@@ -92,7 +93,13 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
       </Fold>
 
       {u.active ? (
-        <WhenTheyLeave id={u.id} firstName={firstName} isSelf={isSelf} />
+        <WhenTheyLeave id={u.id} firstName={firstName} isSelf={isSelf}>
+          {isSelf ? null : (
+            <Suspense fallback={null}>
+              <OffboardingRow staff={staff} personId={u.id} />
+            </Suspense>
+          )}
+        </WhenTheyLeave>
       ) : (
         <PortalAccessOff id={u.id} since={off ? `Since ${formatSince(off.at)}, by ${off.by}` : null} />
       )}

@@ -56,7 +56,7 @@ export default async function Home() {
   const portal = started(readPortal(actorFromSession(staff), now));
   const tasks = can(staff, "candidate.manage") && can(staff, "onboarding.manage") ? null : started(listMyTasks(actorFromSession(staff), now));
   // After Today and the own tasks: what their rows already hold is not counted again.
-  const late = can(staff, "onboarding.manage") ? started(Promise.all([today, tasks]).then(([data, own]) => readLate(staff, data, own, now))) : null;
+  const late = can(staff, "onboarding.view") ? started(Promise.all([today, tasks]).then(([data, own]) => readLate(staff, data, own, now))) : null;
   // Story 21.1: for those who set up receipts, once more than the admins have them.
   const rateDue = started(isRateCheckDue(actorFromSession(staff), now));
   // With or without Communications: a job given to them is theirs to do (story 19.22).

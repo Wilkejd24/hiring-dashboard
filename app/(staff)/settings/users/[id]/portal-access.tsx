@@ -14,7 +14,8 @@ import { FormError } from "../fields";
 
 const error = (state: UserFormState) => <FormError>{state && !state.ok ? state.error.message : null}</FormError>;
 
-export function WhenTheyLeave({ id, firstName, isSelf }: { id: string; firstName: string; isSelf: boolean }) {
+/** `children`: their offboarding's row (story 26.4). No one has one for themselves. */
+export function WhenTheyLeave({ id, firstName, isSelf, children }: { id: string; firstName: string; isSelf: boolean; children?: React.ReactNode }) {
   const [state, formAction, pending] = useSetActive((done) => announceSaved("Portal access is off", { label: "Turn it back on", run: () => void turnOnAgain(done) }));
   const [asking, setAsking] = useState(false);
   const form = (label: string, variant: "primary" | "secondary") => (
@@ -50,6 +51,7 @@ export function WhenTheyLeave({ id, firstName, isSelf }: { id: string; firstName
             {form("Turn off now", "secondary")}
           </ActionRow>
           {state && !state.ok ? <div className="px-5 pb-4 max-[759px]:px-4">{error(state)}</div> : null}
+          {children ? <div className="border-t border-divider">{children}</div> : null}
         </>
       )}
     </Card>

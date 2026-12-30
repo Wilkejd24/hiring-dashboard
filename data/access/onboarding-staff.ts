@@ -9,6 +9,7 @@ import { lateTaskRowsTx, newHireHeaderTx, newHireRowsTx, openedPageAtTx, type Ne
 import { can } from "@/data/identity/permissions";
 import type { Tx } from "@/data/platform/db";
 import { withAccess, withCountAccess, type Actor, type UserActor } from "./index";
+import { lateLeavingTx } from "./offboarding-counts";
 import { canSee, roleScopeTx } from "./role-limit";
 import { hiringResult } from "./roles";
 
@@ -27,11 +28,12 @@ async function visibleHiresTx(tx: Tx, a: UserActor, now: Date) {
   return { rows, current, late: current.reduce((n, r) => n + r.late.length, 0) };
 }
 
-/** The menu's number beside New hires: the list's late tasks, for those who manage onboarding. */
+/** The menu's number beside New hires: the list's late tasks, for those who manage onboarding, and late leaving steps for those who may see them. */
 export function countLateTasksForMenu(actor: Actor | null, now: Date = new Date()): Promise<number> {
-  return withCountAccess(actor, { permission: "onboarding.view", action: "onboarding.menu_counted", record: { type: "onboarding" } }, async (tx, a) =>
-    can(a, "onboarding.manage") ? (await visibleHiresTx(tx, a, now)).late : 0,
-  );
+  return withCountAccess(actor, { permission: "onboarding.view", action: "onboarding.menu_counted", record: { type: "onboarding" } }, async (tx, a) => {
+    const leaving = (await lateLeavingTx(tx, a, churchDate(now), now)).length;
+    return leaving + (can(a, "onboarding.manage") ? (await visibleHiresTx(tx, a, now)).late : 0);
+  });
 }
 
 /**
@@ -40,12 +42,13 @@ export function countLateTasksForMenu(actor: Actor | null, now: Date = new Date(
  */
 export function countLateTasksForHome(actor: Actor | null, listed: { taskIds: string[]; applicationIds: string[] }, now: Date = new Date()): Promise<number> {
   return withCountAccess(actor, { permission: "onboarding.view", action: "onboarding.menu_counted", record: { type: "onboarding" } }, async (tx, a) => {
-    if (!can(a, "onboarding.manage")) return 0;
+    const taskIds = new Set(listed.taskIds);
+    const leaving = (await lateLeavingTx(tx, a, churchDate(now), now)).filter((id) => !taskIds.has(id)).length;
+    if (!can(a, "onboarding.manage")) return leaving;
     const { current } = await visibleHiresTx(tx, a, now);
     const late = await lateTaskRowsTx(tx, current.map((r) => r.applicationId), churchDate(now));
-    const taskIds = new Set(listed.taskIds);
     const rowFor = new Set(listed.applicationIds);
-    return late.filter((t) => !taskIds.has(t.id) && !(rowFor.has(t.applicationId) && isMyTask(t, a.userId))).length;
+    return leaving + late.filter((t) => !taskIds.has(t.id) && !(rowFor.has(t.applicationId) && isMyTask(t, a.userId))).length;
   });
 }
 

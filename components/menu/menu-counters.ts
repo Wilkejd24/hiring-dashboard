@@ -31,7 +31,7 @@ export const MENU_COUNTERS: Partial<Record<NavKey, Counter>> = {
   // Epic 24: requests for time off that wait for this person. Home has no module.
   home: { needs: "time_off.use", count: (a) => countTimeOffForMenu(a) },
   today: { module: "hiring", needs: "candidate.view", count: (a) => countTodayForMenu(a) },
-  "new-hires": { module: "onboarding", needs: "onboarding.manage", count: (a) => countLateTasksForMenu(a) },
+  "new-hires": { module: "onboarding", needs: "onboarding.view", count: (a) => countLateTasksForMenu(a) },
   "my-receipts": { module: "receipts", needs: "receipts.use", count: (a) => countSentBackForMenu(a, "receipt") },
   mileage: { module: "receipts", needs: "receipts.use", count: (a) => countSentBackForMenu(a, "trip") },
   finance: { module: "receipts", needs: "receipts.finance", count: countWaitingForMenu },
