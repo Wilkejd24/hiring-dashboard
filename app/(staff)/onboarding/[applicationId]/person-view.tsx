@@ -39,6 +39,7 @@ export function PersonView({
   templates,
   given,
   profileHref,
+  listName,
   children,
 }: {
   hire: NewHire;
@@ -54,6 +55,8 @@ export function PersonView({
   given: GivenView | "failed" | null;
   /** Null for someone without Hiring. */
   profileHref: string | null;
+  /** What the menu calls the page of everyone starting. */
+  listName: string;
   /** What the new hire has sent in, for those who may see it. */
   children?: React.ReactNode;
 }) {
@@ -115,7 +118,7 @@ export function PersonView({
     <section className="flex flex-col gap-6" data-testid="new-hire">
       <p className="m-0 -my-2 text-sm text-text-muted">
         <Link href="/onboarding" className="underline underline-offset-4 max-[759px]:inline-flex max-[759px]:min-h-11 max-[759px]:items-center">
-          New hires
+          {listName}
         </Link>{" "}
         › {hire.name}
       </p>
