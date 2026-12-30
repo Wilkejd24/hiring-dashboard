@@ -1,41 +1,15 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { button } from "@/components/controls/styles";
 import { Dialog } from "@/components/dialogs/dialog";
 import { Card } from "@/components/display/card";
-import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 import { announceSaved } from "@/components/display/saved-message";
-import { setUserActiveAction, type UserFormState } from "../actions";
+import { turnOnAgain, useSetActive } from "@/components/onboarding/use-set-active";
+import type { UserFormState } from "../actions";
 import { FormError } from "../fields";
 
 // Story 26.1: turning someone's portal access off and on again, in one press. It reads nothing else first.
-
-const fields = (id: string, active: boolean) => {
-  const data = new FormData();
-  data.set("id", id);
-  data.set("active", String(active));
-  return data;
-};
-
-/** The one call, with what to say after it. A failure is answered in the same shape as a refusal. */
-async function setActive(data: FormData): Promise<NonNullable<UserFormState>> {
-  const result = await setUserActiveAction(null, data).catch(() => null);
-  return result ?? { ok: false, error: { code: "save_failed", message: COULD_NOT_SAVE } };
-}
-
-async function turnOnAgain(id: string) {
-  const result = await setActive(fields(id, true));
-  announceSaved(result.ok ? "Portal access is on again" : result.error.message);
-}
-
-function useSetActive(done: (id: string) => void) {
-  return useActionState<UserFormState, FormData>(async (_previous, data) => {
-    const result = await setActive(data);
-    if (result.ok) done(String(data.get("id")));
-    return result;
-  }, null);
-}
 
 const error = (state: UserFormState) => <FormError>{state && !state.ok ? state.error.message : null}</FormError>;
 
