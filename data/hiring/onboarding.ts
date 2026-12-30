@@ -2,11 +2,13 @@
 
 import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
+import { jobHoldersTx } from "@/data/offboarding/jobs";
+import { isJob } from "@/data/offboarding/step-kinds";
 import type { Tx } from "@/data/platform/db";
 import { applicationIdSchema } from "./candidates";
 import { HiringInputError } from "./errors";
 import { appendHistoryTx } from "./history";
-import { TEMPLATE_GONE, compareTemplateTasks } from "./onboarding-template-model";
+import { TEMPLATE_GONE, compareTemplateTasks, type AssigneeKind } from "./onboarding-template-model";
 import { ONBOARDING_ALREADY_STARTED } from "./onboarding-model";
 import { addDays } from "./start-date";
 import * as schema from "./schema";
@@ -45,13 +47,19 @@ export async function startOnboardingTx(tx: Tx, applicationId: string, actorUser
   if (!template || template.retiredAt) throw new HiringInputError("invalid_input", "Check the highlighted fields.", { templateId: TEMPLATE_GONE });
   const all = (await tx.select().from(schema.onboardingTemplateTask).where(eq(schema.onboardingTemplateTask.templateId, templateId))).sort(compareTemplateTasks);
   const kept = all.filter((t) => !t.onlyIfMinors || ob.worksWithMinors);
+  const holders = await jobHoldersTx(tx);
+  const assignee = (t: (typeof all)[number]): { assigneeKind: AssigneeKind; assigneeUserId: string | null } => {
+    if (!isJob(t.assigneeKind)) return { assigneeKind: t.assigneeKind, assigneeUserId: t.assigneeUserId };
+    const holder = holders.get(t.assigneeKind) ?? null;
+    return { assigneeKind: holder ? "user" : "hiring_manager", assigneeUserId: holder };
+  };
   const addCheck = ob.worksWithMinors && !kept.some(isStaffCheck);
   const copies = kept.map((t) => ({
     copiedFrom: t.id as string | null,
     title: t.title,
     details: t.details,
-    assigneeKind: t.assigneeKind,
-    assigneeUserId: t.assigneeUserId,
+    // Story 26.2: a job's step goes to whoever holds it now, else to whoever runs the onboarding.
+    ...assignee(t),
     hireTaskKind: t.hireTaskKind,
     companyFileId: t.companyFileId,
     dueDay: ob.worksWithMinors && isStaffCheck(t) ? Math.min(t.dueDay, 0) : t.dueDay,

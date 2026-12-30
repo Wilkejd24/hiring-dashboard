@@ -65,7 +65,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     { key: "new-hires", href: "/onboarding", label: "New hires" },
     ...(can(staff, "onboarding.manage")
       ? [
-          { key: "checklists" as const, href: "/settings/onboarding", label: "Checklists" },
+          { key: "checklists" as const, href: "/settings/onboarding", label: "Steps" },
           { key: "good-to-know" as const, href: "/settings/onboarding/good-to-know", label: "Good to know" },
         ]
       : []),

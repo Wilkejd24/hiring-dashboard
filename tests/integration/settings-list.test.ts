@@ -132,7 +132,7 @@ describe("the settings table", () => {
     expect(sectionOf("/settings")).toBe("settings");
     for (const s of SETTINGS) expect(sectionOf(s.href), s.href).toBe(s.group === "portal" ? "settings" : s.group);
     expect(settingsGroupOf("/settings/receipts")).toBe("receipts");
-    expect(currentSetting(SETTINGS, "/settings/onboarding/abc")?.name).toBe("Checklists");
+    expect(currentSetting(SETTINGS, "/settings/onboarding/abc")?.name).toBe("Steps");
     expect(currentSetting(SETTINGS, "/settings/onboarding/good-to-know")?.name).toBe("Good to know");
     const item = (key: "settings" | "checklists" | "good-to-know" | "receipts-settings", also?: string[]) => ({ key, href: "", label: "", also });
     expect(isActive(item("receipts-settings"), "/settings/receipts/mileage")).toBe(true);

@@ -79,6 +79,7 @@ export const PAGES: Record<string, PageDecision> = {
   "app/(staff)/settings/onboarding/(list)/page.tsx": "refused",
   "app/(staff)/settings/onboarding/[id]/page.tsx": "refused",
   "app/(staff)/settings/onboarding/good-to-know/page.tsx": "refused",
+  "app/(staff)/settings/onboarding/offboarding/page.tsx": "refused",
   "app/(staff)/settings/receipts/page.tsx": "refused",
   "app/(staff)/settings/receipts/accounts/page.tsx": "refused",
   "app/(staff)/settings/receipts/church/page.tsx": "refused",

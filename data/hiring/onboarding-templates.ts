@@ -13,8 +13,8 @@ import {
   TASK_GONE,
   TEMPLATE_CHANGED,
   TEMPLATE_GONE,
-  type AssigneeKind,
   type HireTaskKind,
+  type TemplateAssigneeKind,
 } from "./onboarding-template-model";
 import * as schema from "./schema";
 
@@ -36,6 +36,8 @@ export type TemplateSummary = {
   retiredAt: Date | null;
   updatedAt: Date;
   taskCount: number;
+  /** The first and last due days, from the start date; null with no tasks. */
+  days: { first: number; last: number } | null;
   /** "Read and acknowledge" tasks with no file attached yet. */
   needsFileCount: number;
 };
@@ -45,7 +47,7 @@ export type TemplateTaskItem = {
   position: number;
   title: string;
   details: string | null;
-  assigneeKind: AssigneeKind;
+  assigneeKind: TemplateAssigneeKind;
   assigneeUserId: string | null;
   /** The named staff member's name, for display (a deactivated one keeps their name). */
   assigneeName: string | null;
@@ -58,7 +60,7 @@ export type TemplateTaskItem = {
   file: { id: string; fileName: string; mediaType: DocumentMediaType; byteSize: number } | null;
 };
 
-export type TemplateDetail = Omit<TemplateSummary, "taskCount" | "needsFileCount"> & { tasks: TemplateTaskItem[] };
+export type TemplateDetail = Omit<TemplateSummary, "taskCount" | "days" | "needsFileCount"> & { tasks: TemplateTaskItem[] };
 
 export type AssignableUser = { id: string; name: string; isStaff: boolean };
 
@@ -78,12 +80,17 @@ export async function listTemplatesTx(tx: Tx): Promise<TemplateSummary[]> {
     .select({
       templateId: schema.onboardingTemplateTask.templateId,
       tasks: count(),
+      first: sql<number>`min(${schema.onboardingTemplateTask.dueDay})`,
+      last: sql<number>`max(${schema.onboardingTemplateTask.dueDay})`,
       needsFile: sql<number>`count(*) filter (where ${schema.onboardingTemplateTask.hireTaskKind} = 'acknowledge' and ${schema.onboardingTemplateTask.companyFileId} is null)`,
     })
     .from(schema.onboardingTemplateTask)
     .groupBy(schema.onboardingTemplateTask.templateId);
   const byTemplate = new Map(counts.map((c) => [c.templateId, c]));
-  const all = rows.map((r) => ({ ...r, taskCount: byTemplate.get(r.id)?.tasks ?? 0, needsFileCount: Number(byTemplate.get(r.id)?.needsFile ?? 0) }));
+  const all = rows.map((r) => {
+    const c = byTemplate.get(r.id);
+    return { ...r, taskCount: c?.tasks ?? 0, days: c ? { first: Number(c.first), last: Number(c.last) } : null, needsFileCount: Number(c?.needsFile ?? 0) };
+  });
   return [...all.filter((t) => !t.retiredAt), ...all.filter((t) => t.retiredAt)];
 }
 

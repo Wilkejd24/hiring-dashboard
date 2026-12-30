@@ -10,7 +10,8 @@ import { requireStaffSession } from "@/data/identity/session";
 import { Refused } from "@/components/display/refused";
 import { SavedMessage } from "@/components/display/saved-message";
 import { RenameTemplateButton, RetireRestoreButton } from "../template-controls";
-import { MoveTaskButtons } from "./move-task-buttons";
+import { MoveButtons } from "@/components/onboarding/move-buttons";
+import { moveTaskAction } from "../actions";
 import { RemoveTaskButton } from "./remove-task-button";
 import type { TaskFormValues } from "./task-dialog";
 import { AddTaskButton, EditTaskButton } from "./task-dialog-buttons";
@@ -77,11 +78,14 @@ export default async function OnboardingTemplatePage({ params }: { params: Promi
             <li key={task.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3" data-testid="onboarding-task-row">
               <TaskSummary task={task} />
               <div className="flex flex-wrap items-center gap-2">
-                <MoveTaskButtons
-                  taskId={task.id}
+                <MoveButtons
+                  id={task.id}
                   title={task.title}
                   canMoveUp={i > 0 && template.tasks[i - 1].dueDay === task.dueDay}
                   canMoveDown={i < template.tasks.length - 1 && template.tasks[i + 1].dueDay === task.dueDay}
+                  move={moveTaskAction.bind(null, task.id)}
+                  said="Task moved"
+                  edges={{ first: "First of its due day", last: "Last of its due day" }}
                 />
                 <EditTaskButton taskId={task.id} users={users} values={toFormValues(task)} templateUpdatedAt={updatedAt} />
                 <RemoveTaskButton taskId={task.id} title={task.title} />
