@@ -28,18 +28,18 @@ vi.mock("next/headers", () => ({
  * below. Raise a number only on purpose, and say in the pull request why the page has to ask more. Lower it when a
  * change asks less. Counted outside a Next.js request, where nothing is remembered between two askers, so the numbers
  * are higher than the live log's.
- * Home is 2 higher since epic 26: the reader's own offboarding steps, and the late ones, one question each.
+ * Since epic 26: Home is 2 higher (the reader's own offboarding steps, and the late ones) and the menu 1 (late ones).
  */
 const LIMITS: Record<string, Record<string, number>> = {
-  "admin@example.org": { home: 61, today: 44, menu: 42 },
+  "admin@example.org": { home: 61, today: 44, menu: 43 },
   // Plain staff: no Today, and their menu has nothing to count here.
-  "sam@example.org": { home: 17, menu: 3 },
+  "sam@example.org": { home: 17, menu: 4 },
 };
 
 /** The same once time off is set up (epic 24), with two requests waiting for the admin and one of Sam's own. */
 const WITH_TIME_OFF: typeof LIMITS = {
-  "admin@example.org": { home: 66, menu: 46 },
-  "sam@example.org": { home: 22, menu: 3 },
+  "admin@example.org": { home: 66, menu: 47 },
+  "sam@example.org": { home: 22, menu: 4 },
 };
 
 /**
