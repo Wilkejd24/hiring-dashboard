@@ -50,7 +50,7 @@ const config = [
   ...nextVitals,
   ...nextTs,
   {
-    ignores: [".next/**", ".open-next/**", ".wrangler/**", "node_modules/**", "_bmad/**", ".claude/**", "_bmad-output/**", "next-env.d.ts", "cloudflare-env.d.ts", "playwright-report/**", "test-results/**", "public/pdfjs/**", "public/sqljs/**"],
+    ignores: [".next/**", ".open-next/**", ".wrangler/**", "node_modules/**", "_bmad/**", "_bmad-output/**", "next-env.d.ts", "cloudflare-env.d.ts", "playwright-report/**", "test-results/**", "public/pdfjs/**", "public/sqljs/**"],
   },
   {
     files: ["app/**", "components/**", "data/**", "middleware.ts"],

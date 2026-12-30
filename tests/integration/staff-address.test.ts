@@ -5,7 +5,7 @@ import { join, sep } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { publicHref, splitAddresses, staffBaseUrl } from "@/data/core/addresses";
 import { isSameOrigin } from "@/data/http/same-origin";
-import { sideOf, STAFF_BROWSER_COOKIE, withOwnHost } from "@/data/http/staff-host";
+import { sideOf, withOwnHost } from "@/data/http/staff-host";
 import { JOBS, STAFF, ON, OFF, SESSION, ask, post, setUpFile } from "./staff-address-setup";
 
 setUpFile();
@@ -91,19 +91,13 @@ describe("pages, by host", () => {
     expect((await ask(ON, "https://x.workers.dev/internal/email-events", post())).app).not.toBeNull();
   });
 
-  it("/ on the jobs address: the jobs for a visitor, the portal for a browser staff used, which is remembered", async () => {
-    const visitor = await ask(ON, `${JOBS}/`, { headers: { cookie: "other=1; xappearance=2" } });
-    expect(visitor.to).toBe(`${JOBS}/jobs`);
-    expect(visitor.response.headers.has("set-cookie")).toBe(false);
-    for (const cookie of [SESSION, "better-auth.session_token=x", "a=b; appearance=dark", `${STAFF_BROWSER_COOKIE}=1`]) {
+  it("/ on the jobs address is the jobs page for everyone, signed-in staff included, and leaves no cookie", async () => {
+    for (const cookie of ["other=1", SESSION, "better-auth.session_token=x", "a=b; appearance=dark", "staff_browser=1"]) {
       const { to, response } = await ask(ON, `${JOBS}/`, { headers: { cookie } });
-      expect(to, cookie).toBe(`${STAFF}/`);
-      const kept = response.headers.get("set-cookie")!;
-      expect(kept).toContain(`${STAFF_BROWSER_COOKIE}=1; Path=/;`);
-      expect(kept).toContain("HttpOnly; SameSite=Lax; Secure");
-      expect(kept).not.toMatch(/domain/i);
+      expect(to, cookie).toBe(`${JOBS}/jobs`);
+      expect(response.headers.has("set-cookie")).toBe(false);
     }
-    expect((await ask(ON, `${STAFF}/`)).app).not.toBeNull();
+    expect((await ask(ON, `${STAFF}/`, { headers: { cookie: SESSION } })).app).not.toBeNull();
   });
 
   it("a workers.dev page still goes to the jobs address first; a path starting with // stays put", async () => {
