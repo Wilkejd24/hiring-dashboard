@@ -13,8 +13,8 @@ import type { JobHolder } from "@/data/access/staff-jobs";
 import { JOB_TITLES } from "@/data/offboarding/step-kinds";
 import { setStaffJobAction } from "./job-actions";
 
-const row = "flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 max-[759px]:px-4";
-const label = "w-24 shrink-0 text-sm font-semibold";
+const row = "flex items-center gap-x-4 px-5 py-3 max-[759px]:gap-x-3 max-[759px]:px-4";
+const label = "w-24 shrink-0 text-sm font-semibold max-[759px]:w-20";
 
 function ChangeHolder({ holder, staff }: { holder: JobHolder; staff: { id: string; name: string }[] }) {
   const current = holder.active ? (holder.userId ?? "") : "";
@@ -36,7 +36,7 @@ function ChangeHolder({ holder, staff }: { holder: JobHolder; staff: { id: strin
 
   return (
     <>
-      <button type="button" className={`${textButton} ml-auto`} aria-label={`Change ${title}`} onClick={() => (setUserId(current), setError(null), setOpen(true))}>
+      <button type="button" className={textButton} aria-label={`Change ${title}`} onClick={() => (setUserId(current), setError(null), setOpen(true))}>
         Change
       </button>
       <Dialog open={open} onClose={() => !saving && setOpen(false)} title={`Who does ${title}?`}>
@@ -89,12 +89,12 @@ export function WhoDoesWhat({ holders, staff }: { holders: JobHolder[]; staff: {
           <li key={holder.job} className={row}>
             <span className={label}>{JOB_TITLES[holder.job]}</span>
             {holder.userId && holder.active ? (
-              <span className="flex min-w-0 items-center gap-2 text-sm">
+              <span className="flex min-w-0 flex-1 items-center gap-2 text-sm">
                 <Avatar name={holder.name!} id={holder.userId} size={28} />
                 <span className="[overflow-wrap:anywhere]">{holder.name}</span>
               </span>
             ) : (
-              <span className="text-sm text-text-muted">Nobody yet</span>
+              <span className="min-w-0 flex-1 text-sm text-text-muted">Nobody yet</span>
             )}
             <ChangeHolder holder={holder} staff={staff} />
           </li>

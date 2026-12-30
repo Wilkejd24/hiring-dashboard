@@ -58,7 +58,7 @@ export default async function StepsPage() {
           <h3 className="m-0">Offboarding</h3>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-(--radius-lg) border border-border bg-surface px-4 py-3 shadow-card">
             <p className="text-sm tabular-nums">{plural(leavingSteps, "step", "steps")}, from the day you know to three months later</p>
-            <Link href="/settings/onboarding/offboarding" className={buttonClass({ variant: "secondary", size: "sm" })} aria-label="Change the offboarding steps">
+            <Link href="/settings/onboarding/offboarding" className={buttonClass({ variant: "secondary", size: "sm" })} aria-label="Change the steps of offboarding">
               Change the steps
             </Link>
           </div>
