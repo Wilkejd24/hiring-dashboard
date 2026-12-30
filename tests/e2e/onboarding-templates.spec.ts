@@ -73,18 +73,18 @@ test("the hiring manager edits the starter template, adds a minors-only task wit
 
   // Its group on the Settings page, then the list of Onboarding's settings beside it.
   await hm.goto("/settings");
-  await hm.getByRole("main").getByRole("link", { name: /^Checklists/ }).click();
+  await hm.getByRole("main").getByRole("link", { name: /^Steps/ }).click();
   await expect(hm).toHaveURL(/\/settings\/onboarding$/);
   const tabs = hm.getByRole("navigation", { name: "Onboarding settings" });
-  await expect(tabs.getByRole("link")).toHaveText(["Checklists", "Good to know"]);
-  await expect(tabs.getByRole("link", { name: "Checklists" })).toHaveAttribute("aria-current", "page");
-  await expect(hm.getByRole("heading", { name: "Checklists", level: 2 })).toBeVisible();
+  await expect(tabs.getByRole("link")).toHaveText(["Steps", "Good to know"]);
+  await expect(tabs.getByRole("link", { name: "Steps" })).toHaveAttribute("aria-current", "page");
+  await expect(hm.getByRole("heading", { name: "Steps", level: 2 })).toBeVisible();
 
   // E08-REQ-20: the starter template, with its 10 tasks, two waiting for a file.
   const active = hm.getByTestId("active-onboarding-templates");
   const starter = active.getByTestId("onboarding-template-row").filter({ hasText: "New staff member" });
-  await expect(starter).toContainText("10 tasks");
-  await expect(starter).toContainText("2 tasks need a file");
+  await expect(starter).toContainText("10 steps, from two weeks before to the first 90 days");
+  await expect(starter).toContainText("2 steps need a file");
   await starter.getByTestId("onboarding-template-name").click();
   await expect(hm.getByTestId("onboarding-template-title")).toHaveText("New staff member");
   expect(await titles(hm)).toEqual([

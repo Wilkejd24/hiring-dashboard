@@ -4,7 +4,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { acceptsByName } from "@/data/core/document-types";
-import { ASSIGNEE_LABELS, assigneeKinds, HIRE_TASK_KIND_LABELS, hireTaskKinds, type AssigneeKind, type HireTaskKind } from "@/data/hiring/onboarding-labels";
+import { ASSIGNEE_LABELS, HIRE_TASK_KIND_LABELS, hireTaskKinds, templateAssigneeKinds, type HireTaskKind, type TemplateAssigneeKind } from "@/data/hiring/onboarding-labels";
 import { DUE_DAY_MAX, DUE_DAY_MIN, HIRE_TASK_KIND_HINTS, TASK_DETAILS_MAX, TASK_TITLE_MAX, templateTaskFieldErrors } from "@/data/hiring/onboarding-template-model";
 import { announceSaved } from "@/components/display/saved-message";
 import { Dialog } from "@/components/dialogs/dialog";
@@ -20,7 +20,7 @@ import { uploadCompanyFile } from "@/components/onboarding/company-file-upload";
 export type TaskFormValues = {
   title: string;
   details: string;
-  assigneeKind: AssigneeKind;
+  assigneeKind: TemplateAssigneeKind;
   assigneeUserId: string;
   /** The due day as typed. */
   dueDay: string;
@@ -171,7 +171,7 @@ export function TaskDialog({ users, templateId, taskId, values, templateUpdatedA
         <fieldset aria-describedby={errors.assigneeKind ? "task-assigneeKind-error" : undefined}>
           <legend className="eyebrow">Who does it</legend>
           <div className="mt-1 flex flex-wrap gap-x-5 gap-y-2 text-base">
-            {assigneeKinds.map((k) => (
+            {templateAssigneeKinds.map((k) => (
               <label key={k} className="flex items-center gap-1.5">
                 <input
                   type="radio"
