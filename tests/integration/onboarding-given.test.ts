@@ -96,6 +96,16 @@ describe("naming their portal account", () => {
     expect((await task("Invite them to the staff portal and choose their modules")).state).toBe("open");
   });
 
+  it("writes over \"they don't have one\", and taking the account back leaves it not on record", async () => {
+    const { admin, applicationId, other, tick, has } = await setup();
+    expect((await savePossession(admin, other.id, { kind: "keys", state: "no" })).ok).toBe(true);
+    await tick("Hand over keys and fob", "2 keys");
+    await tieAccount(admin, applicationId, other.id);
+    expect(await has(other.id)).toEqual(["keys:2 keys"]);
+    await tieAccount(admin, applicationId, null);
+    expect(await has(other.id)).toEqual([]);
+  });
+
   it("removes an added line wherever it is", async () => {
     const { manager, admin, applicationId, account, has } = await setup();
     await addGiven(manager, applicationId, { label: "Lanyard", note: "" });

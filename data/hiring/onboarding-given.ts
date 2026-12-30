@@ -12,8 +12,10 @@ import { PORTAL, type Gives } from "./onboarding-gives";
 import * as schema from "./schema";
 
 /**
- * Brings one kind of thing in the named account's record into step with the ticks. It never writes over a line the
- * person already had from somewhere else, so naming the wrong account loses nothing of theirs.
+ * Brings one kind of thing in the named account's record into step with the ticks. A thing the person already has from
+ * somewhere else is never written over. "They don't have one" is: the tick says they now do. Unticking, or naming
+ * another account, then takes the line away, and that kind reads as not on record, not as "no" again: the earlier
+ * answer is not kept. An offboarding then asks about it as about anything not on record.
  */
 export async function syncGivenTx(tx: Tx, onboardingId: string, kind: Gives, actorUserId: string): Promise<void> {
   if (kind === PORTAL) return;
