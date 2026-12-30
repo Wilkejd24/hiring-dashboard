@@ -20,7 +20,7 @@ import {
 import { bytea, listOf, utc } from "@/data/core/column-types";
 import { documentMediaTypes, type DocumentMediaType } from "@/data/core/document-types";
 import { document, user } from "@/data/core/schema";
-import { assigneeKinds, hireTaskKinds, type AssigneeKind, type HireTaskKind } from "../onboarding-labels";
+import { hireTaskKinds, templateAssigneeKinds, type AssigneeKind, type HireTaskKind, type TemplateAssigneeKind } from "../onboarding-labels";
 import type { QuickWordKey } from "../quick-word-model";
 import { application } from "./applications";
 
@@ -245,7 +245,7 @@ export const onboardingTemplateTask = pgTable(
     position: integer("position").notNull(),
     title: text("title").notNull(),
     details: text("details"),
-    assigneeKind: text("assignee_kind").$type<AssigneeKind>().notNull(),
+    assigneeKind: text("assignee_kind").$type<TemplateAssigneeKind>().notNull(),
     assigneeUserId: uuid("assignee_user_id").references(() => user.id),
     dueDay: integer("due_day").notNull(),
     onlyIfMinors: boolean("only_if_minors").notNull().default(false),
@@ -259,7 +259,7 @@ export const onboardingTemplateTask = pgTable(
     check("onboarding_template_task_title_length", sql`char_length(${t.title}) between 1 and 120`),
     check("onboarding_template_task_details_length", sql`${t.details} is null or char_length(${t.details}) between 1 and 2000`),
     check("onboarding_template_task_due_day_range", sql`${t.dueDay} between -60 and 90`),
-    check("onboarding_template_task_assignee_kind", sql`${t.assigneeKind} in (${sql.raw(assigneeKinds.map((k) => `'${k}'`).join(", "))})`),
+    check("onboarding_template_task_assignee_kind", sql`${t.assigneeKind} in (${listOf(templateAssigneeKinds)})`),
     check("onboarding_template_task_hire_kind", sql`${t.hireTaskKind} is null or ${t.hireTaskKind} in (${sql.raw(hireTaskKinds.map((k) => `'${k}'`).join(", "))})`),
     check("onboarding_template_task_user_assignee", sql`(${t.assigneeKind} = 'user') = (${t.assigneeUserId} is not null)`),
     check("onboarding_template_task_new_hire_kind", sql`(${t.assigneeKind} = 'new_hire') = (${t.hireTaskKind} is not null)`),

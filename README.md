@@ -55,6 +55,7 @@ data/hiring/applicant-links.ts personal links (`applicant_link`: token hash, lin
 data/http/               request and response rules (hosts, caching, headers): HTTP-to-HTTPS redirect used by the Worker entry; which address answers which page (staff-host.ts); same-origin check; Content-Disposition
 data/identity/           sign-in, sessions and permissions: auth setup, first admin, levels, user operations
 data/identity/permissions.ts who may do what: every permission, and which role or level has it
+data/offboarding/        offboarding: its list of steps (in Settings), the three jobs both lists use (Office, Tech, Payroll), and what each staff member has
 data/platform/           the only code that talks to Postgres, Resend, file storage, OCR, Turnstile or Claude (`ai.ts` and the `ai-*.ts` files beside it) (AD-11; files.ts: R2 on Workers, disk locally, memory in tests; ocr.ts: Google Cloud Vision; captcha.ts: Cloudflare Turnstile)
 data/receipts/           receipts and mileage
 data/records/            exports of the records kept

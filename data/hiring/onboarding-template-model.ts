@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { assigneeKinds, hireTaskKinds, type AssigneeKind, type HireTaskKind } from "./onboarding-labels";
+import { hireTaskKinds, templateAssigneeKinds, type AssigneeKind, type HireTaskKind } from "./onboarding-labels";
 export * from "./onboarding-labels";
 
 /**
@@ -65,7 +65,7 @@ export const templateTaskSchema = z
       .max(TASK_DETAILS_MAX, { error: `Keep the details to ${TASK_DETAILS_MAX.toLocaleString("en-US")} characters or fewer.` })
       .nullish()
       .transform((v) => (v ? v : null)),
-    assigneeKind: z.enum(assigneeKinds, { error: "Choose who does it." }),
+    assigneeKind: z.enum(templateAssigneeKinds, { error: "Choose who does it." }),
     assigneeUserId: z.uuid({ error: "Choose a staff member." }).nullish().transform((v) => v ?? null),
     // Typed text arrives as a string; an empty box is not a zero.
     dueDay: z.preprocess(
@@ -101,6 +101,15 @@ export function templateTaskFieldErrors(input: unknown): Record<string, string> 
     out[key] ??= issue.message;
   }
   return out;
+}
+
+const span = (days: number) => (days === 14 ? "two weeks" : days === 1 ? "one day" : `${days} days`);
+
+/** Story 26.2: "from two weeks before to the first 90 days", the stretch a list covers around the start date. */
+export function dueSpanWords({ first, last }: { first: number; last: number }): string {
+  const from = first < 0 ? `${span(-first)} before` : "the first day";
+  const to = last > 7 ? `the first ${last} days` : last > 0 ? "the first week" : last === 0 ? "the first day" : `${span(-last)} before`;
+  return from === to ? `on ${from}` : `from ${from} to ${to}`;
 }
 
 /** The sort the templates show and Start onboarding copies in (E08-REQ-19): due day, then the order the user set. */

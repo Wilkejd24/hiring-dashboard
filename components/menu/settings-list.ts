@@ -43,7 +43,7 @@ export const SETTINGS: readonly Setting[] = [
   { group: "hiring", href: "/settings/website", name: "Job listings page", line: "Links and the job list to put on the church website", words: "website embed careers jobs snippet button", permission: "role.manage" },
   { group: "hiring", href: "/settings/records", name: "Records and holds", line: "How long applicant records are kept, and legal holds", words: "retention purge delete legal hold export candidates", permission: "record.manage" },
 
-  { group: "onboarding", href: "/settings/onboarding", name: "Checklists", line: "Tasks for each new hire", words: "templates new staff tasks files", permission: "onboarding.manage", value: "checklists" },
+  { group: "onboarding", href: "/settings/onboarding", name: "Steps", line: "What happens when someone starts or leaves", words: "checklist checklists onboarding offboarding leaving templates new staff tasks files who does what office tech payroll", permission: "onboarding.manage", value: "checklists" },
   { group: "onboarding", href: "/settings/onboarding/good-to-know", name: "Good to know", line: "What every new hire can read", words: "questions answers faq welcome", permission: "onboarding.manage" },
 
   { group: "receipts", href: "/settings/receipts/accounts", name: "Accounts", line: "The budget list receipts go under", words: "budget chart of accounts numbers import csv year", permission: "receipts.set_up", value: "accounts" },

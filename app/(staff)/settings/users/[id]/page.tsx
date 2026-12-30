@@ -6,13 +6,16 @@ import Link from "@/components/controls/link";
 import { link } from "@/components/controls/styles";
 import { actorFromSession, isAccessRefused } from "@/data/access";
 import { accessOff, getUser, type UserSummary } from "@/data/access/users";
+import { listPossessions } from "@/data/access/possessions";
 import { lastWelcomeSent } from "@/data/access/welcome";
 import { settledAccess } from "@/data/identity/permissions";
+import { possessionSummary } from "@/data/offboarding/possession-kinds";
 import { requireStaffSession } from "@/data/identity/session";
 import { formatDateTime, formatSince } from "@/components/formatting/format";
 import { Refused } from "@/components/display/refused";
 import { StatusBadge } from "../fields";
 import { AccessForm } from "./access-form";
+import { HasList } from "./has-list";
 import { NameForm } from "./person-forms";
 import { PortalAccessOff, WhenTheyLeave } from "./portal-access";
 import { BeforeYoureDone } from "@/components/receipts/leaving";
@@ -38,6 +41,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
   const access = settledAccess({ appRole: u.appRole, onboardingLevel: u.onboardingLevel, receiptsLevel: u.receiptsLevel, communicationsLevel: u.communicationsLevel, financeAccess: u.financeAccess });
   const welcomed = u.active ? await lastWelcomeSent(actorFromSession(staff), u.id) : null;
   const off = u.active ? null : await accessOff(actorFromSession(staff), u.id);
+  const has = await listPossessions(actorFromSession(staff), u.id);
 
   return (
     <section className="flex flex-col gap-5">
@@ -65,6 +69,10 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
       <AccessForm id={u.id} firstName={firstName} access={access} isSelf={isSelf} />
 
       {u.active ? <WelcomeRow id={u.id} sent={welcomed ? formatDateTime(welcomed) : null} /> : null}
+
+      <Fold title={`What ${firstName} has`} line={possessionSummary(has)}>
+        <HasList personId={u.id} lines={has} portalAccess={u.active} />
+      </Fold>
 
       <Fold title="Name and history" line="Change the name, or see changes to this person">
         <NameForm key={u.name} id={u.id} name={u.name} />

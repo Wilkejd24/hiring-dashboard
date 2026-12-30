@@ -188,6 +188,13 @@ export const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> =
     removeTaskAction: () => [X()],
     moveTaskAction: () => [X(), "up"],
   },
+  [`${APP}/settings/onboarding/(list)/job-actions.ts`]: { setStaffJobAction: () => ["office", staffId] },
+  [`${APP}/settings/onboarding/offboarding/actions.ts`]: {
+    addStepAction: () => ["know", { title: "Made by staff", details: "", who: "supervisor", whoUserId: "", takesBack: "" }],
+    updateStepAction: () => [X(), { title: "Made by staff", details: "", who: "supervisor", whoUserId: "", takesBack: "" }],
+    removeStepAction: () => [X()],
+    moveStepAction: () => [X(), "up"],
+  },
   [`${APP}/receipts/(mine)/check/[id]/actions.ts`]: {
     saveReceiptAction: () => [X(), { vendor: "Made by staff", date: "2027-01-01", total: "1.00", tax: "", tip: "", paymentMethod: "", cardLast4: "", purpose: "", paidBy: "own", splits: [], suggestedAccountId: null }],
     deleteReceiptAction: () => [X()],
@@ -245,6 +252,7 @@ export const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> =
     inHandsAction: () => [staffId],
     setUserActiveAction: () => [null, form({ id: real.id, active: "false" })],
   },
+  [`${APP}/settings/users/[id]/possession-actions.ts`]: { savePossessionAction: () => [staffId, { kind: "keys", state: "has" }] },
   [`${APP}/settings/users/welcome-actions.ts`]: { sendWelcomeAction: () => [null, form({ id: real.id })] },
   [`${APP}/today/actions.ts`]: {
     laterAction: () => [{ subject: "application", id: A(), kinds: ["answer_needed"] }, false],
