@@ -62,7 +62,7 @@ export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) 
     count: countOf(i, counts, i.key === section ? apart : undefined),
     key: i.key as string,
     href: i.href,
-    label: SHORT[i.key] ?? i.label,
+    label: i.short ?? SHORT[i.key] ?? i.label,
     Icon: ICON[i.key],
     current: marks(i, pathname),
     active: marks(i, framed),

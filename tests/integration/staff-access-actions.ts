@@ -36,6 +36,20 @@ export const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> =
   [`${APP}/my-calendar/actions.ts`]: { disconnectOwnCalendarAction: () => [] },
   // Story 20.3: Staff may call this, for their own tasks only. A task not given to them is refused and recorded.
   [`${APP}/my-tasks/actions.ts`]: { completeMyTaskAction: () => [X()] },
+  // Story 26.4: Staff who run none are told an offboarding isn't there, and can't start one.
+  [`${APP}/onboarding/leaving/start-actions.ts`]: { startChoicesAction: () => [], startAction: () => [{ personId: staffId, lastDay: "2027-01-14", runnerId: staffId, has: [] }] },
+  [`${APP}/onboarding/leaving/[id]/actions.ts`]: {
+    tickAction: () => [X(), X(), true],
+    skipAction: () => [X(), X(), true],
+    hadNoneAction: () => [X(), X()],
+    addTaskAction: () => [X(), "know", { title: "t", details: "", who: "office", whoUserId: "", takesBack: "" }],
+    editTaskAction: () => [X(), X(), { title: "t", details: "", who: "office", whoUserId: "", takesBack: "" }],
+    lastDayAction: () => [X(), "2027-02-01"],
+    runnerAction: () => [X(), staffId],
+    emailToAction: () => [X(), null],
+    endAction: () => [X()],
+    showStepsAction: () => [X()],
+  },
   [`${APP}/onboarding/[applicationId]/actions.ts`]: { markAnswerReadAction: () => [{ applicationId: A(), question: "before", answeredAt: AT() }] },
   [`${APP}/needs-you/alert-actions.ts`]: { dismissInterviewAlertAction: () => [X()] },
   [`${APP}/records/actions.ts`]: {

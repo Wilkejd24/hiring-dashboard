@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "@/components/controls/link";
 import { chipClass } from "@/components/display/chip";
 import { Check, ClipboardCheck } from "@/components/icons/icons";
 import { button } from "@/components/controls/styles";
@@ -22,6 +23,9 @@ export type TaskRowData = {
   /** On My tasks only; Home leaves them out. */
   roleTitle?: string;
   details?: string | null;
+  /** An offboarding step: `startDate` is the last day. */
+  leaving?: true;
+  href?: string | null;
 };
 
 /** The reader's own tasks, on Home and on My tasks, each with "Mark done" while it is open. */
@@ -45,7 +49,7 @@ function Row({ task: t, today }: { task: TaskRowData; today: string }) {
     setError(null);
     start(async () => {
       try {
-        const result = await completeMyTaskAction(t.id);
+        const result = await completeMyTaskAction(t.id, t.leaving);
         if (result.ok) announceSaved("Task done");
         else setError(result.message);
       } catch {
@@ -60,10 +64,18 @@ function Row({ task: t, today }: { task: TaskRowData; today: string }) {
         {done ? <Check size={20} className="mt-0.5 shrink-0 text-sage min-[760px]:mt-0" /> : <ClipboardCheck size={20} className="mt-0.5 shrink-0 text-text-muted min-[760px]:mt-0" />}
         <div className="flex min-w-0 flex-1 flex-col gap-3 min-[760px]:flex-row min-[760px]:items-center min-[760px]:justify-between">
           <div className="flex min-w-0 flex-col gap-0.5">
-            <p className="m-0 break-words font-semibold">{t.title}</p>
+            <p className="m-0 break-words font-semibold">
+              {t.href ? (
+                <Link href={t.href} prefetch={false} className="text-text">
+                  {t.title}
+                </Link>
+              ) : (
+                t.title
+              )}
+            </p>
             <p className="m-0 break-words text-sm text-text-muted">
               for {t.hireName}
-              {t.roleTitle ? `, ${t.roleTitle}` : ""}, {t.startDate < today ? "started" : "starts"} {longDayWords(t.startDate, today)}
+              {t.roleTitle ? `, ${t.roleTitle}` : ""}, {t.leaving ? "last day" : t.startDate < today ? "started" : "starts"} {longDayWords(t.startDate, today)}
             </p>
             {t.details ? <p className="m-0 mt-1 break-words text-sm whitespace-pre-wrap">{t.details}</p> : null}
           </div>

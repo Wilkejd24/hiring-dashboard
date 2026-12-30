@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { actorFromSession, isAccessRefused } from "@/data/access";
 import { readPortal } from "@/data/access/portal";
-import { listMyTasks, type MyTasks } from "@/data/access/my-tasks";
+import type { MyTasks } from "@/data/access/my-tasks";
+import { listTasksWithSteps } from "@/data/access/offboarding-own";
+import { countLateLeaving } from "@/data/access/offboarding-counts";
 import { countLateTasksForHome } from "@/data/access/onboarding-staff";
 import { isRateCheckDue } from "@/data/access/receipts-setup";
 import { getTimeOffHome } from "@/data/access/time-off-views";
@@ -24,7 +26,7 @@ import { TodayNumber } from "@/components/menu/menu-counts";
 import { timeOffRows } from "../time-off/home-rows";
 import { WhosOffSection } from "../time-off/whos-off";
 import { NeedsYou } from "../today/needs-you-list";
-import { dueSoon, HomeTasks, NOTHING } from "./my-tasks";
+import { dueSoon, HomeTasks } from "./my-tasks";
 import { ButtonTile, Notice, Resources } from "./portal";
 
 export const dynamic = "force-dynamic";
@@ -54,9 +56,10 @@ export default async function Home() {
   const has = (key: PortalModule["key"]) => modules.some((m) => m.key === key);
   const today = has("hiring") ? started(readToday(staff, now)) : null;
   const portal = started(readPortal(actorFromSession(staff), now));
-  const tasks = can(staff, "candidate.manage") && can(staff, "onboarding.manage") ? null : started(listMyTasks(actorFromSession(staff), now));
+  // Story 26.8: offboarding steps are here for everyone who has one, managers included.
+  const tasks = started(listTasksWithSteps(actorFromSession(staff), !(can(staff, "candidate.manage") && can(staff, "onboarding.manage")), now));
   // After Today and the own tasks: what their rows already hold is not counted again.
-  const late = can(staff, "onboarding.manage") ? started(Promise.all([today, tasks]).then(([data, own]) => readLate(staff, data, own, now))) : null;
+  const late = started(Promise.all([today, tasks]).then(([data, own]) => readLate(staff, data, own, now)));
   // Story 21.1: for those who set up receipts, once more than the admins have them.
   const rateDue = started(isRateCheckDue(actorFromSession(staff), now));
   // With or without Communications: a job given to them is theirs to do (story 19.22).
@@ -87,8 +90,8 @@ type Reads = {
   portal: ReturnType<typeof readPortal>;
   progress: ReturnType<typeof readProgress>;
   today: Read | null;
-  late: Promise<number> | null;
-  tasks: Promise<MyTasks> | null;
+  late: Promise<number>;
+  tasks: Promise<MyTasks>;
   rateDue: Promise<boolean>;
   others: ReturnType<typeof communicationRows> | null;
   /** Null: not set up. */
@@ -129,7 +132,7 @@ async function Top({ staff, modules, finance, reads, now }: { staff: StaffSessio
 
 /** "Needs you today", then everything under it. */
 async function Needs({ finance, card, reads, now }: { finance: boolean; /** "Getting started" is on the page. */ card: boolean; reads: Reads; now: Date }) {
-  const [{ links, timeOffDecides }, data, tasks, rateDue, others, late, timeOff] = await Promise.all([reads.portal, reads.today, reads.tasks, reads.rateDue, reads.others ?? [], reads.late ?? 0, reads.timeOff]);
+  const [{ links, timeOffDecides }, data, tasks, rateDue, others, late, timeOff] = await Promise.all([reads.portal, reads.today, reads.tasks, reads.rateDue, reads.others ?? [], reads.late, reads.timeOff]);
   const asked = timeOff?.rows ? timeOffRows(timeOff.rows) : [];
   // Rows that are not from the Today read.
   const extra = late > 0 || rateDue || others.length > 0 || asked.length > 0;
@@ -138,15 +141,14 @@ async function Needs({ finance, card, reads, now }: { finance: boolean; /** "Get
   const listed = extra || (data ? data.today.length + data.waiting.length + data.newByRole.length > 0 : false);
   // Story 19.26: the one line, wherever nothing needs them: not beside "Getting started", nor a receipt to check.
   // The receipts read is waited for only when there is no row.
-  const nothing = !refused && !listed && !(tasks && dueSoon(tasks).length > 0) && !card && !(reads.receipts && (await receiptsNeedChecking(reads.receipts)));
+  const nothing = !refused && !listed && !(dueSoon(tasks).length > 0) && !card && !(reads.receipts && (await receiptsNeedChecking(reads.receipts)));
   const rows = <NeedsYou today={data?.today ?? []} waiting={data?.waiting ?? []} newByRole={data?.newByRole ?? []} late={late} rateDue={rateDue} others={[...asked, ...others]} />;
   return (
     <>
       {refused ? <Refused /> : data || extra ? rows : null}
       {data ? <TodayNumber count={needsYouTotal(data)} drawn={{}} /> : null}
       {/* Where the list mounts, it mounts the saved message too (once per page). */}
-      {tasks && !refused ? <HomeTasks tasks={tasks} alone={nothing} beside={Boolean(data) || extra} headed={!listed} /> : null}
-      {nothing && !tasks ? <p className="m-0 text-base">{NOTHING}</p> : null}
+      {!refused ? <HomeTasks tasks={tasks} alone={nothing} beside={Boolean(data) || extra} headed={!listed} /> : null}
       {timeOff ? <WhosOffSection today={churchDate(now)} data={timeOff.rows} decides={timeOffDecides} /> : null}
       {/* Story 19.6: under "Needs you today", above Guides. */}
       {reads.receipts ? (
@@ -180,13 +182,15 @@ async function readToday(staff: StaffSession, now: Date): Read {
 }
 
 /** Late onboarding tasks that no row of their own already says (story 19.26). */
-async function readLate(staff: StaffSession, data: TodayData | null, tasks: MyTasks | null, now: Date): Promise<number> {
+async function readLate(staff: StaffSession, data: TodayData | null, tasks: MyTasks, now: Date): Promise<number> {
   const listed = {
-    taskIds: tasks ? dueSoon(tasks).map((t) => t.id) : [],
+    taskIds: dueSoon(tasks).map((t) => t.id),
     applicationIds: data ? homeWaiting(data.today, data.waiting).flatMap((r) => (r.person && r.lines.some((l) => l.kind === "task_due") ? [r.person.applicationId] : [])) : [],
   };
   try {
-    return await countLateTasksForHome(actorFromSession(staff), listed, now);
+    const actor = actorFromSession(staff);
+    // Story 26.5: with no Onboarding module there may still be an offboarding they run.
+    return await (can(staff, "onboarding.view") ? countLateTasksForHome(actor, listed, now) : countLateLeaving(actor, listed.taskIds, now));
   } catch (error) {
     if (isAccessRefused(error)) return 0;
     throw error;

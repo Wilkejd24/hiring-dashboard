@@ -34,7 +34,7 @@ export function HomeTasks({ tasks, alone, beside = false, headed = true }: { tas
             <>
               {headed ? <h2 id="home-needs-you">Needs you today</h2> : null}
               {/* Only what a row draws is sent to the browser. */}
-              <TaskList tasks={due.map((t) => ({ id: t.id, title: t.title, hireName: t.hireName, startDate: t.startDate, dueDate: t.dueDate, doneAt: null }))} today={tasks.today} />
+              <TaskList tasks={due.map((t) => ({ id: t.id, title: t.title, hireName: t.hireName, startDate: t.startDate, dueDate: t.dueDate, doneAt: null, leaving: t.leaving, href: t.href }))} today={tasks.today} />
             </>
           ) : null}
           <p className="m-0 text-sm">

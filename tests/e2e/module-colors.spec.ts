@@ -107,7 +107,7 @@ test("the frame is filled inside a module, Settings is at the top and the + is i
     await expect(bar.getByRole("link")).toHaveText(["Home", "This week", "Calendar", "Requests"]);
   }
   await page.goto("/onboarding");
-  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link")).toHaveText(["Home", "New hires", "Steps", "Good to know"]);
+  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link")).toHaveText(["Home", "People", "Steps", "Good to know"]);
   await page.getByTestId("top-bar-settings").click();
   await expect(page).toHaveURL(/\/settings$/);
 

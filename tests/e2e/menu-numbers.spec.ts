@@ -169,7 +169,7 @@ test("the menu shows what waits, on a laptop and a phone", async ({ browser }) =
 
   // The other fills: the number is readable on each.
   await desk.goto("/onboarding", { waitUntil: "networkidle" });
-  await expect(main.getByRole("link", { name: "New hires, 2 waiting" })).toBeVisible();
+  await expect(main.getByRole("link", { name: "Starting and leaving, 2 waiting" })).toBeVisible();
   await expectNoSeriousA11yIssues(desk);
   await desk.goto("/today", { waitUntil: "networkidle" });
   await expect(main.getByRole("link", { name: /^Today, \d+ waiting$/ })).toBeVisible();

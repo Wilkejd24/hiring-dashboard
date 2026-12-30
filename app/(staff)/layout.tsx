@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { APPEARANCE_COOKIE, appearanceOf } from "@/data/core/appearance";
+import { actorFromSession } from "@/data/access";
+import { seesLeaving } from "@/data/access/offboarding-nav";
 import { publicHref } from "@/data/core/addresses";
 import { staffAppMetadata } from "@/components/icons/staff-icon";
 import { signOutAction } from "@/data/identity/actions";
@@ -18,7 +20,7 @@ import { PageMotion } from "@/components/motion/motion";
 import { MenuCountsReader } from "@/components/menu/menu-counts";
 import { PageChangeStatus } from "@/components/page-changes/page-change-status";
 import { PageStartsAtTop } from "@/components/page-changes/page-top";
-import { modulesFor } from "@/components/menu/modules";
+import { MODULES } from "@/components/menu/modules";
 import { SectionColors } from "@/components/appearance/section-colors";
 import type { NavItem } from "@/components/menu/nav-items";
 import { SessionKeepAlive } from "@/components/frame/session-keep-alive";
@@ -60,9 +62,12 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       : []),
     ...settingsEntry("hiring", "hiring-settings", "Hiring settings"),
   ];
+  // A menu that can't tell says nothing of it, and the page still draws.
+  const leaving = await seesLeaving(actorFromSession(staff)).catch(() => false);
   // Story 20.2: Checklists and Good to know are the Settings pages that exist, for those who keep them.
   const onboardingPages: NavItem[] = [
-    { key: "new-hires", href: "/onboarding", label: "New hires" },
+    // Story 26.5: only someone who may see a leaving is told that the page holds them.
+    leaving ? { key: "new-hires", href: "/onboarding", label: "Starting and leaving", short: "People" } : { key: "new-hires", href: "/onboarding", label: "New hires" },
     ...(can(staff, "onboarding.manage")
       ? [
           { key: "checklists" as const, href: "/settings/onboarding", label: "Steps" },
@@ -80,7 +85,8 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   // Story 21.4: Finance is in the Receipts menu only for someone with finance access.
   const receiptsPages = [...receiptPages, ...(can(staff, "receipts.finance") ? [financePage] : []), ...settingsEntry("receipts", "receipts-settings", "Receipts settings")];
   const pagesOf = { hiring: hiringPages, onboarding: onboardingPages, receipts: receiptsPages, communications: communicationPages };
-  const modules = modulesFor(staff);
+  // Whoever runs an offboarding reaches it here, with the Onboarding module or without.
+  const modules = MODULES.filter((m) => can(staff, m.permission) || (leaving && m.key === "onboarding"));
   // A module someone sets up without having it (finance access brings the receipt settings) has no menu entry, so its settings mark Settings.
   const closed = [...new Set(settings.map((s) => s.group))].filter((g) => g !== "portal" && !modules.some((m) => m.key === g));
   const items: NavItem[] = [
