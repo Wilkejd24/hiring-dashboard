@@ -1,5 +1,7 @@
 import { addDays, weekdayOf } from "./days";
 import { fillBrief, type BriefFrom, type BriefValues } from "./design-brief";
+import { designKinds } from "./design-kinds";
+import { piecesOf, type DesignKind } from "./design-pieces";
 import type { PlaceIcon } from "./model";
 import type { Answers } from "./request";
 
@@ -40,9 +42,9 @@ function isHoliday(day: string): boolean {
 const isTeamDay = (day: string) => isWorkday(day) && !isHoliday(day);
 
 /** The design team's working days from the brief to the final, by the kind of job; the last two in five are for changes. */
-const TEAM_DAYS: Record<string, number> = { event: 5, series: 10, shirts: 5, booklet: 20, big: 25 };
-export const teamDays = (size: string | undefined) => {
-  const all = TEAM_DAYS[size ?? "event"] ?? 5;
+const TEAM_DAYS: Record<DesignKind, number> = { event: 5, series: 10, shirts: 5, booklet: 20, big: 25 };
+export const teamDays = (kinds: readonly DesignKind[]) => {
+  const all = Math.max(...kinds.map((kind) => TEAM_DAYS[kind]));
   const changes = Math.round(all * 0.4);
   return { draft: all - changes, changes };
 };
@@ -50,8 +52,8 @@ export const teamDays = (size: string | undefined) => {
 export type DesignDates = { sendBy: string; firstDraftOn: string; finalOn: string };
 
 /** Working back from the day the final is due; when that is too late, or no day is set, the earliest honest dates from today. */
-export function designDates(finalOn: string | null, today: string, size?: string): DesignDates & { tooLate: boolean; usualSendBy: string | null } {
-  const { draft, changes } = teamDays(size);
+export function designDates(finalOn: string | null, today: string, kinds: readonly DesignKind[] = ["event"]): DesignDates & { tooLate: boolean; usualSendBy: string | null } {
+  const { draft, changes } = teamDays(kinds);
   let usualSendBy: string | null = null;
   if (finalOn) {
     const firstDraftOn = addWorkdays(finalOn, -changes, isTeamDay);
@@ -89,8 +91,8 @@ export type DesignNow = DesignDates & {
 
 /** Where one design job is today, from what is stored (nothing, until someone touches it) and what the request says. */
 export function designNow(stored: DesignStored | null, job: { dueOn: string | null; doneOn: string | null }, from: BriefFrom, today: string): DesignNow {
-  const size = from.answers.text.size;
-  const honest = designDates(job.dueOn, today, size);
+  const kinds = designKinds(from.answers);
+  const honest = designDates(job.dueOn, today, kinds);
   const state: DesignState = job.doneOn ? "done" : stored?.sentOn ? "with_design" : "to_send";
   const values: BriefValues = { ...(stored?.brief.values ?? fillBrief(from, honest)) };
   const touched = stored?.brief.touched ?? [];
@@ -98,7 +100,7 @@ export function designNow(stored: DesignStored | null, job: { dueOn: string | nu
   if (state === "to_send") {
     // Dates nobody typed follow the day, so none is ever in the past.
     for (const key of ["firstDraftOn", "finalOn"] as const) if (!touched.includes(key)) values[key] = honest[key];
-    stepDay = touched.includes("firstDraftOn") ? addWorkdays(values.firstDraftOn, -teamDays(size).draft, isTeamDay) : honest.usualSendBy;
+    stepDay = touched.includes("firstDraftOn") ? addWorkdays(values.firstDraftOn, -teamDays(kinds).draft, isTeamDay) : honest.usualSendBy;
     if (stepDay !== null && stepDay >= today) sendBy = stepDay;
   } else {
     values.firstDraftOn = stored?.firstDraftOn ?? values.firstDraftOn;
@@ -110,9 +112,11 @@ export function designNow(stored: DesignStored | null, job: { dueOn: string | nu
 
 const ICONS: Record<string, PlaceIcon[]> = { Slides: ["monitor"], Social: ["share"], "Not sure": ["monitor", "share"] };
 
-/** Whether a place on the plan waits for this design: the ones named before 22.7, else by where the asker said it is used. */
+/** Whether a place on the plan waits for this design: the ones named before 22.7, else by what the asker picked (before 22.14, where they said it is used). */
 export function waitsForDesign(place: { placeId: string; icon: PlaceIcon }, brief: StoredBrief | undefined, answers: Answers): boolean {
   if (brief?.placeIds) return brief.placeIds.includes(place.placeId);
+  const pieces = piecesOf(answers.lists.pieces);
+  if (pieces.length > 0) return pieces.some((p) => (p.waits as PlaceIcon[] | undefined)?.includes(place.icon));
   return (answers.lists.used ?? ["Not sure"]).some((u) => ICONS[u]?.includes(place.icon));
 }
 

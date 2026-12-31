@@ -15,11 +15,11 @@ const OURS: [DeadlineKind, string][] = [
   ["signup", "A sign-up"],
 ];
 const TEAMS: [DeadlineKind, string][] = [
-  ["event", "One event or one piece"],
-  ["series", "A sermon series"],
-  ["shirts", "Shirts"],
-  ["booklet", "A booklet"],
-  ["big", "Something big, like Easter or VBS"],
+  ["event", "Most designs"],
+  ["series", "A logo or a sermon series"],
+  ["shirts", "Shirts or giveaways"],
+  ["booklet", "A brochure or booklet"],
+  ["big", "Five or more kinds of things, like Easter or VBS"],
   ["short", "A short opening video"],
   ["long", "A longer video"],
 ];

@@ -91,8 +91,8 @@ test("the lead briefs the design team and follows the work", async ({ browser })
   const requestId = uuidv7();
   const answers = {
     needs: ["design"], when: "date", time: "5:00 PM", place: "Fellowship hall", readOver: true,
-    text: { size: "event", made: "A slide and a picture for social.", seen: "Neighbors who are new here. Feel welcome, and come hungry.", words: "Trivia Night. 5:00 PM. Fellowship hall." },
-    lists: { used: ["Slides", "Social"], look: ["Bold", "Playful"] },
+    text: { make: "new", about: "Neighbors who are new here. Feel welcome, and come hungry.", words: "Trivia Night. 5:00 PM. Fellowship hall." },
+    lists: { pieces: ["slides", "social"], look: ["Bold", "Playful"] },
   };
   await pool.query(`INSERT INTO communication_request (id, requested_by, what, audience, on_date, state, handled_by, answers, answer_seen_at) VALUES ($1, $2, 'Trivia Night', 'Families', $3, 'accepted', $4, $5, now())`, [requestId, askerId, addDays(sunday, 54), leadId, answers]);
   await pool.query(`INSERT INTO communication_job (id, request_id, kind, owner_id, due_on) VALUES ($1, $2, 'design', $3, $4)`, [uuidv7(), requestId, leadId, addDays(sunday, 47)]);

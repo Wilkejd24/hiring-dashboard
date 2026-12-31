@@ -104,10 +104,9 @@ const pdf = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
 
 async function askForDesign(page: Page) {
   await page.getByRole("checkbox", { name: "Design something", exact: true }).check();
-  await page.getByRole("radio", { name: "One event or one piece" }).check();
-  await page.getByLabel(/What do you need made/).fill("A slide and a flyer.");
   await page.getByRole("checkbox", { name: "Slides", exact: true }).check();
-  await page.getByLabel(/what do you want them to feel or do/).fill("Neighbors. Come hungry.");
+  await page.getByRole("checkbox", { name: "Flyer, poster or card", exact: true }).check();
+  await page.getByLabel(/Tell us about it/).fill("Neighbors. Come hungry.");
   await page.getByRole("checkbox", { name: "Warm", exact: true }).check();
   await page.getByLabel(/What exact words must be on it/).fill("Harvest Supper.");
 }

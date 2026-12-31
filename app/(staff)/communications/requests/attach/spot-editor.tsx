@@ -13,7 +13,8 @@ const add = "flex min-h-14 cursor-pointer items-center justify-center gap-2 roun
 /** Story 22.13: the cards of one spot, and the two ways to add to it. `fields`: what the server said was wrong. */
 export function SpotEditor({ spot, attachments, fields = {} }: { spot: Spot; attachments: Attachments; fields?: Record<string, string> }) {
   const { drafts, problems, typed } = attachments;
-  const [pasting, setPasting] = useState(false);
+  // A spot that moved on the form still shows an address typed and not yet added.
+  const [pasting, setPasting] = useState(() => typed[spot] !== "");
   const picker = useRef<HTMLInputElement>(null);
   const mine = drafts.filter((d) => d.spot === spot);
   const problem = problems[spot] || fields[`attachments-${spot}`];

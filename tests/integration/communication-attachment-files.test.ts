@@ -159,7 +159,8 @@ describe("when a file goes", () => {
 });
 
 describe("the design brief", () => {
-  const OLD = { ...DESIGN, text: { ...DESIGN.text, links: "https://example.org/old I like the colors" } };
+  // Only a request from before 22.14 holds a link answer, so it is one with the old answers.
+  const OLD = { ...DESIGN, text: { size: "event", made: "A slide", seen: "Neighbors", links: "https://example.org/old I like the colors" }, lists: { used: ["Slides"] } };
 
   it("puts inspiration under Designs you like, after an old answer, and files to use at the end of the description", async () => {
     const a = await picked(p.sam, { spot: "inspiration", name: "supper-table.jpg", bytes: FILES.jpeg() });

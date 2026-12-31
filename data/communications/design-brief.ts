@@ -1,6 +1,7 @@
 import { descriptionWords, inspirationWords, type BriefAttachment } from "./attachment-brief";
 import { longDay } from "./days";
 import type { DesignDates } from "./design";
+import { piecesOf } from "./design-pieces";
 import type { Answers } from "./request";
 
 /**
@@ -66,18 +67,34 @@ export const BRIEF_NAMES: Record<keyof BriefValues, string> = {
 export type BriefFrom = { what: string; audience: string; onDate: string | null; answers: Answers; attachments?: readonly BriefAttachment[] };
 
 const SIZE_OF: Record<string, (typeof SIZES)[number]> = { Slides: "1920x1080", Social: "1080x1080 square" };
+const EDIT_IN: Record<string, string> = { canva: "Canva", office: "Word or PowerPoint", google: "Google Docs or Slides" };
+
+/** Story 22.14: what to make, and for a template or a change, that it is one. */
+function makeLines({ text, lists }: Answers): (string | undefined)[] {
+  const made = piecesOf(lists.pieces).map((p) => (p.id === "else" ? (text.pieceOther ?? p.label) : p.label));
+  const first = `Make: ${made.join(", ")}`;
+  if (text.make === "change") return [first, "This is a change to one we have."];
+  if (text.make !== "template") return [first];
+  const app = EDIT_IN[text.app ?? ""];
+  const edit = app ? `We need one we can edit in ${app}, not only a finished file.` : "We need one we can edit. We are not sure yet in which program.";
+  return [first, `This is a template we fill in ourselves. ${edit}`, text.fills && `Who fills it in: ${text.fills}`];
+}
 
 /** The brief in the asker's own words. What only a person knows stays open, and a printed size is never guessed. */
 export function fillBrief({ what, audience, onDate, answers, attachments = [] }: BriefFrom, dates: DesignDates): BriefValues {
   const { text, lists } = answers;
+  // None on a request from before 22.14, which says where it is used instead.
+  const pieces = piecesOf(lists.pieces);
   const used = lists.used ?? [];
-  const printed = used.includes("Something printed");
+  const printed = pieces.length > 0 ? pieces.some((p) => p.print) : used.includes("Something printed");
+  const onScreen = pieces.length > 0 ? pieces.some((p) => !p.print) : used.length === 0 || used.some((u) => u !== "Something printed");
   const when = onDate ? [longDay(onDate), answers.time].filter(Boolean).join(", ") : "";
-  const sizes = used.map((u) => SIZE_OF[u]);
+  const sizes: (string | undefined)[] = pieces.length > 0 ? pieces.map((p) => p.size) : used.map((u) => SIZE_OF[u]);
+  const asked = (text.make === "template" && text.varies && `What changes, and what stays: ${text.varies}`) || (text.make === "change" && text.fix && `What should change: ${text.fix}`);
   return {
     title: what,
     finalized: null,
-    content: text.words || [what, when, answers.place].filter(Boolean).join("\n"),
+    content: asked || text.words || [what, when, answers.place].filter(Boolean).join("\n"),
     firstDraftOn: dates.firstDraftOn,
     finalOn: dates.finalOn,
     sizes: SIZES.filter((s) => sizes.includes(s)),
@@ -85,15 +102,14 @@ export function fillBrief({ what, audience, onDate, answers, attachments = [] }:
     audience,
     inspiration: inspirationWords(text.links ?? "", attachments, BRIEF_TEXT_MAX),
     description: descriptionWords([
-      text.made,
-      text.seen && `Who will see it, and what it should do: ${text.seen}`,
-      lists.look && `The look: ${lists.look.join(", ")}`,
+      ...(pieces.length > 0 ? [...makeLines(answers), text.about] : [text.made, text.seen && `Who will see it, and what it should do: ${text.seen}`]),
+      lists.look && `The look: ${lists.look.join(", ").replace("You choose", "you choose")}`,
       text.dims && `Size: ${text.dims}`,
       text.designWhy && `Why that day: ${text.designWhy}`,
     ]
       .filter(Boolean)
       .join("\n"), attachments, BRIEF_TEXT_MAX),
-    fileTypes: FILE_TYPES.filter((t) => (t === ".pdf" ? printed : t === ".jpg" ? used.some((u) => u !== "Something printed") || used.length === 0 : false)),
+    fileTypes: FILE_TYPES.filter((t) => (t === ".pdf" ? printed : t === ".jpg" ? onScreen : false)),
     stockPhotos: null,
   };
 }
