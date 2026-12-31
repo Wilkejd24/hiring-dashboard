@@ -110,7 +110,7 @@ describe("the jobs", () => {
     const answers = answersOf(["design", "print", "web"], { print: "yes" });
     const day = (kind: "design" | "print" | "web") => readyBy(kind, answers, "2027-03-14", TODAY, DEFAULT_DEADLINES);
     expect([day("design"), day("print"), day("web")]).toEqual(["2027-02-01", "2027-02-01", "2027-01-20"]);
-    expect(neededOn("design", answers, "2027-03-14")).toBe("2027-02-01");
+    expect(neededOn("design", answers, "2027-03-14", TODAY, DEFAULT_DEADLINES)).toBe("2027-02-01");
     expect(readyBy("event", answersOf(["event"]), "2027-03-14", TODAY, DEFAULT_DEADLINES)).toBeNull();
   });
 
