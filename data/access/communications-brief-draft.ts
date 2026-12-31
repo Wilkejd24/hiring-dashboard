@@ -3,7 +3,7 @@ import { churchDate } from "@/data/core/church-date";
 import { isId } from "@/data/core/ids";
 import { fail, ok, type ActionResult } from "@/data/core/result";
 import { auditEvent } from "@/data/core/schema";
-import { assembleBrief, briefInput, cleanQuestions, nextQuestions, somethingToDraftFrom, type BriefInput } from "@/data/communications/brief-draft";
+import { assembleBrief, briefInput, cleanQuestions, nextQuestions, somethingToDraftFrom, type BriefInput, DRAFT_FAILED, DRAFT_LIMIT } from "@/data/communications/brief-draft";
 import { checkAnswer, usableParts, type Parts } from "@/data/communications/brief-draft-check";
 import type { BriefFrom, DraftQuestion } from "@/data/communications/design";
 import { findJob, lockRequestTx } from "@/data/communications/request-queries";
@@ -26,8 +26,6 @@ import { assertAccess, isAccessRefused, withAccess, type Actor, type UserActor }
 export const DRAFTED_ACTION = "communication_request.brief_drafted";
 export const DRAFTS_PER_REQUEST_PER_DAY = 12;
 export const DRAFTS_PER_PERSON_PER_HOUR = 30;
-export const DRAFT_FAILED = "The draft didn't work. Your brief is as it was.";
-export const DRAFT_LIMIT = "That's enough drafting for now. Try again later.";
 export const NOTHING_TO_DRAFT = "There is nothing to draft from yet.";
 const TIMEOUT_MS = 60_000;
 /** Less than this left is not worth a second call. */

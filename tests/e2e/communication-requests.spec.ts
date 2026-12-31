@@ -266,9 +266,9 @@ test("staff ask on a phone, the lead answers, the askers see it", async ({ brows
 
   // Both are back with the lead.
   await open("Winter Coat Swap");
-  await expect(lead.getByText("wrote back")).toBeVisible();
+  await expect(lead.getByText("Quinn Ellis wrote back")).toBeVisible();
   await lead.getByRole("button", { name: "It’s taken care of" }).click();
-  await expect(lead.getByText("wrote back")).toHaveCount(0);
+  await expect(lead.getByText("Quinn Ellis wrote back")).toHaveCount(0);
   await lead.goto("/communications/requests", { waitUntil: "networkidle" });
   await expect(lead.getByTestId("waiting-request")).toHaveCount(1);
 

@@ -3,7 +3,8 @@
 import { sql } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getBrief, saveBrief } from "@/data/access/communications-brief";
-import { DRAFT_FAILED, DRAFT_LIMIT, draftBrief, NOTHING_TO_DRAFT } from "@/data/access/communications-brief-draft";
+import { draftBrief, NOTHING_TO_DRAFT } from "@/data/access/communications-brief-draft";
+import { DRAFT_FAILED, DRAFT_LIMIT } from "@/data/communications/brief-draft";
 import { sayYes, getRequest } from "@/data/access/communications-answers";
 import { getAddForm } from "@/data/access/communications";
 import { sendRequest } from "@/data/access/communications-requests";

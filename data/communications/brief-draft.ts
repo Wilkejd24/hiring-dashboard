@@ -38,6 +38,10 @@ export type BriefInput = {
 /** A request from before 22.14 names no pieces. */
 export const ALL_OF_IT = "All of it";
 
+/** What is said when there is no draft, by the server and the brief's page alike. */
+export const DRAFT_FAILED = "The draft didn’t work. Your brief is as it was.";
+export const DRAFT_LIMIT = "That’s enough drafting for now. Try again later.";
+
 const KIND_WORDS: Record<string, string> = { new: "New", change: "A change to one we have", template: "A template we fill in ourselves" };
 
 function kindWords(make = "new", app = ""): string {

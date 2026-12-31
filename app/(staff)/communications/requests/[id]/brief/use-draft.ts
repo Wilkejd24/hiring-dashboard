@@ -2,13 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Brief } from "@/data/access/communications-brief";
+import { DRAFT_FAILED, DRAFT_LIMIT } from "@/data/communications/brief-draft";
 import type { BriefValues, StoredDraft } from "@/data/communications/design";
 import { draftBriefAction } from "../../actions";
 
 /** Story 22.15: asking for an AI draft, from the brief's page. Nothing here saves. */
 
-export const DRAFT_FAILED = "The draft didn’t work. Your brief is as it was.";
-const DRAFT_LIMIT = "That’s enough drafting for now. Try again later.";
 /** The design card sets this to the job, and the brief's page starts the draft there. */
 export const START_KEY = "draft-brief";
 
