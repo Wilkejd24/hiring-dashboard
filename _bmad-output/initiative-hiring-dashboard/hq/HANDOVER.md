@@ -365,3 +365,5 @@ Checks: `hq/tools/specs-lanes.sh` runs named browser specs in two lanes, each wi
 2026-12-31: 22.16 (new request form, #400) merged as 3dc71b44, migration 0099; next free is 0100. Release running. A new request with only its kind picked no longer asks on leaving.
 
 2026-12-31: 22.16 is live, 0099 applied. Build thread archived. Waiting for the hiring manager to send the monthly calendar request on it, and then to try the AI brief.
+
+2026-12-31, hiring manager: "i've had several candidates tun in docx resumes but i can't see them in the portal, i have to download them". 6 of 23 stored candidate files are docx, none doc/odt. Story story-word-resumes.md (candidate profiles epic), build on claude/word-resumes, no migration.
