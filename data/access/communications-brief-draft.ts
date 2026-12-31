@@ -112,7 +112,8 @@ export async function draftBrief(actor: Actor | null, jobId: string, input: { qu
     if (isAccessRefused(error)) return fail("forbidden", error.message);
     if (error instanceof Refusal) return fail(error.code, error.message);
     if (!(error instanceof AiDraftError)) throw error;
-    console.error("communications.brief_draft_failed", { code: error.code });
+    const code = error.code;
+    console.error("communications.brief_draft_failed", { code });
     return fail("ai_failed", DRAFT_FAILED);
   }
 }
