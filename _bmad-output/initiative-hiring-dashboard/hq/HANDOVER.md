@@ -341,3 +341,5 @@ Checks: `hq/tools/specs-lanes.sh` runs named browser specs in two lanes, each wi
 2026-12-31: 22.14 (clearer design request) agreed by the hiring manager in the design thread: "Build this form". Story `story-clearer-design-request.md`, drawings `ux-design-request-2026-12/`. No migration. Build: Sonnet thread, branch `claude/clearer-design-request`. Points marked (proposed) in the story are accepted by HQ; tell the hiring manager about the ones they will notice. Their monthly calendar template is the first real request on it.
 
 2026-12-31: 22.14 (#397) merged, releasing: 2,852 main tests and 15 browser files passed. No migration (next free still 0099). A small PR follows from the same thread: the form's text boxes grow with what is typed. When live, tell the hiring manager to send their monthly calendar request.
+
+2026-12-31: 22.14 (#397) is live; the hiring manager was told how to send the calendar request. #398 (growing text boxes) passed 2,852 main tests and nine browser files; merged, releasing. Then close the build thread. Waiting on the hiring manager: how the form works for the calendar request.
