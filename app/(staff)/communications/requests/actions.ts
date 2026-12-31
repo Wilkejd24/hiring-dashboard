@@ -7,7 +7,8 @@ import { addAttachments, removeAttachment } from "@/data/access/communications-a
 import { changeRequest, declineRequest, markAnswersSeen, sendRequest, takeBackRequest } from "@/data/access/communications-requests";
 import { sayYes, setJobDone, type YesInput } from "@/data/access/communications-answers";
 import { askTheAsker, settleChange, writeBack } from "@/data/access/communications-talk";
-import { addJob, askForFacts, checkFacts, markSent, removeJob, saveBrief } from "@/data/access/communications-design";
+import { addJob, askForFacts, checkFacts, markSent, removeJob } from "@/data/access/communications-design";
+import { saveBrief } from "@/data/access/communications-brief";
 import type { AttachmentInput } from "@/data/communications/attachment-model";
 import type { BriefValues } from "@/data/communications/design";
 import type { JobKind } from "@/data/communications/request";

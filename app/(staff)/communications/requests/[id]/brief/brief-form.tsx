@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Copy, ExternalLink } from "@/components/icons/icons";
 import { button, input, textarea } from "@/components/controls/styles";
-import type { Brief } from "@/data/access/communications-design";
+import type { Brief } from "@/data/access/communications-brief";
 import { BRIEF_NAMES, BRIEF_TEXT_MAX, DESIGN_STATE_NAMES, FILE_TYPES, SIZES, type BriefValues } from "@/data/communications/design";
 import { monthDay } from "@/data/communications/days";
 import { announceSaved } from "@/components/display/saved-message";
