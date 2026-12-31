@@ -20,7 +20,7 @@ export async function addPromotion(actor: Actor | null, id: string, input: PlanI
     if (!row) throw new Refusal("not_found", REQUEST_GONE);
     const answers = readAnswers(row.answers, row.onDate);
     // A request that asked for telling and lost its item was taken off the plan on purpose.
-    if (!canPromote(row, answers.needs)) throw new Refusal("conflict", "This has changed. Reload the page.");
+    if (!canPromote(row, answers.needs, churchDate(now))) throw new Refusal("conflict", "This has changed. Reload the page.");
     const problems: Record<string, string> = {};
     const itemId = await planRequestTx(tx, a, row, answers, input, churchDate(now), problems);
     if (Object.keys(problems).length > 0) throw invalid(problems);
@@ -33,5 +33,6 @@ export async function addPromotion(actor: Actor | null, id: string, input: PlanI
   });
 }
 
-/** Whether "Add to this" offers it. */
-export const canPromote = (row: { state: string; itemId: string | null }, needs: readonly string[]) => row.state === "accepted" && !row.itemId && !needs.includes("tell");
+/** Whether "Add to this" offers it: not once its day has gone by, when there is nothing left to tell people about. */
+export const canPromote = (row: { state: string; itemId: string | null; onDate: string | null }, needs: readonly string[], today: string) =>
+  row.state === "accepted" && !row.itemId && !needs.includes("tell") && !(row.onDate && row.onDate < today);

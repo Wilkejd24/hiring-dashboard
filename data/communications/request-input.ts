@@ -19,9 +19,10 @@ function spotsSent(input: RequestInput): string[] {
 
 /**
  * `keep`: the date a request being changed already has, which may be past by now. `dated`: it started from an event or has
- * a date already. A form without `answers.form` is the one before story 22.16, saved by its own rules.
+ * a date already. A form without `answers.form` is the one before story 22.16, saved by its own rules. `kept`: the other
+ * days a request being changed already has.
  */
-export function cleanRequest(input: RequestInput, today: string, keep: string | null, dated: boolean): { values: CleanRequest; problems: Record<string, string> } {
+export function cleanRequest(input: RequestInput, today: string, keep: string | null, dated: boolean, kept?: Answers["text"]): { values: CleanRequest; problems: Record<string, string> } {
   const problems: Record<string, string> = {};
   const newForm = input?.answers?.form === 2;
   const chosen: RequestWhen = input?.when === "unsure" || input?.when === "none" ? input.when : "date";
@@ -45,6 +46,6 @@ export function cleanRequest(input: RequestInput, today: string, keep: string | 
   if (note.length > REQUEST_NOTE_MAX) problems.note = `Keep the note under ${REQUEST_NOTE_MAX} characters.`;
   // Where nothing asked when, the date says what there is to say.
   const when: RequestWhen = basics.when ? chosen : newForm ? (day ? "date" : "unsure") : chosen;
-  const told = cleanAnswers(input?.answers, when, spotsSent(input));
+  const told = cleanAnswers(input?.answers, when, spotsSent(input), { today, kept });
   return { values: { what, audience, onDate: when === "date" && day ? day : null, details: note, answers: told.answers }, problems: { ...problems, ...told.problems } };
 }

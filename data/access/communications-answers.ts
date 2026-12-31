@@ -102,7 +102,7 @@ export async function getRequest(actor: Actor | null, id: string, now: Date = ne
     const rules = await listPlaces(tx);
     const itemPlaces = row.itemId ? await listItemPlaces(tx, row.itemId) : [];
     const answering = canManage && row.state === "new";
-    const promoting = canManage && canPromote(row, readAnswers(row.answers, row.onDate).needs);
+    const promoting = canManage && canPromote(row, readAnswers(row.answers, row.onDate).needs, today);
     const taken: Record<string, Record<string, number>> = {};
     const inUse = rules.filter((p) => p.inUse && p.weekday !== null);
     if (answering || promoting) for (const r of await listPlanRows(tx, today, null)) (taken[r.placeId] ??= {})[r.day] = (taken[r.placeId][r.day] ?? 0) + 1;

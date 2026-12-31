@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { AccessRefusedError, type UserActor } from "@/data/access";
 import { getRequest, sayYes } from "@/data/access/communications-answers";
 import { sendRequest, takeBackRequest } from "@/data/access/communications-asking";
-import { listRequestFiles, openAttachment } from "@/data/access/communications-attachments";
+import { addAttachments, listRequestFiles, openAttachment, removeAttachment } from "@/data/access/communications-attachments";
 import { addJob } from "@/data/access/communications-design";
 import { addPromotion } from "@/data/access/communications-promote";
 import { jobsFor, type JobKind, type Need } from "@/data/communications/request";
@@ -56,6 +56,13 @@ describe("the file to print", () => {
     expect(await count("communication_attachment")).toBe(0);
   });
 
+  it("cannot be removed while it is the only one and printing needs it", async () => {
+    const { id, file } = await sendWithFile();
+    expect(await removeAttachment(p.sam, file)).toMatchObject({ ok: false, error: { code: "conflict" } });
+    expect(await addAttachments(p.sam, id, [{ spot: "print", link: "example.org/new", note: "" }])).toMatchObject({ ok: true });
+    expect(await removeAttachment(p.sam, file)).toMatchObject({ ok: true });
+  });
+
   it("is refused when it is missing", async () => {
     const result = await sendRequest(p.sam, input(["print"], {}, { printHas: "" }), NOW);
     expect(result).toMatchObject({ ok: false, error: { fields: { "attachments-print": expect.any(String) } } });
@@ -93,6 +100,14 @@ describe("adding promotion after a yes", () => {
     expect(await count("communication_item")).toBe(1);
     // The other parts are added as before, a meeting only to a big event.
     expect(await addJob(p.lead, id, "print")).toMatchObject({ ok: true });
+  });
+
+  it("is not offered once the day has gone by", async () => {
+    const id = await accepted();
+    const chosen = await plan(id);
+    const later = new Date("2027-03-20T12:00:00Z");
+    expect((await getRequest(p.lead, id, later))!.promoting).toBeNull();
+    expect(await addPromotion(p.lead, id, chosen, later)).toMatchObject({ ok: false, error: { code: "conflict" } });
   });
 
   it("is not for a request that waits or was declined, nor for someone who may not", async () => {

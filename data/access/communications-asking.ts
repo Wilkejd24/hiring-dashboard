@@ -75,7 +75,7 @@ async function lockOwnTx(tx: Tx, actor: UserActor, id: string, stamp: string) {
 export async function changeRequest(actor: Actor | null, id: string, stamp: string, input: RequestInput, now: Date = new Date()) {
   return thenDelete((dropped) => change(actor, VIEW, "communication_request.changed", async (tx, a) => {
     const row = await lockOwnTx(tx, a, id, stamp);
-    const values = clean(input, churchDate(now), row.onDate, row.onDate !== null);
+    const values = clean(input, churchDate(now), row.onDate, row.onDate !== null, (row.answers as Partial<Answers>).text);
     await tx
       .update(communicationRequest)
       // Changing it answers whatever we asked.

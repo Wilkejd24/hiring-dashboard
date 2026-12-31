@@ -1,4 +1,5 @@
 // Story 22.16: what each kind asks on the server, what opens what, the jobs, and requests from before. Pure; made up.
+import { cleanRequest } from "@/data/communications/request-input";
 import { describe, expect, it } from "vitest";
 import type { RequestInput } from "@/data/communications/model";
 import { blankAnswers, cleanAnswers, jobsFor, neededOn, readAnswers, readyBy, told, type Answers, type Need } from "@/data/communications/request";
@@ -50,6 +51,12 @@ describe("what is required", () => {
   it("takes a count as a whole number", () => {
     for (const count of ["0", "lots", "1.5", "-2"]) expect(problems(input(["print"], {}, { printCopies: count })), count).toEqual(["printCopies"]);
     expect(problems(input(["print"], {}, { printCopies: "1,200" }))).toEqual([]);
+  });
+
+  it("takes no day that has gone by, unless the request already had it", () => {
+    const given = input(["print"], {}, { printBy: "2026-12-23" });
+    expect(problems(given)).toEqual(["printBy"]);
+    expect(cleanRequest(given, TODAY, null, false, { printBy: "2026-12-23" }).problems).toEqual({});
   });
 
   it("takes a file in its spot instead of the tick", () => {

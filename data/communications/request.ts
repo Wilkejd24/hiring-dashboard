@@ -67,9 +67,10 @@ export function readAnswers(stored: unknown, onDate: string | null): Answers {
 
 /**
  * Answers as they may be kept: known questions of the needs picked, trimmed. `problems` is by question, and by
- * `attachments-<spot>` for a file that is missing. `files`: the spots that have something in them.
+ * `attachments-<spot>` for a file that is missing. `files`: the spots that have something in them. `days`: the new form
+ * takes no day before `today`, except one a request being changed already has in `kept`.
  */
-export function cleanAnswers(input: unknown, when: RequestWhen, files: readonly string[] = []): { answers: Answers; problems: Record<string, string> } {
+export function cleanAnswers(input: unknown, when: RequestWhen, files: readonly string[] = [], days?: { today: string; kept?: Answers["text"] }): { answers: Answers; problems: Record<string, string> } {
   const from = (input ?? {}) as Partial<Answers>;
   const problems: Record<string, string> = {};
   const line = (value: unknown) => (typeof value === "string" ? value.trim() : "");
@@ -112,6 +113,7 @@ export function cleanAnswers(input: unknown, when: RequestWhen, files: readonly 
         continue;
       }
       if (q.kind === "day" && !isDay(value)) problems[q.key] = "Choose a day.";
+      else if (q.kind === "day" && form && days && value < days.today && value !== days.kept?.[q.key]) problems[q.key] = "That day has gone by. Choose another.";
       else if (q.kind === "one" && !q.options?.some((o) => o.id === value)) problems[q.key] = q.needed ?? "Pick one.";
       else if (q.count && !/^[1-9]\d*$/.test(value.replaceAll(",", ""))) problems[q.key] = q.needed!;
       else if (value.length > max) problems[q.key] = `Keep this under ${max} characters.`;

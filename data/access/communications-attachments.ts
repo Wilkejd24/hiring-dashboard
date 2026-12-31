@@ -1,9 +1,10 @@
 import { opensInPlace } from "@/data/communications/attachment-kinds";
 import type { AttachmentInput } from "@/data/communications/attachment-model";
 import { dropAttachmentsTx, listAttachments, onRequest, readAttachment } from "@/data/communications/attachments";
-import { lockRequestTx, readRequest } from "@/data/communications/request-queries";
+import { lockRequestTx, readRequest, type RequestRow } from "@/data/communications/request-queries";
 import { readAnswers } from "@/data/communications/request";
 import { can } from "@/data/identity/permissions";
+import type { Tx } from "@/data/platform/db";
 import { getFileStore } from "@/data/platform/files";
 import { VIEW } from "./communications-rules";
 import { saveAttachmentsTx } from "./attachment-save";
@@ -57,11 +58,19 @@ export async function removeAttachment(actor: Actor | null, id: string) {
     const viewer = row ? await viewerOfTx(tx, a, row) : null;
     if (!found || !row || !viewer || !(viewer.canManage || (viewer.mine && found.addedBy === a.userId))) throw new Refusal("not_found", "This isn’t there any more.");
     if (row.state === "declined") throw new Refusal("conflict", CLOSED_REQUEST);
+    if (found.spot === "print" && (await isLastPrintFileTx(tx, row, id))) throw new Refusal("conflict", "This is the only file to print. Add the new one first, then remove this one.");
     dropped = await dropAttachmentsTx(tx, onRequest(row.id, [id]));
     return row.id;
   });
   if (result.ok) await deleteAttachmentFiles(dropped);
   return result;
+}
+
+/** A new request for printing keeps a file to print unless Communications has it (story 22.16). */
+async function isLastPrintFileTx(tx: Tx, row: RequestRow, id: string) {
+  const { form, needs, text } = readAnswers(row.answers, row.onDate);
+  if (form !== 2 || !needs.includes("print") || text.printHas === "yes") return false;
+  return !(await listAttachments(tx, [row.id])).some((r) => r.spot === "print" && r.id !== id);
 }
 
 export type OpenedAttachment = { body: ReadableStream<Uint8Array>; size: number; mediaType: string; name: string; inPlace: boolean };
