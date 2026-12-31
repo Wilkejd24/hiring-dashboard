@@ -1,6 +1,6 @@
 import { textarea } from "@/components/controls/styles";
 import { LINE_MAX, LINES_MAX, type Answers, type Question } from "@/data/communications/request";
-import { field, name, off, on, over, pill, Problem, quiet, tall, type Change } from "./ask-fields";
+import { field, grows, name, off, on, over, pill, Problem, quiet, tall, type Change } from "./ask-fields";
 
 /** One question: how to think about it above the box, and an example inside or under it. */
 export function Ask({ question: q, answers, today, problem, answer }: { question: Question; answers: Answers; today?: string; problem?: string; answer: Change }) {
@@ -55,7 +55,7 @@ export function Ask({ question: q, answers, today, problem, answer }: { question
       {label}
       {hint}
       {q.kind === "lines" ? (
-        <textarea className={`${textarea} text-base`} rows={2} value={value} maxLength={LINES_MAX} onChange={(e) => write(q.key, e.target.value)} aria-invalid={invalid} />
+        <textarea className={`${textarea} ${grows} text-base`} rows={2} value={value} maxLength={LINES_MAX} onChange={(e) => write(q.key, e.target.value)} aria-invalid={invalid} />
       ) : q.kind === "day" ? (
         <input type="date" className={tall} value={value} min={today} onChange={(e) => write(q.key, e.target.value)} aria-invalid={invalid} />
       ) : (
