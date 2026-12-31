@@ -1,7 +1,8 @@
 import { addDays, weekdayOf } from "./days";
 import { type Deadlines, type Season } from "./deadlines";
 import { designKinds } from "./design-kinds";
-import type { Answers, JobKind, Need } from "./request";
+import type { Answers, Need } from "./request";
+import { askedDay, type JobKind } from "./request-jobs";
 
 /** Story 22.5: how early to ask, and by when something is made, by the church's own times (deadlines.ts). Pure. */
 
@@ -45,8 +46,9 @@ export function tellFrom(answers: Answers, onDate: string | null, today: string,
 
 /** The day a need has to be there, or null when nothing says. */
 export function neededOn(need: Need, answers: Answers, onDate: string | null, today: string, deadlines: Deadlines): string | null {
-  const own = need === "design" ? answers.text.designBy : need === "video" ? answers.text.videoBy : need === "other" ? answers.text.otherBy : undefined;
-  if (own && answers.when !== "date") return own;
+  // A day the asker gave wins, also when the event has a date.
+  const own = need === "tell" || need === "signup" || need === "event" ? undefined : askedDay(need, answers);
+  if (own) return own;
   // Something is made for the telling when there is any, and for the day itself when there is not.
   return answers.needs.includes("tell") ? (tellFrom(answers, onDate, today, deadlines) ?? onDate) : onDate;
 }
@@ -56,7 +58,8 @@ export type Notice = { weeks: number; needed: string; safe: string; season: stri
 /** Whether there is time enough, and a safer day when there is not. It never stops anyone. */
 export function noticeFor(need: Need, answers: Answers, onDate: string | null, today: string, deadlines: Deadlines): Notice | null {
   const needed = neededOn(need, answers, onDate, today, deadlines);
-  if (!needed || need === "other") return null;
+  // Nothing is set for how early the other kinds are asked.
+  if (!needed || !["tell", "design", "signup", "video"].includes(need)) return null;
   const weeks = weeksFor(need, answers, deadlines);
   const usual = addDays(today, weeks * 7);
   const season = need === "design" || need === "video" ? busy(today, usual, deadlines.seasons) : null;
@@ -66,6 +69,11 @@ export function noticeFor(need: Need, answers: Answers, onDate: string | null, t
 
 /** The day to have something made by: a working day a few days before it is needed, and never a day gone by. */
 export function readyBy(kind: JobKind, answers: Answers, onDate: string | null, today: string, deadlines: Deadlines): string | null {
+  // On the new form the day asked for is the day, for a design and its printing alike.
+  const asked = answers.form === 2 ? askedDay(kind, answers) : undefined;
+  if (asked) return asked < today ? today : asked;
+  // A meeting has the times they could, not a day.
+  if (kind === "event") return null;
   const needed = neededOn(kind, answers, onDate, today, deadlines);
   if (!needed) return null;
   const early = answers.when === "date" || answers.needs.includes("tell") ? addDays(needed, kind === "signup" ? -2 : -4) : needed;

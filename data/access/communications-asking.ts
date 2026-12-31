@@ -5,17 +5,17 @@ import { isId } from "@/data/core/ids";
 import type { ActionResult } from "@/data/core/result";
 import { can } from "@/data/identity/permissions";
 import type { Tx } from "@/data/platform/db";
-import { dropAttachmentsTx, onRequest } from "@/data/communications/attachments";
-import { addDays, isDay } from "@/data/communications/days";
-import { AUDIENCE_MAX, REQUEST_NOTE_MAX, WHAT_MAX, type RequestInput } from "@/data/communications/model";
+import { dropAttachmentsTx, listAttachments, onRequest } from "@/data/communications/attachments";
+import type { RequestInput } from "@/data/communications/model";
 import { isActivePerson, readChurchDeadlines } from "@/data/communications/plan";
-import { linkEventTx } from "@/data/communications/planning-center";
-import { cleanAnswers, type Answers } from "@/data/communications/request";
+import { findEvent, linkEventTx } from "@/data/communications/planning-center";
+import type { Answers } from "@/data/communications/request";
+import { cleanRequest, NEEDS_PRINT_FILE } from "@/data/communications/request-input";
 import { lockRequestTx } from "@/data/communications/request-queries";
 import { communicationRequest } from "@/data/communications/schema";
 import { saveAttachmentsTx } from "./attachment-save";
 import { deleteAttachmentFiles } from "./attachment-uploads";
-import { Refusal } from "./communications";
+import { invalid, Refusal } from "./communications";
 import { MANAGE, VIEW } from "./communications-rules";
 import { after, ALREADY_ANSWERED, change, REQUEST_CHANGED, REQUEST_GONE, stampOf } from "./communications-requests";
 import type { Actor, UserActor } from "./index";
@@ -23,27 +23,6 @@ import type { Actor, UserActor } from "./index";
 /** A person asking for something, changing it and taking it back, only until it is answered (story 22.3). */
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
-
-/** `keep`: the date a request being changed already has, which may be past by now. */
-function clean(input: RequestInput, today: string, keep: string | null) {
-  const problems: Record<string, string> = {};
-  const what = text(input?.what);
-  if (!what || what.length > WHAT_MAX) problems.what = `Say what it is, in up to ${WHAT_MAX} characters.`;
-  const audience = text(input?.audience);
-  if (!audience || audience.length > AUDIENCE_MAX) problems.audience = `Say who it is for, in up to ${AUDIENCE_MAX} characters.`;
-  const when = input?.when === "unsure" || input?.when === "none" ? input.when : "date";
-  const day = when === "date" ? text(input?.date) : "";
-  if (when === "date") {
-    if (!isDay(day) || day > addDays(today, 3 * 365)) problems.date = "Choose a date, or say there isn’t one.";
-    else if (day < today && day !== keep) problems.date = "Choose today or a later day.";
-  }
-  const note = text(input?.note);
-  if (note.length > REQUEST_NOTE_MAX) problems.note = `Keep the note under ${REQUEST_NOTE_MAX} characters.`;
-  const told = cleanAnswers(input?.answers, when);
-  Object.assign(problems, told.problems);
-  if (Object.keys(problems).length > 0) throw new Refusal("invalid_input", "Check the highlighted fields.", problems);
-  return { what, audience, onDate: when === "date" ? day : null, details: note, answers: told.answers };
-}
 
 /** Stored files a change let go of are deleted once it has been saved, and only then. */
 async function thenDelete(run: (dropped: string[]) => Promise<ActionResult<{ id: string }>>) {
@@ -53,18 +32,33 @@ async function thenDelete(run: (dropped: string[]) => Promise<ActionResult<{ id:
   return result;
 }
 
-const asksForDesign = (answers: Answers) => ({ design: answers.needs.includes("design"), notes: true });
+const spotsAsked = (answers: Answers) => ({ design: answers.needs.includes("design"), print: answers.needs.includes("print"), notes: true });
+
+function clean(...given: Parameters<typeof cleanRequest>) {
+  const { values, problems } = cleanRequest(...given);
+  if (Object.keys(problems).length > 0) throw invalid(problems);
+  return values;
+}
+
+/** Saves the files, and makes sure a file to print is there when it must be. */
+async function saveFilesTx(tx: Tx, a: UserActor, id: string, input: RequestInput, answers: Answers) {
+  const dropped = await saveAttachmentsTx(tx, a, id, input.attachments, spotsAsked(answers));
+  const needsFile = answers.form === 2 && answers.needs.includes("print") && answers.text.printHas !== "yes";
+  if (needsFile && !(await listAttachments(tx, [id])).some((r) => r.spot === "print")) throw invalid({ "attachments-print": NEEDS_PRINT_FILE });
+  return dropped;
+}
 
 export async function sendRequest(actor: Actor | null, input: RequestInput, now: Date = new Date()) {
   return thenDelete((dropped) => change(actor, VIEW, "communication_request.sent", async (tx, a) => {
     const id = uuidv7();
     const at = new Date();
     const askedBy = text(input?.askedBy) || a.userId;
-    if (askedBy !== a.userId && !(can(a, MANAGE) && isId(askedBy) && (await isActivePerson(tx, askedBy)))) throw new Refusal("invalid_input", "Check the highlighted fields.", { askedBy: "Choose who asked." });
-    const values = clean(input, churchDate(now), null);
+    if (askedBy !== a.userId && !(can(a, MANAGE) && isId(askedBy) && (await isActivePerson(tx, askedBy)))) throw invalid({ askedBy: "Choose who asked." });
+    const eventId = typeof input?.eventId === "string" ? input.eventId : "";
+    const values = clean(input, churchDate(now), null, Boolean(eventId && (await findEvent(tx, eventId))));
     await tx.insert(communicationRequest).values({ id, requestedBy: askedBy, ...values, deadlines: await readChurchDeadlines(tx), createdAt: at, updatedAt: at });
-    dropped.push(...(await saveAttachmentsTx(tx, a, id, input.attachments, asksForDesign(values.answers))));
-    if (typeof input?.eventId === "string" && input.eventId) await linkEventTx(tx, input.eventId, id);
+    dropped.push(...(await saveFilesTx(tx, a, id, input, values.answers)));
+    if (eventId) await linkEventTx(tx, eventId, id);
     return id;
   }));
 }
@@ -81,13 +75,13 @@ async function lockOwnTx(tx: Tx, actor: UserActor, id: string, stamp: string) {
 export async function changeRequest(actor: Actor | null, id: string, stamp: string, input: RequestInput, now: Date = new Date()) {
   return thenDelete((dropped) => change(actor, VIEW, "communication_request.changed", async (tx, a) => {
     const row = await lockOwnTx(tx, a, id, stamp);
-    const values = clean(input, churchDate(now), row.onDate);
+    const values = clean(input, churchDate(now), row.onDate, row.onDate !== null);
     await tx
       .update(communicationRequest)
       // Changing it answers whatever we asked.
       .set({ ...values, waitingOn: null, updatedAt: after(row) })
       .where(eq(communicationRequest.id, id));
-    dropped.push(...(await saveAttachmentsTx(tx, a, id, input.attachments, asksForDesign(values.answers))));
+    dropped.push(...(await saveFilesTx(tx, a, id, input, values.answers)));
     return id;
   }));
 }

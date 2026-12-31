@@ -27,7 +27,8 @@ export async function listDesignJobs(db: Db | Tx, of: { requestIds: string[] } |
     .leftJoin(communicationDesignWork, eq(communicationDesignWork.jobId, communicationJob.id))
     .where(and(eq(communicationJob.kind, "design"), which))
     .orderBy(asc(communicationJob.createdAt), asc(communicationJob.id));
-  const attachments = await listAttachments(db, rows.map((r) => r.request.id));
+  // The file to print (story 22.16) is never one of the design's.
+  const attachments = (await listAttachments(db, rows.map((r) => r.request.id))).filter((a) => a.spot !== "print");
   return rows.map(({ job, request, design }) => {
     const stored = design as DesignRow | null;
     const from = { what: request.what, audience: request.audience, onDate: request.onDate, answers: readAnswers(request.answers, request.onDate), attachments: attachments.filter((a) => a.requestId === request.id) as BriefFrom["attachments"] };

@@ -638,6 +638,13 @@
       "when": 1802400000000,
       "tag": "0098_what_we_gave",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1802500000000,
+      "tag": "0099_kinds_of_request",
+      "breakpoints": true
     }
   ]
 }
