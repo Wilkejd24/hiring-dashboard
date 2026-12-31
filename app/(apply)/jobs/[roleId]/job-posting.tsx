@@ -2,6 +2,7 @@ import Link from "@/components/controls/link";
 import { JobMarkdown } from "@/components/display/markdown";
 import { TURNSTILE_ACTION } from "@/data/access/public";
 import type { PublicRoleDetail } from "@/data/hiring/public-roles";
+import { profilePath } from "@/data/hiring/profile-link";
 import { employmentTypeLabel, formatApplyBy, formatDate, formatPay } from "@/data/hiring/model";
 import { ChevronLeft, Clock, MapPin } from "@/components/icons/icons";
 import { button } from "@/components/controls/styles";
@@ -65,6 +66,19 @@ export function JobPosting({ job, preview = false }: { job: PublicRoleDetail; pr
             <div className="mt-2 break-words" data-testid="job-description">
               <JobMarkdown source={job.publicDescription ?? ""} />
             </div>
+            {job.hasProfile ? (
+              <p className="mt-4">
+                <a
+                  href={profilePath(job.id)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-11 items-center font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4"
+                  data-testid="job-profile-link"
+                >
+                  Read the full candidate profile
+                </a>
+              </p>
+            ) : null}
           </section>
 
           {preview ? (

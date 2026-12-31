@@ -13,6 +13,7 @@ export type Listing = {
   payMin: string;
   payMax: string;
   payUnit: string;
+  profileFile: string;
 };
 
 export function read(formData: FormData): Listing {
@@ -29,6 +30,7 @@ export function read(formData: FormData): Listing {
     payMin: text("payMin"),
     payMax: text("payMax"),
     payUnit: text("payUnit"),
+    profileFile: text("profileFile"),
   };
 }
 

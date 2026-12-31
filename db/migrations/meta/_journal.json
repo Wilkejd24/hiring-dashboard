@@ -645,6 +645,13 @@
       "when": 1802500000000,
       "tag": "0099_kinds_of_request",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1798748220500,
+      "tag": "0100_role_profile_file",
+      "breakpoints": true
     }
   ]
 }

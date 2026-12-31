@@ -10,6 +10,7 @@ import { DescriptionEditor, FormattingHelp } from "./description-editor";
 import { useReportDirty, useStepSaver } from "./setup-steps";
 import { payText, read, snapshot, type Listing } from "./listing-values";
 import { JobListingFields } from "./job-listing-fields";
+import { CandidateProfileField } from "./candidate-profile-field";
 import { ApplyByAndPayFields } from "./apply-by-and-pay-fields";
 
 /**
@@ -21,6 +22,7 @@ import { ApplyByAndPayFields } from "./apply-by-and-pay-fields";
 export function OnlineApplicationsForm({
   role,
   roleSavedAt,
+  profileLink,
   suggestions = { departments: [], locations: [] },
   writtenHook = null,
 }: {
@@ -37,8 +39,11 @@ export function OnlineApplicationsForm({
     payMin: number | null;
     payMax: number | null;
     payUnit: string | null;
+    profileFile: string | null;
   };
   roleSavedAt: number;
+  /** The permanent address that forwards to the candidate profile file. */
+  profileLink: string;
   /** The AI-written line `/jobs` shows while the hook field is empty. */
   writtenHook?: string | null;
   /** E11-REQ-05: values already used on roles, offered as suggestions. */
@@ -57,6 +62,7 @@ export function OnlineApplicationsForm({
     payMin: payText(role.payMin),
     payMax: payText(role.payMax),
     payUnit: role.payUnit ?? "",
+    profileFile: role.profileFile ?? "",
   };
   const savedRef = useRef(JSON.stringify(initial));
   // The fields' starting values; a restore or discard swaps them and remounts the fields (`generation`).
@@ -146,6 +152,8 @@ export function OnlineApplicationsForm({
       <JobListingFields values={values} fields={fields} describedBy={describedBy} suggestions={suggestions} writtenHook={writtenHook} />
 
       <ApplyByAndPayFields values={values} fields={fields} describedBy={describedBy} />
+
+      <CandidateProfileField values={values} fields={fields} permanentLink={profileLink} />
 
       <label htmlFor="role-public-description" className="mb-1 mt-4 block text-sm font-semibold">
         Public description
