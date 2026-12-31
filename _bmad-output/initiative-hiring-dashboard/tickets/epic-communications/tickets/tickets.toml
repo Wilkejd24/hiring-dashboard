@@ -29,3 +29,13 @@ verify = "Open the request for the monthly calendar template and draft the brief
 after = [14]
 risk = "high"
 size = "L"
+
+[[entry]]
+id = 16
+type = "story"
+title = "A request starts with its kind"
+description = "New request opens on a table of eight kinds: graphic design, promotion, sign-up, video, printing, website change, big event, something else. Picking one asks only its questions; more kinds can be added to the same request. Printing is new, also as part of a design. A design request now fills every question of the design team's own form. Requests from before keep their questions. Everything to know: story-pick-a-kind-first.md; the form itself: ux-request-form-2026-12/try-it.html."
+verify = "On a phone, ask for the monthly calendar as a Canva template, letter size, both sides: the brief has a size, says the text is not final and needs no stock photos. Ask for a Soup Supper's promotion and add a sign-up: one request, both parts. Ask for 150 printed flyers without a file: it asks for the file. Open and change a request from before: nothing new is asked."
+after = [15]
+risk = "high"
+size = "L"
