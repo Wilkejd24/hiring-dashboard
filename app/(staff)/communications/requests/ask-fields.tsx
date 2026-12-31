@@ -7,6 +7,8 @@ export const field = "flex min-w-0 flex-col gap-1.5";
 export const name = "text-sm font-semibold";
 export const quiet = "text-[13px] font-normal text-text-muted";
 export const tall = `${input} min-h-12 text-base`;
+/** A text box that grows with what is typed, then scrolls. A browser without field-sizing keeps the box as it was. */
+export const grows = "field-sizing-content supports-[field-sizing:content]:min-h-[4.125rem] supports-[field-sizing:content]:max-h-60";
 export const pill = "relative inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent";
 export const on = "border-accent bg-accent-soft text-accent";
 export const off = "border-border-strong bg-surface text-text";

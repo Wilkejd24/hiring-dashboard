@@ -126,6 +126,10 @@ test("a calendar template to its brief, and a change to one we have", async ({ b
   await shot(desk, "form-computer");
 
   await fillCalendar(phone);
+  // The boxes grow with what was typed, so none of it is out of sight.
+  for (const box of [/What changes each time/, /Tell us about it/]) {
+    expect(await phone.getByLabel(box).evaluate((t) => t.scrollHeight <= t.clientHeight)).toBe(true);
+  }
   await sound(phone);
   await shot(phone, "form-phone");
   await shot(phone, "form-phone-dark", "dark");

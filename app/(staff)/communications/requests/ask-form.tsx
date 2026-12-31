@@ -15,7 +15,7 @@ import { ErrorBox } from "@/components/forms/form-messages";
 import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { useSave } from "@/components/forms/use-save";
 import { changeRequestAction, sendRequestAction } from "./actions";
-import { field, name, off, on, over, pill, Problem, quiet, tall, type Change } from "./ask-fields";
+import { field, grows, name, off, on, over, pill, Problem, quiet, tall, type Change } from "./ask-fields";
 import { Ask } from "./ask-question";
 import { ExtraSpot, InspirationSpot, OneWeHaveSpot } from "./attach/form-spots";
 import { useAttachments } from "./attach/use-attachments";
@@ -212,7 +212,7 @@ export function AskForm({ today, deadlines, people, start, editing, event, attac
       {start.note ? (
         <label className={field}>
           <span className={name}>Your note</span>
-          <textarea className={textarea} rows={3} value={value.note} maxLength={REQUEST_NOTE_MAX} onChange={(e) => set("note", e.target.value)} />
+          <textarea className={`${textarea} ${grows}`} rows={3} value={value.note} maxLength={REQUEST_NOTE_MAX} onChange={(e) => set("note", e.target.value)} />
           <Problem text={fields.note} />
         </label>
       ) : null}
