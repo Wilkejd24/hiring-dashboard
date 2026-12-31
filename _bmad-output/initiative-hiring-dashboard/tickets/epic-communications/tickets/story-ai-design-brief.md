@@ -76,7 +76,7 @@ A designer needs to know what the piece is for, the one thing it must get across
 
 Write these parts:
 - job: what this is and why it is needed. One or two sentences.
-- goal: the one thing it should get across or make people do. One sentence. If the answers name several, choose the one they stress most.
+- goal: the one thing it should get across or make people do. One sentence. If the answers name several, choose the one they stress most. Empty if the answers do not say what it should do.
 - reader: how and where people will see it, and what they should feel. One or two sentences. The audience itself is added for you, so do not repeat it. Empty if the answers say nothing about this.
 - pieces: for each piece listed in the input, what the answers say about that piece. One or two sentences. Do not repeat the piece's name. Use an empty note when the answers say nothing particular about it. Use only the pieces listed.
 - look: what matters in the look, and why, if the answers say so. One sentence. The words they picked are added for you, so do not repeat them. Empty if there is nothing to add.
@@ -129,7 +129,7 @@ Effort "medium". Same model, key, client and 60 second limit as the other AI fil
 As job posts do (`data/hiring/role-posts-check.ts`): repair what is safe (em dashes, exclamation points, emoji, bold marks), then check. "The input" is everything sent.
 1. The shape, by schema. Each part up to 400 characters, a question up to 140 and ending in "?", at most three questions.
 2. No link, address, email, hashtag or markup.
-3. Every number in digits is in the input. A number word from two to twelve, "hundred" or "thousand" is in the input as a word or in digits.
+3. Every number in digits is in the input. A number word from two to twelve, "hundred" or "thousand" is in the input as a word or in digits, except in a question, where only digits are checked.
 4. Every month or weekday name is in the input.
 5. A word that starts with a capital, other than the first of a sentence and "I", is in the input. This catches made-up names and places.
 6. Text in quotation marks is in the input, letter for letter.
@@ -137,7 +137,7 @@ As job posts do (`data/hiring/role-posts-check.ts`): repair what is safe (em das
 8. Under 200 words without the questions.
 9. A question already answered is dropped, compared without case or punctuation.
 
-A miss is sent back once with its reason (`<fix_in_your_new_draft>`), if at least 8 seconds are left of the 60. After that: a bad `reader`, piece note, `look`, `avoid` or question is left out; a bad `job` or `goal` means the draft failed. The checks lower the risk and do not prove a sentence true, which is why a person reads it.
+A miss is sent back once with its reason (`<fix_in_your_new_draft>`), if at least 8 seconds are left of the 60. After that: a bad `goal`, `reader`, piece note, `look`, `avoid` or question is left out; a bad `job` means the draft failed. `goal` may be empty, as `reader` may. The checks lower the risk and do not prove a sentence true, which is why a person reads it.
 
 Nothing of the input or the answer is logged, only a code. Rows 3 to 7 can refuse a harmless sentence; that costs a sentence, never a wrong fact.
 

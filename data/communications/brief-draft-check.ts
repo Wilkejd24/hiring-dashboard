@@ -47,13 +47,13 @@ function capitals(text: string): string[] {
   );
 }
 
-/** Why a part can't be used, or null. */
-function missIn(name: string, text: string, max: number, source: Source): string | null {
+/** Why a part can't be used, or null. A question may count in words ("two sides"), but not in digits. */
+function missIn(name: string, text: string, max: number, source: Source, isQuestion: boolean): string | null {
   if (text.length > max) return `${name} is too long: keep it under ${max} characters.`;
   if (hasLinkOrMarkup(text) || MARKUP.test(text)) return `${name} has a link, address, hashtag or markup. Write plain words only.`;
   const number = digitsIn(text).find((n) => !source.digits.has(n));
   if (number) return `${name} has the number ${number}, which isn't in the input.`;
-  const counted = [...text.matchAll(NUMBER_WORD)].map((m) => m[1].toLowerCase()).find((w) => !has(source, w) && !source.digits.has(NUMBER_WORDS[w]));
+  const counted = [...(isQuestion ? [] : text.matchAll(NUMBER_WORD))].map((m) => m[1].toLowerCase()).find((w) => !has(source, w) && !source.digits.has(NUMBER_WORDS[w]));
   if (counted) return `${name} has the number "${counted}", which isn't in the input.`;
   const when = [...(text.match(WHEN) ?? []), ...(text.match(WHEN_CAPITAL) ?? [])].find((w) => !has(source, w));
   if (when) return `${name} names ${when}, which isn't in the input.`;
@@ -76,9 +76,9 @@ export function checkAnswer(answer: unknown, input: BriefInput): Checked {
   const got = isRecord(answer) ? answer : {};
   if (FIELDS.some((f) => !(f in got)) || Object.keys(got).some((k) => !FIELDS.includes(k))) reasons.push("The answer didn't match the format. Fill every field, and add no others.");
   /** A repaired part, or null with why not. */
-  const part = (name: string, value: unknown, max = PART_MAX, needed = false): string | null => {
+  const part = (name: string, value: unknown, { max = PART_MAX, needed = false, isQuestion = false } = {}): string | null => {
     const text = typeof value === "string" ? repairText(value) : null;
-    const miss = text === null || (needed && !text) ? `${name} is missing.` : missIn(name, text, max, source);
+    const miss = text === null || (needed && !text) ? `${name} is missing.` : missIn(name, text, max, source, isQuestion);
     if (miss) reasons.push(miss);
     return miss ? null : text;
   };
@@ -95,14 +95,14 @@ export function checkAnswer(answer: unknown, input: BriefInput): Checked {
     questions = got.questions.slice(0, QUESTIONS_MAX).flatMap((value) => {
       // One already answered is dropped, with nothing to say about it.
       if (typeof value === "string" && answered.has(same(value))) return [];
-      const text = part("A question", value, QUESTION_MAX, true);
+      const text = part("A question", value, { max: QUESTION_MAX, needed: true, isQuestion: true });
       if (text !== null && !text.endsWith("?")) reasons.push("Each question ends with a question mark.");
       return text?.endsWith("?") ? [text] : [];
     });
   }
   const checked = {
-    job: part("job", got.job, PART_MAX, true),
-    goal: part("goal", got.goal, PART_MAX, true),
+    job: part("job", got.job, { needed: true }),
+    goal: part("goal", got.goal),
     reader: part("reader", got.reader),
     notes,
     look: part("look", got.look),
@@ -117,15 +117,15 @@ export function checkAnswer(answer: unknown, input: BriefInput): Checked {
 
 /**
  * The parts to use from the last answer, each it got wrong taken from the one before where that was right, and what is
- * wrong in both left out. Null when there is no `job` or `goal`: the draft failed. Too long, the lesser parts go.
+ * wrong in both left out. Null when there is no `job`: the draft failed. Too long, the lesser parts go.
  */
 export function usableParts(last: Checked, before?: Checked): Parts | null {
-  const job = last.job ?? before?.job, goal = last.goal ?? before?.goal;
-  if (!job || !goal) return null;
+  const job = last.job ?? before?.job;
+  if (!job) return null;
   const names = new Set([...Object.keys(before?.notes ?? {}), ...Object.keys(last.notes)]);
   const parts: Parts = {
     job,
-    goal,
+    goal: last.goal ?? before?.goal ?? "",
     reader: last.reader ?? before?.reader ?? "",
     notes: Object.fromEntries([...names].map((n) => [n, last.notes[n] ?? before?.notes[n] ?? ""])),
     look: last.look ?? before?.look ?? "",
@@ -135,5 +135,6 @@ export function usableParts(last: Checked, before?: Checked): Parts | null {
   const long = () => wordCount([parts.job, parts.goal, parts.reader, parts.look, parts.avoid, ...Object.values(parts.notes)].join(" ")) >= WORDS_MAX;
   for (const key of ["avoid", "look", "reader"] as const) if (long()) parts[key] = "";
   for (const name of Object.keys(parts.notes).reverse()) if (long()) parts.notes[name] = "";
+  if (long()) parts.goal = "";
   return long() ? null : parts;
 }

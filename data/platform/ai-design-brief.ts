@@ -34,7 +34,7 @@ A designer needs to know what the piece is for, the one thing it must get across
 
 Write these parts:
 - job: what this is and why it is needed. One or two sentences.
-- goal: the one thing it should get across or make people do. One sentence. If the answers name several, choose the one they stress most.
+- goal: the one thing it should get across or make people do. One sentence. If the answers name several, choose the one they stress most. Empty if the answers do not say what it should do.
 - reader: how and where people will see it, and what they should feel. One or two sentences. The audience itself is added for you, so do not repeat it. Empty if the answers say nothing about this.
 - pieces: for each piece listed in the input, what the answers say about that piece. One or two sentences. Do not repeat the piece's name. Use an empty note when the answers say nothing particular about it. Use only the pieces listed.
 - look: what matters in the look, and why, if the answers say so. One sentence. The words they picked are added for you, so do not repeat them. Empty if there is nothing to add.

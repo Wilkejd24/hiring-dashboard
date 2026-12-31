@@ -41,16 +41,29 @@ describe("the checks", () => {
     expect(checkAnswer({ ...good, job: "We have two tables, red chairs and \"come as you are\". Come in March." }, input).reasons).toEqual([]);
   });
 
-  it.each(BAD)("refuse %s: repaired by the second try, left out, or failed", async (_name, words) => {
+  it.each(BAD)("refuse %s: repaired by the second try, left out, or failed", async (name, words) => {
+    // A question may count in words.
+    const counts = name === "a number word" || name === "hundreds";
     const repaired = service({ ...good, look: words }, good);
     expect((await writeParts(repaired, input)).look).toBe(good.look);
     expect(repaired.draftBrief).toHaveBeenCalledTimes(2);
     expect(repaired.draftBrief.mock.calls[1][2]).toBeTruthy();
 
-    const left = await writeParts(service({ ...good, look: words, reader: words, avoid: words, pieces: [{ piece: "Slides", note: words }], questions: [`${words}?`] }), input);
-    expect(left).toMatchObject({ job: good.job, goal: good.goal, look: "", reader: "", avoid: "", notes: { Slides: "" }, questions: [] });
+    const left = await writeParts(service({ ...good, goal: words, look: words, reader: words, avoid: words, pieces: [{ piece: "Slides", note: words }], questions: [`${words}?`] }), input);
+    expect(left).toMatchObject({ job: good.job, goal: "", look: "", reader: "", avoid: "", notes: { Slides: "" }, questions: counts ? [`${words}?`] : [] });
 
-    for (const part of ["job", "goal"] as const) await expect(writeParts(service({ ...good, [part]: words }), input)).rejects.toMatchObject({ code: "bad_draft" });
+    await expect(writeParts(service({ ...good, job: words }), input)).rejects.toMatchObject({ code: "bad_draft" });
+  });
+
+  it("let the goal be empty, without asking again", async () => {
+    const once = service({ ...good, goal: "" });
+    expect((await writeParts(once, input)).goal).toBe("");
+    expect(once.draftBrief).toHaveBeenCalledTimes(1);
+  });
+
+  it("let a question count in words, but not in digits", () => {
+    expect(checkAnswer({ ...good, questions: ["Does it need one side or two?"] }, input).reasons).toEqual([]);
+    expect(checkAnswer({ ...good, questions: ["Will 200 people come?"] }, input)).toMatchObject({ questions: [] });
   });
 
   it("repair what is safe without asking again", async () => {
