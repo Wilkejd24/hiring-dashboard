@@ -355,3 +355,5 @@ Checks: `hq/tools/specs-lanes.sh` runs named browser specs in two lanes, each wi
 2026-12-31: the other church's form arrived (a written map) and went to the design thread in full; 22.16 has started there. Its base: pick a type from a table with time frames, then only that type's questions. Open for the hiring manager: printing, website changes and event meetings as types (left out before), billing numbers, lead times.
 
 2026-12-31, hiring manager on 22.16: "We do printin, keep it simple like they do. Not billing account numbers. Don't worry so much about time frames, jsut on requests". Printing is in (replaces "no print jobs"), simple; no billing numbers; focus on what requests ask, not lead times. Still open: website changes and event meetings as types.
+
+2026-12-31: #399 (AI brief) merged as 707039ad, releasing. 22.16: the hiring manager wants to try the new form before it is built ("I'd like to test the from before we move forward"); the design thread makes a clickable page that sends nothing. No build until they have tried it and said yes.
