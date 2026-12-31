@@ -16,6 +16,7 @@ export const requestActions = (X: () => string): Record<string, () => unknown[]>
     markSentAction: () => [X(), "x", true],
     askForFactsAction: () => [X(), "x", "https://example.org"],
     checkFactsAction: () => [X(), "x", { right: true, note: "" }],
+    addPromotionAction: () => [X(), { level: 4, placeIds: [X()], when: "event", date: "", weeks: "" }],
     addJobAction: () => [X(), "design"],
     removeJobAction: () => [X()],
     addAttachmentsAction: () => [X(), [{ spot: "extra", link: "example.org", note: "" }]],
