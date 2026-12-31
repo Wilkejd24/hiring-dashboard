@@ -1,6 +1,9 @@
 import { addDays, isDay, weekdayOf } from "./days";
-import { type DeadlineKind, type Deadlines, type Season } from "./deadlines";
+import { type Deadlines, type Season } from "./deadlines";
+import { designKinds } from "./design-kinds";
+import { designQuestions } from "./design-questions";
 import type { RequestState, RequestStatus } from "./model";
+import { LINE_MAX, LINES_MAX, type Given, type ListKey, type Question, type RequestWhen, type TextKey } from "./question";
 
 /**
  * Stories 22.5 and 22.6: the one form everything starts from. The questions, their examples, how early to ask and what
@@ -16,59 +19,16 @@ export const JOB_KINDS = ["design", "signup", "video", "other"] as const;
 export type JobKind = (typeof JOB_KINDS)[number];
 export const JOB_NAMES: Record<JobKind, string> = { design: "Design", signup: "Sign-up", video: "Video", other: "Something else" };
 
-export type RequestWhen = "date" | "unsure" | "none";
-type Option = { id: string; label: string };
+export { LINE_MAX, LINES_MAX, type ListKey, type Question, type RequestWhen, type TextKey };
 
-export type TextKey =
-  | "why" | "action" | "cost" | "contact" | "tellFrom"
-  | "size" | "made" | "seen" | "words" | "dims" | "links" | "designBy" | "designWhy"
-  | "closes" | "spots" | "askThem"
-  | "videoKind" | "video" | "videoBy"
-  | "other" | "otherBy";
-export type ListKey = "used" | "look";
-
-export type Question = {
-  /** No longer asked (story 22.13). An answer already given is still read, shown and kept. */
-  retired?: boolean;
-  label: string;
-  /** After the label, in a lighter voice. */
-  aside?: string;
-  /** Under the label: how to think about it. */
-  hint?: string;
-  example?: string;
-  /** What to say when it is left empty. No line: it may be. */
-  needed?: string;
-  /** Asked only when there is no event date to work back from. */
-  noDate?: boolean;
-} & ({ kind: "line" | "lines" | "day" | "one"; key: TextKey; options?: Option[] } | { kind: "many"; key: ListKey; options: Option[]; most?: number });
-
-export const LINE_MAX = 200;
-export const LINES_MAX = 1000;
-
-const same = (...labels: string[]): Option[] => labels.map((label) => ({ id: label, label }));
-
-export const QUESTIONS: Record<Need, Question[]> = {
+/** Each need's questions but design's, which are in design-questions.ts. */
+const QUESTIONS: Record<Exclude<Need, "design">, Question[]> = {
   tell: [
     { kind: "lines", key: "why", label: "Why would someone want to come?", hint: "Say what they get out of it.", example: "A warm meal and an easy way to meet the people you sit near on Sunday.", needed: "Give one good reason." },
     { kind: "line", key: "action", label: "What is the one thing they should do?", example: "Sign up to bring a soup", needed: "Name one thing. If there are two, pick the first step." },
     { kind: "line", key: "cost", label: "What does it cost?", example: "Free" },
     { kind: "line", key: "contact", label: "Who can answer questions?", example: "Sam, at the front desk" },
     { kind: "day", key: "tellFrom", label: "When should we start telling people?", aside: "If you know" },
-  ],
-  design: [
-    {
-      kind: "one", key: "size", label: "What kind of job is it?", needed: "Pick the closest one.",
-      options: [{ id: "event", label: "One event or one piece" }, { id: "series", label: "A sermon series" }, { id: "shirts", label: "Shirts" }, { id: "booklet", label: "A booklet" }, { id: "big", label: "Something big, like Easter or VBS" }],
-    },
-    { kind: "lines", key: "made", label: "What do you need made?", hint: "List every piece now, so they all match.", example: "A slide, an invitation card and a picture for social.", needed: "List what you need made." },
-    { kind: "many", key: "used", label: "Where will it be used?", options: same("Slides", "Social", "Something printed", "A logo", "Not sure"), needed: "Pick at least one. “Not sure” is fine." },
-    { kind: "lines", key: "seen", label: "Who will see it, and what do you want them to feel or do?", example: "Neighbors who have never been here. Feel welcome, and come hungry.", needed: "Say who will see it and what it should do." },
-    { kind: "many", key: "look", label: "Which words fit the look?", aside: "Up to three", options: same("Warm", "Bold", "Peaceful", "Modern", "Playful", "Classic", "Simple", "Elegant"), most: 3 },
-    { kind: "lines", key: "words", label: "What exact words must be on it?", hint: "Keep it to one main message. Check names, dates and spelling.", example: "Soup Supper. February 21, 5:00 PM. Fellowship hall." },
-    { kind: "line", key: "dims", label: "What size?", aside: "If you know", example: "Poster, or 5 by 7 inches" },
-    { kind: "line", key: "links", label: "A link to something you like", aside: "If you have one", hint: "A picture, or something we made before. Say what you like about it.", example: "https://…  I like the colors", retired: true },
-    { kind: "day", key: "designBy", label: "When do you need it?", needed: "Choose a day.", noDate: true },
-    { kind: "line", key: "designWhy", label: "Why that day?", hint: "It helps us know what can move.", example: "New families start that Sunday", noDate: true },
   ],
   signup: [
     { kind: "day", key: "closes", label: "When does it close?" },
@@ -86,8 +46,12 @@ export const QUESTIONS: Record<Need, Question[]> = {
   ],
 };
 
-/** The questions of a need, given whether there is a day to work back from. */
-export const questionsFor = (need: Need, when: RequestWhen) => QUESTIONS[need].filter((q) => !q.noDate || when !== "date");
+/**
+ * What is asked of a need, given the answers so far and whether there is a day to work back from. The one rule for the
+ * form, the check on the server and the reading view.
+ */
+export const questionsFor = (need: Need, given: Given) =>
+  (need === "design" ? designQuestions(given) : QUESTIONS[need]).filter((q) => (!q.noDate || given.when !== "date") && (!q.asked || q.asked(given)));
 
 export type Answers = {
   needs: Need[];
@@ -121,17 +85,19 @@ export function cleanAnswers(input: unknown, when: RequestWhen): { answers: Answ
     answers[key] = line(from[key]);
     if (answers[key].length > LINE_MAX) problems[key] = `Keep this under ${LINE_MAX} characters.`;
   }
+  const given: Given = { when, text: from.text ?? {}, lists: from.lists ?? {} };
   for (const need of needs)
-    for (const q of questionsFor(need, when)) {
+    for (const q of questionsFor(need, given)) {
       if (q.kind === "many") {
-        const given = from.lists?.[q.key];
-        const picked = q.options.map((o) => o.id).filter((id) => Array.isArray(given) && given.includes(id));
+        const sent = given.lists[q.key];
+        const found = q.options.filter((o) => Array.isArray(sent) && sent.includes(o.id));
+        const picked = (found.some((o) => o.alone) ? found.filter((o) => o.alone) : found).map((o) => o.id);
         if (q.most && picked.length > q.most) problems[q.key] = `Pick up to ${q.most}.`;
         if (picked.length > 0) answers.lists[q.key] = picked;
         else if (q.needed) problems[q.key] = q.needed;
         continue;
       }
-      const value = line(from.text?.[q.key]);
+      const value = line(given.text[q.key]) || (q.fallback ?? "");
       const max = q.kind === "lines" ? LINES_MAX : LINE_MAX;
       if (!value) {
         // With no date settled, a day to have it by is only a help.
@@ -148,9 +114,9 @@ export function cleanAnswers(input: unknown, when: RequestWhen): { answers: Answ
 
 /** One need's answers in words, for whoever reads the request. Empty ones are left out. */
 export function told(need: Need, answers: Answers, dayWords: (day: string) => string): { label: string; words: string }[] {
-  return questionsFor(need, answers.when).flatMap((q) => {
+  return questionsFor(need, answers).flatMap((q) => {
     if (q.kind === "many") {
-      const picked = answers.lists[q.key] ?? [];
+      const picked = (answers.lists[q.key] ?? []).map((id) => q.options.find((o) => o.id === id)?.label ?? id);
       return picked.length > 0 ? [{ label: q.label, words: picked.join(", ") }] : [];
     }
     const value = answers.text[q.key];
@@ -161,10 +127,8 @@ export function told(need: Need, answers: Answers, dayWords: (day: string) => st
 
 /* How early to ask, by the church's own times (deadlines.ts). */
 
-const DESIGN_KINDS: Record<string, DeadlineKind> = { event: "event", series: "series", shirts: "shirts", booklet: "booklet", big: "big" };
-
 export function weeksFor(need: Need, answers: Answers, { weeks }: Deadlines): number {
-  if (need === "design") return weeks[DESIGN_KINDS[answers.text.size ?? "event"] ?? "event"];
+  if (need === "design") return Math.max(...designKinds(answers).map((kind) => weeks[kind]));
   if (need === "video") return weeks[answers.text.videoKind === "long" ? "long" : "short"];
   return need === "signup" ? weeks.signup : weeks.tell;
 }

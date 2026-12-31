@@ -6,8 +6,8 @@ import { noticeFor, readyBy, tellFrom, type Answers, type Need } from "@/data/co
 export function HowEarly({ need, answers, date, today, deadlines }: { need: Need; answers: Answers; date: string | null; today: string; deadlines: Deadlines }) {
   const notice = noticeFor(need, answers, date, today, deadlines);
   if (!notice) return null;
-  // Before a kind is picked there is no telling how long it takes.
-  if ((need === "design" && !answers.text.size) || (need === "video" && !answers.text.videoKind)) return null;
+  // Before it is said what to make there is no telling how long it takes.
+  if ((need === "design" && !answers.text.size && !answers.lists.pieces?.length) || (need === "video" && !answers.text.videoKind)) return null;
   if (notice.late) {
     return (
       <p role="status" className="m-0 rounded-(--radius) bg-warning-bg px-4 py-3 text-sm text-warning-text" data-testid="how-early">

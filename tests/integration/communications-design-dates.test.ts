@@ -1,6 +1,7 @@
 // Stories 22.2 and 22.7: the design team's working days, and a brief from what the asker wrote. Every event is made up.
 import { describe, expect, it } from "vitest";
 import { addWorkdays, designDates, designNow, fillBrief, touchedBy, waitsForDesign, type DesignStored } from "@/data/communications/design";
+import type { DesignKind } from "@/data/communications/design-pieces";
 import { blankAnswers, type Answers } from "@/data/communications/request";
 
 const answers = (over: Partial<Answers> = {}): Answers => ({ ...blankAnswers(), needs: ["design"], time: "5:00 PM", place: "Fellowship hall", ...over });
@@ -20,7 +21,7 @@ describe("working days", () => {
   });
 
   it("are more for a bigger job", () => {
-    const send = (size: string) => designDates("2027-04-30", "2027-01-04", size).sendBy;
+    const send = (kind: DesignKind) => designDates("2027-04-30", "2027-01-04", [kind]).sendBy;
     expect([send("event"), send("shirts"), send("series"), send("booklet"), send("big")]).toEqual(["2027-04-23", "2027-04-23", "2027-04-16", "2027-04-02", "2027-03-26"]);
   });
 

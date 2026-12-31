@@ -27,7 +27,7 @@ export const FILES = {
   program: () => head("MZ\u0090\u0000"),
 };
 
-export const DESIGN: Answers = { ...blankAnswers(), needs: ["design"], text: { size: "event", made: "A slide", seen: "Neighbors" }, lists: { used: ["Slides"] } };
+export const DESIGN: Answers = { ...blankAnswers(), needs: ["design"], text: { about: "Neighbors" }, lists: { pieces: ["slides"] } };
 export const ask = (over: Partial<RequestInput> = {}): RequestInput => ({ what: "Soup Supper", audience: "Families", when: "date", date: "2027-03-14", note: "", answers: DESIGN, askedBy: "", ...over });
 
 export type People = { admin: UserActor; lead: UserActor; sam: UserActor; riley: UserActor; jo: UserActor };

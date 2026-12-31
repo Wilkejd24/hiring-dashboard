@@ -44,15 +44,15 @@ describe("the form", () => {
   it("asks only what goes with what was picked, and keeps only that", async () => {
     expect(await withAnswers({})).toMatchObject({ error: { fields: { needs: expect.any(String) } } });
     const missing = await withAnswers({ needs: ["tell", "design", "video"] });
-    expect(Object.keys((missing as { error: { fields: object } }).error.fields).sort()).toEqual(["action", "made", "seen", "size", "used", "video", "videoKind", "why"]);
-    const id = await sent(sam, { answers: { ...TELL, text: { ...TELL.text, made: "Not asked for", tellFrom: "2027-02-20" }, lists: { used: ["Slides"] } } });
+    expect(Object.keys((missing as { error: { fields: object } }).error.fields).sort()).toEqual(["about", "action", "pieces", "video", "videoKind", "why"]);
+    const id = await sent(sam, { answers: { ...TELL, text: { ...TELL.text, about: "Not asked for", tellFrom: "2027-02-20" }, lists: { pieces: ["slides"] } } });
     const kept = (await own(id)).answers;
     expect(kept).toMatchObject({ needs: ["tell"], time: "5:00 PM", place: "Parking lot", text: { why: "Free candy", tellFrom: "2027-02-20" }, lists: {} });
-    expect(kept.text).not.toHaveProperty("made");
+    expect(kept.text).not.toHaveProperty("about");
   });
 
   it("asks for a day of its own only when there is no event, and for up to three words", async () => {
-    const sign: Partial<Answers> = { needs: ["design"], text: { size: "event", made: "A sign", seen: "New families" }, lists: { used: ["Something printed"] } };
+    const sign: Partial<Answers> = { needs: ["design"], text: { about: "New families" }, lists: { pieces: ["sign"] } };
     expect(await withAnswers(sign, { when: "none", date: "" })).toMatchObject({ error: { fields: { designBy: expect.any(String) } } });
     expect(await withAnswers(sign, { when: "unsure", date: "" })).toMatchObject({ ok: true });
     expect(await withAnswers({ ...sign, lists: { ...sign.lists, look: ["Warm", "Bold", "Modern", "Simple"] } })).toMatchObject({ error: { fields: { look: expect.any(String) } } });

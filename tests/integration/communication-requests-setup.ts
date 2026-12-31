@@ -28,8 +28,8 @@ export const TELL: Answers = { ...blankAnswers(), needs: ["tell"], time: "5:00 P
 export const ALL: Answers = {
   ...TELL,
   needs: ["tell", "design", "signup"],
-  text: { ...TELL.text, size: "event", made: "A slide and a flyer", seen: "Neighbors, feel welcome", askThem: "Name" },
-  lists: { used: ["Slides"], look: ["Warm"] },
+  text: { ...TELL.text, about: "Neighbors, feel welcome", askThem: "Name" },
+  lists: { pieces: ["slides", "flyer"], look: ["Warm"] },
 };
 
 export const ask = (over: Partial<RequestInput> = {}): RequestInput => ({ what: "Trunk or Treat", audience: "Families", when: "date", date: "2027-03-14", note: "Bring candy", answers: TELL, askedBy: "", ...over });
