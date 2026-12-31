@@ -6,6 +6,7 @@ import { publicHref } from "@/data/core/addresses";
 import { churchDate } from "@/data/core/church-date";
 import { CARD_PHOTOS } from "@/data/hiring/card-photos";
 import { applyByPassed, employmentTypeLabel, formatDate, formatPay, isListed, roleStatusLabel } from "@/data/hiring/model";
+import { profilePath } from "@/data/hiring/profile-link";
 import { OnlineApplicationsForm } from "./online-applications-form";
 
 export function OnlineApplicationsSection({
@@ -43,6 +44,7 @@ export function OnlineApplicationsSection({
       {editable ? (
         <OnlineApplicationsForm
           roleSavedAt={roleSavedAt}
+          profileLink={publicHref(profilePath(role.id))}
           role={{
             id: role.id,
             publicDescription: role.publicDescription,
@@ -56,6 +58,7 @@ export function OnlineApplicationsSection({
             payMin: role.payMin,
             payMax: role.payMax,
             payUnit: role.payUnit,
+            profileFile: role.profileFile,
           }}
           suggestions={suggestions}
           writtenHook={writtenHook}
@@ -78,6 +81,8 @@ export function OnlineApplicationsSection({
           <dd>{formatDate(role.applyBy) ?? <span className="text-text-muted">Not set</span>}</dd>
           <dt className="eyebrow">Pay</dt>
           <dd>{formatPay({ min: role.payMin, max: role.payMax, unit: role.payUnit }) ?? <span className="text-text-muted">Not set</span>}</dd>
+          <dt className="eyebrow">Candidate profile</dt>
+          <dd className="min-w-0 break-words">{role.profileFile ? publicHref(profilePath(role.id)) : <span className="text-text-muted">Not set</span>}</dd>
           <dt className="eyebrow">Public description</dt>
           <dd className="min-w-0">{role.publicDescription ? <JobMarkdown source={role.publicDescription} /> : <span className="text-text-muted">None</span>}</dd>
         </dl>

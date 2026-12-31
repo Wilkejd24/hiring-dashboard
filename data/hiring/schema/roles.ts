@@ -62,6 +62,8 @@ export const role = pgTable(
     payMin: numeric("pay_min", { precision: 10, scale: 2, mode: "number" }),
     payMax: numeric("pay_max", { precision: 10, scale: 2, mode: "number" }),
     payUnit: text("pay_unit"),
+    /** Where the role's candidate profile file is kept (a web address). `/jobs/<id>/profile` forwards to it, so that link never changes. */
+    profileFile: text("profile_file"),
     /** Epic 16 story 2: the role's hiring lead, a staff account. */
     hiringLeadId: uuid("hiring_lead_id").references(() => user.id),
     /** Epic 16 story 2: "Only the hiring lead, team and admins can see this role" (data/access/role-limit.ts). */

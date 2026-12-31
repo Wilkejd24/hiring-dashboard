@@ -47,6 +47,8 @@ export type RoleSummary = {
   payMin: number | null;
   payMax: number | null;
   payUnit: string | null;
+  /** Where the candidate profile file is kept; `/jobs/<id>/profile` forwards to it. */
+  profileFile: string | null;
 };
 
 export type SetupVersionSummary = { id: string; version: number; definition: SetupDefinition; lockedAt: Date | null };
@@ -91,6 +93,7 @@ export const summaryColumns = {
   payMin: schema.role.payMin,
   payMax: schema.role.payMax,
   payUnit: schema.role.payUnit,
+  profileFile: schema.role.profileFile,
 };
 
 function roleWithOpened(tx: Tx) {
