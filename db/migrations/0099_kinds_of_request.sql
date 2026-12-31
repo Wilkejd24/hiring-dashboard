@@ -1,0 +1,4 @@
+ALTER TABLE "communication_job" DROP CONSTRAINT "communication_job_kind_allowed";--> statement-breakpoint
+ALTER TABLE "communication_attachment" DROP CONSTRAINT "communication_attachment_spot_allowed";--> statement-breakpoint
+ALTER TABLE "communication_job" ADD CONSTRAINT "communication_job_kind_allowed" CHECK ("communication_job"."kind" in ('design', 'print', 'signup', 'video', 'web', 'event', 'other'));--> statement-breakpoint
+ALTER TABLE "communication_attachment" ADD CONSTRAINT "communication_attachment_spot_allowed" CHECK ("communication_attachment"."spot" in ('inspiration', 'extra', 'print'));

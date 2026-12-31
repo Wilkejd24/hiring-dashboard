@@ -2,9 +2,9 @@
 
 import { describe, expect, it } from "vitest";
 import { AccessRefusedError } from "@/data/access";
+import { changeRequest, sendRequest, takeBackRequest } from "@/data/access/communications-asking";
 import {
   ALREADY_ANSWERED,
-  changeRequest,
   declineRequest,
   getAskForm,
   listMyRequests,
@@ -12,8 +12,6 @@ import {
   markAnswersSeen,
   REQUEST_CHANGED,
   REQUEST_GONE,
-  sendRequest,
-  takeBackRequest,
 } from "@/data/access/communications-requests";
 import { listWaitingRequests } from "@/data/access/communications-waiting";
 import { getItem } from "@/data/access/communications";

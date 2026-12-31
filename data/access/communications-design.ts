@@ -17,7 +17,7 @@ import {
 } from "@/data/communications/design";
 import { REQUEST_NOTE_MAX } from "@/data/communications/model";
 import { readDesignUrl, readItem } from "@/data/communications/plan";
-import { blankAnswers, JOB_KINDS, LINES_MAX, type JobKind } from "@/data/communications/request";
+import { blankAnswers, JOB_KINDS, LINES_MAX, readAnswers, type JobKind } from "@/data/communications/request";
 import { findJob, listDraftsToCheck, lockRequestTx, requestForItem, type RequestRow } from "@/data/communications/request-queries";
 import { communicationDesignWork, communicationJob, communicationRequest } from "@/data/communications/schema";
 import { listDesignJobs, stepOf, type DesignJobNow } from "@/data/communications/work";
@@ -81,7 +81,7 @@ async function asksAbout(tx: Tx, askerId: string) {
 
 /** `sentAt`: null unless it is with the design team; "" for one sent before attachments, so all of them came after. */
 async function filesOf(tx: Tx, requestId: string, sentAt: string | null) {
-  const rows = await listAttachments(tx, [requestId]);
+  const rows = (await listAttachments(tx, [requestId])).filter((r) => r.spot !== "print");
   return { count: rows.filter((r) => r.storageKey).length, addedSince: sentAt === null ? 0 : rows.filter((r) => !sentAt || r.createdAt > new Date(sentAt)).length };
 }
 
@@ -198,7 +198,9 @@ export async function addJob(actor: Actor | null, requestId: string, kind: JobKi
   return change(actor, MANAGE, "communication_request.job_added", async (tx, a) => {
     const row = isId(requestId) ? await lockRequestTx(tx, requestId) : null;
     if (!row) throw gone();
-    if (!JOB_KINDS.includes(kind) || row.state !== "accepted") throw changed();
+    // A meeting is only for a big event.
+    const fits = JOB_KINDS.includes(kind) && (kind !== "event" || readAnswers(row.answers, row.onDate).needs.includes("event"));
+    if (!fits || row.state !== "accepted") throw changed();
     const added = await tx.insert(communicationJob).values({ id: uuidv7(), requestId, kind, ownerId: a.userId }).onConflictDoNothing().returning({ id: communicationJob.id });
     if (added.length === 0) throw changed();
     return requestId;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Lightbulb, Paperclip, Plus } from "@/components/icons/icons";
+import { Lightbulb, Paperclip, Plus, Printer } from "@/components/icons/icons";
 import { button } from "@/components/controls/styles";
 import { SPOTS, type Spot } from "@/data/communications/attachment-kinds";
 import { SPOT_NAMES, type ShownAttachment } from "@/data/communications/attachment-model";
@@ -11,13 +11,14 @@ import { AttachmentRow } from "./attachment-row";
 const LOOK = {
   inspiration: { Icon: Lightbulb, add: "Add inspiration" },
   extra: { Icon: Paperclip, add: "Add an attachment" },
+  print: { Icon: Printer, add: "Add the file to print" },
 };
 
-/** Story 22.13: the two lists on a request. `design`: design was asked for, so inspiration has a place. */
-export function AttachmentLists({ requestId, items, canAttach, design }: { requestId: string; items: ShownAttachment[]; canAttach: boolean; design: boolean }) {
+/** Story 22.13: the lists on a request. `design` and `print`: asked for, so their own spot has a place. */
+export function AttachmentLists({ requestId, items, canAttach, design, print }: { requestId: string; items: ShownAttachment[]; canAttach: boolean; design: boolean; print: boolean }) {
   return SPOTS.map((spot) => {
     const mine = items.filter((a) => a.spot === spot);
-    const offered = canAttach && (spot === "extra" || design);
+    const offered = canAttach && (spot === "extra" || (spot === "print" ? print : design));
     return mine.length > 0 || offered ? <SpotList key={spot} requestId={requestId} spot={spot} items={mine} offered={offered} /> : null;
   });
 }

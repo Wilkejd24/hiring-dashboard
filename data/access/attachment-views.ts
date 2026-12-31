@@ -10,7 +10,7 @@ import type { UserActor } from "./index";
 
 /** Story 22.13: a request's attachments as one person sees them. The caller has decided they may see the request. */
 export async function shownAttachmentsTx(tx: Tx, a: UserActor, viewer: RequestViewer, request: RequestRow): Promise<ShownAttachment[]> {
-  const rows = await listAttachments(tx, [request.id]);
+  const rows = (await listAttachments(tx, [request.id])).filter((r) => r.spot !== "print" || viewer.printFile);
   const names = new Map<string, string>();
   for (const by of new Set(rows.map((r) => r.addedBy))) names.set(by, by === a.userId ? "you" : await askerName(tx, by));
   const sentOn = churchDate(request.createdAt);

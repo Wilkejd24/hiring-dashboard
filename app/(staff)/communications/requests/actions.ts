@@ -1,10 +1,13 @@
 "use server";
 
+import { addPromotion } from "@/data/access/communications-promote";
+import type { PlanInput } from "@/data/access/request-to-plan";
 import { revalidatePath } from "next/cache";
 import { actorFromSession, isAccessRefused } from "@/data/access";
 import { discardUpload } from "@/data/access/attachment-uploads";
 import { addAttachments, removeAttachment } from "@/data/access/communications-attachments";
-import { changeRequest, declineRequest, markAnswersSeen, sendRequest, takeBackRequest } from "@/data/access/communications-requests";
+import { changeRequest, sendRequest, takeBackRequest } from "@/data/access/communications-asking";
+import { declineRequest, markAnswersSeen } from "@/data/access/communications-requests";
 import { sayYes, setJobDone, type YesInput } from "@/data/access/communications-answers";
 import { askAfterYes, askTheAsker, settleChange, writeBack } from "@/data/access/communications-talk";
 import { addJob, askForFacts, checkFacts, markSent, removeJob } from "@/data/access/communications-design";
@@ -105,6 +108,10 @@ export async function checkFactsAction(jobId: string, version: string, input: { 
 
 export async function addJobAction(requestId: string, kind: JobKind) {
   return run((actor) => addJob(actor, requestId, kind));
+}
+
+export async function addPromotionAction(requestId: string, input: PlanInput) {
+  return run((actor) => addPromotion(actor, requestId, input));
 }
 
 export async function removeJobAction(jobId: string) {

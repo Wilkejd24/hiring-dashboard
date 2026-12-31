@@ -39,7 +39,7 @@ Write these parts:
 - pieces: for each piece listed in the input, what the answers say about that piece. One or two sentences. Do not repeat the piece's name. Use an empty note when the answers say nothing particular about it. Use only the pieces listed.
 - look: what matters in the look, and why, if the answers say so. One sentence. The words they picked are added for you, so do not repeat them. Empty if there is nothing to add.
 - avoid: what the answers say they do not want. Empty if they do not say.
-- questions: up to three short questions a designer would need answered and the input does not answer. Ask first about what would stop or change the design: missing words, what goes on a second side, how much has to fit, which logo or colors to use. Never ask about the title, the date, time, place, due date or deadline: those are given separately. Never ask what the input already says, or what was asked before. An empty list is fine.
+- questions: up to three short questions a designer would need answered and the input does not answer. Ask first about what would stop or change the design: missing words, what goes on a second side, how much has to fit, which logo or colors to use. Never ask about the title, the date, time, place, due date or deadline, or about whether the words are final, photos, printing or paper: those are given separately. Never ask what the input already says, or what was asked before. An empty list is fine.
 
 Rules:
 - Use only what is in the input. Never add a fact, date, time, number, name, place, size, color, typeface, slogan or idea for the design. If something is missing, leave it out, and ask about it if it matters.

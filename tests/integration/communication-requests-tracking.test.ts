@@ -3,7 +3,8 @@
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { AccessRefusedError } from "@/data/access";
-import { changeRequest, countRequestsForMenu, getAskForm, listUnseenAnswers, markAnswersSeen } from "@/data/access/communications-requests";
+import { changeRequest } from "@/data/access/communications-asking";
+import { countRequestsForMenu, getAskForm, listUnseenAnswers, markAnswersSeen } from "@/data/access/communications-requests";
 import { listWaitingRequests } from "@/data/access/communications-waiting";
 import { getRequest, listAllJobs, listDoneThisMonth, listMyJobs, setJobDone } from "@/data/access/communications-answers";
 import { askTheAsker, writeBack } from "@/data/access/communications-talk";

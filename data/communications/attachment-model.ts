@@ -16,7 +16,7 @@ export const BAD_LINK = "Paste the whole link, starting with https://";
 export const SPOT_FULL = `Up to ${PER_SPOT} here, links counted.`;
 export const FILE_GONE = "This file isn't here any more. Remove it and add it again.";
 
-export const SPOT_NAMES: Record<Spot, string> = { inspiration: "Inspiration", extra: "Additional attachments" };
+export const SPOT_NAMES: Record<Spot, string> = { inspiration: "Inspiration", extra: "Additional attachments", print: "The file to print" };
 
 /** A link as it is kept, or null when it is not one: `http` or `https`, no spaces; a bare address gets `https://`. */
 export function cleanLink(value: unknown): string | null {

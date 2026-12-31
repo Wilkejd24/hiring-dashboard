@@ -162,9 +162,12 @@ test("the calendar shows what is happening, what goes out for it, and what has n
   await card.getByRole("link", { name: /Plan it\s*: Parent night/ }).click();
   await expect(desk.getByRole("heading", { level: 1, name: "Parent night" })).toBeVisible();
   await expect(desk.getByTestId("from-event")).toHaveText("The name, date, time and place are filled in from Planning Center.");
+  // The table comes first, with what Planning Center knows already in.
+  await desk.waitForLoadState("networkidle");
+  await desk.getByTestId("kind-tell").click();
   await expect(desk.getByLabel("What is it for?")).toHaveValue("Parent night");
   await expect(desk.getByLabel("Where is it?")).toHaveValue("Room 12");
-  await expect(desk.getByLabel("Date", { exact: true })).not.toHaveValue("");
+  await expect(desk.getByLabel(/^Date/)).not.toHaveValue("");
   await expect(desk.getByTestId("need-tell")).toBeVisible();
   await a11y(desk);
   await shot(desk, "plan-it");
@@ -172,6 +175,7 @@ test("the calendar shows what is happening, what goes out for it, and what has n
   await desk.getByLabel("Who is it for?").fill("Parents");
   await desk.getByLabel(/Why would someone want to come/).fill("A free evening while the kids play");
   await desk.getByLabel(/one thing they should do/).fill("Sign up");
+  await desk.getByRole("checkbox", { name: "You choose" }).check();
   await desk.getByRole("button", { name: "Add request" }).click();
   await expect(desk).toHaveURL(/\/communications\/requests\/[0-9a-f-]{36}$/);
   await desk.goto("/communications/calendar");
