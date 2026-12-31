@@ -4,7 +4,7 @@ import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_BASE_URL, E2E_DATABASE_URL } from "../../playwright.config";
 import { openTab } from "./profile-tabs";
 import { signInToRoles as signIn } from "./sign-in-by-link";
-import { pdf, DOCX, EXE, PNG, fixtures } from "./documents-files";
+import { pdf, DOCX, ODT, EXE, PNG, fixtures } from "./documents-files";
 
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
 const HM_EMAIL = "dora.manager@example.org";
@@ -120,7 +120,7 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   await refused.getByRole("button", { name: "Dismiss" }).click();
   await expect(refused).toHaveCount(0);
 
-  // E02-REQ-18: the viewer: a PDF in a frame, Word without preview, an image; arrow keys and Esc.
+  // E02-REQ-18: the viewer: a PDF in a frame, Word drawn in its frame, an image; arrow keys and Esc.
   await card.getByRole("button", { name: "Resume.pdf", exact: true }).click();
   const viewer = hm.getByTestId("document-viewer");
   await expect(viewer).toBeVisible();
@@ -145,7 +145,7 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   await card.getByRole("button", { name: "Resume.pdf", exact: true }).click();
   await hm.keyboard.press("ArrowRight");
   await expect(viewer.getByTestId("viewer-position")).toContainText("2 of 4");
-  await expect(viewer.getByTestId("viewer-no-preview")).toContainText("Preview isn't available for this file type.");
+  await expect(viewer.frameLocator('[data-testid="word-frame"]').locator("body")).toContainText("A made-up cover letter.");
   await hm.keyboard.press("ArrowRight");
   await hm.keyboard.press("ArrowRight");
   await expect(viewer.getByTestId("viewer-position")).toContainText("4 of 4");
@@ -193,15 +193,19 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   // Replace: choose a file, confirm; the new one takes its place and history says so.
   await hm.goto(`${samUrl}?tab=application`);
   const [chooser] = await Promise.all([hm.waitForEvent("filechooser"), card.getByRole("button", { name: "Replace Reference.pdf" }).click()]);
-  await chooser.setFiles({ name: "Reference v2.pdf", mimeType: "application/pdf", buffer: pdf("reference two") });
+  await chooser.setFiles({ name: "Reference v2.odt", mimeType: "application/vnd.oasis.opendocument.text", buffer: ODT });
   const replace = hm.getByTestId("replace-document-dialog");
   await expect(replace.getByRole("heading", { name: "Replace Reference.pdf?" })).toBeVisible();
   await replace.getByRole("button", { name: "Replace", exact: true }).click();
-  await expect(card.getByRole("button", { name: "Reference v2.pdf", exact: true })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Reference v2.odt", exact: true })).toBeVisible();
   await expect(card.getByRole("button", { name: "Reference.pdf", exact: true })).toHaveCount(0);
   await expect(card.getByTestId("document-row")).toHaveCount(4);
+  // Story "A Word resume opens in the portal": OpenDocument (like .doc and text) still has no preview.
+  await card.getByRole("button", { name: "Reference v2.odt", exact: true }).click();
+  await expect(viewer.getByTestId("viewer-no-preview")).toContainText("Preview isn't available for this file type.");
+  await hm.keyboard.press("Escape");
   await openTab(hm, "Activity");
-  await expect(hm.getByTestId("activity")).toContainText("replaced Reference.pdf with Reference v2.pdf");
+  await expect(hm.getByTestId("activity")).toContainText("replaced Reference.pdf with Reference v2.odt");
   await openTab(hm, "Overview");
   await expect(hm.getByTestId("overview-document").getByRole("button", { name: /^Replace/ })).toBeVisible();
   await hm.goto(roleUrl);
@@ -231,8 +235,8 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   await expect(ianCard.getByRole("button", { name: "Upload" })).toHaveCount(0);
   await expect(ianCard.getByTestId("drop-target")).toHaveCount(0);
   await expect(ianCard.getByRole("button", { name: /^(Remove|Replace)/ })).toHaveCount(0);
-  const [ianDownload] = await Promise.all([ian.waitForEvent("download"), ianCard.getByRole("button", { name: "Download Reference v2.pdf" }).click()]);
-  expect(ianDownload.suggestedFilename()).toBe("Reference v2.pdf");
+  const [ianDownload] = await Promise.all([ian.waitForEvent("download"), ianCard.getByRole("button", { name: "Download Reference v2.odt" }).click()]);
+  expect(ianDownload.suggestedFilename()).toBe("Reference v2.odt");
   const applicationId = samUrl.split("/").pop()!;
   const attempt = await ian.request.post(`/applications/${applicationId}/documents`, {
     headers: { origin: E2E_BASE_URL },

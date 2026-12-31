@@ -94,3 +94,13 @@ hitl = false
 risk = "low"
 references = ["design — docs/brand/DESIGN.md (App typography (staff app))", "design — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/mockups/typography-options.html (option A)", "design — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/EXPERIENCE.md (Component patterns, Voice and microcopy)"]
 refine = true
+
+[[entry]]
+id = 7
+type = "story"
+title = "A Word resume opens in the portal"
+description = "A .docx shows in the viewer, on the candidate's page and on Review, safely, without downloading."
+verify = "Open a candidate with a Word resume: it reads on the page and on a phone."
+hitl = false
+risk = "medium"
+file = "story-word-resumes.md"

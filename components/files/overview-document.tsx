@@ -2,11 +2,12 @@
 
 import { Card } from "@/components/display/card";
 import { useEffect, useState } from "react";
-import { formatFileSize } from "@/data/core/document-types";
+import { formatFileSize, isWordPreview } from "@/data/core/document-types";
 import { secondaryButton } from "@/components/controls/styles";
 import { documentLinkAction } from "@/app/(staff)/roles/[roleId]/applications/[applicationId]/document-actions";
 import { DocumentViewer, type ViewerDocument } from "./document-viewer";
 import { AddResumeButton, ReplaceDocumentButton } from "./replace-document";
+import { WordDocument } from "./word-document";
 
 /** Downloads one document; returns what to tell the person when it fails. */
 export async function downloadDocument(doc: ViewerDocument): Promise<string | null> {
@@ -27,8 +28,8 @@ export async function downloadDocument(doc: ViewerDocument): Promise<string | nu
  * so a reviewer reads it from the first screen. Open uses the same viewer as
  * the Documents card; the rest of the documents are on the Application tab.
  */
-/** E07-REQ-114: a PDF shows inline from 1100px wide; the link is asked for only then. */
-function InlinePdf({ doc }: { doc: ViewerDocument }) {
+/** E07-REQ-114: a PDF or `.docx` shows inline from 1100px wide; the link is asked for only then. */
+function InlineResume({ doc, onDownload }: { doc: ViewerDocument; onDownload: () => void }) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     const wide = window.matchMedia("(min-width: 1100px)");
@@ -50,6 +51,16 @@ function InlinePdf({ doc }: { doc: ViewerDocument }) {
     };
   }, [doc.id, url]);
   if (!url) return null;
+  if (isWordPreview(doc.mediaType)) {
+    return (
+      <WordDocument
+        url={url}
+        fileName={doc.fileName}
+        onDownload={onDownload}
+        className="mt-3 hidden h-[min(80vh,900px)] min-h-[640px] w-full rounded-md border border-divider bg-porcelain min-[1100px]:flex"
+      />
+    );
+  }
   return (
     <iframe
       src={url}
@@ -108,7 +119,9 @@ export function OverviewDocument({
           {canManage ? <AddResumeButton applicationId={applicationId} className={secondaryButton} /> : null}
         </div>
       )}
-      {first && first.mediaType === "application/pdf" ? <InlinePdf doc={first} /> : null}
+      {first && (first.mediaType === "application/pdf" || isWordPreview(first.mediaType)) ? (
+        <InlineResume key={first.id} doc={first} onDownload={() => download(first)} />
+      ) : null}
       {error ? (
         <p role="alert" className="mt-2 border-l-4 border-clay pl-2 text-sm font-semibold">
           {error}
