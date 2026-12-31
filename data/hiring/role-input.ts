@@ -74,6 +74,8 @@ const profileFile = z.preprocess(
     .string()
     .max(PROFILE_FILE_MAX_LENGTH, { error: `Keep the link to ${PROFILE_FILE_MAX_LENGTH} characters or fewer.` })
     .refine(isHttpsLink, { error: PROFILE_FILE_MESSAGE })
+    // As a browser would write it: a response header takes no other letters.
+    .transform((v) => new URL(v).href)
     .nullable(),
 );
 

@@ -66,7 +66,8 @@ export function JobPosting({ job, preview = false }: { job: PublicRoleDetail; pr
             <div className="mt-2 break-words" data-testid="job-description">
               <JobMarkdown source={job.publicDescription ?? ""} />
             </div>
-            {job.hasProfile ? (
+            {job.hasProfile && preview ? <p className="mt-4 font-semibold text-text-muted">Read the full candidate profile (works once the role is listed)</p> : null}
+            {job.hasProfile && !preview ? (
               <p className="mt-4">
                 <a
                   href={profilePath(job.id)}
