@@ -28,6 +28,8 @@ describe("a role's candidate profile link", () => {
     const parse = (profileFile: string) => rolePublicSchema.safeParse({ ...PUBLIC, profileFile });
     expect(parse(`  ${FILE} `).data?.profileFile).toBe(FILE);
     expect(parse("   ").data?.profileFile).toBeNull();
+    // A header can't carry these letters, so they are stored the way a browser sends them.
+    expect(parse("https://files.example.org/perfil-año-“v1”.pdf").data?.profileFile).toBe("https://files.example.org/perfil-a%C3%B1o-%E2%80%9Cv1%E2%80%9D.pdf");
     for (const bad of ["http://files.example.org/a.pdf", "files.example.org/a.pdf", "javascript:alert(1)", "https://localhost/a.pdf", "https://user:pw@files.example.org/a.pdf", "https://files.example.org/a b.pdf", `https://files.example.org/${"a".repeat(500)}`]) {
       expect(parse(bad).success, bad).toBe(false);
     }

@@ -25,7 +25,7 @@ export function CandidateProfileField({ values, fields, permanentLink }: { value
       />
       <p id="role-profile-file-hint" className="mt-1 text-sm text-text-muted">
         Paste the link to the file, such as a PDF in Google Drive that anyone with the link can open. The job page then shows a link to it. Share this
-        link, which stays the same when you change the file: <span className="break-all font-semibold text-text" data-testid="profile-permanent-link">{permanentLink}</span>
+        link. It works while the role is listed, and stays the same when you change the file: <span className="break-all font-semibold text-text" data-testid="profile-permanent-link">{permanentLink}</span>
       </p>
       <FieldError id="role-profileFile-error" message={fields.profileFile} />
     </div>
