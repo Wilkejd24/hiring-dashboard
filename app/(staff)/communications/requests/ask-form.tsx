@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment } from "react";
 import { Calendar, ClipboardCheck, Ellipsis, Megaphone, Palette, Video } from "@/components/icons/icons";
 import Link from "@/components/controls/link";
 import { button, textarea } from "@/components/controls/styles";
@@ -12,41 +11,27 @@ import { AUDIENCE_MAX, REQUEST_NOTE_MAX, WHAT_MAX, type RequestInput } from "@/d
 import type { Deadlines } from "@/data/communications/deadlines";
 import { LINE_MAX, NEED_LABELS, NEEDS, questionsFor, type Answers, type RequestWhen } from "@/data/communications/request";
 import { ErrorBox } from "@/components/forms/form-messages";
-import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
-import { useSave } from "@/components/forms/use-save";
-import { changeRequestAction, sendRequestAction } from "./actions";
-import { field, grows, name, off, on, over, pill, Problem, quiet, tall, type Change } from "./ask-fields";
+import { field, grows, name, off, on, over, pill, Problem, quiet, tall } from "./ask-fields";
 import { Ask } from "./ask-question";
 import { ExtraSpot, InspirationSpot, OneWeHaveSpot } from "./attach/form-spots";
-import { useAttachments } from "./attach/use-attachments";
 import { HowEarly } from "./how-early";
-
-const noChange = () => () => {};
+import { useRequestForm } from "./use-request-form";
 
 const ICON = { tell: Megaphone, design: Palette, signup: ClipboardCheck, video: Video, other: Ellipsis } as const;
 
 /** The one form everything starts from: only what is picked asks more. */
 export function AskForm({ today, deadlines, people, start, editing, event, attached }: {
   attached?: ShownAttachment[]; today: string; deadlines: Deadlines; people: { id: string; name: string }[]; start: RequestInput; editing?: { id: string; stamp: string }; event?: { name: string; time: string; place: string } | null }) {
-  const router = useRouter();
-  const [value, setValue] = useState(start);
-  const { save, pending, error, fixed } = useSave();
-  const attachments = useAttachments(attached);
-  useUnsavedGuard(useChanged([value, attachments.holds]) && !pending, editing ? "Discard your changes to this request?" : "Discard this unsaved request?");
-  const [tries, setTries] = useState(0);
-  const form = useRef<HTMLFormElement>(null);
-  const set = <K extends keyof RequestInput>(key: K, v: RequestInput[K]) => {
-    fixed(key, ...(key === "when" ? ["date"] : []));
-    setValue((was) => ({ ...was, [key]: v }));
-  };
-  const answer: Change = (key, change) => {
-    fixed(key);
-    setValue((was) => ({ ...was, answers: { ...was.answers, ...change(was.answers) } }));
-  };
-  const fields = error?.fields ?? {};
-  const answers: Answers = { ...value.answers, when: value.when };
-  const date = value.when === "date" && isDay(value.date) ? value.date : null;
   const handles = people.length > 0;
+  const { value, set, answer, answers, attachments, error, fields, pending, live, form, submit } = useRequestForm({
+    start,
+    editing,
+    attached,
+    handles,
+    // Inspiration belongs to "Design something": unpicked, what was put there is not sent for.
+    spotsFor: (answers) => (answers.needs.includes("design") ? SPOTS : ["extra"]),
+  });
+  const date = value.when === "date" && isDay(value.date) ? value.date : null;
   // For a change the one spot moves into "Design something"; inspiration already put there stays in sight.
   const changing = answers.needs.includes("design") && answers.text.make === "change";
   const inspired = attachments.drafts.some((d) => d.spot === "inspiration") || attachments.typed.inspiration !== "";
@@ -55,27 +40,6 @@ export function AskForm({ today, deadlines, people, start, editing, event, attac
       <InspirationSpot attachments={attachments} fields={fields} />
     </div>
   );
-  // Until the page is live a press would send the form the browser's own way and lose it.
-  const live = useSyncExternalStore(noChange, () => true, () => false);
-
-  // The form can be long: go to the first thing to put right.
-  const failed = error !== null;
-  useEffect(() => {
-    if (failed && tries > 0) form.current?.querySelector('[role="alert"]')?.scrollIntoView({ block: "center" });
-  }, [failed, tries]);
-
-  function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setTries((n) => n + 1);
-    // Inspiration belongs to "Design something": unpicked, what was put there is not sent for.
-    const spots = answers.needs.includes("design") ? SPOTS : (["extra"] as const);
-    const attached = attachments.collect(spots);
-    if (!attached) return;
-    const input = { ...value, attachments: attached };
-    if (editing) save(() => changeRequestAction(editing.id, editing.stamp, input), null, () => router.push("/communications/requests?saved=1"));
-    else save(() => sendRequestAction(input), null, (data) => router.push(handles ? `/communications/requests/${data.id}` : "/communications/requests?sent=1"));
-  }
-
   return (
     <form ref={form} onSubmit={submit} noValidate className="mx-auto flex w-full max-w-[820px] flex-col gap-5">
       <div className="flex items-baseline justify-between gap-3">

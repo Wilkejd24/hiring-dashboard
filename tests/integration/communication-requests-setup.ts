@@ -5,7 +5,8 @@
 import { sql } from "drizzle-orm";
 import { beforeEach } from "vitest";
 import { type UserActor } from "@/data/access";
-import { listMyRequests, sendRequest } from "@/data/access/communications-requests";
+import { sendRequest } from "@/data/access/communications-asking";
+import { listMyRequests } from "@/data/access/communications-requests";
 import { getAddForm } from "@/data/access/communications";
 import { sayYes, type YesInput } from "@/data/access/communications-answers";
 import type { RequestInput } from "@/data/communications/model";

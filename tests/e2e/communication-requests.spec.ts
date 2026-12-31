@@ -4,8 +4,7 @@ import { v7 as uuidv7 } from "uuid";
 import { addDays } from "../../data/communications/days";
 import { churchDate } from "../../data/core/church-date";
 import { E2E_DATABASE_URL } from "../../playwright.config";
-import { expectNoSeriousA11yIssues } from "./axe";
-import { emailsTo } from "./outbox";
+import { a11y, noHorizontalScroll, settled, signedIn } from "./request-pages";
 
 /**
  * Stories 22.3, 22.5 and 22.6: staff ask for things on the one form, the lead says yes to one with where it goes and
@@ -17,32 +16,6 @@ const STAFF = "quinn.requests.e2e@example.org";
 const MAKER = "rowan.requests.e2e@example.org";
 const SHOTS = process.env.SHOTS;
 
-async function signedIn(browser: Browser, email: string, phone: boolean): Promise<Page> {
-  const context = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 800 }, deviceScaleFactor: SHOTS ? 2 : 1, isMobile: phone, hasTouch: phone });
-  const page = await context.newPage();
-  const before = (await emailsTo(email)).length;
-  await page.goto("/sign-in");
-  await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a code" }).click();
-  await expect(page.getByRole("status")).toContainText("a sign-in link is on its way");
-  await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
-  const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
-  for (let attempt = 0; attempt < 15; attempt++) {
-    const response = await page.goto(link);
-    if (response?.status() !== 429) break;
-    await page.waitForTimeout(5_000);
-  }
-  await expect(page).toHaveURL(/\/(roles)?$/);
-  return page;
-}
-
-const settled = (page: Page) => expect(page.getByTestId("saved-message")).toHaveCount(0, { timeout: 15_000 });
-const a11y = async (page: Page) => {
-  await expect(page).toHaveTitle(/\S/);
-  await settled(page);
-  await expectNoSeriousA11yIssues(page);
-};
-const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 const shot = async (page: Page, name: string) => {
   if (!SHOTS) return;
   await settled(page);

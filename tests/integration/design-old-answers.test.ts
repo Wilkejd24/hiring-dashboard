@@ -1,7 +1,7 @@
 // Story 22.14: requests answered before the new design questions keep them, with the same brief, dates and places.
 import { describe, expect, it } from "vitest";
 import { getRequest } from "@/data/access/communications-answers";
-import { changeRequest, sendRequest } from "@/data/access/communications-requests";
+import { changeRequest, sendRequest } from "@/data/access/communications-asking";
 import { designNow, waitsForDesign } from "@/data/communications/design";
 import { blankAnswers, told, weeksFor, type Answers } from "@/data/communications/request";
 import { DEFAULT_DEADLINES } from "@/data/communications/deadlines";

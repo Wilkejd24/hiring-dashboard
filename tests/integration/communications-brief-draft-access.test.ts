@@ -7,7 +7,7 @@ import { draftBrief, NOTHING_TO_DRAFT } from "@/data/access/communications-brief
 import { DRAFT_FAILED, DRAFT_LIMIT } from "@/data/communications/brief-draft";
 import { sayYes, getRequest } from "@/data/access/communications-answers";
 import { getAddForm } from "@/data/access/communications";
-import { sendRequest } from "@/data/access/communications-requests";
+import { sendRequest } from "@/data/access/communications-asking";
 import { blankAnswers, type Answers } from "@/data/communications/request";
 import { AiDraftError } from "@/data/platform/ai";
 import { briefUserMessage, fakeBriefService, setAiBriefServiceForTests, type AiBriefService } from "@/data/platform/ai-design-brief";

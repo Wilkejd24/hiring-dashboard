@@ -5,9 +5,8 @@ import { v7 as uuidv7 } from "uuid";
 import { churchDate } from "@/data/core/church-date";
 import { can, type Permission } from "@/data/identity/permissions";
 import type { Tx } from "@/data/platform/db";
-import { chosenPlaces } from "@/data/communications/dates";
 import { addDays, isDay } from "@/data/communications/days";
-import { REASON_MAX, TIME_MAX, type Level, type PlaceRule, type RequestStatus } from "@/data/communications/model";
+import { REASON_MAX, type PlaceRule, type RequestStatus } from "@/data/communications/model";
 import { isActivePerson, listActivePeople, listItemPlaces, listPlaces, listPlanRows } from "@/data/communications/plan";
 import { JOB_KINDS, JOB_NAMES, readAnswers, statusOf, type Answers, type JobKind } from "@/data/communications/request";
 import { askerName, findJob, listDoneSince, listNotes, listOpenJobs, lockRequestTx, readRequest, type JobRow, type RequestRow } from "@/data/communications/request-queries";
@@ -17,9 +16,10 @@ import { listDesignJobs, stepOf } from "@/data/communications/work";
 import { MANAGE, VIEW } from "./communications-rules";
 import { answerBy, answerTx, change, hasNews, lockWaitingTx, read, REQUEST_GONE, stampOf } from "./communications-requests";
 import { readDesignTx, type DesignView } from "./communications-design";
-import { cleanItem, handles, invalid, putOnPlanTx, Refusal } from "./communications";
+import { handles, invalid, Refusal } from "./communications";
 import { withAccess, type Actor, type UserActor } from "./index";
 import { shownAttachmentsTx } from "./attachment-views";
+import { planRequestTx, type PlanInput } from "./request-to-plan";
 import { viewerOfTx } from "./request-viewer";
 import { isId } from "@/data/core/ids";
 
@@ -133,14 +133,7 @@ export async function getRequest(actor: Actor | null, id: string, now: Date = ne
   });
 }
 
-export type YesInput = {
-  /** For telling people: how big it is and where it goes. */
-  level: number;
-  placeIds: string[];
-  /** When the request has no date: the event's, or the first day and a number of weeks. */
-  when: "event" | "ongoing";
-  date: string;
-  weeks: string;
+export type YesInput = PlanInput & {
   jobs: { kind: JobKind; ownerId: string; dueOn: string }[];
   line: string;
 };
@@ -168,25 +161,7 @@ export async function sayYes(actor: Actor | null, id: string, stamp: string, inp
     const line = text(input?.line);
     if (line.length > REASON_MAX) problems.line = `Keep this under ${REASON_MAX} characters.`;
     let itemId: string | null = null;
-    if (answers.needs.includes("tell")) {
-      const places = await listPlaces(tx);
-      const ids = Array.isArray(input?.placeIds) ? places.filter((p) => p.inUse && input.placeIds.includes(p.id)).map((p) => p.id) : [];
-      if (ids.length === 0) problems.places = "Choose at least one place.";
-      const ongoing = row.onDate === null && input?.when === "ongoing";
-      const day = row.onDate ?? text(input?.date);
-      const clean = await cleanItem(
-        tx,
-        // A request asks for the time in more words than the plan has room for.
-        { title: row.what, level: input?.level, when: ongoing ? "ongoing" : "event", eventDate: day, eventTime: answers.time.slice(0, TIME_MAX), startDate: day, weeks: text(input?.weeks), ownerId: a.userId, audience: row.audience, notes: "" },
-        today,
-        null,
-      ).catch((error: unknown) => {
-        if (error instanceof Refusal && error.fields) return void Object.assign(problems, error.fields);
-        throw error;
-      });
-      if (Object.keys(problems).length > 0 || !clean) throw invalid(problems);
-      itemId = await putOnPlanTx(tx, a, clean, today, chosenPlaces(places, clean.level as Level, ids));
-    }
+    if (answers.needs.includes("tell")) itemId = await planRequestTx(tx, a, row, answers, input, today, problems);
     if (Object.keys(problems).length > 0) throw invalid(problems);
     for (const job of jobs) await tx.insert(communicationJob).values({ id: uuidv7(), requestId: id, ...job });
     await answerTx(tx, row, a, { state: "accepted", itemId, reply: line });
