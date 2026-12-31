@@ -4,7 +4,7 @@ import { v7 as uuidv7 } from "uuid";
 import { addDays } from "../../data/communications/days";
 import { churchDate } from "../../data/core/church-date";
 import { E2E_DATABASE_URL } from "../../playwright.config";
-import { a11y, noHorizontalScroll, settled, signedIn } from "./request-pages";
+import { addKind, kindPart, pickKind, a11y, noHorizontalScroll, settled, signedIn } from "./request-pages";
 
 /**
  * Stories 22.3, 22.5 and 22.6: staff ask for things on the one form, the lead says yes to one with where it goes and
@@ -72,11 +72,14 @@ test("staff ask on a phone, the lead answers, the askers see it", async ({ brows
     await page.screenshot({ path: `${SHOTS}/built-requests-${name}.jpg`, type: "jpeg", quality: 80, animations: "disabled" });
     await page.setViewportSize(before);
   };
-  const pick = (page: Page, name: string) => page.getByRole("checkbox", { name, exact: true }).check();
-  const start = async (page: Page, what: string, who: string) => {
+  const pick = (need: string, name: string) => kindPart(phone, need).getByRole("checkbox", { name, exact: true }).check();
+  const radio = (need: string, name: string) => kindPart(phone, need).getByRole("radio", { name, exact: true }).check();
+  const start = async (page: Page, need: string, what: string, who?: string) => {
     await page.goto("/communications/requests/new", { waitUntil: "networkidle" });
+    await pickKind(page, need);
     await page.getByLabel("What is it for?").fill(what);
-    await page.getByLabel("Who is it for?").fill(who);
+    if (who) await page.getByLabel("Who is it for?").fill(who);
+    else await expect(page.getByLabel("Who is it for?")).toHaveCount(0);
   };
   const send = async (what: string) => {
     await phone.getByRole("button", { name: "Send request" }).click();
@@ -84,58 +87,66 @@ test("staff ask on a phone, the lead answers, the askers see it", async ({ brows
     await expect(phone.getByTestId("my-request").filter({ hasText: what })).toContainText("Sent");
   };
 
-  // From the module: the one form, with everything picked.
+  // From the module: the form opens on the kind, and more kinds join the same request.
   await phone.goto("/communications", { waitUntil: "networkidle" });
   await phone.getByRole("link", { name: "New request" }).click();
   await expect(phone.getByRole("heading", { name: "New request" })).toBeVisible();
   await phone.waitForLoadState("networkidle");
+  await expect(phone.getByRole("heading", { name: "What kind of request is it?" })).toBeVisible();
+  await expect(phone.getByRole("button", { name: "Send request" })).toHaveCount(0);
+  await a11y(phone);
+  await pickKind(phone, "tell");
+  await expect(phone.getByRole("heading", { name: "New request" })).toBeFocused();
   // Left empty, it says what is missing.
   await phone.getByRole("button", { name: "Send request" }).click();
-  await expect(phone.getByText("Pick at least one.")).toBeVisible();
+  await expect(phone.getByText("Say what it is for.")).toBeVisible();
+  await expect(phone.getByText("Pick at least one. “You choose” is fine.")).toBeVisible();
   await phone.getByLabel("What is it for?").fill("Winter Coat Swap");
-  await expect(phone.getByText("Say what it is, in up to")).toHaveCount(0);
+  await expect(phone.getByText("Say what it is for.")).toHaveCount(0);
   await phone.getByLabel("Who is it for?").fill("Families on our street");
   await phone.getByLabel(/^Date/).fill(addDays(today, 70));
   await phone.getByLabel("What time?").fill("10:00 AM");
   await phone.getByLabel("Where is it?").fill("Fellowship hall");
-  await expect(phone.getByTestId("need-design")).toHaveCount(0);
-  for (const need of ["Tell people about it", "Design something", "Let people sign up"]) await pick(phone, need);
+  await expect(kindPart(phone, "design")).toHaveCount(0);
+  await addKind(phone, "design");
+  await addKind(phone, "signup");
   await phone.getByLabel(/Why would someone want to come/).fill("A warm coat that fits, for free.");
   await phone.getByLabel(/the one thing they should do/).fill("Sign up for a time");
   await phone.getByLabel(/What does it cost/).fill("Free");
-  await pick(phone, "Slides");
-  await pick(phone, "Flyer, poster or card");
+  await pick("tell", "Friday email");
+  await pick("design", "Slides");
+  await pick("design", "Flyer, poster or card");
+  await radio("design", "Letter page");
   await phone.getByLabel(/Tell us about it/).fill("Neighbors who are new here. Feel welcome, and come.");
-  for (const word of ["Warm", "Playful", "Simple"]) await pick(phone, word);
+  for (const word of ["Warm", "Playful", "Simple"]) await pick("design", word);
   await expect(phone.getByRole("checkbox", { name: "Bold" })).toBeDisabled();
   await phone.getByLabel(/What exact words must be on it/).fill("Winter Coat Swap. 10:00 AM. Fellowship hall.");
+  await kindPart(phone, "design").getByRole("group", { name: /words final/ }).getByRole("radio", { name: "Yes" }).check();
+  await phone.getByLabel(/When do you need it/).fill(addDays(today, 50));
   await phone.getByLabel(/What should we ask them/).fill("Name and coat sizes");
-  await expect(phone.getByTestId("need-design").getByTestId("how-early")).toContainText("ready by");
+  await expect(phone.getByTestId("how-early")).toHaveCount(0);
   expect(await noHorizontalScroll(phone)).toBe(true);
   await a11y(phone);
   await whole(phone, "form-phone", 390);
   await whole(phone, "form-desktop", 1280);
   await send("Winter Coat Swap");
 
-  // Not an event, and sooner than we ask for: a safer day, and it still goes.
-  await start(phone, "Sign for the kids hallway", "New families");
-  await phone.getByRole("radio", { name: "Not an event" }).check();
-  await pick(phone, "Design something");
-  await pick(phone, "Sign or banner");
+  // Sooner than we ask for: the form says nothing of it, and it still goes.
+  await start(phone, "design", "Sign for the kids hallway", "New families");
+  await expect(phone.getByRole("radio", { name: "Not an event" })).toHaveCount(0);
+  await pick("design", "Sign or banner");
+  await radio("design", "Not sure");
   await phone.getByLabel(/Tell us about it/).fill("A sign that points to check-in.");
+  await kindPart(phone, "design").getByRole("group", { name: /words final/ }).getByRole("radio", { name: "Yes" }).check();
   await phone.getByLabel(/When do you need it/).fill(addDays(today, 5));
   await phone.getByLabel(/Why that day/).fill("New families start then");
-  await expect(phone.getByTestId("how-early")).toContainText("We ask for 2 weeks");
-  await expect(phone.getByTestId("how-early")).toContainText("You can still send it.");
-  await phone.getByTestId("how-early").scrollIntoViewIfNeeded();
   await shot(phone, "short-notice");
   await send("Sign for the kids hallway");
 
-  // Not sure yet when.
-  await start(phone, "New coffee team", "Anyone who likes mornings");
-  await phone.getByRole("radio", { name: "Not sure yet" }).check();
-  await pick(phone, "Something else");
-  await phone.getByLabel(/^What do you need\?/).last().fill("Help finding people for the team.");
+  // A kind that is not for anyone in particular, with no day.
+  await start(phone, "other", "New coffee team");
+  await expect(phone.getByTestId("kind-also")).toHaveCount(0);
+  await phone.getByLabel(/^What do you need\?/).fill("Help finding people for the team.");
   await send("New coffee team");
 
   const lead = await signedIn(browser, LEAD, true);

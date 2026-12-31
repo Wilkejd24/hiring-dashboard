@@ -30,3 +30,8 @@ export const a11y = async (page: Page) => {
   await expectNoSeriousA11yIssues(page);
 };
 export const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+
+/** Story 22.16: a new request starts at its kind, and more are added from under the questions. */
+export const pickKind = (page: Page, need: string) => page.getByTestId(`kind-${need}`).click();
+export const addKind = (page: Page, need: string) => page.getByTestId(`add-${need}`).click();
+export const kindPart = (page: Page, need: string) => page.getByTestId(`need-${need}`);
