@@ -1,70 +1,19 @@
-import { descriptionWords, inspirationWords, type BriefAttachment } from "./attachment-brief";
-import { addDays, longDay, weekdayOf } from "./days";
+import { addDays, weekdayOf } from "./days";
+import { fillBrief, type BriefFrom, type BriefValues } from "./design-brief";
+import { designKinds } from "./design-kinds";
+import { piecesOf, type DesignKind } from "./design-pieces";
 import type { PlaceIcon } from "./model";
 import type { Answers } from "./request";
 
 /**
- * Stories 22.2 and 22.7: design work, its dates and its brief. Pure, shared by the server and the browser. The brief's
- * questions are the design team's own, in their order. Nothing here names them or their website.
+ * Stories 22.2 and 22.7: design work and its dates. Pure, shared by the server and the browser.
  */
+
+export { BRIEF_NAMES, BRIEF_TEXT_MAX, FILE_TYPES, fillBrief, SIZES, type BriefFrom, type BriefValues } from "./design-brief";
 
 export const DESIGN_STATES = ["to_send", "with_design", "done"] as const;
 export type DesignState = (typeof DESIGN_STATES)[number];
 export const DESIGN_STATE_NAMES: Record<DesignState, string> = { to_send: "To send", with_design: "With the design team", done: "Done" };
-
-export const SIZES = [
-  "1920x1080",
-  "1280x720",
-  "1080x1920 story",
-  "1080x1080 square",
-  "1920x692 web banner",
-  "820x360 Facebook cover",
-  "Letter portrait",
-  "Letter landscape",
-  "Tabloid portrait",
-  "Tabloid landscape",
-  "4x6 postcard",
-  "6x4 postcard",
-  "In the content area",
-  "4K",
-  "Lower third",
-  "Background slide",
-  "Bumper video",
-  "1080x1350 Instagram post",
-] as const;
-export const FILE_TYPES = [".jpg", ".png", ".pdf", "Adobe", "MP4"] as const;
-
-export const BRIEF_TEXT_MAX = 4000;
-
-export type BriefValues = {
-  title: string;
-  finalized: boolean | null;
-  content: string;
-  firstDraftOn: string;
-  finalOn: string;
-  sizes: string[];
-  bleeds: boolean;
-  audience: string;
-  inspiration: string;
-  description: string;
-  fileTypes: string[];
-  stockPhotos: boolean | null;
-};
-
-export const BRIEF_NAMES: Record<keyof BriefValues, string> = {
-  title: "Title",
-  finalized: "Is the text final?",
-  content: "Content",
-  firstDraftOn: "First draft",
-  finalOn: "Final due date",
-  sizes: "Sizes",
-  bleeds: "Print bleeds",
-  audience: "Target audience",
-  inspiration: "Designs you like",
-  description: "What are you looking for?",
-  fileTypes: "File types",
-  stockPhotos: "Do you need stock photos?",
-};
 
 export const isWorkday = (day: string): boolean => {
   const d = weekdayOf(day);
@@ -93,9 +42,9 @@ function isHoliday(day: string): boolean {
 const isTeamDay = (day: string) => isWorkday(day) && !isHoliday(day);
 
 /** The design team's working days from the brief to the final, by the kind of job; the last two in five are for changes. */
-const TEAM_DAYS: Record<string, number> = { event: 5, series: 10, shirts: 5, booklet: 20, big: 25 };
-export const teamDays = (size: string | undefined) => {
-  const all = TEAM_DAYS[size ?? "event"] ?? 5;
+const TEAM_DAYS: Record<DesignKind, number> = { event: 5, series: 10, shirts: 5, booklet: 20, big: 25 };
+export const teamDays = (kinds: readonly DesignKind[]) => {
+  const all = Math.max(...kinds.map((kind) => TEAM_DAYS[kind]));
   const changes = Math.round(all * 0.4);
   return { draft: all - changes, changes };
 };
@@ -103,8 +52,8 @@ export const teamDays = (size: string | undefined) => {
 export type DesignDates = { sendBy: string; firstDraftOn: string; finalOn: string };
 
 /** Working back from the day the final is due; when that is too late, or no day is set, the earliest honest dates from today. */
-export function designDates(finalOn: string | null, today: string, size?: string): DesignDates & { tooLate: boolean; usualSendBy: string | null } {
-  const { draft, changes } = teamDays(size);
+export function designDates(finalOn: string | null, today: string, kinds: readonly DesignKind[] = ["event"]): DesignDates & { tooLate: boolean; usualSendBy: string | null } {
+  const { draft, changes } = teamDays(kinds);
   let usualSendBy: string | null = null;
   if (finalOn) {
     const firstDraftOn = addWorkdays(finalOn, -changes, isTeamDay);
@@ -114,42 +63,6 @@ export function designDates(finalOn: string | null, today: string, size?: string
   const sendBy = isTeamDay(today) ? today : addWorkdays(today, 1, isTeamDay);
   const firstDraftOn = addWorkdays(sendBy, draft, isTeamDay);
   return { sendBy, firstDraftOn, finalOn: addWorkdays(firstDraftOn, changes, isTeamDay), tooLate: finalOn !== null, usualSendBy };
-}
-
-/** What a request says, as far as a brief needs it. */
-export type BriefFrom = { what: string; audience: string; onDate: string | null; answers: Answers; attachments?: readonly BriefAttachment[] };
-
-const SIZE_OF: Record<string, (typeof SIZES)[number]> = { Slides: "1920x1080", Social: "1080x1080 square" };
-
-/** The brief in the asker's own words. What only a person knows stays open, and a printed size is never guessed. */
-export function fillBrief({ what, audience, onDate, answers, attachments = [] }: BriefFrom, dates: DesignDates): BriefValues {
-  const { text, lists } = answers;
-  const used = lists.used ?? [];
-  const printed = used.includes("Something printed");
-  const when = onDate ? [longDay(onDate), answers.time].filter(Boolean).join(", ") : "";
-  const sizes = used.map((u) => SIZE_OF[u]);
-  return {
-    title: what,
-    finalized: null,
-    content: text.words || [what, when, answers.place].filter(Boolean).join("\n"),
-    firstDraftOn: dates.firstDraftOn,
-    finalOn: dates.finalOn,
-    sizes: SIZES.filter((s) => sizes.includes(s)),
-    bleeds: printed,
-    audience,
-    inspiration: inspirationWords(text.links ?? "", attachments, BRIEF_TEXT_MAX),
-    description: descriptionWords([
-      text.made,
-      text.seen && `Who will see it, and what it should do: ${text.seen}`,
-      lists.look && `The look: ${lists.look.join(", ")}`,
-      text.dims && `Size: ${text.dims}`,
-      text.designWhy && `Why that day: ${text.designWhy}`,
-    ]
-      .filter(Boolean)
-      .join("\n"), attachments, BRIEF_TEXT_MAX),
-    fileTypes: FILE_TYPES.filter((t) => (t === ".pdf" ? printed : t === ".jpg" ? used.some((u) => u !== "Something printed") || used.length === 0 : false)),
-    stockPhotos: null,
-  };
 }
 
 /** `placeIds`: only on work from before 22.7, which named its places. `touched`: what a person changed. */
@@ -178,8 +91,8 @@ export type DesignNow = DesignDates & {
 
 /** Where one design job is today, from what is stored (nothing, until someone touches it) and what the request says. */
 export function designNow(stored: DesignStored | null, job: { dueOn: string | null; doneOn: string | null }, from: BriefFrom, today: string): DesignNow {
-  const size = from.answers.text.size;
-  const honest = designDates(job.dueOn, today, size);
+  const kinds = designKinds(from.answers);
+  const honest = designDates(job.dueOn, today, kinds);
   const state: DesignState = job.doneOn ? "done" : stored?.sentOn ? "with_design" : "to_send";
   const values: BriefValues = { ...(stored?.brief.values ?? fillBrief(from, honest)) };
   const touched = stored?.brief.touched ?? [];
@@ -187,7 +100,7 @@ export function designNow(stored: DesignStored | null, job: { dueOn: string | nu
   if (state === "to_send") {
     // Dates nobody typed follow the day, so none is ever in the past.
     for (const key of ["firstDraftOn", "finalOn"] as const) if (!touched.includes(key)) values[key] = honest[key];
-    stepDay = touched.includes("firstDraftOn") ? addWorkdays(values.firstDraftOn, -teamDays(size).draft, isTeamDay) : honest.usualSendBy;
+    stepDay = touched.includes("firstDraftOn") ? addWorkdays(values.firstDraftOn, -teamDays(kinds).draft, isTeamDay) : honest.usualSendBy;
     if (stepDay !== null && stepDay >= today) sendBy = stepDay;
   } else {
     values.firstDraftOn = stored?.firstDraftOn ?? values.firstDraftOn;
@@ -199,9 +112,11 @@ export function designNow(stored: DesignStored | null, job: { dueOn: string | nu
 
 const ICONS: Record<string, PlaceIcon[]> = { Slides: ["monitor"], Social: ["share"], "Not sure": ["monitor", "share"] };
 
-/** Whether a place on the plan waits for this design: the ones named before 22.7, else by where the asker said it is used. */
+/** Whether a place on the plan waits for this design: the ones named before 22.7, else by what the asker picked (before 22.14, where they said it is used). */
 export function waitsForDesign(place: { placeId: string; icon: PlaceIcon }, brief: StoredBrief | undefined, answers: Answers): boolean {
   if (brief?.placeIds) return brief.placeIds.includes(place.placeId);
+  const pieces = piecesOf(answers.lists.pieces);
+  if (pieces.length > 0) return pieces.some((p) => (p.waits as PlaceIcon[] | undefined)?.includes(place.icon));
   return (answers.lists.used ?? ["Not sure"]).some((u) => ICONS[u]?.includes(place.icon));
 }
 

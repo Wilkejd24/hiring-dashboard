@@ -9,3 +9,13 @@ verify = "On a phone, ask for a design with a photo, a link and a PDF template. 
 after = []
 risk = "high"
 size = "L"
+
+[[entry]]
+id = 14
+type = "story"
+title = "A clearer design request"
+description = "The design part of the request form asks what to make from a clear list, and whether it is new, a change or a template people fill in themselves, in Canva for one. The time needed comes from what is picked. Old requests keep their questions and answers. Everything to know: story-clearer-design-request.md."
+verify = "On a phone, ask for a Canva template for the monthly calendar. Open the request as whoever handles it: the brief says it must be editable in Canva, who fills it in, and what changes each time. Ask for a change to a flyer with a link: only what should change and where it is are asked. Open and change a request from before: its old answers are all there."
+after = []
+risk = "medium"
+size = "M"

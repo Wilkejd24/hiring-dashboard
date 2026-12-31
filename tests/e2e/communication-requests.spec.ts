@@ -130,11 +130,9 @@ test("staff ask on a phone, the lead answers, the askers see it", async ({ brows
   await phone.getByLabel(/Why would someone want to come/).fill("A warm coat that fits, for free.");
   await phone.getByLabel(/the one thing they should do/).fill("Sign up for a time");
   await phone.getByLabel(/What does it cost/).fill("Free");
-  await phone.getByRole("radio", { name: "One event or one piece" }).check();
-  await phone.getByLabel(/What do you need made/).fill("A slide, a flyer and a picture for social.");
   await pick(phone, "Slides");
-  await pick(phone, "Something printed");
-  await phone.getByLabel(/what do you want them to feel or do/).fill("Neighbors who are new here. Feel welcome, and come.");
+  await pick(phone, "Flyer, poster or card");
+  await phone.getByLabel(/Tell us about it/).fill("Neighbors who are new here. Feel welcome, and come.");
   for (const word of ["Warm", "Playful", "Simple"]) await pick(phone, word);
   await expect(phone.getByRole("checkbox", { name: "Bold" })).toBeDisabled();
   await phone.getByLabel(/What exact words must be on it/).fill("Winter Coat Swap. 10:00 AM. Fellowship hall.");
@@ -150,10 +148,8 @@ test("staff ask on a phone, the lead answers, the askers see it", async ({ brows
   await start(phone, "Sign for the kids hallway", "New families");
   await phone.getByRole("radio", { name: "Not an event" }).check();
   await pick(phone, "Design something");
-  await phone.getByRole("radio", { name: "One event or one piece" }).check();
-  await phone.getByLabel(/What do you need made/).fill("A sign that points to check-in.");
-  await pick(phone, "Something printed");
-  await phone.getByLabel(/what do you want them to feel or do/).fill("Parents. Find the desk without asking.");
+  await pick(phone, "Sign or banner");
+  await phone.getByLabel(/Tell us about it/).fill("A sign that points to check-in.");
   await phone.getByLabel(/When do you need it/).fill(addDays(today, 5));
   await phone.getByLabel(/Why that day/).fill("New families start then");
   await expect(phone.getByTestId("how-early")).toContainText("We ask for 2 weeks");
@@ -280,7 +276,7 @@ test("staff ask on a phone, the lead answers, the askers see it", async ({ brows
   await phone.goto("/communications/requests", { waitUntil: "networkidle" });
   await mine("Sign for the kids hallway").getByRole("link", { name: /^Change/ }).click();
   await phone.waitForLoadState("networkidle");
-  await expect(phone.getByLabel(/What do you need made/)).toHaveValue("A sign that points to check-in.");
+  await expect(phone.getByLabel(/Tell us about it/)).toHaveValue("A sign that points to check-in.");
   await phone.getByLabel("What is it for?").fill("Two hallway signs");
   await phone.getByRole("button", { name: "Save changes" }).click();
   await expect(phone).toHaveURL(/saved=1/);

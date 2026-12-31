@@ -19,6 +19,17 @@ export function InspirationSpot({ attachments, fields }: Props) {
   );
 }
 
+/** Story 22.14: for a change, the additional attachments are the one there is now, asked inside "Design something". */
+export function OneWeHaveSpot({ attachments, fields }: Props) {
+  return (
+    <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
+      <legend className="mb-1.5 text-sm font-semibold">Where is the one we have?</legend>
+      <span className={quiet}>Add the file or paste a link.</span>
+      <SpotEditor spot="extra" attachments={attachments} fields={fields} />
+    </fieldset>
+  );
+}
+
 /** Its own part at the end of the form, whatever was asked for. */
 export function ExtraSpot({ attachments, fields }: Props) {
   return (

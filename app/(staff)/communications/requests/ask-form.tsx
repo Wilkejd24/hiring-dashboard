@@ -17,7 +17,7 @@ import { useSave } from "@/components/forms/use-save";
 import { changeRequestAction, sendRequestAction } from "./actions";
 import { field, name, off, on, over, pill, Problem, quiet, tall, type Change } from "./ask-fields";
 import { Ask } from "./ask-question";
-import { ExtraSpot, InspirationSpot } from "./attach/form-spots";
+import { ExtraSpot, InspirationSpot, OneWeHaveSpot } from "./attach/form-spots";
 import { useAttachments } from "./attach/use-attachments";
 import { HowEarly } from "./how-early";
 
@@ -47,6 +47,14 @@ export function AskForm({ today, deadlines, people, start, editing, event, attac
   const answers: Answers = { ...value.answers, when: value.when };
   const date = value.when === "date" && isDay(value.date) ? value.date : null;
   const handles = people.length > 0;
+  // For a change the one spot moves into "Design something"; inspiration already put there stays in sight.
+  const changing = answers.needs.includes("design") && answers.text.make === "change";
+  const inspired = attachments.drafts.some((d) => d.spot === "inspiration") || attachments.typed.inspiration !== "";
+  const inspiration = (
+    <div className="min-w-0 min-[760px]:col-span-2">
+      <InspirationSpot attachments={attachments} fields={fields} />
+    </div>
+  );
   // Until the page is live a press would send the form the browser's own way and lose it.
   const live = useSyncExternalStore(noChange, () => true, () => false);
 
@@ -179,15 +187,19 @@ export function AskForm({ today, deadlines, people, start, editing, event, attac
             </h2>
             {need === "signup" ? <p className="m-0 text-sm">Please don’t make your own in Planning Center. The office will make it and send you the link.</p> : null}
             <div className="grid gap-4 min-[760px]:grid-cols-2">
-              {questionsFor(need, value.when).filter((q) => !q.retired).map((q) => (
+              {questionsFor(need, answers).filter((q) => !q.retired).map((q) => (
                 <Fragment key={q.key}>
                   <div className={q.kind === "line" || q.kind === "day" ? "min-w-0" : "min-w-0 min-[760px]:col-span-2"}>
                     <Ask question={q} answers={answers} today={editing ? undefined : today} problem={fields[q.key]} answer={answer} />
                   </div>
-                  {q.key === "look" ? (
-                    <div className="min-w-0 min-[760px]:col-span-2">
-                      <InspirationSpot attachments={attachments} fields={fields} />
-                    </div>
+                  {q.key === "look" ? inspiration : null}
+                  {q.key === "fix" ? (
+                    <>
+                      <div className="min-w-0 min-[760px]:col-span-2">
+                        <OneWeHaveSpot attachments={attachments} fields={fields} />
+                      </div>
+                      {inspired ? inspiration : null}
+                    </>
                   ) : null}
                 </Fragment>
               ))}
@@ -205,7 +217,7 @@ export function AskForm({ today, deadlines, people, start, editing, event, attac
         </label>
       ) : null}
 
-      <ExtraSpot attachments={attachments} fields={fields} />
+      {changing ? null : <ExtraSpot attachments={attachments} fields={fields} />}
 
       <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold">
         <input type="checkbox" className="size-5 shrink-0 accent-accent" checked={answers.readOver} onChange={(e) => answer("readOver", () => ({ readOver: e.target.checked }))} />
