@@ -4,7 +4,8 @@ import { useState } from "react";
 import { button, input, textarea } from "@/components/controls/styles";
 import type { RequestView, YesInput } from "@/data/access/communications-answers";
 import { REASON_MAX } from "@/data/communications/model";
-import { JOB_KINDS, JOB_NAMES, readyBy } from "@/data/communications/request";
+import { JOB_NAMES, jobsFor, readyBy } from "@/data/communications/request";
+import { wouldLike } from "@/data/communications/request-words";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { useChanged, useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { useSave } from "@/components/forms/use-save";
@@ -25,7 +26,7 @@ export function AnswerForm({ view }: { view: RequestView }) {
     when: answers.when === "none" ? "ongoing" : "event",
     date: answers.when === "none" ? (answers.text.tellFrom ?? today) : "",
     weeks: "4",
-    jobs: JOB_KINDS.filter((k) => answers.needs.includes(k)).map((kind) => ({ kind, ownerId: view.me, dueOn: readyBy(kind, answers, date, today, view.deadlines) ?? "" })),
+    jobs: jobsFor(answers).map((kind) => ({ kind, ownerId: view.me, dueOn: readyBy(kind, answers, date, today, view.deadlines) ?? "" })),
     line: "",
   }));
   const [other, setOther] = useState<"ask" | "decline" | null>(null);
@@ -47,10 +48,22 @@ export function AnswerForm({ view }: { view: RequestView }) {
           yes.save(() => sayYesAction(view.id, view.stamp, value), "Answered");
         }}
       >
-        {telling ? <PlanFields view={view} value={value} fields={fields} change={(patch, ...touched) => {
+        {telling && wouldLike(answers) ? (
+          <p className="m-0 text-sm" data-testid="would-like">
+            {mine ? "You" : first} would like: {wouldLike(answers)}.
+          </p>
+        ) : null}
+        {telling ? (
+          <PlanFields
+            view={view}
+            value={value}
+            fields={fields}
+            change={(patch, ...touched) => {
               yes.fixed(...touched);
               setValue((was) => ({ ...was, ...patch }));
-            }} /> : null}
+            }}
+          />
+        ) : null}
 
         {value.jobs.length > 0 ? (
           <section aria-labelledby="who-does-what" className="flex flex-col gap-2">

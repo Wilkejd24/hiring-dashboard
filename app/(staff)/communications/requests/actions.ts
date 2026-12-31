@@ -1,5 +1,7 @@
 "use server";
 
+import { addPromotion } from "@/data/access/communications-promote";
+import type { PlanInput } from "@/data/access/request-to-plan";
 import { revalidatePath } from "next/cache";
 import { actorFromSession, isAccessRefused } from "@/data/access";
 import { discardUpload } from "@/data/access/attachment-uploads";
@@ -106,6 +108,10 @@ export async function checkFactsAction(jobId: string, version: string, input: { 
 
 export async function addJobAction(requestId: string, kind: JobKind) {
   return run((actor) => addJob(actor, requestId, kind));
+}
+
+export async function addPromotionAction(requestId: string, input: PlanInput) {
+  return run((actor) => addPromotion(actor, requestId, input));
 }
 
 export async function removeJobAction(jobId: string) {

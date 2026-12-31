@@ -20,7 +20,7 @@ type Props = { view: RequestView; value: PlanInput; fields: Record<string, strin
 
 export function PlanFields({ view, value, fields, change }: Props) {
   const { today, answers, date, asker, mine } = view;
-  const { places, taken } = view.answering!;
+  const { places, taken } = (view.answering ?? view.promoting)!;
   const first = asker.split(" ")[0]!;
   const level = LEVELS.find((l) => l === value.level);
   const weeks = Number(value.weeks);
