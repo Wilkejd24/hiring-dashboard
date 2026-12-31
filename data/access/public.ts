@@ -17,7 +17,7 @@ import {
   type StoredIntakeFile,
   type SubmittedApplication,
 } from "@/data/hiring/intake";
-import { listedFeedJobsTx, listedRolesTx, publicRoleTx, type PublicRole, type PublicRoleDetail } from "@/data/hiring/public-roles";
+import { listedFeedJobsTx, listedRolesTx, profileFileTx, publicRoleTx, type PublicRole, type PublicRoleDetail } from "@/data/hiring/public-roles";
 import { getDb } from "@/data/platform/db";
 import { TURNSTILE_ACTION, turnstileSiteKey, verifyHuman } from "@/data/platform/captcha";
 import { type AssessmentKey } from "@/data/hiring/assessments";
@@ -62,6 +62,11 @@ export async function listFeedJobs(now: Date = new Date()) {
 /** E04-REQ-03, 04, 24: one listed role with its steps and form questions, or null (unknown, Draft, closed or offline all look the same). No event. */
 export async function getJob(roleId: string, now: Date = new Date()): Promise<PublicRoleDetail | null> {
   return getDb().transaction((tx) => publicRoleTx(tx, roleId, now));
+}
+
+/** Where a listed role's candidate profile file is kept, or null. A public address the role's staff chose to share, so no event. */
+export async function getProfileFile(roleId: string, now: Date = new Date()): Promise<string | null> {
+  return getDb().transaction((tx) => profileFileTx(tx, roleId, now));
 }
 
 export type IntakeBody = { ok: true; message: string } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };

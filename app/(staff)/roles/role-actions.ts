@@ -69,6 +69,7 @@ export async function updateRolePublicAction(
       listingHook: text(formData, "listingHook") ?? "",
       cardPhoto: text(formData, "cardPhoto") ?? "",
       applyBy: text(formData, "applyBy") ?? "",
+      profileFile: text(formData, "profileFile") ?? "",
       payMin: text(formData, "payMin") ?? "",
       payMax: text(formData, "payMax") ?? "",
       payUnit: text(formData, "payUnit") ?? "",

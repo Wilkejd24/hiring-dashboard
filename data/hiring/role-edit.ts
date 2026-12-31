@@ -34,7 +34,7 @@ export async function updateRolePublicTx(tx: Tx, roleId: string, input: RolePubl
   const before = await lockRole(tx, roleId);
   if (!before) return null;
   if (before.status === "filled") throw new HiringInputError("role_filled", FILLED_MESSAGE);
-  const fields: string[] = (["publicDescription", "takesApplications", "department", "location", "employmentType", "listingHook", "cardPhoto", "applyBy"] as const).filter(
+  const fields: string[] = (["publicDescription", "takesApplications", "department", "location", "employmentType", "listingHook", "cardPhoto", "applyBy", "profileFile"] as const).filter(
     (k) => input[k] !== undefined && before[k] !== input[k],
   );
   // E13-REQ-20: the date must be today or later (church time) only when it changes, so an unrelated save on a role whose date has passed still works.
@@ -58,6 +58,7 @@ export async function updateRolePublicTx(tx: Tx, roleId: string, input: RolePubl
       ...(input.listingHook !== undefined && { listingHook: input.listingHook }),
       ...(input.cardPhoto !== undefined && { cardPhoto: input.cardPhoto }),
       ...(input.applyBy !== undefined && { applyBy: input.applyBy }),
+      ...(input.profileFile !== undefined && { profileFile: input.profileFile }),
       ...(payGiven && pay),
       updatedAt: new Date(),
     })
