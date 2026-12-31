@@ -28,6 +28,7 @@
     "@anthropic-ai/sdk": "1.21.0",
     "@opennextjs/cloudflare": "^1.21.0",
     "better-auth": "^1.7.30",
+    "docx-preview": "0.4.1",
     "drizzle-orm": "^0.45.4",
     "fflate": "0.8.4",
     "lucide-react": "1.92.0",

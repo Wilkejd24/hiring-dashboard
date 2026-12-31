@@ -5,9 +5,11 @@ import { button } from "@/components/controls/styles";
 import { documentLinkAction } from "../applications/[applicationId]/document-actions";
 import { DocumentViewer, type ViewerDocument } from "@/components/files/document-viewer";
 import { downloadDocument } from "@/components/files/overview-document";
+import { WordDocument } from "@/components/files/word-document";
+import { isWordPreview } from "@/data/core/document-types";
 
 /**
- * Story 18.2: the first document (the resume, when there is one). From 760px a PDF or an image shows in the page; on a
+ * Story 18.2: the first document (the resume, when there is one). From 760px a PDF, an image or a `.docx` shows in the page; on a
  * phone it opens in the viewer. The link is asked for only when it is shown.
  */
 export function ReviewResume({ documents, applicantName }: { documents: ViewerDocument[]; applicantName: string }) {
@@ -16,7 +18,8 @@ export function ReviewResume({ documents, applicantName }: { documents: ViewerDo
   const [error, setError] = useState<string | null>(null);
   const first = documents[0];
   const image = first?.mediaType.startsWith("image/") ?? false;
-  const inline = first && (image || first.mediaType === "application/pdf") ? first.id : null;
+  const word = first ? isWordPreview(first.mediaType) : false;
+  const inline = first && (image || word || first.mediaType === "application/pdf") ? first.id : null;
 
   useEffect(() => {
     if (!inline) return;
@@ -51,7 +54,16 @@ export function ReviewResume({ documents, applicantName }: { documents: ViewerDo
         </button>
       </div>
       {url && image ? <img src={url} alt={first.fileName} className="mt-3 hidden max-w-full min-[760px]:block" /> : null}
-      {url && !image ? <iframe src={url} title={first.fileName} className="mt-3 hidden h-[70vh] min-h-[480px] w-full rounded-md border border-divider min-[760px]:block" /> : null}
+      {url && word ? (
+        <WordDocument
+          key={url}
+          url={url}
+          fileName={first.fileName}
+          onDownload={async () => setError(await downloadDocument(first))}
+          className="mt-3 hidden h-[70vh] min-h-[480px] w-full rounded-md border border-divider bg-porcelain min-[760px]:flex"
+        />
+      ) : null}
+      {url && !image && !word ? <iframe src={url} title={first.fileName} className="mt-3 hidden h-[70vh] min-h-[480px] w-full rounded-md border border-divider min-[760px]:block" /> : null}
       {error ? (
         <p role="alert" className="mt-2 border-l-4 border-clay pl-2 text-sm font-semibold">
           {error}
