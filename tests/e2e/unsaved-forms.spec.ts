@@ -3,6 +3,7 @@ import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { defaultSetupDefinition } from "../../data/hiring/setup-definition";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL } from "../../playwright.config";
+import { pickKind } from "./request-pages";
 import { signIn } from "./sign-in-by-link";
 
 /**
@@ -94,7 +95,7 @@ async function backAsks(on: Page, from: string, question: string, kept: () => Pr
 const FORMS: { name: string; from: string; to: string; question: string; before?: (p: Page) => Promise<void>; box: (p: Page) => ReturnType<Page["getByLabel"]> }[] = [
   { name: "a receipt's details", from: "/receipts", to: `/receipts/check/${ids.receipt}`, question: "Discard your changes to this receipt?", box: (p) => p.getByLabel("Where", { exact: true }) },
   { name: "a trip", from: "/receipts/mileage", to: "/receipts/mileage/new", question: "Discard this unsaved trip?", box: (p) => p.getByLabel("What was it for?") },
-  { name: "a request to Communications", from: "/communications", to: "/communications/requests/new", question: "Discard this unsaved request?", box: (p) => p.getByLabel("What is it for?") },
+  { name: "a request to Communications", from: "/communications", to: "/communications/requests/new", question: "Discard this unsaved request?", before: (p) => pickKind(p, "tell"), box: (p) => p.getByLabel("What is it for?") },
   {
     name: "Good to know for new hires",
     from: "/settings/onboarding",
