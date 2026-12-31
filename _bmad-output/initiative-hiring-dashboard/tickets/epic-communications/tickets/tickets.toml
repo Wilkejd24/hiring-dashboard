@@ -19,3 +19,13 @@ verify = "On a phone, ask for a Canva template for the monthly calendar. Open th
 after = []
 risk = "medium"
 size = "M"
+
+[[entry]]
+id = 15
+type = "story"
+title = "An AI draft of the design brief"
+description = "Whoever handles a design request can have AI draft one answer of the brief, what we are looking for, from the asker's words. Exact words, dates and sizes are copied by code and never pass through the AI. What is missing comes back as up to three questions to answer or send to the asker, also after a yes. Nothing is saved or sent by itself. Everything to know: story-ai-design-brief.md."
+verify = "Open the request for the monthly calendar template and draft the brief: it reads well, adds nothing nobody said, and asks what is missing. Answer one question, draft again, and send the rest to the asker. Save, then put back what was there. Title, content, dates and sizes never changed."
+after = [14]
+risk = "high"
+size = "L"
