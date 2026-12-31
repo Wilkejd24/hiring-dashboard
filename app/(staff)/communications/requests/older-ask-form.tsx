@@ -1,26 +1,28 @@
 "use client";
 
 import { Fragment } from "react";
-import { Calendar, ClipboardCheck, Ellipsis, Megaphone, Palette, Video } from "@/components/icons/icons";
-import Link from "@/components/controls/link";
-import { button, textarea } from "@/components/controls/styles";
+import { ClipboardCheck, Ellipsis, Megaphone, Palette, Video } from "@/components/icons/icons";
+import { textarea } from "@/components/controls/styles";
 import { SPOTS } from "@/data/communications/attachment-kinds";
 import type { ShownAttachment } from "@/data/communications/attachment-model";
 import { isDay } from "@/data/communications/days";
 import { AUDIENCE_MAX, REQUEST_NOTE_MAX, WHAT_MAX, type RequestInput } from "@/data/communications/model";
 import type { Deadlines } from "@/data/communications/deadlines";
-import { LINE_MAX, NEED_LABELS, NEEDS, questionsFor, type Answers, type RequestWhen } from "@/data/communications/request";
+import { LINE_MAX, OLDER_LABELS, OLDER_NEEDS, questionsFor, type Question, type RequestWhen } from "@/data/communications/request";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { field, grows, name, off, on, over, pill, Problem, quiet, tall } from "./ask-fields";
 import { Ask } from "./ask-question";
 import { ExtraSpot, InspirationSpot, OneWeHaveSpot } from "./attach/form-spots";
 import { HowEarly } from "./how-early";
+import { FormTitle, ReadOver, SendButton, WhoAsked } from "./request-frame";
 import { useRequestForm } from "./use-request-form";
 
 const ICON = { tell: Megaphone, design: Palette, signup: ClipboardCheck, video: Video, other: Ellipsis } as const;
+// An older request holds only the needs that form had.
+type OlderNeed = keyof typeof ICON;
 
-/** The one form everything starts from: only what is picked asks more. */
-export function AskForm({ today, deadlines, people, start, editing, event, attached }: {
+/** The form before story 22.16, for changing a request that was sent with it: same questions, same words. */
+export function OlderAskForm({ today, deadlines, people, start, editing, event, attached }: {
   attached?: ShownAttachment[]; today: string; deadlines: Deadlines; people: { id: string; name: string }[]; start: RequestInput; editing?: { id: string; stamp: string }; event?: { name: string; time: string; place: string } | null }) {
   const handles = people.length > 0;
   const { value, set, answer, answers, attachments, error, fields, pending, live, form, submit } = useRequestForm({
@@ -42,18 +44,7 @@ export function AskForm({ today, deadlines, people, start, editing, event, attac
   );
   return (
     <form ref={form} onSubmit={submit} noValidate className="mx-auto flex w-full max-w-[820px] flex-col gap-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h1>{editing ? "Change your request" : event ? event.name : "New request"}</h1>
-        <Link data-cancel href={editing ? `/communications/requests/${editing.id}` : event ? "/communications/calendar" : "/communications/requests"} className="inline-flex min-h-11 items-center text-base font-semibold text-accent">
-          Cancel
-        </Link>
-      </div>
-      {event ? (
-        <p className="m-0 flex items-center gap-2.5 rounded-(--radius) bg-accent-soft px-4 py-3 text-sm font-semibold text-accent-soft-text" data-testid="from-event">
-          <Calendar size={18} className="shrink-0" />
-          {event.time && event.place ? "The name, date, time and place are" : event.time ? "The name, date and time are" : event.place ? "The name, date and place are" : "The name and date are"} filled in from Planning Center.
-        </p>
-      ) : null}
+      <FormTitle editing={editing} event={event} />
 
       <div className={`grid gap-5 ${handles ? "min-[760px]:grid-cols-2" : ""}`}>
         <label className={field}>
@@ -61,19 +52,7 @@ export function AskForm({ today, deadlines, people, start, editing, event, attac
           <input className={tall} value={value.what} maxLength={WHAT_MAX} placeholder="Soup Supper" onChange={(e) => set("what", e.target.value)} aria-invalid={fields.what ? true : undefined} />
           <Problem text={fields.what} />
         </label>
-        {handles ? (
-          <label className={field}>
-            <span className={name}>Who asked?</span>
-            <select className={tall} value={value.askedBy} onChange={(e) => set("askedBy", e.target.value)}>
-              {people.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-            <Problem text={fields.askedBy} />
-          </label>
-        ) : null}
+        {handles ? <WhoAsked people={people} value={value.askedBy} change={(id) => set("askedBy", id)} problem={fields.askedBy} /> : null}
       </div>
 
       <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
@@ -126,14 +105,14 @@ export function AskForm({ today, deadlines, people, start, editing, event, attac
           What do you need? <span className={quiet}>Pick all that fit</span>
         </legend>
         <div className="grid grid-cols-2 gap-2 min-[760px]:grid-cols-5">
-          {NEEDS.map((need) => {
+          {OLDER_NEEDS.map((need) => {
             const Icon = ICON[need];
             const picked = answers.needs.includes(need);
             return (
               <label key={need} className={`${pill} min-h-20 flex-col justify-center gap-1.5 rounded-(--radius-lg)! px-2! text-center ${picked ? on : off}`}>
-                <input type="checkbox" className={over} checked={picked} onChange={() => answer("needs", (was) => ({ needs: picked ? was.needs.filter((n) => n !== need) : NEEDS.filter((n) => n === need || was.needs.includes(n)) }))} />
+                <input type="checkbox" className={over} checked={picked} onChange={() => answer("needs", (was) => ({ needs: picked ? was.needs.filter((n) => n !== need) : OLDER_NEEDS.filter((n) => n === need || was.needs.includes(n)) }))} />
                 <Icon size={20} />
-                {NEED_LABELS[need]}
+                {OLDER_LABELS[need]}
               </label>
             );
           })}
@@ -141,20 +120,20 @@ export function AskForm({ today, deadlines, people, start, editing, event, attac
         <Problem text={fields.needs} />
       </fieldset>
 
-      {answers.needs.map((need) => {
+      {(answers.needs as OlderNeed[]).map((need) => {
         const Icon = ICON[need];
         return (
-          <section key={need} aria-label={NEED_LABELS[need]} className="flex flex-col gap-4 rounded-(--radius-lg) border border-border bg-surface p-4 shadow-card min-[760px]:p-5" data-testid={`need-${need}`}>
+          <section key={need} aria-label={OLDER_LABELS[need]} className="flex flex-col gap-4 rounded-(--radius-lg) border border-border bg-surface p-4 shadow-card min-[760px]:p-5" data-testid={`need-${need}`}>
             <h2 className="m-0 flex items-center gap-2 text-lg">
               <Icon size={20} className="text-accent" />
-              {NEED_LABELS[need]}
+              {OLDER_LABELS[need]}
             </h2>
             {need === "signup" ? <p className="m-0 text-sm">Please don’t make your own in Planning Center. The office will make it and send you the link.</p> : null}
             <div className="grid gap-4 min-[760px]:grid-cols-2">
-              {questionsFor(need, answers).filter((q) => !q.retired).map((q) => (
+              {questionsFor(need, answers).filter((q) => !q.retired && q.kind !== "file").map((q) => (
                 <Fragment key={q.key}>
                   <div className={q.kind === "line" || q.kind === "day" ? "min-w-0" : "min-w-0 min-[760px]:col-span-2"}>
-                    <Ask question={q} answers={answers} today={editing ? undefined : today} problem={fields[q.key]} answer={answer} />
+                    <Ask question={q as Exclude<Question, { kind: "file" }>} answers={answers} today={editing ? undefined : today} problem={fields[q.key]} answer={answer} />
                   </div>
                   {q.key === "look" ? inspiration : null}
                   {q.key === "fix" ? (
@@ -183,15 +162,10 @@ export function AskForm({ today, deadlines, people, start, editing, event, attac
 
       {changing ? null : <ExtraSpot attachments={attachments} fields={fields} />}
 
-      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold">
-        <input type="checkbox" className="size-5 shrink-0 accent-accent" checked={answers.readOver} onChange={(e) => answer("readOver", () => ({ readOver: e.target.checked }))} />
-        Someone else has read this over
-      </label>
+      <ReadOver checked={answers.readOver} change={(readOver) => answer("readOver", () => ({ readOver }))} />
 
       {error ? <ErrorBox>{error.message}</ErrorBox> : null}
-      <button type="submit" className={`${button()} min-h-12 text-base max-[759px]:w-full min-[760px]:self-start min-[760px]:px-8`} disabled={pending || !live || attachments.uploading}>
-        {attachments.uploading ? "Adding your files…" : pending ? "Sending…" : editing ? "Save changes" : handles ? "Add request" : "Send request"}
-      </button>
+      <SendButton uploading={attachments.uploading} pending={pending} live={live} editing={!!editing} handles={handles} />
     </form>
   );
 }
