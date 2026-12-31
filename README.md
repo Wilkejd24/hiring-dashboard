@@ -49,6 +49,7 @@ data/core/html-text.ts   Indeed HTML pages to their visible text (pure, no DOM)
 data/core/file-link.ts   signs and checks the 5-minute file links (HMAC-SHA256, FILE_LINK_SECRET)
 data/core/audit.ts       append an audit event (no update or delete exists)
 data/core/log.ts         what a log line may say about an error (`errorFields`: kind and code only) and the log guard that applies it to every console line, Next.js's own included
+data/core/model-words.ts what any text a model wrote is repaired and checked for: job posts and the design brief's draft
 data/hiring/             roles, applications, interviews and onboarding (schema + operations): role, setup versions, application, history, notes, ratings, moves and application documents
 data/hiring/intake.ts    public application intake: the intake transaction; `public-roles.ts` the listed roles, `intake-rate-limits.ts` the rate limits (`intake_attempt`); `intake-form.ts` is the form schema shared with the apply page
 data/hiring/applicant-links.ts personal links (`applicant_link`: token hash, link rule, the applicant view)

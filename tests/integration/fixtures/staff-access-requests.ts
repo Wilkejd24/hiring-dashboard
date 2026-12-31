@@ -11,6 +11,8 @@ export const requestActions = (X: () => string): Record<string, () => unknown[]>
     settleChangeAction: () => [X(), "2027-01-05T00:00:00.000Z", ""],
     setJobDoneAction: () => [X(), { done: true, link: "" }],
     saveBriefAction: () => [X(), { version: "x", values: {} }],
+    draftBriefAction: () => [X(), { questions: [] }],
+    askAfterYesAction: () => [X(), "x"],
     markSentAction: () => [X(), "x", true],
     askForFactsAction: () => [X(), "x", "https://example.org"],
     checkFactsAction: () => [X(), "x", { right: true, note: "" }],

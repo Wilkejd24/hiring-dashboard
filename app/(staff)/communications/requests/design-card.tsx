@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Callout } from "@/components/display/callout";
 import { Chip } from "@/components/display/chip";
-import { ExternalLink, Palette } from "@/components/icons/icons";
+import { ExternalLink, Palette, Sparkles } from "@/components/icons/icons";
+import Link from "@/components/controls/link";
 import { button, input, textarea } from "@/components/controls/styles";
 import type { DesignView } from "@/data/access/communications-design";
 import { DESIGN_STATES, DESIGN_STATE_NAMES, type DesignState } from "@/data/communications/design";
@@ -15,6 +16,7 @@ import { useSave } from "@/components/forms/use-save";
 import { askForFactsAction, checkFactsAction, markSentAction, setJobDoneAction } from "./actions";
 import { BriefRows } from "./brief-rows";
 import { DesignFiles } from "./design-files";
+import { START_KEY } from "./[id]/brief/use-draft";
 
 const card = "flex flex-col gap-3 rounded-(--radius-lg) border border-border bg-surface p-4 shadow-card";
 const big = "min-h-11 text-base";
@@ -47,7 +49,7 @@ export function DesignCard({ design, asker, mine }: { design: DesignView; asker:
               If it goes by {monthDay(design.sendBy)}, a first draft could be back {monthDay(design.firstDraftOn)} and the final {monthDay(design.finalOn)}.
             </Callout>
           ) : null}
-          <BriefRows design={design} values={work.values} />
+          <BriefRows design={design} values={work.values} above={work.drafting === "ready" ? <DraftButton design={design} /> : null} />
           <DesignFiles design={design} />
           <div className="flex flex-wrap gap-2">
             {work.designUrl ? (
@@ -113,6 +115,16 @@ export function DesignCard({ design, asker, mine }: { design: DesignView; asker:
       ) : null}
       {error && !problem ? <ErrorBox>{error.message}</ErrorBox> : null}
     </section>
+  );
+}
+
+/** Story 22.15: opens the brief's page and starts the draft there. */
+function DraftButton({ design }: { design: DesignView }) {
+  return (
+    <Link href={`/communications/requests/${design.requestId}/brief`} className={`${button({ variant: "secondary" })} ${big} mb-2 w-full`} onClick={() => sessionStorage.setItem(START_KEY, design.jobId)}>
+      <Sparkles size={16} />
+      Draft the brief with AI
+    </Link>
   );
 }
 

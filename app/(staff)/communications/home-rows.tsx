@@ -66,10 +66,11 @@ export async function communicationRows(staff: StaffSession): Promise<React.Reac
       )),
       ...(due.length > DUE ? [<Row key="more-due" title={`${due.length - DUE} more to get ready`} line="Communications" href="/communications" action="Open" of="the rest of your work" />] : []),
       ...unseen.slice(0, ANSWERS).map((r) => (
-        <Row key={r.id} title={`${REQUEST_STATUS_WORDS[r.status]}: ${r.what}`} line="Your request · Communications" href={`/communications/requests/${r.id}`} action="See" of={`the answer about ${r.what}`} />
+        // A question asked after the yes reads as a question, not as the answer (story 22.15).
+        <Row key={r.id} title={`${REQUEST_STATUS_WORDS[r.asked ? "asked" : r.status]}: ${r.what}`} line="Your request · Communications" href={`/communications/requests/${r.id}`} action="See" of={`the ${r.asked ? "question" : "answer"} about ${r.what}`} />
       )),
       ...(unseen.length > ANSWERS
-        ? [<Row key="more" title={`${unseen.length - ANSWERS} more answered`} line="Your requests · Communications" href={manages ? "/communications/requests?show=asked" : "/communications/requests"} action="See" of="your other answers" />]
+        ? [<Row key="more" title={`${unseen.length - ANSWERS} more ${unseen.slice(ANSWERS).some((r) => r.asked) ? "to read" : "answered"}`} line="Your requests · Communications" href={manages ? "/communications/requests?show=asked" : "/communications/requests"} action="See" of="your other answers" />]
         : []),
     ];
   } catch (error) {

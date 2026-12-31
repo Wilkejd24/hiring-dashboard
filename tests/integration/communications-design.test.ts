@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import { AccessRefusedError, type UserActor } from "@/data/access";
 import { getRequest, listAllJobs, listMyJobs, setJobDone } from "@/data/access/communications-answers";
 import { CHANGED, getItem, getPlan, getToDo } from "@/data/access/communications";
-import { addDesignToItem, addJob, askForFacts, checkFacts, getBrief, getItemDesign, listMyDrafts, markSent, removeJob, saveBrief } from "@/data/access/communications-design";
+import { addDesignToItem, addJob, askForFacts, checkFacts, getItemDesign, listMyDrafts, markSent, removeJob } from "@/data/access/communications-design";
+import { getBrief, saveBrief } from "@/data/access/communications-brief";
 import { auditEvents, giveCommunicationsTo } from "./helpers";
 import {
   NOW,

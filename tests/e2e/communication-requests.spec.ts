@@ -249,7 +249,7 @@ test("staff ask on a phone, the lead answers, the askers see it", async ({ brows
   await phone.getByRole("button", { name: "The date changed, or it’s off" }).click();
   await phone.getByLabel(/^What changed/).fill("It moved a week later.");
   await phone.getByRole("button", { name: "Tell communications" }).click();
-  await expect(phone.getByText("Communications knows something changed")).toBeVisible();
+  await expect(phone.getByText("Communications has what you wrote")).toBeVisible();
 
   await phone.goto("/communications/requests", { waitUntil: "networkidle" });
   const mine = (what: string) => phone.getByTestId("my-request").filter({ hasText: what });
@@ -266,9 +266,9 @@ test("staff ask on a phone, the lead answers, the askers see it", async ({ brows
 
   // Both are back with the lead.
   await open("Winter Coat Swap");
-  await expect(lead.getByText("says something changed")).toBeVisible();
+  await expect(lead.getByText("Quinn Ellis wrote back")).toBeVisible();
   await lead.getByRole("button", { name: "It’s taken care of" }).click();
-  await expect(lead.getByText("says something changed")).toHaveCount(0);
+  await expect(lead.getByText("Quinn Ellis wrote back")).toHaveCount(0);
   await lead.goto("/communications/requests", { waitUntil: "networkidle" });
   await expect(lead.getByTestId("waiting-request")).toHaveCount(1);
 

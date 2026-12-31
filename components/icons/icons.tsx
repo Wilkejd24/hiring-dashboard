@@ -71,6 +71,9 @@ import {
   Lightbulb as LucideLightbulb,
   ImagePlus as LucideImagePlus,
   FilePlus as LucideFilePlus,
+  Sparkles as LucideSparkles,
+  Undo2 as LucideUndo2,
+  LoaderCircle as LucideLoaderCircle,
 } from "lucide-react";
 
 export type IconProps = Omit<LucideProps, "ref">;
@@ -84,6 +87,9 @@ function make(Icon: React.ComponentType<LucideProps>, name: string) {
   return Wrapped;
 }
 
+export const Sparkles = make(LucideSparkles, "Sparkles");
+export const Undo2 = make(LucideUndo2, "Undo2");
+export const LoaderCircle = make(LucideLoaderCircle, "LoaderCircle");
 export const Bold = make(LucideBold, "Bold");
 export const Bookmark = make(LucideBookmark, "Bookmark");
 export const ChartColumn = make(LucideChartColumn, "ChartColumn");

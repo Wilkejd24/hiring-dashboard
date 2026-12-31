@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { digitsIn as numbers, hasLinkOrMarkup, repairText as repair, wordCount as words } from "@/data/core/model-words";
 import { LISTING_HOOK_MAX_LENGTH } from "./model";
 import { WRITTEN_PIECES, type WrittenPiece, type WrittenText } from "./role-posts-model";
 
@@ -8,17 +9,6 @@ import { WRITTEN_PIECES, type WrittenPiece, type WrittenText } from "./role-post
  * sent back to the model once; a piece that misses twice keeps the text built
  * by code. Links and addresses are never accepted (code adds them).
  */
-
-/** Safe repairs: em dashes, exclamation points, emoji and bold marks. */
-function repair(text: string): string {
-  return text
-    .replace(/\s*[—―]\s*/g, ", ")
-    .replace(/([?.])!+|!+([?.])/g, "$1$2")
-    .replace(/!+/g, ".")
-    .replace(/[^\S\n]*[\p{Extended_Pictographic}\uFE0F\u200D]+/gu, "")
-    .replace(/\*\*/g, "")
-    .trim();
-}
 
 const field = (max: number) => z.string().max(max).transform(repair).pipe(z.string().min(1));
 const bullet = field(400).transform((t) => t.replace(/^[-*•]\s+/, "").replace(/\s*\n\s*/g, " "));
@@ -43,8 +33,6 @@ const shapes = {
 
 export const otherSchema = z.object({ text: field(3000) });
 
-const NOT_PLAIN = /(https?:\/\/|www\.|\]\(|<[a-z!/]|[\p{Extended_Pictographic}]|(^|\s)#[\p{L}\p{N}_]+)/iu;
-const ADDRESS = /[\w-]+\.(?:com|org|net|church|edu|gov|info|io|co|us)\b/i;
 const STOCK = /\b(passionate|dynamic|exciting opportunity|rockstar|thriving|leverag(?:e|es|ed|ing)|foster(?:s|ed|ing)?|robust|vital|crucial|join our team)\b/gi;
 
 /** Every money amount in the text, in dollars: "$52,000", "$52k", "52,000 dollars", "$18.50". */
@@ -56,9 +44,6 @@ export function moneyAmounts(text: string): number[] {
     return m[2] || m[4] ? n * 1000 : n;
   });
 }
-
-const numbers = (text: string) => (text.match(/\d+(?:[.,]\d+)*/g) ?? []).map((n) => n.replace(/,/g, ""));
-const words = (text: string) => text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 
 export type Source = {
   /** Everything public the model was given, as one text. */
@@ -87,7 +72,7 @@ function missIn({ name, text, max, opens, card }: Piece, source: Source, request
   const pay = [...source.payAmounts, ...moneyAmounts(source.page)];
   const known = new Set([...numbers(source.page), ...numbers(request), ...source.payAmounts.map(String)]);
   const bad = (reason: string): Miss => ({ code: "bad_draft", reason });
-  if (NOT_PLAIN.test(text) || ADDRESS.test(text)) return bad(`${name} has a link, address, markup or hashtag. Write plain words only.`);
+  if (hasLinkOrMarkup(text)) return bad(`${name} has a link, address, markup or hashtag. Write plain words only.`);
   const stock = [...text.matchAll(STOCK)].find((m) => !page.includes(m[0].toLowerCase()));
   if (stock) return bad(`${name} uses the stock phrase "${stock[0]}". Say it plainly.`);
   if (moneyAmounts(text).some((n) => !pay.includes(n))) return { code: "wrong_pay", reason: `${name} states a pay figure that isn't the job's. Leave pay out.` };
