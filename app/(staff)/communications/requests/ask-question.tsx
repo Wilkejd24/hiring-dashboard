@@ -1,12 +1,16 @@
 import { textarea } from "@/components/controls/styles";
 import { LINE_MAX, LINES_MAX, type Answers, type Question } from "@/data/communications/request";
-import { field, grows, name, off, on, over, pill, Problem, quiet, tall, type Change } from "./ask-fields";
+import { field, grows, name, off, on, over, pill, Problem, quiet, Required, tall, type Change } from "./ask-fields";
+
+type Asked = Exclude<Question, { kind: "file" }>;
 
 /** One question: how to think about it above the box, and an example inside or under it. */
-export function Ask({ question: q, answers, today, problem, answer }: { question: Question; answers: Answers; today?: string; problem?: string; answer: Change }) {
+export function Ask({ question: q, answers, today, problem, answer }: { question: Asked; answers: Answers; today?: string; problem?: string; answer: Change }) {
+  // The form of story 22.16 marks what must be answered; the older one did not.
+  const required = answers.form === 2 && q.needed !== undefined;
   const label = (
     <span className={name}>
-      {q.label} {q.aside ? <span className={quiet}>{q.aside}</span> : null}
+      {q.label} {required ? <Required /> : null} {q.aside ? <span className={quiet}>{q.aside}</span> : null}
     </span>
   );
   const hint = q.hint ? <span className={quiet}>{q.hint}</span> : null;
@@ -55,11 +59,11 @@ export function Ask({ question: q, answers, today, problem, answer }: { question
       {label}
       {hint}
       {q.kind === "lines" ? (
-        <textarea className={`${textarea} ${grows} text-base`} rows={2} value={value} maxLength={LINES_MAX} onChange={(e) => write(q.key, e.target.value)} aria-invalid={invalid} />
+        <textarea className={`${textarea} ${grows} text-base`} rows={2} value={value} maxLength={LINES_MAX} onChange={(e) => write(q.key, e.target.value)} aria-invalid={invalid} aria-required={required || undefined} />
       ) : q.kind === "day" ? (
-        <input type="date" className={tall} value={value} min={today} onChange={(e) => write(q.key, e.target.value)} aria-invalid={invalid} />
+        <input type="date" className={tall} value={value} min={today} onChange={(e) => write(q.key, e.target.value)} aria-invalid={invalid} aria-required={required || undefined} />
       ) : (
-        <input className={tall} value={value} maxLength={LINE_MAX} onChange={(e) => write(q.key, e.target.value)} aria-invalid={invalid} />
+        <input className={tall} value={value} maxLength={LINE_MAX} inputMode={q.count ? "numeric" : undefined} onChange={(e) => write(q.key, e.target.value)} aria-invalid={invalid} aria-required={required || undefined} />
       )}
       {q.example ? <span className={quiet}>Like: {q.example}</span> : null}
       <Problem text={problem} />

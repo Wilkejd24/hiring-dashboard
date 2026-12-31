@@ -8,6 +8,7 @@ import { getRequest } from "@/data/access/communications-answers";
 import { WEEKDAY_NAMES, addDays, longDay, monthDay, shortDay, weekdayOf } from "@/data/communications/days";
 import { REQUEST_STATUS_WORDS } from "@/data/communications/model";
 import { JOB_KINDS, JOB_NAMES } from "@/data/communications/request";
+import { meetTimes, whenWords } from "@/data/communications/request-words";
 import { Refused } from "@/components/display/refused";
 import { SavedMessage } from "@/components/display/saved-message";
 import { load } from "../../load";
@@ -34,14 +35,14 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   const view = found.data;
   if (!view) notFound();
   const { answers, today, mine, canManage, status } = view;
-  const when = view.date ? [longDay(view.date), answers.time].filter(Boolean).join(", ") : answers.when === "none" ? "Not an event" : "Date not sure yet";
+  const when = view.date ? [longDay(view.date), answers.time].filter(Boolean).join(", ") : whenWords(null, answers);
   const late = view.answerBy < today;
   const by = late ? `Answer was due ${shortDay(view.answerBy)}` : view.answerBy === today ? "Answer today" : view.answerBy <= addDays(today, 6) ? `Answer by ${WEEKDAY_NAMES[weekdayOf(view.answerBy)]}` : `Answer by ${shortDay(view.answerBy)}`;
   const design = view.design;
   const wide = design?.work != null;
   const answered = status === "planned" || status === "removed" || status === "declined";
   // With the work once answered; until then, under what was asked, where whoever answers reads.
-  const lists = <AttachmentLists requestId={view.id} items={view.attachments} canAttach={view.canAttach} design={answers.needs.includes("design") || design !== null} />;
+  const lists = <AttachmentLists requestId={view.id} items={view.attachments} canAttach={view.canAttach} design={answers.needs.includes("design") || design !== null} print={answers.needs.includes("print")} />;
 
   return (
     <section className={`mx-auto flex w-full flex-col gap-5 ${wide ? "max-w-[1100px]" : "max-w-[820px]"}`}>
@@ -57,6 +58,13 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
         </div>
         {canManage && status === "sent" ? <Chip variant="warning">{by}</Chip> : answered && view.asked && canManage && !mine ? <Chip>Waiting for {view.asker}</Chip> : answered ? null : <Chip variant={STATUS_CHIP[status]}>{canManage && status === "asked" && !mine ? `Waiting for ${view.asker}` : REQUEST_STATUS_WORDS[status]}</Chip>}
       </header>
+
+      {/* Story 22.16: when they could meet stands at the top until the request is answered. */}
+      {!answered && meetTimes(answers) ? (
+        <Callout tone="info" title="Talk it over first">
+          {mine ? "You" : view.asker} could meet: {meetTimes(answers)}
+        </Callout>
+      ) : null}
 
       {/* The design stands beside the rest on a wide screen, and after what is being made on a narrow one. */}
       <div className={wide ? "grid items-start gap-5 min-[1100px]:grid-cols-[minmax(0,1fr)_400px] min-[1100px]:grid-rows-[auto_1fr]" : "contents"}>
@@ -118,7 +126,7 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
         </section>
       ) : null}
 
-      {canManage && status === "planned" ? <AddJob requestId={view.id} kinds={JOB_KINDS.filter((k) => !view.jobs.some((j) => j.kind === k))} /> : null}
+      {canManage && status === "planned" ? <AddJob view={view} kinds={JOB_KINDS.filter((k) => !view.jobs.some((j) => j.kind === k) && (k !== "event" || answers.needs.includes("event")))} /> : null}
 
       {answered ? lists : null}
 

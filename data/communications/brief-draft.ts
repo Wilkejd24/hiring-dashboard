@@ -3,6 +3,7 @@ import type { Parts } from "./brief-draft-check";
 import { BRIEF_TEXT_MAX, QUESTION_MAX, QUESTIONS_MAX, type BriefFrom, type DraftQuestion, type StoredDraft } from "./design";
 import { EDIT_IN, madeLabels, sizeAndDayLines, templateLines } from "./design-brief";
 import { piecesOf } from "./design-pieces";
+import { sizeWords } from "./design-sizes";
 import { LINE_MAX } from "./question";
 
 /**
@@ -62,7 +63,7 @@ export function briefInput({ what, audience, answers, attachments = [] }: BriefF
     varies: text.varies ?? "",
     fix: text.fix ?? "",
     words: text.words ?? "",
-    size: text.dims ?? "",
+    size: sizeWords(answers),
     made: old ? (text.made ?? "") : "",
     seen: old ? (text.seen ?? "") : "",
     used: old ? (lists.used ?? []) : [],

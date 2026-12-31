@@ -6,6 +6,7 @@ import { addDays } from "../../data/communications/days";
 import { churchDate } from "../../data/core/church-date";
 import { E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 import { expectNoSeriousA11yIssues } from "./axe";
+import { pickKind } from "./request-pages";
 
 /** Story 19.8: the numbers in the menu, on a laptop and a phone. Made-up people and things. Set SHOTS to keep pictures. */
 
@@ -124,11 +125,9 @@ test("the menu shows what waits, on a laptop and a phone", async ({ browser }) =
     await pool.query("INSERT INTO onboarding_task (id, onboarding_id, title, due_date, position, assignee_kind) VALUES ($1, $2, $3, '2026-01-05', $4, 'hiring_manager')", [uuidv7(), onboarding, title, n]);
   }
   await phone.goto("/communications/requests/new", { waitUntil: "networkidle" });
+  await pickKind(phone, "other");
   await phone.getByLabel("What is it for?").fill("Winter Coat Swap");
-  await phone.getByLabel("Who is it for?").fill("Families on our street");
-  await phone.getByRole("radio", { name: "Not sure yet" }).check();
-  await phone.getByRole("checkbox", { name: "Something else", exact: true }).check();
-  await phone.getByLabel(/^What do you need\?/).last().fill("Help finding volunteers.");
+  await phone.getByLabel(/^What do you need\?/).fill("Help finding volunteers.");
   await phone.getByRole("button", { name: "Add request" }).click();
   await expect(phone).not.toHaveURL(/requests\/new/);
 

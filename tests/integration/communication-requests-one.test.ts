@@ -1,7 +1,8 @@
 // Seeing the answer, the form, one request and asking back.
 
 import { describe, expect, it } from "vitest";
-import { declineRequest, getAskForm, listMyRequests, listUnseenAnswers, markAnswersSeen, REQUEST_GONE, sendRequest } from "@/data/access/communications-requests";
+import { sendRequest } from "@/data/access/communications-asking";
+import { declineRequest, getAskForm, listMyRequests, listUnseenAnswers, markAnswersSeen, REQUEST_GONE } from "@/data/access/communications-requests";
 import { listWaitingRequests } from "@/data/access/communications-waiting";
 import { deleteItem, getAddForm, getItem } from "@/data/access/communications";
 import { getRequest, sayYes } from "@/data/access/communications-answers";

@@ -7,6 +7,7 @@ import { churchDate } from "../../data/core/church-date";
 import { E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 import { expectNoSeriousA11yIssues } from "./axe";
 import { putOnPlan } from "./on-the-plan";
+import { pickKind } from "./request-pages";
 
 /**
  * Story 22.1: the lead sees one Sunday's stage over
@@ -130,11 +131,25 @@ test("the lead plans a week and sorts out a full stage; staff see it", async ({ 
   await desk.reload();
   await expect(desk.getByLabel("Most designs")).toHaveValue("4");
   await expect(desk.getByRole("checkbox", { name: "Easter" })).not.toBeChecked();
+  // The church's own weeks are kept with a request as it is sent. The new form shows none (story 22.16), so they are read
+  // where they still show: on changing it as a request sent with the older form.
   await desk.goto("/communications/requests/new", { waitUntil: "networkidle" });
-  await desk.getByLabel(/^Date/).fill(addDays(churchDate(new Date()), 20));
-  await desk.getByRole("checkbox", { name: "Design something", exact: true }).check();
+  await pickKind(desk, "design");
+  await desk.getByLabel("What is it for?").fill("Harvest flyer");
+  await desk.getByLabel("Who is it for?").fill("Our neighbors");
   await desk.getByRole("checkbox", { name: "Flyer, poster or card", exact: true }).check();
+  await desk.getByRole("radio", { name: "Letter page" }).check();
+  await desk.getByLabel(/Tell us about it/).fill("Something to hand out.");
+  await desk.getByRole("group", { name: /words final/ }).getByRole("radio", { name: "Yes", exact: true }).check();
+  await desk.getByLabel("What exact words must be on it?").fill("Harvest Night");
+  await desk.getByLabel(/When do you need it/).fill(addDays(churchDate(new Date()), 20));
+  await desk.getByRole("button", { name: "Add request" }).click();
+  await expect(desk).toHaveURL(/\/communications\/requests\/[0-9a-f-]{36}$/);
+  const sent = desk.url();
+  await pool.query("UPDATE communication_request SET answers = answers - 'form' - 'first'");
+  await desk.goto(`${sent}/edit`, { waitUntil: "networkidle" });
   await expect(desk.getByTestId("how-early")).toContainText("We ask for 4 weeks.");
+  await pool.query("DELETE FROM communication_request");
 
   await phone.goto("/communications");
   await expect(phone.getByText("Nothing is on the plan yet")).toBeVisible();

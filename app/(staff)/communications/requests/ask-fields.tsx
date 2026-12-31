@@ -14,6 +14,9 @@ export const on = "border-accent bg-accent-soft text-accent";
 export const off = "border-border-strong bg-surface text-text";
 export const over = "absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-[inherit] opacity-0";
 
+/** Story 22.16: beside a question that must be answered. Read out with the label. */
+export const Required = () => <span className="text-[13px] font-semibold text-accent">Required</span>;
+
 export type Change = (key: string, change: (was: Answers) => Partial<Answers>) => void;
 
 export function Problem({ text }: { text?: string }) {

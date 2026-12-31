@@ -8,7 +8,7 @@ import { POST as postFile } from "@/app/(staff)/communications/requests/upload/r
 import { removeUnsentUploads } from "@/data/access/attachment-uploads";
 import { addAttachments } from "@/data/access/communications-attachments";
 import { getRequest } from "@/data/access/communications-answers";
-import { changeRequest, takeBackRequest } from "@/data/access/communications-requests";
+import { changeRequest, takeBackRequest } from "@/data/access/communications-asking";
 import { markSent } from "@/data/access/communications-design";
 import { getBrief, saveBrief } from "@/data/access/communications-brief";
 import { keptName, sniffAttachment } from "@/data/communications/attachment-kinds";

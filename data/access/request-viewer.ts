@@ -16,6 +16,8 @@ export type RequestViewer = {
   canManage: boolean;
   /** The jobs on it they may see: all of them with the module, else their own. */
   jobs: JobRow[];
+  /** Story 22.16: the file to print is for the asker, whoever handles requests and whoever has the printing. */
+  printFile: boolean;
 };
 
 export async function viewerOfTx(tx: Tx, a: UserActor, row: Pick<RequestRow, "id" | "requestedBy">) {
@@ -24,5 +26,5 @@ export async function viewerOfTx(tx: Tx, a: UserActor, row: Pick<RequestRow, "id
   const canManage = handles(a);
   const mine = open && row.requestedBy === a.userId;
   if (!mine && !canManage && !jobs.some((j) => j.ownerId === a.userId)) return null;
-  return { open, mine, canManage, jobs };
+  return { open, mine, canManage, jobs, printFile: mine || canManage || jobs.some((j) => j.kind === "print" && j.ownerId === a.userId) };
 }

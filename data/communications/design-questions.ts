@@ -1,7 +1,8 @@
+import { DESIGN_FORM_QUESTIONS } from "./design-form-questions";
 import { PIECES, piecesOf } from "./design-pieces";
 import { same, type Given, type Question } from "./question";
 
-/** The questions of "Design something" (story 22.14), and the ones asked before it, for the requests that answered those. */
+/** The design questions: the form's of story 22.16, and those of 22.14 and before it, for the requests that answered them. */
 
 const change = (g: Given) => g.text.make === "change";
 const template = (g: Given) => g.text.make === "template";
@@ -55,4 +56,4 @@ const OLD_QUESTIONS: Question[] = [
  */
 const isOld = ({ text, lists }: Given) => piecesOf(lists.pieces).length === 0 && (lists.used !== undefined || [text.size, text.made, text.seen].some((v) => v !== undefined));
 
-export const designQuestions = (given: Given) => (isOld(given) ? OLD_QUESTIONS : DESIGN_QUESTIONS);
+export const designQuestions = (given: Given) => (given.form === 2 ? DESIGN_FORM_QUESTIONS : isOld(given) ? OLD_QUESTIONS : DESIGN_QUESTIONS);

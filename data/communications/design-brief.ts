@@ -1,7 +1,8 @@
 import { descriptionWords, inspirationWords, type BriefAttachment } from "./attachment-brief";
 import { longDay } from "./days";
 import type { DesignDates } from "./design";
-import { piecesOf } from "./design-pieces";
+import { piecesOf, type Piece } from "./design-pieces";
+import { paperSize, sizeWords } from "./design-sizes";
 import type { Answers } from "./request";
 
 /**
@@ -82,10 +83,21 @@ export function templateLines({ text }: Answers): (string | undefined)[] {
 }
 
 /** The size and why that day, when said. */
-export const sizeAndDayLines = ({ text }: Answers): (string | undefined)[] => [text.dims && `Size: ${text.dims}`, text.designWhy && `Why that day: ${text.designWhy}`];
+export const sizeAndDayLines = (answers: Answers): (string | undefined)[] => [sizeWords(answers) && `Size: ${sizeWords(answers)}`, answers.text.designWhy && `Why that day: ${answers.text.designWhy}`];
 
 /** Story 22.14: what to make, and for a template or a change, that it is one. */
 const makeLines = (answers: Answers) => [`Make: ${madeLabels(answers).join(", ")}`, ...templateLines(answers)];
+
+/**
+ * Story 22.16: what the newer form answers that was left open before. Nothing for a request from before it, whose brief
+ * stays as it was.
+ */
+function answered({ form, text }: Answers, pieces: Piece[]): Partial<Pick<BriefValues, "finalized" | "stockPhotos">> {
+  if (form !== 2) return {};
+  // A template's words change each time; a change is to words that were already final.
+  const finalized = text.make === "template" ? false : text.make === "change" ? true : text.final ? text.final === "yes" : null;
+  return { finalized, stockPhotos: pieces.length > 0 && text.make !== "change" && text.photos === "yes" };
+}
 
 /** The brief in the asker's own words. What only a person knows stays open, and a printed size is never guessed. */
 export function fillBrief({ what, audience, onDate, answers, attachments = [] }: BriefFrom, dates: DesignDates): BriefValues {
@@ -96,7 +108,9 @@ export function fillBrief({ what, audience, onDate, answers, attachments = [] }:
   const printed = pieces.length > 0 ? pieces.some((p) => p.print) : used.includes("Something printed");
   const onScreen = pieces.length > 0 ? pieces.some((p) => !p.print) : used.length === 0 || used.some((u) => u !== "Something printed");
   const when = onDate ? [longDay(onDate), answers.time].filter(Boolean).join(", ") : "";
-  const sizes: (string | undefined)[] = pieces.length > 0 ? pieces.map((p) => p.size) : used.map((u) => SIZE_OF[u]);
+  const newForm = answers.form === 2;
+  const sizes: (string | undefined)[] = pieces.length > 0 ? [...pieces.map((p) => p.size), paperSize(answers)] : used.map((u) => SIZE_OF[u]);
+  const logo = newForm && pieces.some((p) => p.id === "logo");
   const asked = (text.make === "template" && text.varies && `What changes, and what stays: ${text.varies}`) || (text.make === "change" && text.fix && `What should change: ${text.fix}`);
   return {
     title: what,
@@ -107,7 +121,7 @@ export function fillBrief({ what, audience, onDate, answers, attachments = [] }:
     sizes: SIZES.filter((s) => sizes.includes(s)),
     bleeds: printed,
     audience,
-    inspiration: inspirationWords(text.links ?? "", attachments, BRIEF_TEXT_MAX),
+    inspiration: inspirationWords(text.links ?? "", attachments, BRIEF_TEXT_MAX) || (newForm ? "No examples given" : ""),
     description: descriptionWords([
       ...(pieces.length > 0 ? [...makeLines(answers), text.about] : [text.made, text.seen && `Who will see it, and what it should do: ${text.seen}`]),
       lists.look && `The look: ${lists.look.join(", ").replace("You choose", "you choose")}`,
@@ -115,7 +129,8 @@ export function fillBrief({ what, audience, onDate, answers, attachments = [] }:
     ]
       .filter(Boolean)
       .join("\n"), attachments, BRIEF_TEXT_MAX),
-    fileTypes: FILE_TYPES.filter((t) => (t === ".pdf" ? printed : t === ".jpg" ? onScreen : false)),
+    fileTypes: FILE_TYPES.filter((t) => (t === ".pdf" ? printed : t === ".jpg" ? onScreen : t === ".png" ? logo : false)),
     stockPhotos: null,
+    ...answered(answers, pieces),
   };
 }

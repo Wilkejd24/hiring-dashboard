@@ -33,7 +33,7 @@ export const communicationAttachment = pgTable(
     index("communication_attachment_request_idx").on(t.requestId),
     index("communication_attachment_unsent_idx").on(t.addedBy).where(sql`${t.requestId} is null`),
     unique("communication_attachment_storage_key").on(t.storageKey),
-    check("communication_attachment_spot_allowed", sql`${t.spot} in ('inspiration', 'extra')`),
+    check("communication_attachment_spot_allowed", sql`${t.spot} in ('inspiration', 'extra', 'print')`),
     check("communication_attachment_one_thing", sql`(${t.link} is null) <> (${t.storageKey} is null)`),
     check("communication_attachment_file_whole", sql`${t.storageKey} is null or (${t.mediaType} is not null and ${t.sizeBytes} is not null and ${t.name} <> '')`),
     check("communication_attachment_link_length", sql`char_length(${t.link}) <= 500`),

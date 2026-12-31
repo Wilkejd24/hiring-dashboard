@@ -10,6 +10,7 @@ import {
   BriefcaseBusiness as LucideBriefcaseBusiness,
   Car as LucideCar,
   Calendar as LucideCalendar,
+  CalendarDays as LucideCalendarDays,
   Camera as LucideCamera,
   Upload as LucideUpload,
   ChartColumn as LucideChartColumn,
@@ -98,6 +99,7 @@ export const ClipboardCheck = make(LucideClipboardCheck, "ClipboardCheck");
 export const BriefcaseBusiness = make(LucideBriefcaseBusiness, "BriefcaseBusiness");
 export const Car = make(LucideCar, "Car");
 export const Calendar = make(LucideCalendar, "Calendar");
+export const CalendarDays = make(LucideCalendarDays, "CalendarDays");
 export const Check = make(LucideCheck, "Check");
 export const ChevronDown = make(LucideChevronDown, "ChevronDown");
 export const ChevronLeft = make(LucideChevronLeft, "ChevronLeft");
