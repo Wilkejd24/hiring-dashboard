@@ -359,3 +359,5 @@ Checks: `hq/tools/specs-lanes.sh` runs named browser specs in two lanes, each wi
 2026-12-31: #399 (AI brief) merged as 707039ad, releasing. 22.16: the hiring manager wants to try the new form before it is built ("I'd like to test the from before we move forward"); the design thread makes a clickable page that sends nothing. No build until they have tried it and said yes.
 
 2026-12-31: #399 (22.15, AI brief) is live. Not yet tried against the real AI; ask the hiring manager how the first drafts read, and check cost and `ai_failed` counts after a few.
+
+2026-12-31: 22.16 agreed after trying the page: "Looks good, build it". Website change and Big event stay in. Story `story-pick-a-kind-first.md`, reference page `ux-request-form-2026-12/try-it.html`. Migration 0099 is given to it (the later drop of `time_off_settings.backup_id` takes the one after). Build: Sonnet thread, branch `claude/request-kinds`. HQ accepts the (proposed) points.
