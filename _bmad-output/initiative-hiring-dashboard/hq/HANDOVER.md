@@ -363,3 +363,5 @@ Checks: `hq/tools/specs-lanes.sh` runs named browser specs in two lanes, each wi
 2026-12-31: 22.16 agreed after trying the page: "Looks good, build it". Website change and Big event stay in. Story `story-pick-a-kind-first.md`, reference page `ux-request-form-2026-12/try-it.html`. Migration 0099 is given to it (the later drop of `time_off_settings.backup_id` takes the one after). Build: Sonnet thread, branch `claude/request-kinds`. HQ accepts the (proposed) points.
 
 2026-12-31: 22.16 (new request form, #400) merged as 3dc71b44, migration 0099; next free is 0100. Release running. A new request with only its kind picked no longer asks on leaving.
+
+2026-12-31: 22.16 is live, 0099 applied. Build thread archived. Waiting for the hiring manager to send the monthly calendar request on it, and then to try the AI brief.
