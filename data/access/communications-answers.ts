@@ -57,8 +57,10 @@ export type RequestView = {
   canManage: boolean;
   me: string;
   status: RequestStatus;
-  /** Something changed after a yes, and nobody has dealt with it. */
+  /** The asker wrote after a yes, and nobody has dealt with it. */
   changed: boolean;
+  /** We asked them something and wait for them, before or after a yes. */
+  asked: boolean;
   answerBy: string;
   /** The ones it was sent under. */
   deadlines: Deadlines;
@@ -111,6 +113,7 @@ export async function getRequest(actor: Actor | null, id: string, now: Date = ne
       me: a.userId,
       status: statusOf(row),
       changed: row.waitingOn === "us",
+      asked: row.waitingOn === "asker",
       answerBy: answerBy(row),
       deadlines: readDeadlines(row.deadlines),
       answeredBy: open && row.handledBy ? await askerName(tx, row.handledBy) : "",

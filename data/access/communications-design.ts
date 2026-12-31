@@ -4,13 +4,16 @@ import { v7 as uuidv7 } from "uuid";
 import { churchDate } from "@/data/core/church-date";
 import { user } from "@/data/core/schema";
 import { can, type Permission } from "@/data/identity/permissions";
+import { aiBriefAvailable } from "@/data/platform/ai-design-brief";
 import type { Tx } from "@/data/platform/db";
 import { listAttachments } from "@/data/communications/attachments";
+import { somethingToDraftFrom } from "@/data/communications/brief-draft";
 import {
   type BriefValues,
   type DesignState,
   type DesignStep,
   type Facts,
+  type StoredDraft,
 } from "@/data/communications/design";
 import { REQUEST_NOTE_MAX } from "@/data/communications/model";
 import { readDesignUrl, readItem } from "@/data/communications/plan";
@@ -36,6 +39,9 @@ const LINK_MAX = 500;
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 const gone = () => new Refusal("not_found", REQUEST_GONE);
 
+/** Story 22.15: an AI draft can be asked for, there is nothing to make one from, or it isn't offered. */
+export type Drafting = "ready" | "nothing" | null;
+
 export type DesignView = {
   jobId: string;
   requestId: string;
@@ -58,7 +64,7 @@ export type DesignView = {
   /** Story 22.13: stored files to add to their form, and how many attachments came after the brief went. */
   files: { count: number; addedSince: number };
   /** For whoever works on it; null for the asker. */
-  work: { values: BriefValues; designUrl: string } | null;
+  work: { values: BriefValues; designUrl: string; drafting: Drafting; draft: StoredDraft | null; touched: string[] } | null;
 };
 
 // Adding or removing an attachment changes the brief without touching the design's own row.
@@ -77,6 +83,12 @@ async function asksAbout(tx: Tx, askerId: string) {
 async function filesOf(tx: Tx, requestId: string, sentAt: string | null) {
   const rows = await listAttachments(tx, [requestId]);
   return { count: rows.filter((r) => r.storageKey).length, addedSince: sentAt === null ? 0 : rows.filter((r) => !sentAt || r.createdAt > new Date(sentAt)).length };
+}
+
+/** No key, or already sent: no button anywhere. */
+function draftingOf({ now, from }: DesignJobNow): Drafting {
+  if (now.state !== "to_send" || !aiBriefAvailable()) return null;
+  return somethingToDraftFrom(from) ? "ready" : "nothing";
 }
 
 /** The design of a request the caller has already been allowed to read, or null when it has none. */
@@ -101,7 +113,7 @@ export async function readDesignTx(tx: Tx, a: UserActor, row: RequestRow, ownerI
     factsNote: asked?.factsNote ?? "",
     askerChecks: await asksAbout(tx, row.requestedBy),
     files: await filesOf(tx, row.id, now.state === "with_design" ? (stored?.brief.sentAt ?? "") : null),
-    work: handles(a) || ownerId === a.userId ? { values: now.values, designUrl: await readDesignUrl(tx) } : null,
+    work: handles(a) || ownerId === a.userId ? { values: now.values, designUrl: await readDesignUrl(tx), drafting: draftingOf(d), draft: stored?.brief.draft ?? null, touched: stored?.brief.touched ?? [] } : null,
   };
 }
 

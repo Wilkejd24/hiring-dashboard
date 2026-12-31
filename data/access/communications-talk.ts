@@ -1,8 +1,10 @@
 import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
+import { user } from "@/data/core/schema";
+import { can } from "@/data/identity/permissions";
 import type { Tx } from "@/data/platform/db";
 import { REQUEST_NOTE_MAX } from "@/data/communications/model";
-import { lockRequestTx, type RequestRow } from "@/data/communications/request-queries";
+import { askerName, lockRequestTx, type RequestRow } from "@/data/communications/request-queries";
 import { communicationRequest, communicationRequestNote } from "@/data/communications/schema";
 import { MANAGE, VIEW } from "./communications-rules";
 import { after, change, lockWaitingTx, REQUEST_CHANGED, REQUEST_GONE, stampOf } from "./communications-requests";
@@ -35,6 +37,28 @@ const set = (tx: Tx, row: RequestRow, values: Partial<RequestRow>) =>
 export async function askTheAsker(actor: Actor | null, id: string, stamp: string, question: string) {
   return change(actor, MANAGE, "communication_request.asked", async (tx, a) => {
     const row = await lockWaitingTx(tx, id, stamp);
+    await addNoteTx(tx, a, id, cleanNote(question, "Write your question."));
+    await set(tx, row, { waitingOn: "asker", answerSeenAt: null });
+    return id;
+  });
+}
+
+/** Whether a question would reach them: still here, and able to open the request and answer. */
+export async function canWriteBack(tx: Tx, userId: string): Promise<boolean> {
+  const [asker] = await tx.select().from(user).where(eq(user.id, userId));
+  return Boolean(asker?.active) && can(asker, VIEW);
+}
+
+/**
+ * Story 22.15: a question after the yes. The answer stays yes; it waits on the asker until they write back, and theirs
+ * then waits on whoever handles requests, as a change does.
+ */
+export async function askAfterYes(actor: Actor | null, id: string, question: string) {
+  return change(actor, MANAGE, "communication_request.asked", async (tx, a) => {
+    const row = isId(id) ? await lockRequestTx(tx, id) : null;
+    if (!row) throw gone();
+    if (row.state !== "accepted" || row.requestedBy === a.userId || !(await canWriteBack(tx, row.requestedBy))) throw new Refusal("conflict", REQUEST_CHANGED);
+    if (row.waitingOn === "us") throw new Refusal("conflict", `${await askerName(tx, row.requestedBy)} wrote something first. Read it on the request.`);
     await addNoteTx(tx, a, id, cleanNote(question, "Write your question."));
     await set(tx, row, { waitingOn: "asker", answerSeenAt: null });
     return id;

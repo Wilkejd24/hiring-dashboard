@@ -71,9 +71,9 @@ function Request({ request: r, isNew }: { request: MyRequestRow; isNew: boolean 
         </p>
       ) : null}
       {r.status === "removed" ? <p className="m-0 text-sm">It was on the plan and has since been removed.</p> : null}
-      {r.status === "planned" || r.status === "asked" ? (
+      {r.status === "planned" || r.status === "asked" || r.asked ? (
         <Link href={`/communications/requests/${r.id}`} className={`${link} inline-flex min-h-11 items-center self-start text-sm`}>
-          {r.status === "asked" ? "Answer the question" : r.draft ? "Check the draft" : "See where it stands"}<span className="sr-only">: {r.what}</span>
+          {r.asked ? "Answer the question" : r.draft ? "Check the draft" : "See where it stands"}<span className="sr-only">: {r.what}</span>
         </Link>
       ) : null}
       {r.status === "sent" || r.status === "asked" ? (

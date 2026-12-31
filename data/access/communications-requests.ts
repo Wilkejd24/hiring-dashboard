@@ -55,6 +55,7 @@ export type MyRequest = {
   itemId: string | null;
   /** Answered, and not seen until now. */
   unseen: boolean;
+  asked: boolean;
 };
 
 /** Something from us to read: an answer or a question. */
@@ -72,6 +73,7 @@ const mine = (r: RequestRow): MyRequest => ({
   reason: r.reply,
   itemId: r.itemId,
   unseen: hasNews(r) && r.answerSeenAt === null,
+  asked: r.waitingOn === "asker",
 });
 
 const assertOpenFor = (permission: Permission, a: UserActor) => (permission === OWN_JOB ? assertOpen(a) : undefined);
@@ -148,10 +150,10 @@ export async function getAskForm(actor: Actor | null, id: string | null = null, 
 export const answerBy = (r: Pick<RequestRow, "createdAt" | "deadlines">) => addWorkdays(churchDate(r.createdAt), readDeadlines(r.deadlines).answerDays);
 
 /** One change to a request. `run` throws Refusal to leave everything as it was. */
-export async function change(actor: Actor | null, permission: Permission, action: string, run: (tx: Tx, actor: UserActor) => Promise<string>): Promise<ActionResult<{ id: string }>> {
+export async function change(actor: Actor | null, permission: Permission, action: string, run: (tx: Tx, actor: UserActor) => Promise<string>, details?: () => Record<string, unknown>): Promise<ActionResult<{ id: string }>> {
   try {
     return ok(
-      await withAccess<{ id: string }>(actor, { permission, action, record: { type: "communication_request", id: (r) => r.id || null } }, async (tx, a) => {
+      await withAccess<{ id: string }>(actor, { permission, action, record: { type: "communication_request", id: (r) => r.id || null }, details }, async (tx, a) => {
         if (permission !== OWN_JOB) assertOpen(a);
         try {
           return { id: await run(tx, a) };

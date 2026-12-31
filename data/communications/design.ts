@@ -65,9 +65,18 @@ export function designDates(finalOn: string | null, today: string, kinds: readon
   return { sendBy, firstDraftOn, finalOn: addWorkdays(firstDraftOn, changes, isTeamDay), tooLate: finalOn !== null, usualSendBy };
 }
 
+/**
+ * Story 22.15: what is kept beside an AI draft. `before` is the description from before the first draft, to put back;
+ * gone once it was put back. `questions` are what a designer may still ask, with the answers typed.
+ */
+export type DraftQuestion = { question: string; answer: string };
+export type StoredDraft = { before?: string; questions: DraftQuestion[] };
+export const QUESTIONS_MAX = 3;
+export const QUESTION_MAX = 140;
+
 /** `placeIds`: only on work from before 22.7, which named its places. `touched`: what a person changed. */
 /** `sentAt`: the moment it was marked sent (story 22.13), to count what was added since. */
-export type StoredBrief = { placeIds?: string[]; values?: BriefValues; touched?: string[]; sentAt?: string };
+export type StoredBrief = { placeIds?: string[]; values?: BriefValues; touched?: string[]; sentAt?: string; draft?: StoredDraft };
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
