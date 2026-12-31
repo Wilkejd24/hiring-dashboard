@@ -1,6 +1,8 @@
 import { addDays, isDay, weekdayOf } from "./days";
 import { type DeadlineKind, type Deadlines, type Season } from "./deadlines";
+import { DESIGN_QUESTIONS } from "./design-questions";
 import type { RequestState, RequestStatus } from "./model";
+import { LINE_MAX, LINES_MAX, type ListKey, type Question, type TextKey } from "./question";
 
 /**
  * Stories 22.5 and 22.6: the one form everything starts from. The questions, their examples, how early to ask and what
@@ -17,35 +19,7 @@ export type JobKind = (typeof JOB_KINDS)[number];
 export const JOB_NAMES: Record<JobKind, string> = { design: "Design", signup: "Sign-up", video: "Video", other: "Something else" };
 
 export type RequestWhen = "date" | "unsure" | "none";
-type Option = { id: string; label: string };
-
-export type TextKey =
-  | "why" | "action" | "cost" | "contact" | "tellFrom"
-  | "size" | "made" | "seen" | "words" | "dims" | "links" | "designBy" | "designWhy"
-  | "closes" | "spots" | "askThem"
-  | "videoKind" | "video" | "videoBy"
-  | "other" | "otherBy";
-export type ListKey = "used" | "look";
-
-export type Question = {
-  /** No longer asked (story 22.13). An answer already given is still read, shown and kept. */
-  retired?: boolean;
-  label: string;
-  /** After the label, in a lighter voice. */
-  aside?: string;
-  /** Under the label: how to think about it. */
-  hint?: string;
-  example?: string;
-  /** What to say when it is left empty. No line: it may be. */
-  needed?: string;
-  /** Asked only when there is no event date to work back from. */
-  noDate?: boolean;
-} & ({ kind: "line" | "lines" | "day" | "one"; key: TextKey; options?: Option[] } | { kind: "many"; key: ListKey; options: Option[]; most?: number });
-
-export const LINE_MAX = 200;
-export const LINES_MAX = 1000;
-
-const same = (...labels: string[]): Option[] => labels.map((label) => ({ id: label, label }));
+export { LINE_MAX, LINES_MAX, type ListKey, type Question, type TextKey };
 
 export const QUESTIONS: Record<Need, Question[]> = {
   tell: [
@@ -55,21 +29,7 @@ export const QUESTIONS: Record<Need, Question[]> = {
     { kind: "line", key: "contact", label: "Who can answer questions?", example: "Sam, at the front desk" },
     { kind: "day", key: "tellFrom", label: "When should we start telling people?", aside: "If you know" },
   ],
-  design: [
-    {
-      kind: "one", key: "size", label: "What kind of job is it?", needed: "Pick the closest one.",
-      options: [{ id: "event", label: "One event or one piece" }, { id: "series", label: "A sermon series" }, { id: "shirts", label: "Shirts" }, { id: "booklet", label: "A booklet" }, { id: "big", label: "Something big, like Easter or VBS" }],
-    },
-    { kind: "lines", key: "made", label: "What do you need made?", hint: "List every piece now, so they all match.", example: "A slide, an invitation card and a picture for social.", needed: "List what you need made." },
-    { kind: "many", key: "used", label: "Where will it be used?", options: same("Slides", "Social", "Something printed", "A logo", "Not sure"), needed: "Pick at least one. “Not sure” is fine." },
-    { kind: "lines", key: "seen", label: "Who will see it, and what do you want them to feel or do?", example: "Neighbors who have never been here. Feel welcome, and come hungry.", needed: "Say who will see it and what it should do." },
-    { kind: "many", key: "look", label: "Which words fit the look?", aside: "Up to three", options: same("Warm", "Bold", "Peaceful", "Modern", "Playful", "Classic", "Simple", "Elegant"), most: 3 },
-    { kind: "lines", key: "words", label: "What exact words must be on it?", hint: "Keep it to one main message. Check names, dates and spelling.", example: "Soup Supper. February 21, 5:00 PM. Fellowship hall." },
-    { kind: "line", key: "dims", label: "What size?", aside: "If you know", example: "Poster, or 5 by 7 inches" },
-    { kind: "line", key: "links", label: "A link to something you like", aside: "If you have one", hint: "A picture, or something we made before. Say what you like about it.", example: "https://…  I like the colors", retired: true },
-    { kind: "day", key: "designBy", label: "When do you need it?", needed: "Choose a day.", noDate: true },
-    { kind: "line", key: "designWhy", label: "Why that day?", hint: "It helps us know what can move.", example: "New families start that Sunday", noDate: true },
-  ],
+  design: DESIGN_QUESTIONS,
   signup: [
     { kind: "day", key: "closes", label: "When does it close?" },
     { kind: "line", key: "spots", label: "How many can come?", example: "120, or no limit" },
