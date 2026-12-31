@@ -67,18 +67,25 @@ export const BRIEF_NAMES: Record<keyof BriefValues, string> = {
 export type BriefFrom = { what: string; audience: string; onDate: string | null; answers: Answers; attachments?: readonly BriefAttachment[] };
 
 const SIZE_OF: Record<string, (typeof SIZES)[number]> = { Slides: "1920x1080", Social: "1080x1080 square" };
-const EDIT_IN: Record<string, string> = { canva: "Canva", office: "Word or PowerPoint", google: "Google Docs or Slides" };
+export const EDIT_IN: Record<string, string> = { canva: "Canva", office: "Word or PowerPoint", google: "Google Docs or Slides" };
 
-/** Story 22.14: what to make, and for a template or a change, that it is one. */
-function makeLines({ text, lists }: Answers): (string | undefined)[] {
-  const made = piecesOf(lists.pieces).map((p) => (p.id === "else" ? (text.pieceOther ?? p.label) : p.label));
-  const first = `Make: ${made.join(", ")}`;
-  if (text.make === "change") return [first, "This is a change to one we have."];
-  if (text.make !== "template") return [first];
+/** What was picked, in the list's order, each by its own name. */
+export const madeLabels = ({ text, lists }: Answers): string[] => piecesOf(lists.pieces).map((p) => (p.id === "else" ? (text.pieceOther ?? p.label) : p.label));
+
+/** For a template or a change, that it is one. */
+export function templateLines({ text }: Answers): (string | undefined)[] {
+  if (text.make === "change") return ["This is a change to one we have."];
+  if (text.make !== "template") return [];
   const app = EDIT_IN[text.app ?? ""];
   const edit = app ? `We need one we can edit in ${app}, not only a finished file.` : "We need one we can edit. We are not sure yet in which program.";
-  return [first, `This is a template we fill in ourselves. ${edit}`, text.fills && `Who fills it in: ${text.fills}`];
+  return [`This is a template we fill in ourselves. ${edit}`, text.fills && `Who fills it in: ${text.fills}`];
 }
+
+/** The size and why that day, when said. */
+export const sizeAndDayLines = ({ text }: Answers): (string | undefined)[] => [text.dims && `Size: ${text.dims}`, text.designWhy && `Why that day: ${text.designWhy}`];
+
+/** Story 22.14: what to make, and for a template or a change, that it is one. */
+const makeLines = (answers: Answers) => [`Make: ${madeLabels(answers).join(", ")}`, ...templateLines(answers)];
 
 /** The brief in the asker's own words. What only a person knows stays open, and a printed size is never guessed. */
 export function fillBrief({ what, audience, onDate, answers, attachments = [] }: BriefFrom, dates: DesignDates): BriefValues {
@@ -104,8 +111,7 @@ export function fillBrief({ what, audience, onDate, answers, attachments = [] }:
     description: descriptionWords([
       ...(pieces.length > 0 ? [...makeLines(answers), text.about] : [text.made, text.seen && `Who will see it, and what it should do: ${text.seen}`]),
       lists.look && `The look: ${lists.look.join(", ").replace("You choose", "you choose")}`,
-      text.dims && `Size: ${text.dims}`,
-      text.designWhy && `Why that day: ${text.designWhy}`,
+      ...sizeAndDayLines(answers),
     ]
       .filter(Boolean)
       .join("\n"), attachments, BRIEF_TEXT_MAX),

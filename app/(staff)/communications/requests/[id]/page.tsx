@@ -55,7 +55,7 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
           <p className="m-0 break-words text-sm text-text-muted">{[when, answers.place, mine ? "You asked" : `${view.asker} asked`].filter(Boolean).join(" · ")}</p>
           {view.audience ? <p className="m-0 break-words text-sm text-text-muted">For {view.audience}</p> : null}
         </div>
-        {canManage && status === "sent" ? <Chip variant="warning">{by}</Chip> : answered ? null : <Chip variant={STATUS_CHIP[status]}>{canManage && status === "asked" && !mine ? `Waiting for ${view.asker}` : REQUEST_STATUS_WORDS[status]}</Chip>}
+        {canManage && status === "sent" ? <Chip variant="warning">{by}</Chip> : answered && view.asked && canManage && !mine ? <Chip>Waiting for {view.asker}</Chip> : answered ? null : <Chip variant={STATUS_CHIP[status]}>{canManage && status === "asked" && !mine ? `Waiting for ${view.asker}` : REQUEST_STATUS_WORDS[status]}</Chip>}
       </header>
 
       {/* The design stands beside the rest on a wide screen, and after what is being made on a narrow one. */}
@@ -122,8 +122,8 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
 
       {answered ? lists : null}
 
-      {view.changed && canManage ? <Callout tone="warning" title={`${view.asker} says something changed`}>The plan has not moved. Change it yourself, and check what has already gone out.</Callout> : null}
-      {view.changed && mine && !canManage ? <Callout tone="info" title="Communications knows something changed">The dates above stay until they have looked at it.</Callout> : null}
+      {view.changed && canManage ? <Callout tone="warning" title={`${view.asker} wrote back`}>If a date or a place changed, the plan has not moved. Change it yourself, and check what has already gone out.</Callout> : null}
+      {view.changed && mine && !canManage ? <Callout tone="info" title="Communications has what you wrote">The dates above stay until they have looked at it.</Callout> : null}
       {view.notes.length > 0 ? (
         <section aria-labelledby="notes" className="flex flex-col gap-2" data-testid="notes">
           <h2 id="notes" className="m-0 text-base">
@@ -141,10 +141,10 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
           </ul>
         </section>
       ) : null}
-      {status === "asked" && mine ? <AnswerBack id={view.id} stamp={view.stamp} /> : null}
+      {view.asked && mine && status !== "declined" ? <AnswerBack id={view.id} stamp={view.stamp} /> : null}
       {view.changed && canManage ? <Settle id={view.id} stamp={view.stamp} asker={view.asker} /> : null}
 
-      {status === "planned" && mine && !view.changed ? <SomethingChanged id={view.id} stamp={view.stamp} /> : null}
+      {status === "planned" && mine && !view.changed && !view.asked ? <SomethingChanged id={view.id} stamp={view.stamp} /> : null}
 
       </div>
       {wide ? <div className="min-w-0 min-[1100px]:col-start-2 min-[1100px]:row-span-2 min-[1100px]:row-start-1"><DesignCard key={design!.version} design={design!} asker={view.asker} mine={mine} /></div> : null}

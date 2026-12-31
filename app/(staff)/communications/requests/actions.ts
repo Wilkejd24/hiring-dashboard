@@ -5,10 +5,13 @@ import { actorFromSession, isAccessRefused } from "@/data/access";
 import { discardUpload } from "@/data/access/attachment-uploads";
 import { addAttachments, removeAttachment } from "@/data/access/communications-attachments";
 import { changeRequest, declineRequest, markAnswersSeen, sendRequest, takeBackRequest } from "@/data/access/communications-requests";
-import { askTheAsker, sayYes, setJobDone, settleChange, writeBack, type YesInput } from "@/data/access/communications-answers";
-import { addJob, askForFacts, checkFacts, markSent, removeJob, saveBrief } from "@/data/access/communications-design";
+import { sayYes, setJobDone, type YesInput } from "@/data/access/communications-answers";
+import { askAfterYes, askTheAsker, settleChange, writeBack } from "@/data/access/communications-talk";
+import { addJob, askForFacts, checkFacts, markSent, removeJob } from "@/data/access/communications-design";
+import { saveBrief } from "@/data/access/communications-brief";
+import { draftBrief } from "@/data/access/communications-brief-draft";
 import type { AttachmentInput } from "@/data/communications/attachment-model";
-import type { BriefValues } from "@/data/communications/design";
+import type { BriefValues, DraftQuestion, StoredDraft } from "@/data/communications/design";
 import type { JobKind } from "@/data/communications/request";
 import type { RequestInput } from "@/data/communications/model";
 import { errorFields } from "@/data/core/log";
@@ -18,11 +21,12 @@ import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 /** Server actions for requests (stories 22.3 and 22.5 to 22.7). */
 
-async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+/** `changes`: false for what only reads and answers, so the page a person is typing in is left as it is. */
+async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Promise<ActionResult<T>>, changes = true): Promise<ActionResult<T>> {
   const actor = actorFromSession(await requireStaffSession());
   try {
     const result = await call(actor);
-    if (result.ok) {
+    if (result.ok && changes) {
       revalidatePath("/communications", "layout");
       revalidatePath("/");
     }
@@ -74,8 +78,17 @@ export async function setJobDoneAction(jobId: string, input: { done: boolean; li
   return run((actor) => setJobDone(actor, jobId, input));
 }
 
-export async function saveBriefAction(jobId: string, input: { version: string; values: BriefValues }) {
+export async function saveBriefAction(jobId: string, input: { version: string; values: BriefValues; draft?: StoredDraft }) {
   return run((actor) => saveBrief(actor, jobId, input));
+}
+
+/** Story 22.15: saves nothing. */
+export async function draftBriefAction(jobId: string, input: { questions: DraftQuestion[] }) {
+  return run((actor) => draftBrief(actor, jobId, input), false);
+}
+
+export async function askAfterYesAction(id: string, question: string) {
+  return run((actor) => askAfterYes(actor, id, question));
 }
 
 export async function markSentAction(jobId: string, version: string, sent: boolean) {

@@ -7,15 +7,15 @@ import { can, type Permission } from "@/data/identity/permissions";
 import type { Tx } from "@/data/platform/db";
 import { chosenPlaces } from "@/data/communications/dates";
 import { addDays, isDay } from "@/data/communications/days";
-import { REASON_MAX, REQUEST_NOTE_MAX, TIME_MAX, type Level, type PlaceRule, type RequestStatus } from "@/data/communications/model";
+import { REASON_MAX, TIME_MAX, type Level, type PlaceRule, type RequestStatus } from "@/data/communications/model";
 import { isActivePerson, listActivePeople, listItemPlaces, listPlaces, listPlanRows } from "@/data/communications/plan";
 import { JOB_KINDS, JOB_NAMES, readAnswers, statusOf, type Answers, type JobKind } from "@/data/communications/request";
 import { askerName, findJob, listDoneSince, listNotes, listOpenJobs, lockRequestTx, readRequest, type JobRow, type RequestRow } from "@/data/communications/request-queries";
-import { communicationJob, communicationRequest, communicationRequestNote } from "@/data/communications/schema";
+import { communicationJob, communicationRequest } from "@/data/communications/schema";
 import type { DesignStep } from "@/data/communications/design";
 import { listDesignJobs, stepOf } from "@/data/communications/work";
 import { MANAGE, VIEW } from "./communications-rules";
-import { after, answerBy, answerTx, change, hasNews, lockWaitingTx, read, REQUEST_CHANGED, REQUEST_GONE, stampOf } from "./communications-requests";
+import { answerBy, answerTx, change, hasNews, lockWaitingTx, read, REQUEST_GONE, stampOf } from "./communications-requests";
 import { readDesignTx, type DesignView } from "./communications-design";
 import { cleanItem, handles, invalid, putOnPlanTx, Refusal } from "./communications";
 import { withAccess, type Actor, type UserActor } from "./index";
@@ -57,8 +57,10 @@ export type RequestView = {
   canManage: boolean;
   me: string;
   status: RequestStatus;
-  /** Something changed after a yes, and nobody has dealt with it. */
+  /** The asker wrote after a yes, and nobody has dealt with it. */
   changed: boolean;
+  /** We asked them something and wait for them, before or after a yes. */
+  asked: boolean;
   answerBy: string;
   /** The ones it was sent under. */
   deadlines: Deadlines;
@@ -111,6 +113,7 @@ export async function getRequest(actor: Actor | null, id: string, now: Date = ne
       me: a.userId,
       status: statusOf(row),
       changed: row.waitingOn === "us",
+      asked: row.waitingOn === "asker",
       answerBy: answerBy(row),
       deadlines: readDeadlines(row.deadlines),
       answeredBy: open && row.handledBy ? await askerName(tx, row.handledBy) : "",
@@ -187,55 +190,6 @@ export async function sayYes(actor: Actor | null, id: string, stamp: string, inp
     if (Object.keys(problems).length > 0) throw invalid(problems);
     for (const job of jobs) await tx.insert(communicationJob).values({ id: uuidv7(), requestId: id, ...job });
     await answerTx(tx, row, a, { state: "accepted", itemId, reply: line });
-    return id;
-  });
-}
-
-async function addNoteTx(tx: Tx, by: UserActor, requestId: string, body: string) {
-  await tx.insert(communicationRequestNote).values({ id: uuidv7(), requestId, byId: by.userId, body });
-}
-
-const cleanNote = (value: unknown, needed: string) => {
-  const body = text(value);
-  if ((!body && needed) || body.length > REQUEST_NOTE_MAX) throw invalid({ note: body ? `Keep this under ${REQUEST_NOTE_MAX} characters.` : needed });
-  return body;
-};
-
-const set = (tx: Tx, row: RequestRow, values: Partial<RequestRow>) =>
-  tx.update(communicationRequest).set({ ...values, updatedAt: after(row) }).where(eq(communicationRequest.id, row.id));
-
-/** Asks the asker something before answering. It waits on them until they write back or change their request. */
-export async function askTheAsker(actor: Actor | null, id: string, stamp: string, question: string) {
-  return change(actor, MANAGE, "communication_request.asked", async (tx, a) => {
-    const row = await lockWaitingTx(tx, id, stamp);
-    await addNoteTx(tx, a, id, cleanNote(question, "Write your question."));
-    await set(tx, row, { waitingOn: "asker", answerSeenAt: null });
-    return id;
-  });
-}
-
-/** The asker writes: an answer to our question, or, after a yes, that something changed. */
-export async function writeBack(actor: Actor | null, id: string, stamp: string, body: string) {
-  return change(actor, VIEW, "communication_request.written_back", async (tx, a) => {
-    const row = isId(id) ? await lockRequestTx(tx, id) : null;
-    if (!row || row.requestedBy !== a.userId) throw gone();
-    if (stampOf(row) !== stamp) throw new Refusal("conflict", REQUEST_CHANGED);
-    if (row.state === "declined") throw new Refusal("conflict", "This one was answered. Send a new request instead.");
-    await addNoteTx(tx, a, id, cleanNote(body, "Write what we should know."));
-    await set(tx, row, { waitingOn: row.state === "new" ? null : "us" });
-    return id;
-  });
-}
-
-/** What changed after a yes has been dealt with, with a line to the asker if there is something to say. */
-export async function settleChange(actor: Actor | null, id: string, stamp: string, body: string) {
-  return change(actor, MANAGE, "communication_request.change_settled", async (tx, a) => {
-    const row = isId(id) ? await lockRequestTx(tx, id) : null;
-    if (!row) throw gone();
-    if (stampOf(row) !== stamp || row.waitingOn !== "us") throw new Refusal("conflict", REQUEST_CHANGED);
-    const line = cleanNote(body, "");
-    if (line) await addNoteTx(tx, a, id, line);
-    await set(tx, row, { waitingOn: null, ...(line && row.requestedBy !== a.userId ? { answerSeenAt: null } : {}) });
     return id;
   });
 }
