@@ -24,13 +24,17 @@ type Given = {
   spotsFor: (answers: Answers) => readonly Spot[];
 };
 
+/** Picking the one kind a new request starts with, or changing it, is nothing to lose yet (story 22.16). */
+const worthKeeping = (value: RequestInput): RequestInput =>
+  value.answers.needs.length > 1 ? value : { ...value, answers: { ...value.answers, needs: [], first: undefined } };
+
 /** What is typed into the request form, and sending it. */
 export function useRequestForm({ start, editing, attached, handles, spotsFor }: Given) {
   const router = useRouter();
   const [value, setValue] = useState(start);
   const { save, pending, error, fixed } = useSave();
   const attachments = useAttachments(attached);
-  useUnsavedGuard(useChanged([value, attachments.holds]) && !pending, editing ? "Discard your changes to this request?" : "Discard this unsaved request?");
+  useUnsavedGuard(useChanged([editing ? value : worthKeeping(value), attachments.holds]) && !pending, editing ? "Discard your changes to this request?" : "Discard this unsaved request?");
   const [tries, setTries] = useState(0);
   const form = useRef<HTMLFormElement>(null);
   const set = <K extends keyof RequestInput>(key: K, v: RequestInput[K]) => {

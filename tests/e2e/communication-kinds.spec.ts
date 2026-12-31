@@ -53,6 +53,48 @@ const open = async (page: Page, kind: string) => {
   await page.goto("/communications/requests/new", { waitUntil: "networkidle" });
   await pickKind(page, kind);
 };
+/** Story 19.29 with 22.16: the kind alone is nothing to lose; an answer or a second kind is. */
+async function asksOnlyForWork(page: Page) {
+  const asked: string[] = [];
+  let leave = false;
+  page.on("dialog", (d) => {
+    // The browser's own question on reloading is answered, not counted.
+    if (d.type() !== "beforeunload") asked.push(d.message());
+    void (leave ? d.accept() : d.dismiss());
+  });
+  const fromList = async () => {
+    await page.goto("/communications/requests", { waitUntil: "networkidle" });
+    await page.locator('a[href="/communications/requests/new"]:visible').first().click();
+    await page.waitForLoadState("networkidle");
+  };
+  const back = () => page.evaluate(() => history.back());
+  const left = () => expect(page).toHaveURL(/\/communications\/requests$/);
+
+  await fromList();
+  await pickKind(page, "tell");
+  await page.getByTestId("kind-bar").getByRole("button", { name: "Change" }).click();
+  await pickKind(page, "design");
+  await back();
+  await left();
+  expect(asked).toEqual([]);
+
+  for (const work of [
+    () => page.getByRole("radio", { name: "Not sure yet" }).check(),
+    () => addKind(page, "signup"),
+  ]) {
+    leave = true;
+    await fromList();
+    leave = false;
+    await pickKind(page, "tell");
+    await work();
+    const before = asked.length;
+    await back();
+    await expect.poll(() => asked.length).toBe(before + 1);
+    await expect(page).toHaveURL(/requests\/new$/);
+  }
+  expect(new Set(asked)).toEqual(new Set(["Discard this unsaved request?"]));
+}
+
 const send = async (page: Page) => {
   await page.getByRole("button", { name: /^(Send|Add) request$/ }).click();
 };
@@ -78,6 +120,10 @@ test("a request starts with its kind", async ({ browser }) => {
   await shot(desk, "built-kinds-dark", "dark");
   await phone.goto("/communications/requests/new", { waitUntil: "networkidle" });
   await sound(phone);
+
+  const scratch = await signedIn(browser, STAFF, false);
+  await asksOnlyForWork(scratch);
+  await scratch.context().close();
 
   // The calendar template. Change brings the table back and keeps what was typed.
   await pickKind(desk, "design");
