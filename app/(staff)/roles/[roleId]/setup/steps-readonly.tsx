@@ -1,6 +1,6 @@
 /** The read-only list of candidate steps or form questions, for interviewers and Filled roles. */
 import type { CandidateStep, FormQuestion } from "@/data/hiring/setup-definition";
-import { stepKindLabel } from "@/data/hiring/setup-text";
+import { DEFAULT_VIDEOS, stepKindLabel } from "@/data/hiring/setup-text";
 
 export function StepsReadonly({ part, savedSteps, savedQuestions }: { part: "steps" | "questions"; savedSteps: CandidateStep[]; savedQuestions: FormQuestion[] }) {
   return (
@@ -31,6 +31,7 @@ export function StepsReadonly({ part, savedSteps, savedQuestions }: { part: "ste
           {savedQuestions.map((q) => (
             <li key={q.id}>
               {q.label}
+              {q.kind === "videos" ? <span className="text-sm text-text-muted"> · video links, up to {q.maxVideos ?? DEFAULT_VIDEOS}</span> : null}
               {q.required ? <span className="text-sm text-text-muted"> · required</span> : null}
             </li>
           ))}
