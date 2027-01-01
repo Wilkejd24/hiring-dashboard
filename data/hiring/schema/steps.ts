@@ -18,7 +18,13 @@ import type { StepKind } from "../setup-definition";
 import { application } from "./applications";
 
 /** One answered form question, with its label copied at submission (E04-REQ-24). */
-export type FormAnswer = { questionId: string; label: string; answer: string };
+export type FormAnswer = {
+  questionId: string;
+  label: string;
+  answer: string;
+  /** The links given to a video question; `answer` then lists them as text too. */
+  videos?: { url: string; note: string }[];
+};
 
 /**
  * The answers to a role's own form questions given with an application

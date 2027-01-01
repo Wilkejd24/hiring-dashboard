@@ -5,6 +5,7 @@ import Link from "@/components/controls/link";
 import { link } from "@/components/controls/styles";
 import { formatDay } from "@/components/formatting/format";
 import { Refused } from "@/components/display/refused";
+import { VideoList } from "@/components/candidate/video-list";
 import { requireStaffSession } from "@/data/identity/session";
 import { OutcomeBadge, RatingBadge } from "@/components/candidate/badges";
 import { OverviewAssessments } from "../overview-assessments";
@@ -104,7 +105,9 @@ export default async function ComparePage({ params, searchParams }: { params: Pr
         heading: q.group !== questions[i - 1]?.group ? q.group : undefined,
         label: q.label,
         cells: q.answers.map((answer, at) =>
-          answer ? (
+          q.videos[at]?.length ? (
+            <VideoList key={at} videos={q.videos[at]!} />
+          ) : answer ? (
             <p key={at} className="m-0 whitespace-pre-wrap break-words text-[15px]">
               {answer}
             </p>

@@ -28,7 +28,7 @@ import { sendNewApplicantAlerts } from "./applicant-alerts";
 import { canEmailLinks, sendAfterResponse } from "./applicant";
 import type { QueuedSystemMessage } from "./messages";
 import { PUBLIC_ACTOR } from "./index";
-import { type IntakeRequest, validate, isFileField, formChanged } from "./public-application-check";
+import { type IntakeRequest, validate, isFileField, formChanged, refusedFields } from "./public-application-check";
 import { recordRefused, withPublicIntake } from "./public-intake-record";
 
 /**
@@ -146,7 +146,7 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
   const valid = await validate(request, job);
   if ("fields" in valid) {
     const fileProblem = Object.keys(valid.fields).some(isFileField);
-    await recordRefused(request, fileProblem ? "file" : "invalid_input", { fields: Object.keys(valid.fields).sort() }, now);
+    await recordRefused(request, fileProblem ? "file" : "invalid_input", { fields: refusedFields(valid.fields) }, now);
     if (formChanged(valid.fields, request)) return refused(409, "form_changed", FORM_CHANGED);
     return refused(400, "invalid_input", "Check the highlighted fields.", valid.fields);
   }
@@ -269,7 +269,7 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
     }
     if (isHiringInputError(error) && error.code === "invalid_input") {
       // The role's form questions changed between the check and the save: ask again with the new ones.
-      await recordRefused(request, "invalid_input", { fields: Object.keys(error.fields ?? {}).sort() }, now);
+      await recordRefused(request, "invalid_input", { fields: refusedFields(error.fields ?? {}) }, now);
       if (formChanged(error.fields ?? {}, request)) return refused(409, "form_changed", FORM_CHANGED);
       return refused(400, "invalid_input", error.message, error.fields);
     }

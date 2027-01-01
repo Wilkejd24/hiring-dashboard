@@ -90,3 +90,13 @@ after = [5]
 hitl = false
 risk = "high"
 refine = true
+
+[[entry]]
+id = 7
+type = "story"
+title = "Ask for video links on the application"
+description = "A role's application form can ask for one to five video links, each with a short note; staff open them from the candidate."
+verify = "Add it to a role, apply with two links, and open them from the candidate's page and Review."
+hitl = false
+risk = "medium"
+file = "story-video-links-on-the-application.md"
