@@ -18,7 +18,7 @@ A role can have its own short questions on the application form (`formQuestions`
 
 **Reading it**
 7. Wherever a candidate's form answers show, the videos show as a list: the note if there is one (or "Video 1"), the site's name, opening in a new tab with `noopener noreferrer`. Find every such place before starting (candidate page, Review, Compare, reviewers' share links, exports and prints, the applicant's own page if it shows answers, search, anything given to an AI) and say in the PR what each does. Nothing is embedded, fetched or previewed from the video's site (decision D10).
-8. Reviewers who may see the form answers see the links; nobody else does. An AI never gets them.
+8. Staff who may see the form answers see the links. So do people with a review link, for the candidates picked on it (hiring manager, 2027-01-01: "Show videos to reviewers"): the question that asked and its links, never an answer in words, and not the "Intro video" step. Nobody else does. An AI never gets them.
 
 ## How
 - The setup definition and the answers are stored as JSON: no migration. Add an optional `kind: "videos"` and the most allowed to the form question; a question without a kind is the words question it is today, and is stored exactly as now. `sameDefinition` must not see a difference in an unchanged role.

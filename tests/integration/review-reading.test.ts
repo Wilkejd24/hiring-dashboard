@@ -29,7 +29,7 @@ describe("share link holders", () => {
     expect(list.candidates.map((c) => c.applicationId).sort()).toEqual([sam, kim].sort());
 
     const c = (await getReviewCandidate(actor, sam))!;
-    expect(Object.keys(c).sort()).toEqual(["applicationId", "documents", "name", "roleTitle", "writeup"]);
+    expect(Object.keys(c).sort()).toEqual(["applicationId", "documents", "name", "roleTitle", "videos", "writeup"]);
     expect(Object.keys(c.writeup!).sort()).toEqual(["concerns", "questions", "strengths", "summary"]);
     expect(c.documents.map((d) => Object.keys(d).sort())).toEqual([["fileName", "id", "mediaType", "sizeBytes"]]);
     expect(c).toMatchObject({ name: "Sam Rivera", roleTitle: "Youth Pastor", writeup: { summary: "Kind", questions: "Camp?" } });
