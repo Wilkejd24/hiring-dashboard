@@ -1,7 +1,7 @@
-/** The application form's own short questions, with the button that adds one. */
+/** The application form's own questions, with the buttons that add one: answered in words, or with video links. */
 import type { Dispatch, SetStateAction } from "react";
 import type { FormQuestion } from "@/data/hiring/setup-definition";
-import { MAX_FORM_QUESTIONS, moveStage } from "@/data/hiring/setup-text";
+import { DEFAULT_VIDEOS, MAX_FORM_QUESTIONS, moveStage, VIDEOS_LABEL } from "@/data/hiring/setup-text";
 import { FieldError } from "@/components/forms/form-messages";
 import { secondaryButton } from "@/components/controls/styles";
 import { QuestionFields } from "./question-fields";
@@ -19,6 +19,11 @@ export function FormQuestionsList({
   errors: Record<string, string>;
   touch: (structural?: boolean) => void;
 }) {
+  const full = disabled || questions.length >= MAX_FORM_QUESTIONS;
+  const add = (more: Partial<FormQuestion>) => {
+    touch(true);
+    setQuestions((all) => [...all, { id: crypto.randomUUID(), label: "", help: "", required: false, ...more }]);
+  };
   return (
     <>
       <h4 className="m-0">Questions on the application form</h4>
@@ -50,17 +55,14 @@ export function FormQuestionsList({
         ))}
       </ol>
       <FieldError id="form-questions-error" message={errors.formQuestions} />
-      <button
-        type="button"
-        className={`${secondaryButton} mt-2`}
-        disabled={disabled || questions.length >= MAX_FORM_QUESTIONS}
-        onClick={() => {
-          touch(true);
-          setQuestions((all) => [...all, { id: crypto.randomUUID(), label: "", help: "", required: false }]);
-        }}
-      >
-        + Add form question
-      </button>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button type="button" className={secondaryButton} disabled={full} onClick={() => add({})}>
+          + Add form question
+        </button>
+        <button type="button" className={secondaryButton} disabled={full} onClick={() => add({ kind: "videos", label: VIDEOS_LABEL, maxVideos: DEFAULT_VIDEOS })}>
+          + Ask for videos
+        </button>
+      </div>
     </>
   );
 }

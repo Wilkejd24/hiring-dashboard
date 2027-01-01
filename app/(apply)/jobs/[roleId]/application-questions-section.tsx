@@ -1,4 +1,4 @@
-// The application form's card for the role's own short questions.
+// The application form's card for the role's own questions.
 
 import { answerField } from "@/data/hiring/answers";
 import type { FormQuestion } from "@/data/hiring/setup-definition";
@@ -8,16 +8,19 @@ import { control as input, labelClass as label } from "@/components/assessments/
 import { section, sectionTitle } from "./application-section-styles";
 import type { Fields } from "./check-application";
 import { Required } from "./required-mark";
+import { VideoQuestion } from "./video-question";
 
 export function ApplicationQuestionsSection({
   formQuestions,
   fields,
   describedBy,
+  onRemoveRow,
 }: {
   formQuestions: FormQuestion[];
   fields: Fields;
   /** The ids a field is described by: its hint, and its message when it has one. */
   describedBy: (key: string, hint?: string) => string | undefined;
+  onRemoveRow: (keys: string[]) => void;
 }) {
   return (
     <section className={section} data-testid="apply-questions">
@@ -26,6 +29,7 @@ export function ApplicationQuestionsSection({
       </h2>
       <div className="flex flex-col gap-4">
         {formQuestions.map((q) => {
+          if (q.kind === "videos") return <VideoQuestion key={q.id} question={q} fields={fields} describedBy={describedBy} onRemoveRow={onRemoveRow} />;
           const key = answerField(q.id);
           const id = `apply-${key}`;
           return (

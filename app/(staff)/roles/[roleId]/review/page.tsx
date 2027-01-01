@@ -13,7 +13,7 @@ import { requireStaffSession } from "@/data/identity/session";
 import { formatDay, timeAgo } from "@/components/formatting/format";
 import { Refused } from "@/components/display/refused";
 import { SavedMessage } from "@/components/display/saved-message";
-import { Answers } from "../steps-card";
+import { Answers } from "@/components/candidate/answers";
 import { OverviewAssessments } from "../overview-assessments";
 import { NotAvailable } from "../role-header";
 import { ReviewActions } from "./review-actions";
