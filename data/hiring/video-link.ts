@@ -25,3 +25,17 @@ export function checkVideoLink(link: string): { ok: true; href: string } | { ok:
   if (parsed.href.length > VIDEO_URL_MAX) return refused(LINK_TOO_LONG);
   return { ok: true, href: parsed.href };
 }
+
+const SITES: [host: string, name: string][] = [
+  ["youtube.com", "YouTube"],
+  ["youtu.be", "YouTube"],
+  ["vimeo.com", "Vimeo"],
+  ["drive.google.com", "Google Drive"],
+  ["loom.com", "Loom"],
+];
+
+/** The site a stored link goes to, by its own address only: a known name, or the host as it is written. */
+export function videoSite(url: string): string {
+  const host = new URL(url).hostname.replace(/^www\./, "");
+  return SITES.find(([site]) => host === site || host.endsWith(`.${site}`))?.[1] ?? host;
+}
