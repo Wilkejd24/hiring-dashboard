@@ -76,7 +76,7 @@ export function QuestionFields<Q extends FormQuestion & { long?: boolean }>({
               <label className="flex items-center gap-1.5">
                 How many at most
                 <select
-                  className={`${select} w-auto!`}
+                  className={`${select} w-auto! pr-9!`}
                   value={question.maxVideos ?? DEFAULT_VIDEOS}
                   disabled={disabled}
                   onChange={(e) => onChange({ ...question, maxVideos: Number(e.target.value) })}
