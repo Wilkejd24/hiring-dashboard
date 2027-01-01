@@ -373,3 +373,5 @@ Checks: `hq/tools/specs-lanes.sh` runs named browser specs in two lanes, each wi
 2026-12-31: Word resumes (#402) and the candidate profile link (#401, #403, #404) are live, 0100 applied. #403 was merged on related tests only and stopped at staff-access; the full suite then ran before #404. Lesson: always the full main tests before a merge, also for a small fix. A new route needs a line in tests/integration/staff-access-routes.ts. Not done: Word files on share-link reviewers' pages; Safari and a real phone not tried.
 
 2027-01-01, hiring manager: "We need the ability to ask for links to videos for certain roles..." and "This would be part of the application process." Story story-video-links-on-the-application.md (application epic, id 7), build on claude/application-videos, no migration. The after-applying "Intro video" step stays.
+
+2027-01-01: #405 (video links) merged as aa56c4ac. Hiring manager: "Show videos to reviewers": HQ added a Videos card to the review link page (links and the question only), no migration.

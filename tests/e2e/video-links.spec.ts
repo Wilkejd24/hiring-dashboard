@@ -10,7 +10,7 @@ import { signInToRoles as signIn } from "./sign-in-by-link";
 
 /**
  * Video links on the application: set up "Videos of you teaching" → apply on a phone with two links and one
- * mistake → read them on the candidate's page and in Review. Also takes the story's pictures.
+ * mistake → read them on the candidate's page, in Review and on a committee member's link. Also takes the story's pictures.
  */
 
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
@@ -155,6 +155,31 @@ test("a role asks for videos; a phone applicant gives two links; staff read them
   await expectNoSeriousA11yIssues(hm, { include: ['[data-testid="application-answers"]'] });
   await answers.screenshot(picture("built-candidate-dark"));
   await expect(hm.locator("iframe, video")).toHaveCount(0);
+  await hm.emulateMedia({ colorScheme: "light" });
+
+  // A committee member opens a review link on a phone and finds the same links.
+  await hm.goto(`/roles/${roleId}/committee`);
+  await hm.getByTestId("share-links-card").getByRole("button", { name: "New committee link" }).click();
+  const dialog = hm.getByTestId("share-link-dialog");
+  await dialog.getByLabel("Label").fill("Personnel committee");
+  await dialog.getByLabel(APPLICANT.name).check();
+  await dialog.getByRole("button", { name: "Create link" }).click();
+  await expect(dialog.getByTestId("share-address")).toHaveValue(/\/r#/);
+  const address = await dialog.getByTestId("share-address").inputValue();
+  const committee = await browser.newContext({ viewport: { width: 375, height: 740 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+  committee.on("request", (r) => void (/youtube|vimeo/.test(new URL(r.url()).hostname) && elsewhere.push(r.url())));
+  const reviewer = await committee.newPage();
+  await reviewer.goto(address);
+  await reviewer.getByLabel("Your name").fill("Ruth Elder");
+  await reviewer.getByRole("button", { name: "Continue" }).click();
+  await reviewer.getByTestId("review-candidate").filter({ hasText: APPLICANT.name }).click();
+  const videos = reviewer.getByTestId("review-videos");
+  await expect(videos).toContainText(ASK);
+  await expectLinks(videos.getByTestId("video-answers"));
+  await expectNoSeriousA11yIssues(reviewer, { include: ['[data-testid="review-videos"]'] });
+  expect(await sideways(reviewer)).toBeLessThanOrEqual(0);
+  await reviewer.screenshot({ ...picture("built-reviewer-phone"), fullPage: true });
+  await expect(reviewer.locator("iframe, video")).toHaveCount(0);
   expect(elsewhere).toEqual([]);
 
   await pool.end();

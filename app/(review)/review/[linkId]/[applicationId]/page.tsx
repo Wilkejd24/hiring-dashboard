@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { isLinkDead } from "@/data/access";
 import { getReviewCandidate, REVIEW_CANDIDATE_NOT_FOUND, reviewCredential, reviewId, type ReviewCandidate } from "@/data/access/review";
 import { WRITEUP_PART_LABELS, writeupParts } from "@/data/hiring/model";
+import { VideoList } from "@/components/candidate/video-list";
 import { DeadLink, reviewTitle } from "../../../review-ui";
 import { ForgetLink, KeepViewer, ReviewDocuments } from "../review-client";
 
@@ -13,7 +14,7 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 /**
  * `/review/<linkId>/<applicationId>` (E03-REQ-27..30): the candidate's name,
- * the role title, the writeup and the documents; nothing else. An
+ * the role title, the writeup, the videos they linked to and the documents; nothing else. An
  * application not shown on the link gets the same "not available" as an
  * unknown one (T6); a dead link the dead-link page.
  */
@@ -85,6 +86,17 @@ export default async function ReviewCandidatePage({ params }: { params: Promise<
           <p className="mt-2 text-[15px] text-text-muted">No writeup yet.</p>
         )}
       </div>
+      {candidate.videos.length > 0 ? (
+        <div className="rounded-(--radius-lg) border border-border bg-surface p-5" data-testid="review-videos">
+          <h4 className="m-0">Videos</h4>
+          {candidate.videos.map((q) => (
+            <section key={q.questionId} className="mt-3">
+              <h5 className="eyebrow m-0 break-words">{q.label}</h5>
+              <VideoList videos={q.videos} />
+            </section>
+          ))}
+        </div>
+      ) : null}
       <div className="rounded-(--radius-lg) border border-border bg-surface p-5">
         <h4 className="m-0">Documents</h4>
         <ReviewDocuments linkId={linkId} documents={candidate.documents} />

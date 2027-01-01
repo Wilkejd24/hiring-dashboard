@@ -7,6 +7,7 @@ import type { DocumentMediaType } from "@/data/core/document-types";
 import { hashLinkToken } from "@/data/core/review-session";
 import { document, person } from "@/data/core/schema";
 import type { Tx } from "@/data/platform/db";
+import { formAnswersTx } from "./form-answers";
 import { acceptsCandidates, type RoleStatus } from "./model";
 import { notArchivedSql } from "./archive";
 import * as schema from "./schema";
@@ -122,14 +123,17 @@ export async function reviewPageTx(tx: Tx, link: LinkState): Promise<ReviewList>
 }
 
 export type ReviewDocument = { id: string; fileName: string; mediaType: DocumentMediaType; sizeBytes: number };
+/** A question that asked for videos, with the links given (hiring manager, 2027-01-01). */
+export type ReviewVideos = { questionId: string; label: string; videos: { url: string; note: string }[] };
 export type ReviewWriteup = { summary: string; strengths: string; concerns: string; questions: string };
 
-/** E03-REQ-27: one candidate page. Exactly these keys: never email, phone, notes, rating, stage, outcome or history. */
+/** E03-REQ-27: one candidate page. Exactly these keys: never email, phone, notes, rating, stage, outcome, history or answers in words. */
 export type ReviewCandidate = {
   roleTitle: string;
   applicationId: string;
   name: string;
   writeup: ReviewWriteup | null;
+  videos: ReviewVideos[];
   documents: ReviewDocument[];
 };
 
@@ -151,6 +155,9 @@ export async function reviewCandidateTx(tx: Tx, link: LinkState, applicationId: 
     })
     .from(schema.candidateWriteup)
     .where(eq(schema.candidateWriteup.applicationId, applicationId));
+  // Of the form answers, only the video links: answers in words stay with the staff.
+  const answers = (await formAnswersTx(tx, applicationId)) ?? [];
+  const videos = answers.flatMap((a) => (a.videos?.length ? [{ questionId: a.questionId, label: a.label, videos: a.videos.map((v) => ({ url: v.url, note: v.note })) }] : []));
   const documents = await tx
     .select({ id: document.id, fileName: document.fileName, mediaType: document.mediaType, sizeBytes: document.sizeBytes })
     .from(schema.applicationDocument)
@@ -163,6 +170,7 @@ export async function reviewCandidateTx(tx: Tx, link: LinkState, applicationId: 
     applicationId: app.applicationId,
     name: app.name,
     writeup: w ? { summary: w.summary, strengths: w.strengths, concerns: w.concerns, questions: w.questions } : null,
+    videos,
     documents: documents.map((d) => ({ id: d.id, fileName: d.fileName, mediaType: d.mediaType, sizeBytes: d.sizeBytes })),
   };
 }
