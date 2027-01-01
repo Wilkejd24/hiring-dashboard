@@ -33,6 +33,12 @@ export const QUESTION_LABEL_MAX = 200;
 export const QUESTION_HELP_MAX = 500;
 export const STEP_TITLE_MAX = 80;
 export const STEP_INSTRUCTIONS_MAX = 2000;
+
+/** A form question that asks for video links: how many it may allow, where it starts, and its first words. */
+export const MAX_VIDEOS = 5;
+export const DEFAULT_VIDEOS = 3;
+export const VIDEOS_LABEL = "Links to videos of you";
+export const VIDEO_ROW_NOTE_MAX = 200;
 /** True when both definitions list the same stages, names and order. */
 export function sameStages(a: Pick<SetupDefinition, "stages">, b: Pick<SetupDefinition, "stages">): boolean {
   return (

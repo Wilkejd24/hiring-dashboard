@@ -20,7 +20,7 @@ export async function saveFormAnswersTx(tx: Tx, applicationId: string, definitio
   if (!checked.ok) throw new HiringInputError("invalid_input", "Check the highlighted fields.", checked.fields);
   await tx.insert(schema.applicationFormAnswer).values({
     applicationId,
-    content: checked.answers.map((a) => ({ questionId: a.id, label: a.label, answer: a.answer })),
+    content: checked.answers.map((a) => ({ questionId: a.id, label: a.label, answer: a.answer, ...(a.videos ? { videos: a.videos } : {}) })),
     createdAt: now,
   });
   return questions.length;

@@ -30,11 +30,12 @@ const TEXT_FIELDS = [
 ] as const;
 
 /**
- * E04-REQ-24: form answers are posted as `q_<questionId>`. Only fields named
+ * E04-REQ-24: form answers are posted as `q_<questionId>`, and the rows of a
+ * video question as `q_<questionId>_<row>_url` and `_note`. Only fields named
  * like that with a UUID are kept here; `submitApplication` keeps only the
  * role's current questions, so extra fields can't push out real answers.
  */
-const ANSWER_FIELD = /^q_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const ANSWER_FIELD = /^q_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(_[0-9]{1,4}_(url|note))?$/;
 
 const fileOf = (form: FormData, key: string): File | null => {
   const value = form.get(key);
