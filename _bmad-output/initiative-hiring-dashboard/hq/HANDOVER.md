@@ -375,3 +375,5 @@ Checks: `hq/tools/specs-lanes.sh` runs named browser specs in two lanes, each wi
 2027-01-01, hiring manager: "We need the ability to ask for links to videos for certain roles..." and "This would be part of the application process." Story story-video-links-on-the-application.md (application epic, id 7), build on claude/application-videos, no migration. The after-applying "Intro video" step stays.
 
 2027-01-01: #405 (video links) merged as aa56c4ac. Hiring manager: "Show videos to reviewers": HQ added a Videos card to the review link page (links and the question only), no migration.
+
+2027-01-01: #406 (videos on review links) is live. HQ note: a new picture made by a browser spec is lost in the test lanes; touch the file in the worktree first.
