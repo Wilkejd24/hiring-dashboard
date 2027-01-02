@@ -22,6 +22,7 @@ import { Bar } from "../bar";
 import { deleteTripAction, repeatTripAction } from "./actions";
 import { miles, tripCount, unratedNote } from "../mileage-format";
 import { MakeReport, type ReportSetup } from "./make-report";
+import { withPressId } from "./press-id";
 
 /**
  * The old app's Mileage screen (stories 21.3 and 21.2's look): the period and its total on a card, then its trips,
@@ -148,7 +149,7 @@ export function TripList({ trips, today, financeInUse, report = null, below, chi
                 return (
                   <li key={t.id} data-testid="trip-row">
                     <SwipeRow
-                      left={[{ label: "Repeat today", tone: "accent", onAct: () => act(() => repeatTripAction(t.id), "Trip added for today") }]}
+                      left={[{ label: "Repeat today", tone: "accent", onAct: () => act(() => withPressId(`repeat ${t.id}`, (pressId) => repeatTripAction(t.id, pressId)), "Trip added for today") }]}
                       right={
                         open || !financeInUse
                           ? [

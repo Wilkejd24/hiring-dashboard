@@ -115,6 +115,20 @@ export async function checkLinkAgainRateTx(tx: Tx, keys: { address: string | nul
   return "ok";
 }
 
+/** Changes to an interview time already asked for, per interview a day: each one emails the interviewers. */
+export const PICK_CHANGES_PER_INTERVIEW_PER_DAY = 10;
+
+/**
+ * Counts one change of the asked-for time and says whether it may go ahead. A refused one is not counted. The caller
+ * holds the interview's row lock. Kind `refused` is shared (a check fixes the kinds); the key keeps the counts apart.
+ */
+export async function takePickChangeTx(tx: Tx, interviewId: string, now: Date): Promise<boolean> {
+  const keyHash = await intakeKeyHash(`pick-change:${interviewId}`);
+  if ((await countSince(tx, "refused", keyHash, new Date(now.getTime() - DAY_MS))) >= PICK_CHANGES_PER_INTERVIEW_PER_DAY) return false;
+  await tx.insert(schema.intakeAttempt).values({ id: uuidv7(), kind: "refused", keyHash, createdAt: now });
+  return true;
+}
+
 /**
  * Counts one refused request from an address (kind `refused`) and returns how
  * many it has had in the last hour, this one included. The caller writes the

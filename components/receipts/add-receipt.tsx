@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
 import { Camera, Car, Upload } from "@/components/icons/icons";
 import Link from "@/components/controls/link";
-import { RECEIPT_ACCEPT, RECEIPT_MAX_FILES } from "@/data/receipts/model";
+import { RECEIPT_ACCEPT, RECEIPT_FULL, RECEIPT_MAX_FILES } from "@/data/receipts/model";
 import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { primaryButton, secondaryButton } from "@/components/controls/styles";
@@ -27,6 +27,7 @@ export type AddPractice = { hint: string; onPhoto?: () => void; onTrip?: () => v
 export function AddReceipt({
   userId,
   receiptId,
+  held = 0,
   label,
   ariaLabel,
   className,
@@ -37,6 +38,8 @@ export function AddReceipt({
 }: {
   userId: string;
   receiptId?: string;
+  /** The files that receipt has already. */
+  held?: number;
   label: ReactNode;
   ariaLabel?: string;
   className: string;
@@ -110,10 +113,11 @@ export function AddReceipt({
       if (refusal) bad.push(`${file.name}: ${refusal}`);
       else good.push(file);
     }
+    // Too many pages are turned down as a whole, never cut short.
+    if (receiptId && held + good.length > RECEIPT_MAX_FILES) return setProblems([...bad, RECEIPT_FULL]);
     setProblems(bad);
     if (!good.length) return;
-    if (good.length === 1) await upload([good]);
-    else if (receiptId) await upload([good.slice(0, RECEIPT_MAX_FILES)]);
+    if (good.length === 1 || receiptId) await upload([good]);
     else setSeveral(good);
   }
 

@@ -32,7 +32,7 @@ function instantOf(value: unknown): Date | null {
  * times (`{action: "pick", startsAt, backupStartsAt}`) or says none work (`{action: "none_work", note}`). The application
  * is the one the `hd_applicant` cookie's link opens, never one named in the request: another
  * application's interview id is a 404. Same-origin only (403); 200; 400; 403 when the link no longer
- * works; 404; 409 with `taken`, `passed` or `not_offered`. Nothing here logs a time, a note or the token.
+ * works; 404; 409 with `taken`, `passed`, `not_offered`, `need_backup` or `too_many`. Nothing here logs a time, a note or the token.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ interviewId: string }> }): Promise<Response> {
   if (!isSameOrigin(request)) return fail(403, "forbidden", "Send this from your application page.");

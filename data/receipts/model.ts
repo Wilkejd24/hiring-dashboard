@@ -47,6 +47,7 @@ export const RECEIPT_FILE_MAX_BYTES = 25 * 1024 * 1024;
 export const RECEIPT_READABLE_MAX_BYTES = 4 * 1024 * 1024;
 export const RECEIPT_THUMBNAIL_MAX_BYTES = 512 * 1024;
 export const RECEIPT_MAX_FILES = 8;
+export const RECEIPT_FULL = `A receipt holds up to ${RECEIPT_MAX_FILES} files.`;
 /** A readable copy is at most this long on its longer side and this many pixels in all (about 2,450 image tokens). */
 export const RECEIPT_READABLE_LONG_EDGE = 2400;
 export const RECEIPT_READABLE_PIXELS = 1600 * 1200;

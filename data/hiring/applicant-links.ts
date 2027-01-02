@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { messageReply } from "@/data/comms/schema";
 import { v7 as uuidv7 } from "uuid";
 import { document, person, user } from "@/data/core/schema";
@@ -101,6 +101,15 @@ export async function endOlderLinksTx(tx: Tx, applicationId: string, openedLinkI
     )
     .returning({ id: schema.applicantLink.id });
   return ended.length;
+}
+
+/** Ends every live link of all the person's applications (archive, or their email address changed). */
+export async function endPersonLinksTx(tx: Tx, personId: string, now: Date): Promise<void> {
+  const theirs = tx.select({ id: schema.application.id }).from(schema.application).where(eq(schema.application.personId, personId));
+  await tx
+    .update(schema.applicantLink)
+    .set({ replacedAt: now })
+    .where(and(inArray(schema.applicantLink.applicationId, theirs), isNull(schema.applicantLink.replacedAt)));
 }
 
 /** A stored link with what decides whether it still works. */

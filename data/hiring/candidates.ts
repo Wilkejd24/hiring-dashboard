@@ -4,6 +4,7 @@ import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import * as z from "zod";
 import { person } from "@/data/core/schema";
 import type { Tx } from "@/data/platform/db";
+import { endPersonLinksTx } from "./applicant-links";
 import { HiringInputError } from "./errors";
 import * as schema from "./schema";
 
@@ -94,6 +95,8 @@ export async function updateApplicantTx(tx: Tx, applicationId: string, input: Ca
       .set({ name: input.name, email: input.email, phone: input.phone, ...(before.name !== input.name ? { firstName: null, lastName: null } : {}), updatedAt: now })
       .where(eq(person.id, before.id));
   }
+  // Links sent to the address they had must not outlive it; a first address or a change of case ends nothing.
+  if (before.email && before.email.toLowerCase() !== input.email) await endPersonLinksTx(tx, before.id, now);
   if (fields.includes("source")) {
     await tx.update(schema.application).set({ source: input.source, updatedAt: now }).where(eq(schema.application.id, applicationId));
   }

@@ -33,7 +33,8 @@ export async function POST(request: Request) {
       thumbnail: await bytesOf(form.get("thumbnail")),
     });
     if (result.ok) return uploadJson(result, 200);
-    return uploadJson(result, result.error.code === "not_found" ? 404 : result.error.code === "too_large" ? 413 : 422);
+    const status: Record<string, number> = { not_found: 404, deleted: 410, too_large: 413 };
+    return uploadJson(result, status[result.error.code] ?? 422);
   } catch (error) {
     if (isAccessRefused(error)) return uploadJson(fail("forbidden", error.message), 403);
     console.error("receipt.upload_failed", errorFields(error));

@@ -3,6 +3,7 @@ import * as z from "zod";
 import { NotPermittedError } from "@/data/core/errors";
 import { document, person, user } from "@/data/core/schema";
 import type { Tx } from "@/data/platform/db";
+import { endPersonLinksTx } from "./applicant-links";
 import { HiringInputError } from "./errors";
 import { appendHistoryTx } from "./history";
 import { deleteApplicationDataTx, deletePersonIfEmptyTx } from "./purge-delete";
@@ -97,12 +98,7 @@ export async function archivePersonTx(tx: Tx, applicationId: string, actorUserId
   const now = new Date();
   await tx.update(person).set({ archivedAt: now, archivedBy: actorUserId, updatedAt: now }).where(eq(person.id, found.person.id));
   // The applicant's personal links end now; unarchiving does not revive them (staff send a new one).
-  if (found.applicationIds.length > 0) {
-    await tx
-      .update(schema.applicantLink)
-      .set({ replacedAt: now })
-      .where(and(inArray(schema.applicantLink.applicationId, found.applicationIds), isNull(schema.applicantLink.replacedAt)));
-  }
+  await endPersonLinksTx(tx, found.person.id, now);
   for (const id of found.applicationIds) await appendHistoryTx(tx, { applicationId: id, actorUserId, kind: "archived" });
   return { personId: found.person.id, applicationId, applicationIds: found.applicationIds };
 }
