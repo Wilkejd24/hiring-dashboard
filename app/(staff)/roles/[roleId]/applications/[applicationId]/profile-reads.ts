@@ -40,7 +40,7 @@ export async function readProfile({
   // Everything below depends only on `app`, so it is read at once, in parallel (each read is its own access check and
   // event, as before). Each database query is a round trip to Neon; reading these one after the other cost about a second.
   // The role read feeds Previous/Next (story 20) and, for the hiring manager, this candidate's Needs-you reasons.
-  const [documents, removedFiles, messages, { contacts, lastContact, decisionTold }, templates, onboardingView, rolePage, interviews, replies, scorecards] = await Promise.all([
+  const [documents, removedFiles, messages, { contacts, lastContact, decisionTold, noMessage }, templates, onboardingView, rolePage, interviews, replies, scorecards] = await Promise.all([
     listDocuments(actorFromSession(staff), app.id),
     can(who, "document.erase") ? listRemovedDocuments(actorFromSession(staff), app.id) : Promise.resolve([]),
     listMessages(actorFromSession(staff), app.id),
@@ -86,5 +86,5 @@ export async function readProfile({
           now,
         ).catch(() => []);
 
-  return { documents, removedFiles, messages, contacts, lastContact, decisionTold, templates, onboardingView, rolePage, interviews, replies, scorecards, reasons };
+  return { documents, removedFiles, messages, contacts, lastContact, decisionTold, noMessage, templates, onboardingView, rolePage, interviews, replies, scorecards, reasons };
 }

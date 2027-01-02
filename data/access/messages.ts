@@ -12,6 +12,7 @@ export type { ContactItem, LastContact } from "@/data/comms/contacts";
 export type { MessageDraft, TemplateOption } from "@/data/comms/messages/templates";
 export type { MessageItem } from "@/data/comms/messages/list";
 export type { ReplyItem } from "@/data/comms/inbound";
+export type { NoMessageView } from "@/data/comms/no-message";
 export type { TemplateItem } from "@/data/comms/templates";
 export { DUPLICATE_TEMPLATE_NAME, TEMPLATE_CHANGED, TEMPLATE_GONE } from "@/data/comms/templates";
 /**

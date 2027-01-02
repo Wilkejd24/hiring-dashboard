@@ -122,6 +122,7 @@ export const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> =
   },
   [`${APP}/roles/rating-actions.ts`]: { setRatingAction: () => [A(), "yes"] },
   [`${APP}/roles/move-actions.ts`]: { moveAction: () => [A(), { kind: "decline", reason: "x" }], hirePrepAction: () => [A()] },
+  [`${APP}/roles/no-message-actions.ts`]: { noMessageAction: () => [[A()]] },
   [`${APP}/roles/onboarding-actions.ts`]: {
     changeStartDateAction: () => [A(), { startDate: "2027-01-05", reason: "x" }],
     startOnboardingAction: () => [A(), { templateId: X() }],

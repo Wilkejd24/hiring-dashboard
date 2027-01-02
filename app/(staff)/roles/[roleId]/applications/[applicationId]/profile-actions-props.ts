@@ -41,6 +41,8 @@ export type ProfileActionsProps = {
   templates: TemplateOption[];
   /** A Sent decision message or a logged decision already tells the candidate (no prompt after a decline). */
   told: boolean;
+  /** Declined and chosen to be sent nothing: no prompt, and a decision message from here is sent after all. */
+  noMessage: boolean;
   stages: Stage[];
   currentStageId: string;
   details: { applicationId: string; name: string; email: string; phone: string; source: string };

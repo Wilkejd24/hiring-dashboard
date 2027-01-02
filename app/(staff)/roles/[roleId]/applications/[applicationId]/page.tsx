@@ -15,6 +15,7 @@ import { buildActivity } from "./activity-model";
 import { ApplicationTab } from "./application-tab";
 import { MarkMentionsSeen } from "./mark-mentions-seen";
 import { NeedsYouLine } from "./needs-you-line";
+import { NoMessageLine } from "./no-message-line";
 import { OverviewTab } from "./overview-tab";
 import { ProfileHeader } from "./profile-header";
 import { ProfileHeaderActions } from "./profile-header-actions";
@@ -72,14 +73,14 @@ export default async function CandidateProfilePage({
   const manages = can(who, "candidate.manage");
   const tab: ProfileTab = one(search.tab) === "application" ? "application" : one(search.tab) === "activity" ? "activity" : "overview";
   const data = await readProfile({ app, staff, who, now, roleBeside, sends, manages, tab: one(search.tab) });
-  const { documents, removedFiles, messages, contacts, lastContact, decisionTold, templates, onboardingView, rolePage, interviews, replies, scorecards, reasons } = data;
+  const { documents, removedFiles, messages, contacts, lastContact, decisionTold, noMessage, templates, onboardingView, rolePage, interviews, replies, scorecards, reasons } = data;
   const moves = can(who, "application.move") && !app.archived;
   const archives = can(who, "candidate.archive");
   const first = firstNameOf(app.person.name);
   const startDate = onboardingView?.startDate ?? null;
   const noReplyInBand = Boolean(lastContact?.noContact) && reasons.some((r) => r.key === "no_reply");
   const stageText = stageLabelText(app.stage);
-  const candidate = { applicationId: app.id, name: app.person.name, firstName: first, stageText };
+  const candidate = { applicationId: app.id, name: app.person.name, firstName: first, stageText, noEmail: !app.person.email };
   const liveRole = app.role.status === "open" || app.role.status === "on_hold";
   const canReopen = moves && liveRole && (app.outcome === "declined" || app.outcome === "withdrew");
   // E07-REQ-17: ?open=message|note|move (and the older ?edit=details) open that dialog on load, for a user allowed to use it.
@@ -125,9 +126,12 @@ export default async function CandidateProfilePage({
           startDate={startDate}
           templates={templates}
           decisionTold={decisionTold}
+          noMessage={noMessage !== null}
         />
       </ProfileHeader>
+      {noMessage && !noMessage.onItsWay ? <NoMessageLine choice={noMessage} canSend={sends && Boolean(app.person.email)} /> : null}
       <NeedsYouLine
+        declined={app.outcome === "declined"}
         reasons={reasons}
         roleId={app.role.id}
         overviewHref={tabHref("overview")}

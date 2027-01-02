@@ -2,6 +2,7 @@
 
 import {
   decisionBatchContextTx,
+  decisionReadoutTx,
   isEndedRole,
   needsDecisionTx,
   type DecisionBatchContext,
@@ -13,7 +14,8 @@ import { assertAccess, withAccess, type Actor } from "./index";
 /** E07-REQ-87: Open and On hold roles. */
 export const isLiveRole = (status: string) => status === "open" || status === "on_hold";
 
-export type DecisionBatchScreen = DecisionBatchContext & { recipients: DecisionRecipient[] };
+/** `byChoice`: how many are declined and chosen to be sent nothing, so an empty list does not claim they were told. */
+export type DecisionBatchScreen = DecisionBatchContext & { recipients: DecisionRecipient[]; byChoice: number };
 
 /**
  * E05-REQ-34, 35, 39: the role, its active decision templates and every
@@ -42,7 +44,7 @@ export async function listDecisionRecipients(actor: Actor | null, roleId: string
         notEnded = true;
         return null;
       }
-      return { ...context, recipients };
+      return { ...context, recipients, byChoice: (await decisionReadoutTx(tx, roleId, now)).byChoice ?? 0 };
     },
   );
   return notEnded ? "not_ended" : screen;

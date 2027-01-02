@@ -47,6 +47,8 @@ export function describe(h: HistoryItem, first: string): React.ReactNode {
       return `recorded a withdrawal${at}`;
     case "hired":
       return `recorded the hire${at}`;
+    case "no_message":
+      return "recorded: Declined. No message sent, by choice";
     case "reopened":
       return `reopened the application${h.from ? ` (was ${h.from})` : ""}`;
     case "rating_changed":

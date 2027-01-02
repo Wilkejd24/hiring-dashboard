@@ -9,6 +9,7 @@ import { unfilledFillIns } from "../fill-ins";
 import { type MessageKind, type MessageStatus } from "../model";
 import { resolveAttachmentsTx } from "../attachments";
 import { replyAddressTx } from "../inbound";
+import { CHOSE_NOTHING, lockNoMessageTx } from "../no-message";
 import * as schema from "../schema";
 import { type MessageInput, messageHoldMs, sendLaterTime } from "./input";
 import { recipientTx, senderTx } from "./recipient";
@@ -71,6 +72,8 @@ export async function createMessageTx(
 ): Promise<OutgoingMessage | AlreadyRecorded | null> {
   const recipient = await recipientTx(tx, applicationId);
   if (!recipient) return null;
+  // Nothing goes to someone chosen to be sent nothing, from a screen that did not know it.
+  if (input.kind === "decision" && !input.afterAll && (await lockNoMessageTx(tx, applicationId))) throw new HiringInputError("invalid_input", CHOSE_NOTHING);
   if (!recipient.email) throw new HiringInputError("invalid_input", NO_EMAIL_MESSAGE);
   for (const field of ["subject", "body"] as const) {
     const left = unfilledFillIns(input[field]);

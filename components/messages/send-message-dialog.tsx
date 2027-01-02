@@ -30,6 +30,7 @@ export function SendMessageDialog({
   email,
   initialTemplateId = null,
   initialKind = "update",
+  afterAll = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -40,6 +41,8 @@ export function SendMessageDialog({
   initialTemplateId?: string | null;
   /** The kind the dialog starts with: Decision from the decision prompt, even with no template (E05-REQ-45). */
   initialKind?: SendableMessageKind;
+  /** This screen says nothing was to be sent: a decision message from it is sent after all. */
+  afterAll?: boolean;
 }) {
   // One id per opened dialog: a second Send of it records and sends nothing new.
   const [messageId] = useState(() => uuidv7());
@@ -104,7 +107,7 @@ export function SendMessageDialog({
     startSending(async () => {
       let result: SendResult;
       try {
-        result = await sendMessageAction(applicationId, { messageId, templateId: templateId || null, kind, subject, body, attachments: files, sendLater: later });
+        result = await sendMessageAction(applicationId, { messageId, templateId: templateId || null, kind, subject, body, attachments: files, sendLater: later, ...(afterAll ? { afterAll } : {}) });
       } catch {
         setError(CONNECTION);
         return;

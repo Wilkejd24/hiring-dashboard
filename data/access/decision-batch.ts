@@ -41,6 +41,7 @@ export type DecisionResultKind =
   | "cancelled"
   | "no_email"
   | "already_told"
+  | "by_choice"
   | "in_progress"
   | "unconfirmed"
   | "not_in_role"

@@ -53,7 +53,7 @@ async function end(page: Page, menu: "Decline…" | "Record hire…", verb: "Dec
   const dialog = page.getByTestId("move-dialog");
   await dialog.getByLabel("Reason").fill("Decided by the consistory");
   // Story 13: a decline offers to tell the candidate now (the default) or to leave them for the batch.
-  if (opts.batch) await dialog.getByLabel("Add to the decision batch").check();
+  if (opts.batch) await dialog.getByLabel("Send it later, with the decision batch").check();
   await dialog.getByRole("button", { name: verb, exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByTestId("profile-outcome")).toBeVisible();

@@ -96,7 +96,7 @@ export async function listMessagesTx(tx: Tx, applicationId: string, now: Date = 
     .orderBy(desc(schema.message.createdAt), desc(schema.message.id));
   const decisions = rows.some((r) => r.kind === "decision" && r.status !== "sent");
   const [app] = decisions
-    ? await tx.select({ decidedAt: hiring.application.decidedAt }).from(hiring.application).where(eq(hiring.application.id, applicationId))
+    ? await tx.select({ decidedAt: hiring.application.decidedAt, noMessageAt: hiring.application.noMessageAt }).from(hiring.application).where(eq(hiring.application.id, applicationId))
     : [];
   const told = decisions ? await isToldTx(tx, applicationId, now) : false;
   const files = rows.length
@@ -110,7 +110,7 @@ export async function listMessagesTx(tx: Tx, applicationId: string, now: Date = 
   return rows.map(({ updatedAt, ...r }) => {
     const rule = retryRule(r.status, updatedAt, r.scheduledFor ?? r.createdAt, now);
     // Only a message that could otherwise go again (Failed, or Sending 10 minutes or more) says why it won't.
-    const blocked = rule === "none" ? null : retryBlock(r.kind, r.createdAt, app?.decidedAt ?? null, told);
+    const blocked = rule === "none" ? null : retryBlock(r.kind, r.createdAt, app?.decidedAt ?? null, told, app?.noMessageAt ?? null);
     return {
       ...r,
       failure: r.failure as MessageFailure | null,

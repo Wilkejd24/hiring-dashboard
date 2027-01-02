@@ -25,6 +25,7 @@ export function ProfileHeaderActions({
   startDate,
   templates,
   decisionTold,
+  noMessage,
 }: {
   app: ApplicationProfile;
   who: Who;
@@ -38,6 +39,7 @@ export function ProfileHeaderActions({
   startDate: string | null;
   templates: ProfileData["templates"];
   decisionTold: boolean;
+  noMessage: boolean;
 }) {
   const archives = can(who, "candidate.archive");
   const initialOpen =
@@ -85,6 +87,7 @@ export function ProfileHeaderActions({
       email={app.person.email}
       templates={templates}
       told={decisionTold}
+      noMessage={noMessage}
       stages={app.roleStages}
       currentStageId={app.stage.stageId}
       details={details}

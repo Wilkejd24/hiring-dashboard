@@ -50,6 +50,7 @@ export async function sendMessageAction(
     body: string;
     attachments?: AttachmentRef[];
     sendLater?: SendLaterTime | null;
+    afterAll?: boolean;
   },
 ): Promise<SendResult> {
   const who = await actor();

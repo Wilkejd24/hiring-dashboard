@@ -20,6 +20,7 @@ export function DecisionRecipientList({
   toSend,
   subject,
   body,
+  onNothing,
 }: {
   roleId: string;
   outcome: DecidedOutcome;
@@ -31,7 +32,11 @@ export function DecisionRecipientList({
   toSend: Recipient[];
   subject: string;
   body: string;
+  /** Asks to send these people nothing (Declined only). */
+  onNothing: (picked: Recipient[]) => void;
 }) {
+  const nothing = outcome === "declined";
+  const picked = listed.filter((r) => sendable(r) && ticked.has(r.applicationId));
   return (
     <div className="flex flex-col gap-3 rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card max-[759px]:p-4" data-testid="decision-recipients">
       <h2 className="text-lg">{outcomeLabel(outcome)}: still need a decision message</h2>
@@ -64,6 +69,11 @@ export function DecisionRecipientList({
                 <TriangleAlert size={12} />No email address
               </span>
             )}
+            {!r.hasEmail && nothing ? (
+              <button type="button" className={`${button({ variant: "ghost", size: "sm" })} max-[759px]:min-h-11`} disabled={sending} onClick={() => onNothing([r])}>
+                Don’t remind me to tell them
+              </button>
+            ) : null}
             {r.hasEmail && r.unconfirmed ? (
               <span className="block text-sm" data-testid="decision-unconfirmed">
                 <TriangleAlert size={14} className="mr-1 inline align-text-bottom" />A previous decision message wasn&apos;t confirmed, so it can&apos;t be sent from here.{" "}
@@ -82,6 +92,11 @@ export function DecisionRecipientList({
         <Link data-cancel href={`/roles/${roleId}`} className={button({ variant: "ghost" })}>
           Cancel
         </Link>
+        {nothing ? (
+          <button type="button" className={button({ variant: "secondary" })} disabled={sending || picked.length === 0} onClick={() => onNothing(picked)}>
+            Don’t send anything
+          </button>
+        ) : null}
         <button type="submit" className={primaryButton} disabled={sending || toSend.length === 0 || subject.trim() === "" || body.trim() === ""}>
           {sending ? "Sending…" : `Send to ${toSend.length}`}
         </button>
