@@ -90,7 +90,8 @@ async function fillCalendar(page: Page) {
   await radio(page, "A template we fill in ourselves");
   await radio(page, "Canva");
   await page.getByLabel(/Who will fill it in/).fill("Office");
-  await page.getByLabel(/What size\?/).fill("Letter, both sides");
+  await check(page, "Another size");
+  await page.getByLabel(/Which other size/).fill("Letter, both sides");
   await page.getByLabel(/What changes each time/).fill("Every month: the name of the month, the dates and the events. Our name, address and service times stay.");
   await page.getByLabel(/Tell us about it/).fill("People take it home on Sunday and put it on the fridge. It should be easy to read, and make them want to come to something.");
   // "You choose" stands alone.
@@ -104,6 +105,7 @@ async function fillCalendar(page: Page) {
   await page.getByTestId("spot-inspiration").getByLabel(/What do you like about it\?/).fill("The big squares. The rest feels crowded.");
   await page.getByLabel(/When do you need it/).fill(addDays(churchDate(new Date()), 25));
   await page.getByLabel(/Why that day/).fill("We print the next month that week");
+  for (const [question, answer] of [[/Are the words final/, "Yes"], [/find photos/, "No"]] as const) await page.getByRole("group", { name: question }).getByRole("radio", { name: answer, exact: true }).check();
   await expect(design.getByTestId("how-early")).toContainText("ready by");
 }
 
@@ -175,6 +177,7 @@ test("a calendar template to its brief, and a change to one we have", async ({ b
   await expect(design.getByTestId("spot-extra").getByTestId("draft")).toHaveCount(1);
   await expect(phone.getByRole("heading", { name: /Additional attachments/ })).toHaveCount(0);
   await phone.getByLabel(/What should change/).fill("The date is June 14. Take off the second phone number.");
+  for (const [question, answer] of [[/Are the words final/, "Yes"], [/find photos/, "No"]] as const) await phone.getByRole("group", { name: question }).getByRole("radio", { name: answer, exact: true }).check();
   await phone.getByLabel(/When do you need it/).fill(addDays(churchDate(new Date()), 30));
   await sound(phone);
   await phone.getByRole("button", { name: "Send request" }).click();

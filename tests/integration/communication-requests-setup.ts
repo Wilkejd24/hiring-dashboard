@@ -28,7 +28,7 @@ export const TELL: Answers = { ...blankAnswers(), needs: ["tell"], time: "5:00 P
 export const ALL: Answers = {
   ...TELL,
   needs: ["tell", "design", "signup"],
-  text: { ...TELL.text, about: "Neighbors, feel welcome", askThem: "Name" },
+  text: { ...TELL.text, about: "Neighbors, feel welcome", wordsFinal: "Yes", photos: "No", askThem: "Name" },
   lists: { pieces: ["slides", "flyer"], look: ["Warm"] },
 };
 

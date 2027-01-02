@@ -24,7 +24,7 @@ export let admin: UserActor, lead: UserActor, sam: UserActor, maker: UserActor, 
 
 /** Sam's request with a design, answered yes. */
 export async function asked(from: UserActor = sam) {
-  const answers = { ...blankAnswers(), needs: ["tell", "design"] as ("tell" | "design")[], time: "5:00 PM", place: "Fellowship hall", text: { why: "Free soup", action: "Come", about: "Secret neighbors" }, lists: { pieces: ["slides"] } };
+  const answers = { ...blankAnswers(), needs: ["tell", "design"] as ("tell" | "design")[], time: "5:00 PM", place: "Fellowship hall", text: { why: "Free soup", action: "Come", about: "Secret neighbors", wordsFinal: "Yes", photos: "No" }, lists: { pieces: ["slides"] } };
   const sent = await sendRequest(from, { what: "Soup Supper", audience: "Families", when: "date", date: "2027-02-21", note: "", answers, askedBy: "" }, NOW);
   if (!sent.ok) throw new Error(JSON.stringify(sent.error));
   const id = sent.data.id;

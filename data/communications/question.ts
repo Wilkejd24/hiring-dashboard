@@ -6,11 +6,11 @@ export type Option = { id: string; label: string; alone?: boolean };
 export type TextKey =
   | "why" | "action" | "cost" | "contact" | "tellFrom"
   | "size" | "made" | "seen" | "words" | "dims" | "links" | "designBy" | "designWhy"
-  | "pieceOther" | "make" | "app" | "fills" | "varies" | "fix" | "about"
+  | "pieceOther" | "make" | "app" | "fills" | "varies" | "fix" | "about" | "wordsFinal" | "photos"
   | "closes" | "spots" | "askThem"
   | "videoKind" | "video" | "videoBy"
   | "other" | "otherBy";
-export type ListKey = "used" | "look" | "pieces";
+export type ListKey = "used" | "look" | "pieces" | "paper";
 
 export type RequestWhen = "date" | "unsure" | "none";
 

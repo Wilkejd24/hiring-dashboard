@@ -136,6 +136,7 @@ test("staff ask on a phone, the lead answers, the askers see it", async ({ brows
   for (const word of ["Warm", "Playful", "Simple"]) await pick(phone, word);
   await expect(phone.getByRole("checkbox", { name: "Bold" })).toBeDisabled();
   await phone.getByLabel(/What exact words must be on it/).fill("Winter Coat Swap. 10:00 AM. Fellowship hall.");
+  for (const [question, answer] of [[/Are the words final/, "Yes"], [/find photos/, "No"]] as const) await phone.getByRole("group", { name: question }).getByRole("radio", { name: answer, exact: true }).check();
   await phone.getByLabel(/What should we ask them/).fill("Name and coat sizes");
   await expect(phone.getByTestId("need-design").getByTestId("how-early")).toContainText("ready by");
   expect(await noHorizontalScroll(phone)).toBe(true);
@@ -150,6 +151,7 @@ test("staff ask on a phone, the lead answers, the askers see it", async ({ brows
   await pick(phone, "Design something");
   await pick(phone, "Sign or banner");
   await phone.getByLabel(/Tell us about it/).fill("A sign that points to check-in.");
+  for (const [question, answer] of [[/Are the words final/, "Yes"], [/find photos/, "No"]] as const) await phone.getByRole("group", { name: question }).getByRole("radio", { name: answer, exact: true }).check();
   await phone.getByLabel(/When do you need it/).fill(addDays(today, 5));
   await phone.getByLabel(/Why that day/).fill("New families start then");
   await expect(phone.getByTestId("how-early")).toContainText("We ask for 2 weeks");

@@ -89,27 +89,30 @@ export function fillBrief({ what, audience, onDate, answers, attachments = [] }:
   const printed = pieces.length > 0 ? pieces.some((p) => p.print) : used.includes("Something printed");
   const onScreen = pieces.length > 0 ? pieces.some((p) => !p.print) : used.length === 0 || used.some((u) => u !== "Something printed");
   const when = onDate ? [longDay(onDate), answers.time].filter(Boolean).join(", ") : "";
-  const sizes: (string | undefined)[] = pieces.length > 0 ? pieces.map((p) => p.size) : used.map((u) => SIZE_OF[u]);
+  // A size of their own goes in Content, which their list has a box for. Requests from before 22.14 keep it in the description.
+  const ownSize = pieces.length > 0 ? text.dims : undefined;
+  const sizes: (string | undefined)[] = [...(pieces.length > 0 ? pieces.map((p) => p.size) : used.map((u) => SIZE_OF[u])), ...(lists.paper ?? []), ownSize && "In the content area"];
+  const yes = (answer: string | undefined) => (answer ? answer === "Yes" : null);
   const asked = (text.make === "template" && text.varies && `What changes, and what stays: ${text.varies}`) || (text.make === "change" && text.fix && `What should change: ${text.fix}`);
   return {
     title: what,
-    finalized: null,
-    content: asked || text.words || [what, when, answers.place].filter(Boolean).join("\n"),
+    finalized: yes(text.wordsFinal),
+    content: [asked || text.words || [what, when, answers.place].filter(Boolean).join("\n"), ownSize && `Size: ${ownSize}`].filter(Boolean).join("\n"),
     firstDraftOn: dates.firstDraftOn,
     finalOn: dates.finalOn,
     sizes: SIZES.filter((s) => sizes.includes(s)),
     bleeds: printed,
     audience,
-    inspiration: inspirationWords(text.links ?? "", attachments, BRIEF_TEXT_MAX),
+    inspiration: inspirationWords(text.links ?? "", attachments, BRIEF_TEXT_MAX) || "No examples given",
     description: descriptionWords([
       ...(pieces.length > 0 ? [...makeLines(answers), text.about] : [text.made, text.seen && `Who will see it, and what it should do: ${text.seen}`]),
       lists.look && `The look: ${lists.look.join(", ").replace("You choose", "you choose")}`,
-      text.dims && `Size: ${text.dims}`,
+      !ownSize && text.dims && `Size: ${text.dims}`,
       text.designWhy && `Why that day: ${text.designWhy}`,
     ]
       .filter(Boolean)
       .join("\n"), attachments, BRIEF_TEXT_MAX),
-    fileTypes: FILE_TYPES.filter((t) => (t === ".pdf" ? printed : t === ".jpg" ? onScreen : false)),
-    stockPhotos: null,
+    fileTypes: FILE_TYPES.filter((t) => (t === ".pdf" ? printed : t === ".jpg" ? onScreen : t === ".png" && pieces.some((p) => p.id === "logo"))),
+    stockPhotos: yes(text.photos),
   };
 }

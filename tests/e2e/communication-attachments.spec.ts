@@ -109,6 +109,7 @@ async function askForDesign(page: Page) {
   await page.getByLabel(/Tell us about it/).fill("Neighbors. Come hungry.");
   await page.getByRole("checkbox", { name: "Warm", exact: true }).check();
   await page.getByLabel(/What exact words must be on it/).fill("Harvest Supper.");
+  for (const [question, answer] of [[/Are the words final/, "Yes"], [/find photos/, "No"]] as const) await page.getByRole("group", { name: question }).getByRole("radio", { name: answer, exact: true }).check();
 }
 
 test("pictures, files and links travel with a request", async ({ browser }) => {
