@@ -128,6 +128,8 @@ async function sendNow(item: Waiting): Promise<Sent> {
       read = answer.data?.read === true;
       continue;
     }
+    // Its receipt was deleted: there is nothing left to send it to, and nothing to tell.
+    if (response.status === 410) break;
     // Signed out, someone else signed in, or the server is having trouble: it waits and is sent later.
     if (response.status === 401 || response.status >= 500 || response.status < 400) return { state: "waiting" };
     const message = answer?.error?.message ?? "The server turned this file down.";

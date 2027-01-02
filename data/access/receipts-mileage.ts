@@ -1,14 +1,12 @@
+import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import { churchDate } from "@/data/core/church-date";
 import { fail, ok, type ActionResult } from "@/data/core/result";
 import { can } from "@/data/identity/permissions";
-import { getDb, type Tx } from "@/data/platform/db";
-import { mapGet, type MapGet } from "@/data/platform/places";
+import type { Tx } from "@/data/platform/db";
 import type { Rate } from "@/data/receipts/mileage";
-import { driveMiles, findPlaces, isPoint, nameHere, QUERY_MAX, type FoundPlace, type Here, type Point, type RouteAnswer, type SavedPoint } from "@/data/receipts/places";
+import type { FoundPlace, Here, RouteAnswer } from "@/data/receipts/places";
 import { listRates } from "@/data/receipts/rates";
-import { takePlaceRequest } from "@/data/receipts/search-limit";
-import { readReceiptSettings } from "@/data/receipts/settings";
 import { USUAL_NAME_MAX, type TripInput } from "@/data/receipts/trip-model";
 import {
   addTripTx,
@@ -25,29 +23,29 @@ import {
   renameUsualTripTx,
   saveMyPlaceTx,
   saveUsualTripTx,
+  type CleanTrip,
   type MyPlaces,
   type SavedPlace,
   type TripProblems,
   type TripView,
   type UsualTrip,
 } from "@/data/receipts/trips";
-import { assertAccess, isAccessRefused, withAccess, type Actor, type UserActor } from "./index";
+import { isAccessRefused, withAccess, type Actor, type UserActor } from "./index";
 import { financeInUseTx } from "./receipts-finance";
 import { isId } from "@/data/core/ids";
 
 /**
  * Mileage through the data access layer (story 21.3). Everything here is one's own (`receipts.use`): the owner comes
  * from the actor, never the request. A module closed to the person answers as if there were nothing. Events hold ids
- * only: never a place, a purpose, a distance or a point. Place search writes no event: it reaches no record.
+ * only: never a place, a purpose, a distance or a point. Place search is in `receipts-mileage-places.ts`.
  */
 
 export type { MyPlaces, SavedPlace, TripView, UsualTrip, FoundPlace, Here, RouteAnswer, Rate };
+export { namePlaceHere, PLACE_BUSY, PLACE_DOWN, routeBetween, searchForPlaces, type PlaceResult } from "./receipts-mileage-places";
 
 export const TRIP_GONE = "This trip isn't there any more. Reload the page.";
 export const TRIP_HANDED_IN = "This trip has been handed in, so it can't be changed.";
 export const USUAL_GONE = "This usual trip isn't there any more. Reload the page.";
-export const PLACE_DOWN = "Place search isn’t answering. Type the place and the miles.";
-export const PLACE_BUSY = "That is a lot of searches. Wait a minute, or type the place and the miles.";
 
 const PERMISSION = "receipts.use" as const;
 
@@ -93,6 +91,8 @@ class Refusal extends Error {
 const gone = (message: string) => new Refusal("not_found", message);
 const invalid = (fields: Record<string, string> | TripProblems) => new Refusal("invalid_input", "Check the highlighted fields.", fields as Record<string, string>);
 
+type DatedTrip = CleanTrip & { date: string };
+
 type Changed = string | { id: string; as?: string; handInId?: string | null };
 
 /** One recorded change. `run` throws Refusal to leave everything as it was. A closed module changes nothing. */
@@ -127,12 +127,34 @@ function usualName(name: unknown): string {
   return clean;
 }
 
+/** The id is made in the browser, one for each save, so the same save sent again adds nothing. False: it had got through. */
+async function addOnceTx(tx: Tx, userId: string, id: string, trip: DatedTrip): Promise<boolean> {
+  if (!isId(id)) throw gone(TRIP_GONE);
+  if (await addTripTx(tx, userId, id, trip)) return true;
+  // Another person's id is answered like a missing record.
+  if (!(await listTrips(tx, userId, [], id)).length) throw gone(TRIP_GONE);
+  return false;
+}
+
+/** Changes a trip on the rules for changing one. */
+async function correctTx(tx: Tx, userId: string, id: string, trip: DatedTrip) {
+  // Story 21.12: a handed-in trip may be corrected while Finance is not in use.
+  const done = await changeTripTx(tx, userId, id, trip, !(await financeInUseTx(tx)), await listRates(tx));
+  if (done.found === "missing") throw gone(TRIP_GONE);
+  if (done.found === "handed") throw new Refusal("handed_in", TRIP_HANDED_IN);
+  if (done.found === "no_rate") throw invalid({ date: "No mileage rate covers that date. Put the trip back first." });
+  return { id, as: done.handedIn ? "receipt_trip.corrected" : "receipt_trip.changed", handInId: done.handInId };
+}
+
 /** `asUsual` (a name) also saves the trip as a usual one. */
-export async function addTrip(actor: Actor | null, input: TripInput, asUsual?: string | null) {
+export async function addTrip(actor: Actor | null, input: TripInput, asUsual?: string | null, id: string = uuidv7()) {
   return change(actor, "receipt_trip.added", "receipt_trip", async (tx, a) => {
     const trip = await cleaned(tx, a.userId, input);
+    const added = await addOnceTx(tx, a.userId, id, trip);
+    // After the trip's insert, which waits for a first try still under way, so the name is not saved twice.
     if (asUsual != null) await saveUsualTripTx(tx, a.userId, usualName(asUsual), trip);
-    return addTripTx(tx, a.userId, trip);
+    // Sent again after a lost answer: what was typed since then wins.
+    return added ? id : correctTx(tx, a.userId, id, trip);
   });
 }
 
@@ -140,13 +162,9 @@ export async function changeTrip(actor: Actor | null, id: string, input: TripInp
   return change(actor, "receipt_trip.changed", "receipt_trip", async (tx, a) => {
     if (!isId(id)) throw gone(TRIP_GONE);
     const trip = await cleaned(tx, a.userId, input);
-    // Story 21.12: a handed-in trip may be corrected while Finance is not in use.
-    const done = await changeTripTx(tx, a.userId, id, trip, !(await financeInUseTx(tx)), await listRates(tx));
-    if (done.found === "missing") throw gone(TRIP_GONE);
-    if (done.found === "handed") throw new Refusal("handed_in", TRIP_HANDED_IN);
-    if (done.found === "no_rate") throw invalid({ date: "No mileage rate covers that date. Put the trip back first." });
+    const done = await correctTx(tx, a.userId, id, trip);
     if (asUsual != null) await saveUsualTripTx(tx, a.userId, usualName(asUsual), trip);
-    return done.handedIn ? { id, as: "receipt_trip.corrected", handInId: done.handInId } : id;
+    return done;
   });
 }
 
@@ -170,20 +188,22 @@ export async function putBackTrip(actor: Actor | null, id: string) {
 }
 
 /** The same trip again, dated today. */
-export async function repeatTrip(actor: Actor | null, id: string, now: Date = new Date()) {
+export async function repeatTrip(actor: Actor | null, id: string, now: Date = new Date(), pressId: string = uuidv7()) {
   return change(actor, "receipt_trip.added", "receipt_trip", async (tx, a) => {
     const [trip] = isId(id) ? await listTrips(tx, a.userId, [], id) : [];
     if (!trip) throw gone(TRIP_GONE);
-    return addTripTx(tx, a.userId, { ...trip, date: churchDate(now) });
+    const added = await addOnceTx(tx, a.userId, pressId, { ...trip, date: churchDate(now) });
+    return added ? pressId : { id: pressId, as: "receipt_trip.resent" };
   });
 }
 
 /** A usual trip, added for today. */
-export async function addUsualTripToday(actor: Actor | null, id: string, now: Date = new Date()) {
+export async function addUsualTripToday(actor: Actor | null, id: string, now: Date = new Date(), pressId: string = uuidv7()) {
   return change(actor, "receipt_trip.added", "receipt_trip", async (tx, a) => {
     const usual = (await listUsualTrips(tx, a.userId)).find((u) => u.id === id);
     if (!usual) throw gone(USUAL_GONE);
-    return addTripTx(tx, a.userId, { ...usual, date: churchDate(now) });
+    const added = await addOnceTx(tx, a.userId, pressId, { ...usual, date: churchDate(now) });
+    return added ? pressId : { id: pressId, as: "receipt_trip.resent" };
   });
 }
 
@@ -222,63 +242,4 @@ export async function saveMyPlace(actor: Actor | null, which: "home" | "area", p
     await saveMyPlaceTx(tx, a.userId, which, parsed ? parsed.data : null);
     return a.userId;
   });
-}
-
-// Map services. Each asks the same three things first: permission, the module open, and the person's limit.
-
-export type PlaceResult<T> = ActionResult<T>;
-
-async function mapRequest<T>(actor: Actor | null, action: string, run: (userId: string) => Promise<T>): Promise<PlaceResult<T>> {
-  let user: UserActor;
-  try {
-    user = await assertAccess(actor, { permission: PERMISSION, action, record: { type: "receipt_place" } });
-  } catch (error) {
-    if (isAccessRefused(error)) return fail("forbidden", error.message);
-    throw error;
-  }
-  const db = getDb();
-  if (!can(user, "receipts.use")) return fail("not_found", "Receipts isn't available.");
-  if (!(await takePlaceRequest(db, user.userId))) return fail("busy", PLACE_BUSY);
-  return ok(await run(user.userId));
-}
-
-/**
- * Places for what the person typed. Searched near where they are (when they tapped "Here"), else their area, home or
- * the church. With `areasOnly`, towns and ZIP codes.
- */
-export async function searchForPlaces(actor: Actor | null, input: { q: unknown; near?: unknown; areasOnly?: unknown }, get: MapGet = mapGet()): Promise<PlaceResult<FoundPlace[]>> {
-  const q = typeof input.q === "string" ? input.q.slice(0, QUERY_MAX) : "";
-  const result = await mapRequest(actor, "receipt_place.searched", async (userId) => {
-    const given = input.near as Point | null | undefined;
-    let near: Point | null = given && isPoint(given) ? given : null;
-    if (!near) {
-      const mine = await readMyPlaces(getDb(), userId);
-      near = mine.area ?? mine.home ?? (await readChurchPlace(getDb()));
-    }
-    try {
-      return await findPlaces(get, q, near, input.areasOnly === true);
-    } catch {
-      return null;
-    }
-  });
-  if (!result.ok) return result;
-  return result.data ? ok(result.data) : fail("down", PLACE_DOWN);
-}
-
-export async function namePlaceHere(actor: Actor | null, point: unknown, get: MapGet = mapGet()): Promise<PlaceResult<Here>> {
-  const at = point as Point | null;
-  if (!at || !isPoint(at)) return fail("invalid_input", "Couldn’t get your location.");
-  return mapRequest(actor, "receipt_place.named", async (userId) => {
-    const [mine, church] = [await readMyPlaces(getDb(), userId), await readChurchPlace(getDb())];
-    const saved: SavedPoint[] = [];
-    if (church) saved.push({ name: "Church", lat: church.lat, lon: church.lon });
-    if (mine.home) saved.push({ name: "Home", lat: mine.home.lat, lon: mine.home.lon });
-    return nameHere(get, at, saved);
-  });
-}
-
-export async function routeBetween(actor: Actor | null, from: unknown, to: unknown, get: MapGet = mapGet()): Promise<PlaceResult<RouteAnswer>> {
-  const [a, b] = [from as Point | null, to as Point | null];
-  if (!a || !b || !isPoint(a) || !isPoint(b)) return fail("invalid_input", "Pick both places first.");
-  return mapRequest(actor, "receipt_place.routed", () => driveMiles(get, a, b));
 }

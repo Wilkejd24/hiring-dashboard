@@ -11,6 +11,7 @@ import { announceSaved } from "@/components/display/saved-message";
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { addUsualTripAction, removeUsualTripAction, renameUsualTripAction } from "./actions";
 import { miles } from "../mileage-format";
+import { withPressId } from "./press-id";
 import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 
 const detail = (u: UsualTrip) => [routeLine(u.from, u.to), miles(u.miles * (u.roundTrip ? 2 : 1)), u.roundTrip ? "round trip" : ""].filter(Boolean).join(" · ");
@@ -87,7 +88,7 @@ export function UsualTrips({ usual }: { usual: UsualTrip[] }) {
                   <span className="block truncate text-base font-semibold">{u.name}</span>
                   <span className="block text-[13px] text-text-muted">{detail(u)}</span>
                 </span>
-                <button type="button" className={`${button({ variant: "secondary" })} min-h-11`} disabled={pending} aria-label={`Add ${u.name} for today`} onClick={() => act(() => addUsualTripAction(u.id), "Trip added for today")}>
+                <button type="button" className={`${button({ variant: "secondary" })} min-h-11`} disabled={pending} aria-label={`Add ${u.name} for today`} onClick={() => act(() => withPressId(`usual ${u.id}`, (pressId) => addUsualTripAction(u.id, pressId)), "Trip added for today")}>
                   Add
                 </button>
               </>

@@ -174,7 +174,7 @@ export function CheckReceipt({ view, userId, practice, financeInUse }: { view: R
         <div className="flex min-w-0 flex-col gap-3 min-[900px]:sticky min-[900px]:top-4">
           <Pictures files={view.files} srcOf={practice?.srcOf} />
           {correcting ? <p className="text-[13px] text-text-muted">To add a photo or page, put it back first.</p> : null}
-          {handedIn || practice ? null : <AddReceipt userId={userId} receiptId={view.id} className={`${secondaryButton} min-h-12 w-full justify-center border-dashed`} label={<><Plus size={16} />Add another photo or page</>} />}
+          {handedIn || practice ? null : <AddReceipt userId={userId} receiptId={view.id} held={view.files.length} className={`${secondaryButton} min-h-12 w-full justify-center border-dashed`} label={<><Plus size={16} />Add another photo or page</>} />}
         </div>
         <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-4">
           <CheckNotices view={view} financeInUse={financeInUse} locked={locked} correcting={correcting} back={back} reading={reading} saveError={save.error?.message} />
