@@ -1,6 +1,6 @@
 "use client";
 
-// The decision message the Decline dialog can send: the choice, the filled template and the send.
+// The Decline dialog's choice about telling the candidate, and the decision message it can send.
 
 import { useEffect, useRef, useState } from "react";
 import { v7 as uuidv7 } from "uuid";
@@ -10,9 +10,13 @@ import { CONNECTION } from "@/components/forms/connection-error";
 import type { Candidate } from "./move-wording";
 import type { TellInfo } from "./reason-dialog";
 
+export type TellChoice = "now" | "batch" | "none";
+
 export function useDeclineMessage({ candidate, tell, declining, defaultChoice }: { candidate: Candidate; tell: TellInfo | undefined; declining: boolean; defaultChoice: "now" | "batch" }) {
   const mayTell = declining && tell !== undefined && tell.canSend && tell.email !== null;
-  const [choice, setChoice] = useState<"now" | "batch">(defaultChoice);
+  // Without `tell` (a vote's offered move) there is nothing to send from here: later, or nothing.
+  const initialChoice: TellChoice = tell ? defaultChoice : "batch";
+  const [choice, setChoice] = useState<TellChoice>(initialChoice);
   const [messageId] = useState(() => uuidv7());
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [subject, setSubject] = useState("");
@@ -60,7 +64,7 @@ export function useDeclineMessage({ candidate, tell, declining, defaultChoice }:
     }
   }
 
-  return { mayTell, writing, choice, setChoice, subject, setSubject, body, setBody, filled, drafting, sendNow, sentNote };
+  return { mayTell, writing, choice, setChoice, initialChoice, subject, setSubject, body, setBody, filled, drafting, sendNow, sentNote };
 }
 
 export type DeclineMessage = ReturnType<typeof useDeclineMessage>;

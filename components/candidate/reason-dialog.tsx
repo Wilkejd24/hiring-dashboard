@@ -24,7 +24,8 @@ export type TellInfo = { canSend: boolean; email: string | null; templates: Temp
 /**
  * E02-UX-68..70: a required reason; the verb button stays disabled until it has a non-space character.
  * Story 13 (E07-REQ-50..55): Decline also offers to send the decision message now (default, the "Not moving
- * forward" template filled and editable) or to leave the candidate in the decision batch. The decline is recorded
+ * forward" template filled and editable), to leave the candidate in the decision batch, or to send nothing (saved with
+ * the decline). The decline is recorded
  * first, then the message goes through the existing send action; if the send fails the decline stays and Retry
  * tries the message again.
  */
@@ -55,12 +56,12 @@ export function ReasonDialog({
   const [reasonRequired, setReasonRequired] = useState(false);
   const [error, setError] = useState<{ message: string; field?: string } | null>(null);
   const [pending, startTransition] = useTransition();
-  const declining = move?.kind === "decline" && tell !== undefined;
+  const declining = move?.kind === "decline";
   const message = useDeclineMessage({ candidate, tell, declining, defaultChoice });
-  const { writing, choice, subject, body, filled, drafting, sendNow, sentNote } = message;
+  const { writing, choice, initialChoice, subject, body, filled, drafting, sendNow, sentNote } = message;
   // The decline is recorded; the message was not sent (E07-REQ-53). `recorded`: the message row exists, so Retry resends it.
   const [sendFailed, setSendFailed] = useState<{ error: string; recorded: boolean } | null>(null);
-  const typed = reason.trim() !== initialReason.trim() || choice !== defaultChoice || (writing && (subject !== filled.subject || body !== filled.body));
+  const typed = reason.trim() !== initialReason.trim() || choice !== initialChoice || (writing && (subject !== filled.subject || body !== filled.body));
   useUnsavedGuard(move !== null && typed && sendFailed === null && !pending, "Discard this unsaved move?");
 
   function submit() {
@@ -70,7 +71,8 @@ export function ReasonDialog({
     startTransition(async () => {
       let result: FormState;
       try {
-        result = await moveAction(candidate.applicationId, { kind: move.kind, stageId: move.stageId, fromStageId: move.fromStageId, reason });
+        const noMessage = declining && choice === "none";
+        result = await moveAction(candidate.applicationId, { kind: move.kind, stageId: move.stageId, fromStageId: move.fromStageId, reason, noMessage });
       } catch {
         setError({ message: COULD_NOT_SAVE });
         return;
@@ -88,10 +90,10 @@ export function ReasonDialog({
           onClose();
           return;
         }
-        announceSaved(move.done);
+        announceSaved(declining && choice === "none" ? "Declined. Nothing will be sent." : move.done);
         onClose();
         // E05-REQ-38: after a decline or a hire the profile offers a decision message (unless this dialog already did).
-        if ((move.kind === "decline" && !declining) || move.kind === "hire") announceDecision(candidate.applicationId, move.kind === "hire" ? "hired" : "declined");
+        if ((declining && !tell && choice !== "none") || move.kind === "hire") announceDecision(candidate.applicationId, move.kind === "hire" ? "hired" : "declined");
         // Story 9.6 (E09-REQ-24): a move to a stage with a suggested message offers it; nothing is sent.
         if (move.kind === "stage" && move.stageId) announceStageMove(candidate.applicationId, move.stageId);
       } else if (result) {

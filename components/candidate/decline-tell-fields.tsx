@@ -3,19 +3,29 @@
 // What the Decline dialog asks about telling the candidate.
 
 import { inputClass } from "@/components/controls/styles";
+import { LaterOrNothing, NOTHING_SENT } from "./later-or-nothing";
 import type { Candidate } from "./move-wording";
 import type { TellInfo } from "./reason-dialog";
 import type { DeclineMessage } from "./use-decline-message";
 
 export function DeclineTellFields({ declining, tell, message, candidate, pending }: { declining: boolean; tell: TellInfo | undefined; message: DeclineMessage; candidate: Candidate; pending: boolean }) {
-  const { mayTell, choice, setChoice, subject, setSubject, body, setBody, drafting } = message;
+  const { mayTell, choice, setChoice, initialChoice, subject, setSubject, body, setBody, drafting } = message;
+  // Known from the dialog's `tell`, or from the screen that offered the move.
+  const noEmail = tell ? tell.email === null : Boolean(candidate.noEmail);
   return (
     <>
-      {declining && tell && tell.canSend && tell.email === null ? (
-        <p className="mt-3 text-sm text-text-muted" data-testid="decline-no-email">
-          No email address — log a contact when you tell them.
-        </p>
+      {declining && noEmail ? (
+        <div className="mt-3">
+          <p className="text-sm text-text-muted" data-testid="decline-no-email">
+            No email address — log a contact when you tell them.
+          </p>
+          <label className="mt-1 flex items-center gap-1.5 text-base max-[759px]:min-h-11">
+            <input type="checkbox" checked={choice === "none"} disabled={pending} onChange={(e) => setChoice(e.target.checked ? "none" : initialChoice)} />
+            Don’t remind me to tell them
+          </label>
+        </div>
       ) : null}
+      {declining && !noEmail && !tell ? <LaterOrNothing legend={`Tell ${candidate.firstName}`} nothing={choice === "none"} onChange={(n) => setChoice(n ? "none" : "batch")} disabled={pending} /> : null}
       {mayTell && tell ? (
         <fieldset className="mt-3" data-testid="decline-tell">
           <legend className="eyebrow">Tell {candidate.firstName}</legend>
@@ -26,7 +36,11 @@ export function DeclineTellFields({ declining, tell, message, candidate, pending
             </label>
             <label className="flex items-center gap-1.5">
               <input type="radio" name="decline-tell" checked={choice === "batch"} disabled={pending} onChange={() => setChoice("batch")} />
-              Add to the decision batch
+              Send it later, with the decision batch
+            </label>
+            <label className="flex items-center gap-1.5">
+              <input type="radio" name="decline-tell" checked={choice === "none"} disabled={pending} onChange={() => setChoice("none")} />
+              Don’t send anything
             </label>
           </div>
           {choice === "now" ? (
@@ -53,7 +67,9 @@ export function DeclineTellFields({ declining, tell, message, candidate, pending
               ) : null}
             </div>
           ) : (
-            <p className="mt-1 text-sm text-text-muted">Nothing is sent now. {candidate.firstName} stays in the Not told list until the batch is sent.</p>
+            <p className="mt-1 text-sm text-text-muted">
+              {choice === "none" ? NOTHING_SENT : `Nothing is sent now. ${candidate.firstName} stays in the Not told list until the batch is sent.`}
+            </p>
           )}
         </fieldset>
       ) : null}
