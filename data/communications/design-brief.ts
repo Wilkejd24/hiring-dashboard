@@ -109,13 +109,15 @@ export function fillBrief({ what, audience, onDate, answers, attachments = [] }:
   const onScreen = pieces.length > 0 ? pieces.some((p) => !p.print) : used.length === 0 || used.some((u) => u !== "Something printed");
   const when = onDate ? [longDay(onDate), answers.time].filter(Boolean).join(", ") : "";
   const newForm = answers.form === 2;
-  const sizes: (string | undefined)[] = pieces.length > 0 ? [...pieces.map((p) => p.size), paperSize(answers)] : used.map((u) => SIZE_OF[u]);
+  // A size that is not on their list goes in Content, which their list has a box for.
+  const ownSize = newForm && text.size2 === "other" ? text.sizeOther : undefined;
+  const sizes: (string | undefined)[] = pieces.length > 0 ? [...pieces.map((p) => p.size), paperSize(answers), ownSize && "In the content area"] : used.map((u) => SIZE_OF[u]);
   const logo = newForm && pieces.some((p) => p.id === "logo");
   const asked = (text.make === "template" && text.varies && `What changes, and what stays: ${text.varies}`) || (text.make === "change" && text.fix && `What should change: ${text.fix}`);
   return {
     title: what,
     finalized: null,
-    content: asked || text.words || [what, when, answers.place].filter(Boolean).join("\n"),
+    content: [asked || text.words || [what, when, answers.place].filter(Boolean).join("\n"), ownSize && `Size: ${ownSize}`].filter(Boolean).join("\n"),
     firstDraftOn: dates.firstDraftOn,
     finalOn: dates.finalOn,
     sizes: SIZES.filter((s) => sizes.includes(s)),
