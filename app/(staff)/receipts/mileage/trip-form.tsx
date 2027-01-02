@@ -43,6 +43,8 @@ export function TripForm({ data, trip, practice, pdfHref }: { data: Mileage; tri
   const [usualName, setUsualName] = useState("");
   const [picking, setPicking] = useState(!!trip && trip.date !== data.today && trip.date !== dayBefore(data.today));
   const milesBox = useRef<HTMLInputElement>(null);
+  // A new trip's id, the same for every try of this one save.
+  const newId = useRef("");
   const [error, setError] = useState<{ message: string; fields: Record<string, string> } | null>(null);
   const [pending, startTransition] = useTransition();
   const [drafts, setDrafts] = useState({ from: "", to: "" });
@@ -58,6 +60,7 @@ export function TripForm({ data, trip, practice, pdfHref }: { data: Mileage; tri
       const result = await run().catch(() => null);
       if (!result) return setError({ message: COULD_NOT_SAVE, fields: {} });
       if (!result.ok) return setError({ message: result.error.message, fields: result.error.fields ?? {} });
+      newId.current = "";
       router.push("/receipts/mileage");
     });
   }
@@ -67,7 +70,8 @@ export function TripForm({ data, trip, practice, pdfHref }: { data: Mileage; tri
     if (practice) return practice.onSave();
     const values: TripInput = { date, miles, roundTrip, purpose, from: typedEnd(from, drafts.from), to: typedEnd(to, drafts.to) };
     const name = asUsual ? usualName : null;
-    act(() => (trip ? changeTripAction(trip.id, values, name) : addTripAction(values, name)));
+    newId.current ||= crypto.randomUUID();
+    act(() => (trip ? changeTripAction(trip.id, values, name) : addTripAction(values, name, newId.current)));
   }
 
   const oneWay = parseMilesX100(miles);

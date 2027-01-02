@@ -24,8 +24,8 @@ async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Prom
   }
 }
 
-export async function addTripAction(input: TripInput, asUsual: string | null) {
-  return run((actor) => addTrip(actor, input, asUsual));
+export async function addTripAction(input: TripInput, asUsual: string | null, id: string) {
+  return run((actor) => addTrip(actor, input, asUsual, id));
 }
 
 export async function changeTripAction(id: string, input: TripInput, asUsual: string | null) {
@@ -36,12 +36,12 @@ export async function deleteTripAction(id: string) {
   return run((actor) => deleteTrip(actor, id));
 }
 
-export async function repeatTripAction(id: string) {
-  return run((actor) => repeatTrip(actor, id));
+export async function repeatTripAction(id: string, pressId: string) {
+  return run((actor) => repeatTrip(actor, id, undefined, pressId));
 }
 
-export async function addUsualTripAction(id: string) {
-  return run((actor) => addUsualTripToday(actor, id));
+export async function addUsualTripAction(id: string, pressId: string) {
+  return run((actor) => addUsualTripToday(actor, id, undefined, pressId));
 }
 
 export async function renameUsualTripAction(id: string, name: string) {

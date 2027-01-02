@@ -1,3 +1,4 @@
+import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import { churchDate } from "@/data/core/church-date";
 import { fail, ok, type ActionResult } from "@/data/core/result";
@@ -22,6 +23,7 @@ import {
   renameUsualTripTx,
   saveMyPlaceTx,
   saveUsualTripTx,
+  type CleanTrip,
   type MyPlaces,
   type SavedPlace,
   type TripProblems,
@@ -89,6 +91,8 @@ class Refusal extends Error {
 const gone = (message: string) => new Refusal("not_found", message);
 const invalid = (fields: Record<string, string> | TripProblems) => new Refusal("invalid_input", "Check the highlighted fields.", fields as Record<string, string>);
 
+type DatedTrip = CleanTrip & { date: string };
+
 type Changed = string | { id: string; as?: string; handInId?: string | null };
 
 /** One recorded change. `run` throws Refusal to leave everything as it was. A closed module changes nothing. */
@@ -123,12 +127,34 @@ function usualName(name: unknown): string {
   return clean;
 }
 
+/** The id is made in the browser, one for each save, so the same save sent again adds nothing. False: it had got through. */
+async function addOnceTx(tx: Tx, userId: string, id: string, trip: DatedTrip): Promise<boolean> {
+  if (!isId(id)) throw gone(TRIP_GONE);
+  if (await addTripTx(tx, userId, id, trip)) return true;
+  // Another person's id is answered like a missing record.
+  if (!(await listTrips(tx, userId, [], id)).length) throw gone(TRIP_GONE);
+  return false;
+}
+
+/** Changes a trip on the rules for changing one. */
+async function correctTx(tx: Tx, userId: string, id: string, trip: DatedTrip) {
+  // Story 21.12: a handed-in trip may be corrected while Finance is not in use.
+  const done = await changeTripTx(tx, userId, id, trip, !(await financeInUseTx(tx)), await listRates(tx));
+  if (done.found === "missing") throw gone(TRIP_GONE);
+  if (done.found === "handed") throw new Refusal("handed_in", TRIP_HANDED_IN);
+  if (done.found === "no_rate") throw invalid({ date: "No mileage rate covers that date. Put the trip back first." });
+  return { id, as: done.handedIn ? "receipt_trip.corrected" : "receipt_trip.changed", handInId: done.handInId };
+}
+
 /** `asUsual` (a name) also saves the trip as a usual one. */
-export async function addTrip(actor: Actor | null, input: TripInput, asUsual?: string | null) {
+export async function addTrip(actor: Actor | null, input: TripInput, asUsual?: string | null, id: string = uuidv7()) {
   return change(actor, "receipt_trip.added", "receipt_trip", async (tx, a) => {
     const trip = await cleaned(tx, a.userId, input);
+    const added = await addOnceTx(tx, a.userId, id, trip);
+    // After the trip's insert, which waits for a first try still under way, so the name is not saved twice.
     if (asUsual != null) await saveUsualTripTx(tx, a.userId, usualName(asUsual), trip);
-    return addTripTx(tx, a.userId, trip);
+    // Sent again after a lost answer: what was typed since then wins.
+    return added ? id : correctTx(tx, a.userId, id, trip);
   });
 }
 
@@ -136,13 +162,9 @@ export async function changeTrip(actor: Actor | null, id: string, input: TripInp
   return change(actor, "receipt_trip.changed", "receipt_trip", async (tx, a) => {
     if (!isId(id)) throw gone(TRIP_GONE);
     const trip = await cleaned(tx, a.userId, input);
-    // Story 21.12: a handed-in trip may be corrected while Finance is not in use.
-    const done = await changeTripTx(tx, a.userId, id, trip, !(await financeInUseTx(tx)), await listRates(tx));
-    if (done.found === "missing") throw gone(TRIP_GONE);
-    if (done.found === "handed") throw new Refusal("handed_in", TRIP_HANDED_IN);
-    if (done.found === "no_rate") throw invalid({ date: "No mileage rate covers that date. Put the trip back first." });
+    const done = await correctTx(tx, a.userId, id, trip);
     if (asUsual != null) await saveUsualTripTx(tx, a.userId, usualName(asUsual), trip);
-    return done.handedIn ? { id, as: "receipt_trip.corrected", handInId: done.handInId } : id;
+    return done;
   });
 }
 
@@ -166,20 +188,22 @@ export async function putBackTrip(actor: Actor | null, id: string) {
 }
 
 /** The same trip again, dated today. */
-export async function repeatTrip(actor: Actor | null, id: string, now: Date = new Date()) {
+export async function repeatTrip(actor: Actor | null, id: string, now: Date = new Date(), pressId: string = uuidv7()) {
   return change(actor, "receipt_trip.added", "receipt_trip", async (tx, a) => {
     const [trip] = isId(id) ? await listTrips(tx, a.userId, [], id) : [];
     if (!trip) throw gone(TRIP_GONE);
-    return addTripTx(tx, a.userId, { ...trip, date: churchDate(now) });
+    const added = await addOnceTx(tx, a.userId, pressId, { ...trip, date: churchDate(now) });
+    return added ? pressId : { id: pressId, as: "receipt_trip.resent" };
   });
 }
 
 /** A usual trip, added for today. */
-export async function addUsualTripToday(actor: Actor | null, id: string, now: Date = new Date()) {
+export async function addUsualTripToday(actor: Actor | null, id: string, now: Date = new Date(), pressId: string = uuidv7()) {
   return change(actor, "receipt_trip.added", "receipt_trip", async (tx, a) => {
     const usual = (await listUsualTrips(tx, a.userId)).find((u) => u.id === id);
     if (!usual) throw gone(USUAL_GONE);
-    return addTripTx(tx, a.userId, { ...usual, date: churchDate(now) });
+    const added = await addOnceTx(tx, a.userId, pressId, { ...usual, date: churchDate(now) });
+    return added ? pressId : { id: pressId, as: "receipt_trip.resent" };
   });
 }
 
