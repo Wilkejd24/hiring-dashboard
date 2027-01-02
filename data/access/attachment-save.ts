@@ -20,6 +20,8 @@ const MOST_SENT = 100;
 type Rules = {
   /** Inspiration is kept only for a request that asks for design. */
   design: boolean;
+  /** A file to print is kept only for a request that asks for printing. */
+  print: boolean;
   /** Whether what is already there may have its note changed (the asker's "Change it"). */
   notes: boolean;
 };
@@ -34,18 +36,19 @@ export async function saveAttachmentsTx(tx: Tx, actor: UserActor, requestId: str
   // The request page's rule too: whoever added it, or whoever handles requests. Anything else stays.
   const theirs = handles(actor) ? undefined : eq(communicationAttachment.addedBy, actor.userId);
   if (removed.length > 0) dropped.push(...(await dropAttachmentsTx(tx, and(onRequest(requestId, removed), theirs))));
-  if (!rules.design) {
-    dropped.push(...(await dropAttachmentsTx(tx, and(onRequest(requestId), eq(communicationAttachment.spot, "inspiration")))));
-    for (const item of given) if (item.spot === "inspiration" && isId(item.id)) dropped.push(...(await dropAttachmentsTx(tx, mineUnsent(item.id))));
+  const kept = (spot: Spot) => (spot === "inspiration" ? rules.design : spot === "print" ? rules.print : true);
+  for (const spot of SPOTS.filter((x) => !kept(x))) {
+    dropped.push(...(await dropAttachmentsTx(tx, and(onRequest(requestId), eq(communicationAttachment.spot, spot)))));
+    for (const item of given) if (item.spot === spot && isId(item.id)) dropped.push(...(await dropAttachmentsTx(tx, mineUnsent(item.id))));
   }
 
   const there = await listAttachments(tx, [requestId]);
-  const count: Record<Spot, number> = { inspiration: 0, extra: 0 };
+  const count: Record<Spot, number> = { inspiration: 0, extra: 0, print: 0 };
   for (const row of there) count[row.spot as Spot] += 1;
   let position = there.reduce((max, r) => Math.max(max, r.position + 1), 0);
 
   for (const item of given) {
-    if ((!rules.design && item.spot === "inspiration") || removed.includes(item.id ?? "")) continue;
+    if (!kept(item.spot) || removed.includes(item.id ?? "")) continue;
     const key = `attachment-${isId(item.id) ? item.id : "link"}`;
     const note = typeof item.note === "string" ? item.note.trim() : "";
     if (note.length > ATTACHMENT_NOTE_MAX) {
@@ -62,9 +65,9 @@ export async function saveAttachmentsTx(tx: Tx, actor: UserActor, requestId: str
       count[item.spot] += 1;
       continue;
     }
-    const kept = there.find((r) => r.id === item.id);
-    if (kept) {
-      if (rules.notes && kept.note !== note) await tx.update(communicationAttachment).set({ note }).where(eq(communicationAttachment.id, kept.id));
+    const before = there.find((r) => r.id === item.id);
+    if (before) {
+      if (rules.notes && before.note !== note) await tx.update(communicationAttachment).set({ note }).where(eq(communicationAttachment.id, before.id));
       continue;
     }
     // Only a file this person picked and has not sent, in the spot it went up to: its kind was checked for that one.

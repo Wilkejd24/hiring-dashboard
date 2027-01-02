@@ -12,6 +12,7 @@ import { expectNoSeriousA11yIssues } from "./axe";
  * adds one more and takes everything down with Download all. Made-up people and events. Set SHOTS to a folder to keep the pictures.
  */
 
+import { addKind, pickKind } from "./request-pages";
 const LEAD = "dana.attach.e2e@example.org";
 const ASKER = "sam.attach.e2e@example.org";
 const SHOTS = process.env.SHOTS;
@@ -103,13 +104,16 @@ async function poster(page: Page, background: string): Promise<Buffer> {
 const pdf = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
 
 async function askForDesign(page: Page) {
-  await page.getByRole("checkbox", { name: "Design something", exact: true }).check();
+  // A design alone has no spot for other files; a sign-up with it brings the one at the end.
+  await addKind(page, "signup");
+  await page.getByRole("radio", { name: "Not an event" }).check();
   await page.getByRole("checkbox", { name: "Slides", exact: true }).check();
   await page.getByRole("checkbox", { name: "Flyer, poster or card", exact: true }).check();
   await page.getByLabel(/Tell us about it/).fill("Neighbors. Come hungry.");
   await page.getByRole("checkbox", { name: "Warm", exact: true }).check();
   await page.getByLabel(/What exact words must be on it/).fill("Harvest Supper.");
-  for (const [question, answer] of [[/Are the words final/, "Yes"], [/find photos/, "No"]] as const) await page.getByRole("group", { name: question }).getByRole("radio", { name: answer, exact: true }).check();
+  await page.getByRole("radio", { name: "Yes", exact: true }).first().check();
+  await page.getByRole("radio", { name: "Letter page" }).check();
 }
 
 test("pictures, files and links travel with a request", async ({ browser }) => {
@@ -127,9 +131,9 @@ test("pictures, files and links travel with a request", async ({ browser }) => {
   const desk = await signedIn(browser, LEAD, false);
 
   await phone.goto("/communications/requests/new", { waitUntil: "networkidle" });
+  await pickKind(phone, "design");
   await phone.getByLabel("What is it for?").fill("Harvest Supper");
   await phone.getByLabel("Who is it for?").fill("Families on our street");
-  await phone.getByRole("radio", { name: "Not an event" }).check();
   await askForDesign(phone);
   await phone.getByLabel(/When do you need it/).fill(addDays(churchDate(new Date()), 40));
   const inspiration = phone.getByTestId("spot-inspiration");
@@ -208,6 +212,7 @@ test("pictures, files and links travel with a request", async ({ browser }) => {
   await shot(desk, "design-laptop");
 
   await desk.goto("/communications/requests/new", { waitUntil: "networkidle" });
+  await pickKind(desk, "design");
   await desk.getByLabel("What is it for?").fill("Spring Picnic");
   await askForDesign(desk);
   await desk.getByTestId("pick-inspiration").setInputFiles({ name: "last-year.png", mimeType: "image/png", buffer: await poster(desk, "#2f5d50") });

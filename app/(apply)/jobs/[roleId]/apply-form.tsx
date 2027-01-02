@@ -6,9 +6,8 @@ import { BODY_TOO_LARGE, filesTooLarge, INTAKE_CONFIRMATION, INTAKE_FIELDS, PRIV
 import { AssessmentFields } from "@/components/assessments/assessment-fields";
 import { readStoredSource } from "../source-capture";
 import { FILE_UNREADABLE, SEND_FAILED, unreadableFileFields } from "@/data/hiring/form-files";
-import { answerField } from "@/data/hiring/answers";
 import type { FormQuestion } from "@/data/hiring/setup-definition";
-import { FIELD_IDS } from "./application-field-ids";
+import { FIELD_IDS, questionFieldKeys } from "./application-field-ids";
 import { ApplicationQuestionsSection } from "./application-questions-section";
 import { section, sectionTitle } from "./application-section-styles";
 import { checkApplication, type Fields } from "./check-application";
@@ -59,6 +58,8 @@ export function ApplyForm({
       delete rest[key];
       return message ? { ...rest, [key]: message } : rest;
     });
+  // Video rows taken off since the last check: their messages go without moving the person to the summary.
+  const [removed, setRemoved] = useState<string[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState(false);
@@ -80,9 +81,9 @@ export function ApplyForm({
   /** Field keys in the order they appear: the fixed fields, the role's questions, then anything else (assessments). */
   const orderedErrors = [
     ...Object.keys(FIELD_IDS),
-    ...formQuestions.map((q) => answerField(q.id)),
+    ...questionFieldKeys(formQuestions, fields),
     ...Object.keys(fields),
-  ].filter((key, i, all) => fields[key] && all.indexOf(key) === i);
+  ].filter((key, i, all) => fields[key] && !removed.includes(key) && all.indexOf(key) === i);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -90,7 +91,7 @@ export function ApplyForm({
     const data = new FormData(event.currentTarget);
     if (startedAt.current) data.set(INTAKE_FIELDS.startedAt, String(startedAt.current));
     data.set(INTAKE_FIELDS.source, readStoredSource());
-    const local = checkApplication(data);
+    const local = checkApplication(data, formQuestions);
     if (Object.keys(local).length > 0) {
       setFields(local);
       setFormError("Check the highlighted fields.");
@@ -173,7 +174,7 @@ export function ApplyForm({
       <ResumeSection fields={fields} describedBy={describedBy} />
 
       {formQuestions.length > 0 ? (
-        <ApplicationQuestionsSection formQuestions={formQuestions} fields={fields} describedBy={describedBy} />
+        <ApplicationQuestionsSection formQuestions={formQuestions} fields={fields} describedBy={describedBy} onRemoveRow={(keys) => setRemoved((all) => [...all, ...keys])} />
       ) : null}
 
       {/* E04-REQ-25 (D2): the five assessments, the same for every role, all optional. */}

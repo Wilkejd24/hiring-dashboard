@@ -5,21 +5,22 @@ import { v7 as uuidv7 } from "uuid";
 import { churchDate } from "@/data/core/church-date";
 import { can, type Permission } from "@/data/identity/permissions";
 import type { Tx } from "@/data/platform/db";
-import { chosenPlaces } from "@/data/communications/dates";
 import { addDays, isDay } from "@/data/communications/days";
-import { REASON_MAX, REQUEST_NOTE_MAX, TIME_MAX, type Level, type PlaceRule, type RequestStatus } from "@/data/communications/model";
+import { REASON_MAX, type PlaceRule, type RequestStatus } from "@/data/communications/model";
 import { isActivePerson, listActivePeople, listItemPlaces, listPlaces, listPlanRows } from "@/data/communications/plan";
-import { JOB_KINDS, JOB_NAMES, readAnswers, statusOf, type Answers, type JobKind } from "@/data/communications/request";
+import { JOB_NAMES, jobsFor, readAnswers, statusOf, type Answers, type JobKind } from "@/data/communications/request";
 import { askerName, findJob, listDoneSince, listNotes, listOpenJobs, lockRequestTx, readRequest, type JobRow, type RequestRow } from "@/data/communications/request-queries";
-import { communicationJob, communicationRequest, communicationRequestNote } from "@/data/communications/schema";
+import { communicationJob, communicationRequest } from "@/data/communications/schema";
 import type { DesignStep } from "@/data/communications/design";
 import { listDesignJobs, stepOf } from "@/data/communications/work";
 import { MANAGE, VIEW } from "./communications-rules";
-import { after, answerBy, answerTx, change, hasNews, lockWaitingTx, read, REQUEST_CHANGED, REQUEST_GONE, stampOf } from "./communications-requests";
+import { answerBy, answerTx, change, hasNews, lockWaitingTx, read, REQUEST_GONE, stampOf } from "./communications-requests";
 import { readDesignTx, type DesignView } from "./communications-design";
-import { cleanItem, handles, invalid, putOnPlanTx, Refusal } from "./communications";
+import { handles, invalid, Refusal } from "./communications";
 import { withAccess, type Actor, type UserActor } from "./index";
 import { shownAttachmentsTx } from "./attachment-views";
+import { canPromote } from "./communications-promote";
+import { planRequestTx, type PlanInput } from "./request-to-plan";
 import { viewerOfTx } from "./request-viewer";
 import { isId } from "@/data/core/ids";
 
@@ -43,6 +44,9 @@ async function withSteps<T extends JobRow>(tx: Tx, jobs: T[], today: string): Pr
   return jobs.map((j) => ({ ...j, step: steps.get(j.id) ?? null }));
 }
 
+/** The places something can go, and what is already in them. */
+export type Places = { places: PlaceRule[]; taken: Record<string, Record<string, number>> };
+
 export type RequestView = {
   today: string;
   id: string;
@@ -57,8 +61,10 @@ export type RequestView = {
   canManage: boolean;
   me: string;
   status: RequestStatus;
-  /** Something changed after a yes, and nobody has dealt with it. */
+  /** The asker wrote after a yes, and nobody has dealt with it. */
   changed: boolean;
+  /** We asked them something and wait for them, before or after a yes. */
+  asked: boolean;
   answerBy: string;
   /** The ones it was sent under. */
   deadlines: Deadlines;
@@ -78,7 +84,9 @@ export type RequestView = {
   itemId: string | null;
   places: { id: string; name: string; days: string[] }[];
   /** What answering needs; null once answered, and for anyone who may not. */
-  answering: { places: PlaceRule[]; people: { id: string; name: string }[]; taken: Record<string, Record<string, number>> } | null;
+  answering: (Places & { people: { id: string; name: string }[] }) | null;
+  /** Story 22.16: what adding promotion after the yes needs; null unless it may be added. */
+  promoting: Places | null;
 };
 
 /** One request, or null when there is none the person may read. */
@@ -94,8 +102,10 @@ export async function getRequest(actor: Actor | null, id: string, now: Date = ne
     const rules = await listPlaces(tx);
     const itemPlaces = row.itemId ? await listItemPlaces(tx, row.itemId) : [];
     const answering = canManage && row.state === "new";
+    const promoting = canManage && canPromote(row, readAnswers(row.answers, row.onDate).needs, today);
     const taken: Record<string, Record<string, number>> = {};
-    if (answering) for (const r of await listPlanRows(tx, today, null)) (taken[r.placeId] ??= {})[r.day] = (taken[r.placeId][r.day] ?? 0) + 1;
+    const inUse = rules.filter((p) => p.inUse && p.weekday !== null);
+    if (answering || promoting) for (const r of await listPlanRows(tx, today, null)) (taken[r.placeId] ??= {})[r.day] = (taken[r.placeId][r.day] ?? 0) + 1;
     return {
       today,
       id: row.id,
@@ -111,6 +121,7 @@ export async function getRequest(actor: Actor | null, id: string, now: Date = ne
       me: a.userId,
       status: statusOf(row),
       changed: row.waitingOn === "us",
+      asked: row.waitingOn === "asker",
       answerBy: answerBy(row),
       deadlines: readDeadlines(row.deadlines),
       answeredBy: open && row.handledBy ? await askerName(tx, row.handledBy) : "",
@@ -125,27 +136,21 @@ export async function getRequest(actor: Actor | null, id: string, now: Date = ne
       canAttach: (mine || canManage) && row.state !== "declined",
       itemId: open ? row.itemId : null,
       places: (open ? itemPlaces : []).map((p) => ({ id: p.id, name: rules.find((r) => r.id === p.placeId)?.name ?? "", days: p.days.map((d) => d.day) })),
-      answering: answering ? { places: rules.filter((p) => p.inUse && p.weekday !== null), people: await listActivePeople(tx), taken } : null,
+      answering: answering ? { places: inUse, people: await listActivePeople(tx), taken } : null,
+      promoting: promoting ? { places: inUse, taken } : null,
     };
   });
 }
 
-export type YesInput = {
-  /** For telling people: how big it is and where it goes. */
-  level: number;
-  placeIds: string[];
-  /** When the request has no date: the event's, or the first day and a number of weeks. */
-  when: "event" | "ongoing";
-  date: string;
-  weeks: string;
+export type YesInput = PlanInput & {
   jobs: { kind: JobKind; ownerId: string; dueOn: string }[];
   line: string;
 };
 
-async function cleanJobs(tx: Tx, needs: readonly string[], given: YesInput["jobs"], today: string) {
+async function cleanJobs(tx: Tx, kinds: readonly JobKind[], given: YesInput["jobs"], today: string) {
   const problems: Record<string, string> = {};
   const jobs: { kind: JobKind; ownerId: string; dueOn: string | null }[] = [];
-  for (const kind of JOB_KINDS.filter((k) => needs.includes(k))) {
+  for (const kind of kinds) {
     const job = Array.isArray(given) ? given.find((j) => j?.kind === kind) : undefined;
     const ownerId = text(job?.ownerId), dueOn = text(job?.dueOn);
     if (!isId(ownerId) || !(await isActivePerson(tx, ownerId))) problems[`${kind}-owner`] = `Choose who has it.`;
@@ -161,81 +166,14 @@ export async function sayYes(actor: Actor | null, id: string, stamp: string, inp
     const row = await lockWaitingTx(tx, id, stamp);
     const today = churchDate(now);
     const answers = readAnswers(row.answers, row.onDate);
-    const { jobs, problems } = await cleanJobs(tx, answers.needs, input?.jobs, today);
+    const { jobs, problems } = await cleanJobs(tx, jobsFor(answers), input?.jobs, today);
     const line = text(input?.line);
     if (line.length > REASON_MAX) problems.line = `Keep this under ${REASON_MAX} characters.`;
     let itemId: string | null = null;
-    if (answers.needs.includes("tell")) {
-      const places = await listPlaces(tx);
-      const ids = Array.isArray(input?.placeIds) ? places.filter((p) => p.inUse && input.placeIds.includes(p.id)).map((p) => p.id) : [];
-      if (ids.length === 0) problems.places = "Choose at least one place.";
-      const ongoing = row.onDate === null && input?.when === "ongoing";
-      const day = row.onDate ?? text(input?.date);
-      const clean = await cleanItem(
-        tx,
-        // A request asks for the time in more words than the plan has room for.
-        { title: row.what, level: input?.level, when: ongoing ? "ongoing" : "event", eventDate: day, eventTime: answers.time.slice(0, TIME_MAX), startDate: day, weeks: text(input?.weeks), ownerId: a.userId, audience: row.audience, notes: "" },
-        today,
-        null,
-      ).catch((error: unknown) => {
-        if (error instanceof Refusal && error.fields) return void Object.assign(problems, error.fields);
-        throw error;
-      });
-      if (Object.keys(problems).length > 0 || !clean) throw invalid(problems);
-      itemId = await putOnPlanTx(tx, a, clean, today, chosenPlaces(places, clean.level as Level, ids));
-    }
+    if (answers.needs.includes("tell")) itemId = await planRequestTx(tx, a, row, answers, input, today, problems);
     if (Object.keys(problems).length > 0) throw invalid(problems);
     for (const job of jobs) await tx.insert(communicationJob).values({ id: uuidv7(), requestId: id, ...job });
     await answerTx(tx, row, a, { state: "accepted", itemId, reply: line });
-    return id;
-  });
-}
-
-async function addNoteTx(tx: Tx, by: UserActor, requestId: string, body: string) {
-  await tx.insert(communicationRequestNote).values({ id: uuidv7(), requestId, byId: by.userId, body });
-}
-
-const cleanNote = (value: unknown, needed: string) => {
-  const body = text(value);
-  if ((!body && needed) || body.length > REQUEST_NOTE_MAX) throw invalid({ note: body ? `Keep this under ${REQUEST_NOTE_MAX} characters.` : needed });
-  return body;
-};
-
-const set = (tx: Tx, row: RequestRow, values: Partial<RequestRow>) =>
-  tx.update(communicationRequest).set({ ...values, updatedAt: after(row) }).where(eq(communicationRequest.id, row.id));
-
-/** Asks the asker something before answering. It waits on them until they write back or change their request. */
-export async function askTheAsker(actor: Actor | null, id: string, stamp: string, question: string) {
-  return change(actor, MANAGE, "communication_request.asked", async (tx, a) => {
-    const row = await lockWaitingTx(tx, id, stamp);
-    await addNoteTx(tx, a, id, cleanNote(question, "Write your question."));
-    await set(tx, row, { waitingOn: "asker", answerSeenAt: null });
-    return id;
-  });
-}
-
-/** The asker writes: an answer to our question, or, after a yes, that something changed. */
-export async function writeBack(actor: Actor | null, id: string, stamp: string, body: string) {
-  return change(actor, VIEW, "communication_request.written_back", async (tx, a) => {
-    const row = isId(id) ? await lockRequestTx(tx, id) : null;
-    if (!row || row.requestedBy !== a.userId) throw gone();
-    if (stampOf(row) !== stamp) throw new Refusal("conflict", REQUEST_CHANGED);
-    if (row.state === "declined") throw new Refusal("conflict", "This one was answered. Send a new request instead.");
-    await addNoteTx(tx, a, id, cleanNote(body, "Write what we should know."));
-    await set(tx, row, { waitingOn: row.state === "new" ? null : "us" });
-    return id;
-  });
-}
-
-/** What changed after a yes has been dealt with, with a line to the asker if there is something to say. */
-export async function settleChange(actor: Actor | null, id: string, stamp: string, body: string) {
-  return change(actor, MANAGE, "communication_request.change_settled", async (tx, a) => {
-    const row = isId(id) ? await lockRequestTx(tx, id) : null;
-    if (!row) throw gone();
-    if (stampOf(row) !== stamp || row.waitingOn !== "us") throw new Refusal("conflict", REQUEST_CHANGED);
-    const line = cleanNote(body, "");
-    if (line) await addNoteTx(tx, a, id, line);
-    await set(tx, row, { waitingOn: null, ...(line && row.requestedBy !== a.userId ? { answerSeenAt: null } : {}) });
     return id;
   });
 }

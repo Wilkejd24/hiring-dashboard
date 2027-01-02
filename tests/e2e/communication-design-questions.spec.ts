@@ -6,6 +6,7 @@ import { churchDate } from "../../data/core/church-date";
 import { E2E_DATABASE_URL } from "../../playwright.config";
 import { expectNoSeriousA11yIssues } from "./axe";
 import { emailsTo } from "./outbox";
+import { kindPart, pickKind } from "./request-pages";
 
 /**
  * Story 22.14: the design questions. The monthly calendar template from the form to its brief, on a phone and a computer,
@@ -74,12 +75,10 @@ const radio = (page: Page, name: string) => page.getByRole("radio", { name, exac
 /** The drawing's calendar template. */
 async function fillCalendar(page: Page) {
   await page.goto("/communications/requests/new", { waitUntil: "networkidle" });
+  await pickKind(page, "design");
   await page.getByLabel("What is it for?").fill("Monthly printed calendar");
-  await radio(page, "Not an event");
   await page.getByLabel("Who is it for?").fill("Everyone on Sunday");
-  await check(page, "Design something");
-  const design = page.getByTestId("need-design");
-  await expect(design.getByTestId("how-early")).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: "Not an event" })).toHaveCount(0);
   await check(page, "Calendar or schedule");
   await expect(page.getByRole("radio", { name: "New", exact: true })).toBeChecked();
   await page.getByLabel(/What exact words must be on it/).fill("Kept while it is hidden");
@@ -90,8 +89,8 @@ async function fillCalendar(page: Page) {
   await radio(page, "A template we fill in ourselves");
   await radio(page, "Canva");
   await page.getByLabel(/Who will fill it in/).fill("Office");
-  await check(page, "Another size");
-  await page.getByLabel(/Which other size/).fill("Letter, both sides");
+  await radio(page, "Letter page");
+  await radio(page, "Both sides");
   await page.getByLabel(/What changes each time/).fill("Every month: the name of the month, the dates and the events. Our name, address and service times stay.");
   await page.getByLabel(/Tell us about it/).fill("People take it home on Sunday and put it on the fridge. It should be easy to read, and make them want to come to something.");
   // "You choose" stands alone.
@@ -105,8 +104,7 @@ async function fillCalendar(page: Page) {
   await page.getByTestId("spot-inspiration").getByLabel(/What do you like about it\?/).fill("The big squares. The rest feels crowded.");
   await page.getByLabel(/When do you need it/).fill(addDays(churchDate(new Date()), 25));
   await page.getByLabel(/Why that day/).fill("We print the next month that week");
-  for (const [question, answer] of [[/Are the words final/, "Yes"], [/find photos/, "No"]] as const) await page.getByRole("group", { name: question }).getByRole("radio", { name: answer, exact: true }).check();
-  await expect(design.getByTestId("how-early")).toContainText("ready by");
+  await expect(page.getByTestId("how-early")).toHaveCount(0);
 }
 
 test("a calendar template to its brief, and a change to one we have", async ({ browser }) => {
@@ -156,17 +154,21 @@ test("a calendar template to its brief, and a change to one we have", async ({ b
 
   // A change: the one there is now is asked for in the design part, once, and loses nothing on the way.
   await phone.goto("/communications/requests/new", { waitUntil: "networkidle" });
+  await pickKind(phone, "design");
   await phone.getByLabel("What is it for?").fill("Last year's flyer");
-  await radio(phone, "Not an event");
   await phone.getByLabel("Who is it for?").fill("Neighbors");
-  await check(phone, "Design something");
   await check(phone, "Flyer, poster or card");
+  await radio(phone, "A change to one we have");
   const spot = phone.getByTestId("spot-extra");
   await spot.getByRole("button", { name: "Paste a link" }).click();
   await spot.getByLabel("The link").fill("example.org/last-years-flyer");
   await radio(phone, "A change to one we have");
-  const design = phone.getByTestId("need-design");
-  await expect(design.getByRole("group", { name: "Where is the one we have?" })).toBeVisible();
+  // Back to new, what was put there stays in sight; a change again, it is in the design part.
+  await radio(phone, "New");
+  await expect(spot.getByLabel("The link")).toHaveValue("example.org/last-years-flyer");
+  await radio(phone, "A change to one we have");
+  const design = kindPart(phone, "design");
+  await expect(design.getByRole("group", { name: /The one we have/ })).toBeVisible();
   // An address typed before the spot moved is still there to add.
   await expect(spot.getByLabel("The link")).toHaveValue("example.org/last-years-flyer");
   await spot.getByRole("button", { name: "Add link" }).click();
@@ -175,9 +177,8 @@ test("a calendar template to its brief, and a change to one we have", async ({ b
   await radio(phone, "A change to one we have");
   await expect(spot).toHaveCount(1);
   await expect(design.getByTestId("spot-extra").getByTestId("draft")).toHaveCount(1);
-  await expect(phone.getByRole("heading", { name: /Additional attachments/ })).toHaveCount(0);
+  await expect(phone.getByRole("group", { name: /Files to go with it/ })).toHaveCount(0);
   await phone.getByLabel(/What should change/).fill("The date is June 14. Take off the second phone number.");
-  for (const [question, answer] of [[/Are the words final/, "Yes"], [/find photos/, "No"]] as const) await phone.getByRole("group", { name: question }).getByRole("radio", { name: answer, exact: true }).check();
   await phone.getByLabel(/When do you need it/).fill(addDays(churchDate(new Date()), 30));
   await sound(phone);
   await phone.getByRole("button", { name: "Send request" }).click();

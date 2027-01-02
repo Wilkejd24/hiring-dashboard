@@ -30,12 +30,9 @@ type CheckedFile = CheckedUpload & { field: "resume" | "coverLetter" | Assessmen
 /** E04-REQ-24: only the answers to the role's current questions; any other `q_` field is ignored. */
 function ownAnswers(request: IntakeRequest, job: PublicRoleDetail): Record<string, string> {
   const posted = request.answers ?? {};
-  const out: Record<string, string> = {};
-  for (const q of job.formQuestions) {
-    const key = answerField(q.id);
-    if (Object.hasOwn(posted, key)) out[key] = posted[key];
-  }
-  return out;
+  const own = job.formQuestions.map((q) => answerField(q.id));
+  // A question's own field, or a row of a video question (`q_<id>_<row>_url`).
+  return Object.fromEntries(Object.entries(posted).filter(([key]) => own.some((field) => key === field || key.startsWith(`${field}_`))));
 }
 
 /**
@@ -46,6 +43,11 @@ function ownAnswers(request: IntakeRequest, job: PublicRoleDetail): Record<strin
 export function formChanged(fields: Record<string, string>, request: IntakeRequest): boolean {
   const posted = request.answers ?? {};
   return Object.keys(fields).some((k) => k.startsWith("q_") && !Object.hasOwn(posted, k));
+}
+
+/** The field names an `intake.refused` event keeps: a video question's row counts as its question (`q_<id>`, AD-15). */
+export function refusedFields(fields: Record<string, string>): string[] {
+  return [...new Set(Object.keys(fields).map((k) => k.replace(/_\d+_(url|note)$/, "")))].sort();
 }
 
 /** Name, email, phone and mailing address, the role's form questions, the assessments, then each file (E04-REQ-05, 06, 24, 25, 34). All field messages at once. */

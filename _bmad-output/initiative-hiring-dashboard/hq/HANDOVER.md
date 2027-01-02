@@ -325,3 +325,53 @@ Checks: `hq/tools/specs-lanes.sh` runs named browser specs in two lanes, each wi
 2026-12-29, hiring manager: "we need to change the address for the website so jobs.ccconbell.com goes to the jobs page." It did for visitors; browsers that had used the portal were sent to it on purpose (19.13). Now the bare jobs address is the jobs page for everyone.
 
 2026-12-30: offboarding agreed ("The split is right", "Build it as drawn"). One Sonnet build thread on `claude/offboarding-build`, releases A to D in the epic, migrations 0094 to 0098 given out; next free 0099.
+
+2026-12-30: jobs address (#392) live and checked. #391 (26.1, turn off access in one press) passed 2,769 tests and 5 browser files; merged, releasing. Next from the build thread: release B.
+
+2026-12-30: 26.1 live. #393 (26.2, 26.3; migrations 0094, 0095) passed 2,786 tests and 12 browser files; merged, releasing. The hiring manager must choose who is Office, Tech and Payroll in Settings, Onboarding, Steps. Release C asked to keep "Turn off now" working when the rest of the person's page fails.
+
+2026-12-30: #393 live (0094, 0095). #394 (26.4 to 26.8; migration 0096) merged, releasing: 2,819 main tests and every browser file passed but one. `hand-in` failed once on focus after closing the Finance viewer, then passed 8 of 8 with the change and 8 of 8 on main; no receipts code differs. Cause: `viewer-shell.tsx` gives focus to a row that the refresh then removes. To fix in release D, with two notes: finished offboardings must cost the menu nothing, and "Checklists" becomes "Steps" on phones.
+
+2026-12-30: #394 live (0096). #395 (26.9, 26.10; migrations 0097, 0098) merged, releasing: 2,837 main tests and all 106 browser files passed. Next free migration 0099. Left for epic 26: a small PR (the "Starting and leaving" line on a new hire's page, a browser spec for 26.9 and 26.10, keeping an earlier "no" when an account is untied).
+
+2026-12-30: #395 live (0097, 0098). #396, the last small PR of epic 26, passed 2,838 main tests and eight browser files; merged, releasing. Epic 26 is built. With the hiring manager: who is Office, Tech and Payroll; reading over "Staff starting" and adding its files; retiring the old onboarding template.
+
+2026-12-31, hiring manager, while sending a real design request: "I'm submitting a desing request right now and finding the form isn't all that helpful. For example, i need a canva template for our monthly printed calendar. When asked "what kind fo job is it" none of the jobs fit and the options are way too limited. I just feel like the options on the form arent' clear enough." Cause: the question (`size` in `data/communications/request.ts`) mixes what is wanted with how long it takes, and only sets the dates (`weeksFor`, `TEAM_DAYS`). No choice for a template, anything repeating, or a file staff edit themselves; `FILE_TYPES` in the brief has no Canva either. Story 22.14: a design thread ("Clearer design request form") reworks the design part of the form and shows pictures first; the build is a new Sonnet thread. Also: #396 is live, epic 26 is done.
+
+2026-12-31: 22.14 (clearer design request) agreed by the hiring manager in the design thread: "Build this form". Story `story-clearer-design-request.md`, drawings `ux-design-request-2026-12/`. No migration. Build: Sonnet thread, branch `claude/clearer-design-request`. Points marked (proposed) in the story are accepted by HQ; tell the hiring manager about the ones they will notice. Their monthly calendar template is the first real request on it.
+
+2026-12-31: 22.14 (#397) merged, releasing: 2,852 main tests and 15 browser files passed. No migration (next free still 0099). A small PR follows from the same thread: the form's text boxes grow with what is typed. When live, tell the hiring manager to send their monthly calendar request.
+
+2026-12-31: 22.14 (#397) is live; the hiring manager was told how to send the calendar request. #398 (growing text boxes) passed 2,852 main tests and nine browser files; merged, releasing. Then close the build thread. Waiting on the hiring manager: how the form works for the calendar request.
+
+2026-12-31: #398 is live, 22.14 is finished. New, hiring manager: "I'd love ot be able to use ai to create a design brief for the designers." Story 22.15, designed in the same design thread (now titled "Design requests: the form and an AI brief"); pictures first, then a Sonnet build. It replaces "no AI writing" for the design brief only. Lines to hold: nothing made up, exact words checked by code, a person reads and saves it, no names or staff notes sent, sending attached files is the hiring manager's choice, the existing AI account, nothing logged.
+
+2026-12-31: 22.15 (AI draft of the design brief) agreed by the hiring manager in the design thread: "Build the AI brief"; files, pictures and links are never sent. Story `story-ai-design-brief.md`, drawings `ux-ai-brief-2026-12/`. No migration. Build: Sonnet thread, branch `claude/ai-design-brief`. (proposed) points accepted by HQ. The key is only on the live site, so the instructions are tried with stand-ins before release and with the first real drafts after it.
+
+2026-12-31: 22.15 built, PR #399, read by HQ. Two small fixes asked (the number-word check leaves questions alone; an empty goal is allowed); the full tests run on the head after them. New, 22.16 (design thread): the hiring manager says our design questions "don't necessarily line up wiht what the designer asks for", whose form changes with the kind of design. Needs a screenshot of each choice on that form from the hiring manager; cloud sessions can't reach their browser. Never commit those pictures.
+
+2026-12-31, new direction for 22.16 (hiring manager): rebuild the whole communications request form on another church's form, then "adjust for our context". They will send its content; nobody looks for it or guesses it. Design thread: "Design requests: the form and an AI brief". Lining up with the design team's own questions stays part of it. #399 goes ahead on today's questions. Never name that church or commit its form word for word.
+
+2026-12-31: the other church's form arrived (a written map) and went to the design thread in full; 22.16 has started there. Its base: pick a type from a table with time frames, then only that type's questions. Open for the hiring manager: printing, website changes and event meetings as types (left out before), billing numbers, lead times.
+
+2026-12-31, hiring manager on 22.16: "We do printin, keep it simple like they do. Not billing account numbers. Don't worry so much about time frames, jsut on requests". Printing is in (replaces "no print jobs"), simple; no billing numbers; focus on what requests ask, not lead times. Still open: website changes and event meetings as types.
+
+2026-12-31: #399 (AI brief) merged as 707039ad, releasing. 22.16: the hiring manager wants to try the new form before it is built ("I'd like to test the from before we move forward"); the design thread makes a clickable page that sends nothing. No build until they have tried it and said yes.
+
+2026-12-31: #399 (22.15, AI brief) is live. Not yet tried against the real AI; ask the hiring manager how the first drafts read, and check cost and `ai_failed` counts after a few.
+
+2026-12-31: 22.16 agreed after trying the page: "Looks good, build it". Website change and Big event stay in. Story `story-pick-a-kind-first.md`, reference page `ux-request-form-2026-12/try-it.html`. Migration 0099 is given to it (the later drop of `time_off_settings.backup_id` takes the one after). Build: Sonnet thread, branch `claude/request-kinds`. HQ accepts the (proposed) points.
+
+2026-12-31: 22.16 (new request form, #400) merged as 3dc71b44, migration 0099; next free is 0100. Release running. A new request with only its kind picked no longer asks on leaving.
+
+2026-12-31: 22.16 is live, 0099 applied. Build thread archived. Waiting for the hiring manager to send the monthly calendar request on it, and then to try the AI brief.
+
+2026-12-31, hiring manager: "i've had several candidates tun in docx resumes but i can't see them in the portal, i have to download them". 6 of 23 stored candidate files are docx, none doc/odt. Story story-word-resumes.md (candidate profiles epic), build on claude/word-resumes, no migration.
+
+2026-12-31: Word resumes (#402) and the candidate profile link (#401, not started by HQ; hiring manager: "Check & launch #401") are merged. #401 was merged at 20:24 UTC before HQ's review; its journal time was earlier than 0099's, so its release failed at the tests and nothing went live. #403 fixes it (c17c6de1). Migration 0100 is `role_profile_file`; next free is 0101 (later: drop time_off_settings.backup_id). Watch: the run for 7dbdfe95 fails for the same reason, which is expected.
+
+2026-12-31: Word resumes (#402) and the candidate profile link (#401, #403, #404) are live, 0100 applied. #403 was merged on related tests only and stopped at staff-access; the full suite then ran before #404. Lesson: always the full main tests before a merge, also for a small fix. A new route needs a line in tests/integration/staff-access-routes.ts. Not done: Word files on share-link reviewers' pages; Safari and a real phone not tried.
+
+2027-01-01, hiring manager: "We need the ability to ask for links to videos for certain roles..." and "This would be part of the application process." Story story-video-links-on-the-application.md (application epic, id 7), build on claude/application-videos, no migration. The after-applying "Intro video" step stays.
+
+2027-01-01: #405 (video links) merged as aa56c4ac. Hiring manager: "Show videos to reviewers": HQ added a Videos card to the review link page (links and the question only), no migration.

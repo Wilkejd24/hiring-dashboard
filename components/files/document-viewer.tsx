@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { formatFileSize, isPreviewable } from "@/data/core/document-types";
+import { formatFileSize, isPreviewable, isWordPreview } from "@/data/core/document-types";
 import { secondaryButton } from "@/components/controls/styles";
 import { documentLinkAction } from "@/app/(staff)/roles/[roleId]/applications/[applicationId]/document-actions";
+import { Opening } from "./opening";
+import { WordDocument } from "./word-document";
 
 export type ViewerDocument = { id: string; fileName: string; mediaType: string; sizeBytes: number };
 
@@ -12,8 +14,9 @@ type Link = { id: string; url: string | null };
 /**
  * The document viewer (E02-UX-44..47): over the page, 1000px by 88% of the
  * viewport (full screen on a phone). PDFs show in a frame and images in an
- * img, from a 5-minute inline link asked for when the document is shown.
- * Word and text files offer Download only. Esc closes; the arrow keys step
+ * img, and a `.docx` is drawn in a frame of its own, from a 5-minute inline
+ * link asked for when the document is shown. Other Word, OpenDocument and
+ * text files offer Download only. Esc closes; the arrow keys step
  * between documents; focus returns to the document name on close.
  */
 export function DocumentViewer({
@@ -118,14 +121,13 @@ export function DocumentViewer({
             </button>
           </div>
         ) : !shown ? (
-          <div role="status" className="flex flex-col items-center gap-2 p-8 text-sm text-text-muted">
-            <span aria-hidden="true" className="h-6 w-6 animate-spin rounded-full border-2 border-alabaster border-t-accent" />
-            Opening {doc.fileName}…
-          </div>
+          <Opening fileName={doc.fileName} />
         ) : !shown.url ? (
           <p role="alert" className="p-8 text-base">
             Couldn&apos;t open this document. Try Download.
           </p>
+        ) : isWordPreview(doc.mediaType) ? (
+          <WordDocument key={shown.url} url={shown.url} fileName={doc.fileName} onDownload={() => onDownload(doc)} className="flex h-full w-full self-stretch" />
         ) : doc.mediaType === "application/pdf" ? (
           <iframe key={shown.url} src={shown.url} title={doc.fileName} className="h-full w-full border-0 bg-white" data-testid="viewer-pdf" />
         ) : (

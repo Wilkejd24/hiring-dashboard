@@ -73,9 +73,14 @@ export function contentTypeFor(mediaType: DocumentMediaType): string {
   return mediaType === "text/plain" ? "text/plain; charset=utf-8" : mediaType;
 }
 
+/** A `.docx`: drawn in the browser (components/files/word). `.doc` and `.odt` are not shown. */
+export function isWordPreview(mediaType: string): boolean {
+  return mediaType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+}
+
 /** True for the types the viewer shows in the page (E02-REQ-18). */
 export function isPreviewable(mediaType: string): boolean {
-  return mediaType === "application/pdf" || mediaType === "image/jpeg" || mediaType === "image/png";
+  return mediaType === "application/pdf" || mediaType === "image/jpeg" || mediaType === "image/png" || isWordPreview(mediaType);
 }
 
 /**

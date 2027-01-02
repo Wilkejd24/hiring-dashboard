@@ -64,6 +64,31 @@ const calendarDate = z.preprocess(
     .nullable(),
 );
 
+export const PROFILE_FILE_MAX_LENGTH = 500;
+const PROFILE_FILE_MESSAGE = "Paste the file's full web link, starting with https://.";
+
+/** The candidate profile file's web address: https only, blank is null. */
+const profileFile = z.preprocess(
+  (v) => (typeof v === "string" ? v.trim() || null : v),
+  z
+    .string()
+    .max(PROFILE_FILE_MAX_LENGTH, { error: `Keep the link to ${PROFILE_FILE_MAX_LENGTH} characters or fewer.` })
+    .refine(isHttpsLink, { error: PROFILE_FILE_MESSAGE })
+    // As a browser would write it: a response header takes no other letters.
+    .transform((v) => new URL(v).href)
+    .nullable(),
+);
+
+function isHttpsLink(value: string): boolean {
+  if (/\s/.test(value)) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname.includes(".") && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
 const DESCRIPTION_MESSAGE = `Keep the description under ${PUBLIC_DESCRIPTION_MAX_LENGTH.toLocaleString("en-US")} characters.`;
 
 /** E04-REQ-01: the role's public fields (line breaks kept as \n; blank is null), edited on the Setup tab's "Online applications" card. */
@@ -93,6 +118,7 @@ export const rolePublicSchema = z
       z.enum(CARD_PHOTO_KEYS, { error: "Choose one of the listed photos." }).nullable(),
     ).optional(),
     applyBy: calendarDate.optional(),
+    profileFile: profileFile.optional(),
     payMin: payAmount.optional(),
     payMax: payAmount.optional(),
     payUnit: z.preprocess(

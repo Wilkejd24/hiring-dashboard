@@ -5,6 +5,7 @@ import { versionsOf } from "@/data/hiring/role-versions";
 import { comparedApplicationsTx, comparedDocumentsTx, comparedNotesTx, comparedQuestionnairesTx, markComparedOpenedTx } from "@/data/hiring/compare";
 import { COMPARE_MAX, COMPARE_MIN } from "@/data/hiring/compare-model";
 import type { ApplicationOutcome, ApplicationRating } from "@/data/hiring/model";
+import type { FormAnswer } from "@/data/hiring/schema";
 import { scorecardInterviewsOfTx } from "@/data/hiring/scorecards";
 import { stageLabel, stageLabelText, stepsOf } from "@/data/hiring/setup-definition";
 import { can } from "@/data/identity/permissions";
@@ -25,8 +26,8 @@ export type ComparedCandidate = {
   notes: { id: string; authorName: string; body: string; createdAt: Date }[];
 };
 
-/** One question, with each candidate's answer in the candidates' order; null where they weren't asked. */
-export type ComparedQuestion = { id: string; group: string; label: string; answers: (string | null)[] };
+/** One question, with each candidate's answer in the candidates' order; null where they weren't asked. A video question's links are in `videos`, in the same order. */
+export type ComparedQuestion = { id: string; group: string; label: string; answers: (string | null)[]; videos: (FormAnswer["videos"] | null)[] };
 
 export type Comparison = { roleTitle: string; candidates: ComparedCandidate[]; questions: ComparedQuestion[] };
 
@@ -86,12 +87,13 @@ export async function getComparison(actor: Actor | null, roleId: string, applica
       // Lined up by question: the form's own questions first, then each questionnaire's.
       const titles = new Map([...versions.values()].sort((x, y) => x.version - y.version).flatMap((v) => stepsOf(v.definition).map((s) => [s.id, s.title] as const)));
       const questions = new Map<string, ComparedQuestion>();
-      const put = (at: number, id: string, group: string, label: string, answer: string) => {
-        const q = questions.get(id) ?? { id, group, label, answers: apps.map(() => null) };
+      const put = (at: number, id: string, group: string, label: string, answer: string, videos: FormAnswer["videos"] | null = null) => {
+        const q = questions.get(id) ?? { id, group, label, answers: apps.map(() => null), videos: apps.map(() => null) };
         q.answers[at] = answer;
+        q.videos[at] = videos;
         questions.set(id, q);
       };
-      apps.forEach((a, at) => (a.formAnswers ?? []).forEach((f) => put(at, `form:${f.questionId}`, FORM_GROUP, f.label, f.answer)));
+      apps.forEach((a, at) => (a.formAnswers ?? []).forEach((f) => put(at, `form:${f.questionId}`, FORM_GROUP, f.label, f.answer, f.videos)));
       apps.forEach((a, at) =>
         questionnaires
           .filter((s) => s.applicationId === a.id)

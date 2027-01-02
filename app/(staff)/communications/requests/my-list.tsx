@@ -6,7 +6,8 @@ import Link from "@/components/controls/link";
 import { button, link } from "@/components/controls/styles";
 import { JOB_NAMES, NEED_LABELS } from "@/data/communications/request";
 import type { MyRequestRow } from "@/data/access/communications-requests";
-import { longDay, monthDay } from "@/data/communications/days";
+import { monthDay } from "@/data/communications/days";
+import { whenWords } from "@/data/communications/request-words";
 import { REQUEST_STATUS_WORDS } from "@/data/communications/model";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { useSave } from "@/components/forms/use-save";
@@ -46,8 +47,7 @@ function Request({ request: r, isNew }: { request: MyRequestRow; isNew: boolean 
         </span>
       </div>
       <p className="m-0 break-words text-sm text-text-muted">
-        For {r.audience} · {r.date ? longDay(r.date) : r.answers.when === "none" ? "Not an event" : "Date not sure yet"}
-        {r.status === "planned" ? null : ` · ${r.answers.needs.map((n) => NEED_LABELS[n]).join(", ")}`}
+        {[r.audience && `For ${r.audience}`, whenWords(r.date, r.answers), r.status === "planned" ? "" : r.answers.needs.map((n) => NEED_LABELS[n]).join(", ")].filter(Boolean).join(" · ")}
       </p>
       {r.note ? <p className="m-0 whitespace-pre-wrap break-words text-sm">{r.note}</p> : null}
       {r.status === "planned" && (r.jobs.length > 0 || r.firstOut) ? (
@@ -71,9 +71,9 @@ function Request({ request: r, isNew }: { request: MyRequestRow; isNew: boolean 
         </p>
       ) : null}
       {r.status === "removed" ? <p className="m-0 text-sm">It was on the plan and has since been removed.</p> : null}
-      {r.status === "planned" || r.status === "asked" ? (
+      {r.status === "planned" || r.status === "asked" || r.asked ? (
         <Link href={`/communications/requests/${r.id}`} className={`${link} inline-flex min-h-11 items-center self-start text-sm`}>
-          {r.status === "asked" ? "Answer the question" : r.draft ? "Check the draft" : "See where it stands"}<span className="sr-only">: {r.what}</span>
+          {r.asked ? "Answer the question" : r.draft ? "Check the draft" : "See where it stands"}<span className="sr-only">: {r.what}</span>
         </Link>
       ) : null}
       {r.status === "sent" || r.status === "asked" ? (

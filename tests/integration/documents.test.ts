@@ -11,7 +11,7 @@ import { document, person, user } from "@/data/core/schema";
 import { applicationDocument, applicationHistory } from "@/data/hiring/schema";
 import { getDb } from "@/data/platform/db";
 import { setFileStoreForTests, type FileStore } from "@/data/platform/files";
-import { auditEvents } from "./helpers";
+import { actorFor, addUser, auditEvents } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
 import { RESUME, COVER, REFERENCE, WORD97, PNG, EXE, EXE_AS_PDF, people, samProfile, uploadOk, readAll, store, suiteHooks } from "./documents-setup";
 
@@ -87,6 +87,15 @@ describe("documents", () => {
     const opened = await openDocumentLink(link.data.url.slice("/files/".length));
     if (!opened.ok) throw new Error("not opened");
     expect(await readAll(opened.body)).toEqual(WORD97.bytes);
+  });
+
+  it("a .docx preview follows the PDF's permission check: staff who may not see the candidate get no link", async () => {
+    const { hm, applicationId } = await samProfile();
+    const word = await uploadOk(hm, applicationId, COVER);
+    const staff = actorFor(await addUser({ email: "sol@example.org", name: "Sol Sexton", appRole: "staff" }));
+    expect(await issueDocumentLink(staff, word.documentId, "inline")).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    expect(await issueDocumentLink(null, word.documentId, "inline")).toMatchObject({ ok: false });
+    expect((await auditEvents()).filter((e) => e.action === "document.previewed" && e.outcome === "allowed")).toHaveLength(0);
   });
 
   it("E02-REQ-59: storage refusing saves no record and shows the storage message", async () => {

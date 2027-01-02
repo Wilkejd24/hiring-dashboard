@@ -44,6 +44,7 @@ export const ROUTES: Record<string, RouteDecision> = {
   "app/api/auth/[...all]/route.ts": "open",
   "app/(apply)/jobs/[roleId]/apply/send/route.ts": "public",
   "app/(apply)/jobs/[roleId]/opengraph-image/route.tsx": "public",
+  "app/(apply)/jobs/[roleId]/profile/route.ts": "public",
   "app/(apply)/jobs/feed.xml/route.ts": "public",
   "app/(apply)/jobs/opengraph-image/route.tsx": "public",
   // Story 20.1: the new hire's own calendar file, by their private link's cookie.

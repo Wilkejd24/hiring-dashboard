@@ -245,7 +245,7 @@ export const communicationJob = pgTable(
   (t) => [
     unique("communication_job_one").on(t.requestId, t.kind),
     index("communication_job_owner_idx").on(t.ownerId),
-    check("communication_job_kind_allowed", sql`${t.kind} in ('design', 'signup', 'video', 'other')`),
+    check("communication_job_kind_allowed", sql`${t.kind} in ('design', 'print', 'signup', 'video', 'web', 'event', 'other')`),
   ],
 );
 

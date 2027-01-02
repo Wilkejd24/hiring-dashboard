@@ -6,7 +6,7 @@ import { sql } from "drizzle-orm";
 import { beforeEach } from "vitest";
 import { type UserActor } from "@/data/access";
 import { getRequest, sayYes, setJobDone } from "@/data/access/communications-answers";
-import { sendRequest } from "@/data/access/communications-requests";
+import { sendRequest } from "@/data/access/communications-asking";
 import { getAddForm } from "@/data/access/communications";
 import { askForFacts, checkFacts, markSent } from "@/data/access/communications-design";
 import { blankAnswers } from "@/data/communications/request";
@@ -24,7 +24,7 @@ export let admin: UserActor, lead: UserActor, sam: UserActor, maker: UserActor, 
 
 /** Sam's request with a design, answered yes. */
 export async function asked(from: UserActor = sam) {
-  const answers = { ...blankAnswers(), needs: ["tell", "design"] as ("tell" | "design")[], time: "5:00 PM", place: "Fellowship hall", text: { why: "Free soup", action: "Come", about: "Secret neighbors", wordsFinal: "Yes", photos: "No" }, lists: { pieces: ["slides"] } };
+  const answers = { ...blankAnswers(), needs: ["tell", "design"] as ("tell" | "design")[], time: "5:00 PM", place: "Fellowship hall", text: { why: "Free soup", action: "Come", about: "Secret neighbors" }, lists: { pieces: ["slides"] } };
   const sent = await sendRequest(from, { what: "Soup Supper", audience: "Families", when: "date", date: "2027-02-21", note: "", answers, askedBy: "" }, NOW);
   if (!sent.ok) throw new Error(JSON.stringify(sent.error));
   const id = sent.data.id;

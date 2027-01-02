@@ -1,6 +1,6 @@
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
-import { MAX_FORM_QUESTIONS, MAX_STAGES, MAX_STAGE_NAME, MAX_STEPS, MAX_STEP_QUESTIONS, QUESTION_HELP_MAX, QUESTION_LABEL_MAX, STEP_INSTRUCTIONS_MAX, STEP_TITLE_MAX } from "./setup-text";
+import { MAX_FORM_QUESTIONS, MAX_VIDEOS, MAX_STAGES, MAX_STAGE_NAME, MAX_STEPS, MAX_STEP_QUESTIONS, QUESTION_HELP_MAX, QUESTION_LABEL_MAX, STEP_INSTRUCTIONS_MAX, STEP_TITLE_MAX } from "./setup-text";
 
 export * from "./setup-text";
 
@@ -38,17 +38,33 @@ const helpText = z
   .max(QUESTION_HELP_MAX, { error: `Keep help text under ${QUESTION_HELP_MAX + 1} characters.` })
   .default("");
 
-/** E04-REQ-24: one short question on the application form. */
-const formQuestionSchema = z.strictObject({
+const questionSchema = z.strictObject({
   id: id("question"),
   label: labelText,
   help: helpText,
   required: z.boolean().default(false),
 });
+
+/**
+ * E04-REQ-24: one question on the application form. Without a `kind` it is
+ * answered in words, and is stored as it always was; `videos` asks for up to
+ * `maxVideos` links. No defaults here, so a words question gains no key.
+ */
+const formQuestionSchema = questionSchema
+  .extend({
+    kind: z.literal("videos").optional(),
+    maxVideos: z
+      .number()
+      .int()
+      .min(1, { error: "Ask for at least one video." })
+      .max(MAX_VIDEOS, { error: `Ask for at most ${MAX_VIDEOS} videos.` })
+      .optional(),
+  })
+  .refine((q) => q.kind === "videos" || q.maxVideos === undefined, { error: "Only a video question says how many.", path: ["maxVideos"] });
 export type FormQuestion = z.infer<typeof formQuestionSchema>;
 
 /** E04-REQ-23: one questionnaire question, short or long, required or optional. */
-const stepQuestionSchema = formQuestionSchema.extend({ long: z.boolean().default(false) });
+const stepQuestionSchema = questionSchema.extend({ long: z.boolean().default(false) });
 export type StepQuestion = z.infer<typeof stepQuestionSchema>;
 
 const stepFields = {

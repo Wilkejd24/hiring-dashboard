@@ -3,7 +3,8 @@ import { sql } from "drizzle-orm";
 import type { UserActor } from "@/data/access";
 import { uploadAttachment } from "@/data/access/attachment-uploads";
 import { sayYes } from "@/data/access/communications-answers";
-import { declineRequest, listMyRequests, sendRequest } from "@/data/access/communications-requests";
+import { sendRequest } from "@/data/access/communications-asking";
+import { declineRequest, listMyRequests } from "@/data/access/communications-requests";
 import type { AttachmentInput } from "@/data/communications/attachment-model";
 import type { RequestInput } from "@/data/communications/model";
 import { blankAnswers, type Answers } from "@/data/communications/request";
@@ -27,7 +28,7 @@ export const FILES = {
   program: () => head("MZ\u0090\u0000"),
 };
 
-export const DESIGN: Answers = { ...blankAnswers(), needs: ["design"], text: { about: "Neighbors", wordsFinal: "Yes", photos: "No" }, lists: { pieces: ["slides"] } };
+export const DESIGN: Answers = { ...blankAnswers(), needs: ["design"], text: { about: "Neighbors" }, lists: { pieces: ["slides"] } };
 export const ask = (over: Partial<RequestInput> = {}): RequestInput => ({ what: "Soup Supper", audience: "Families", when: "date", date: "2027-03-14", note: "", answers: DESIGN, askedBy: "", ...over });
 
 export type People = { admin: UserActor; lead: UserActor; sam: UserActor; riley: UserActor; jo: UserActor };

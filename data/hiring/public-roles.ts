@@ -44,6 +44,7 @@ const publicColumns = {
   payMin: schema.role.payMin,
   payMax: schema.role.payMax,
   payUnit: schema.role.payUnit,
+  profileFile: schema.role.profileFile,
   updatedAt: schema.role.updatedAt,
   status: schema.role.status,
   takesApplications: schema.role.takesApplications,
@@ -115,7 +116,8 @@ export async function listedFeedJobsTx(tx: Tx, now: Date = new Date()): Promise<
  * title, kind and instructions only) and the form's own questions, both from
  * the current setup version.
  */
-export type PublicRoleDetail = PublicRole & { steps: PublicStep[]; formQuestions: FormQuestion[]; openedAt: Date | null };
+/** `hasProfile`: the role has a candidate profile file, reached at `profilePath` (the file's own address is never put on the page). */
+export type PublicRoleDetail = PublicRole & { steps: PublicStep[]; formQuestions: FormQuestion[]; openedAt: Date | null; hasProfile: boolean };
 
 /** E04-REQ-03, 04, 24: one role's public page, or null when unknown or not listed (the page says it isn't taking applications). */
 export async function publicRoleTx(tx: Tx, roleId: string, now: Date = new Date()): Promise<PublicRoleDetail | null> {
@@ -125,14 +127,25 @@ export async function publicRoleTx(tx: Tx, roleId: string, now: Date = new Date(
   return detailTx(tx, row);
 }
 
-async function detailTx(tx: Tx, row: Parameters<typeof toPublic>[0]): Promise<PublicRoleDetail> {
+async function detailTx(tx: Tx, row: Parameters<typeof toPublic>[0] & { profileFile: string | null }): Promise<PublicRoleDetail> {
   const { definition } = await currentVersionTx(tx, row.id);
   // E12-REQ-12: the day the role was first opened is when its first setup version was locked.
   const [first] = await tx
     .select({ lockedAt: schema.roleSetupVersion.lockedAt })
     .from(schema.roleSetupVersion)
     .where(and(eq(schema.roleSetupVersion.roleId, row.id), eq(schema.roleSetupVersion.version, 1)));
-  return { ...toPublic(row), steps: publicStepsOf(definition), formQuestions: formQuestionsOf(definition), openedAt: first?.lockedAt ?? null };
+  return { ...toPublic(row), steps: publicStepsOf(definition), formQuestions: formQuestionsOf(definition), openedAt: first?.lockedAt ?? null, hasProfile: Boolean(row.profileFile) };
+}
+
+/** Where a listed role's candidate profile file is kept, or null when the role is unknown, not listed or has none. */
+export async function profileFileTx(tx: Tx, roleId: string, now: Date = new Date()): Promise<string | null> {
+  if (!roleIdSchema.safeParse(roleId).success) return null;
+  const [row] = await tx
+    .select({ profileFile: schema.role.profileFile, status: schema.role.status, takesApplications: schema.role.takesApplications, applyBy: schema.role.applyBy })
+    .from(schema.role)
+    .where(eq(schema.role.id, roleId));
+  if (!row || !isListed(row, churchDate(now))) return null;
+  return row.profileFile;
 }
 
 /**

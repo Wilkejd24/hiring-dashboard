@@ -4,7 +4,9 @@ import { ATTACHMENT_NOTE_MAX } from "@/data/communications/attachment-model";
 import { Tile } from "./tile";
 import type { Draft } from "./drafts";
 
-const ASK = {
+/** Nothing is asked about a file to print. */
+const ASK: Record<Draft["spot"], { label: string; example: string } | null> = {
+  print: null,
   inspiration: { label: "What do you like about it?", example: "The colors, the lettering, the feel…" },
   extra: { label: "What is it for?", example: "Use this layout, follow these colors…" },
 };
@@ -25,7 +27,7 @@ export function DraftCard({ draft, problem, note, remove, retry }: { draft: Draf
             </button>
           )}
         </div>
-        {draft.state === "ready" ? (
+        {draft.state === "ready" && ask ? (
           <label className="flex flex-col gap-1 text-sm font-semibold">
             <span>
               {ask.label} <span className="text-[13px] font-normal text-text-muted">Optional</span>

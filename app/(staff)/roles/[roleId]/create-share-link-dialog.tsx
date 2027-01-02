@@ -107,7 +107,7 @@ export function CreateDialog({
           }}
         >
           <p className="text-sm text-text-muted">
-            The link shows only the candidates you pick: name, writeup and documents. Anyone with the link can open it until you revoke it or
+            The link shows only the candidates you pick: name, writeup, video links from the application and documents. Anyone with the link can open it until you revoke it or
             the role is Filled or Closed.
           </p>
           <div>

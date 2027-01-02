@@ -1,10 +1,12 @@
 // Seeing the answer, the form, one request and asking back.
 
 import { describe, expect, it } from "vitest";
-import { declineRequest, getAskForm, listMyRequests, listUnseenAnswers, markAnswersSeen, REQUEST_GONE, sendRequest } from "@/data/access/communications-requests";
+import { sendRequest } from "@/data/access/communications-asking";
+import { declineRequest, getAskForm, listMyRequests, listUnseenAnswers, markAnswersSeen, REQUEST_GONE } from "@/data/access/communications-requests";
 import { listWaitingRequests } from "@/data/access/communications-waiting";
 import { deleteItem, getAddForm, getItem } from "@/data/access/communications";
-import { askTheAsker, getRequest, sayYes, settleChange, writeBack } from "@/data/access/communications-answers";
+import { getRequest, sayYes } from "@/data/access/communications-answers";
+import { askTheAsker, settleChange, writeBack } from "@/data/access/communications-talk";
 import type { RequestInput } from "@/data/communications/model";
 import { blankAnswers, type Answers } from "@/data/communications/request";
 import { NOW, PLACES, lead, sam, riley, TELL, ALL, ask, sent, own, yes, put, count, failed, setUpFile } from "./communication-requests-setup";
@@ -44,7 +46,7 @@ describe("the form", () => {
   it("asks only what goes with what was picked, and keeps only that", async () => {
     expect(await withAnswers({})).toMatchObject({ error: { fields: { needs: expect.any(String) } } });
     const missing = await withAnswers({ needs: ["tell", "design", "video"] });
-    expect(Object.keys((missing as { error: { fields: object } }).error.fields).sort()).toEqual(["about", "action", "photos", "pieces", "video", "videoKind", "why", "wordsFinal"]);
+    expect(Object.keys((missing as { error: { fields: object } }).error.fields).sort()).toEqual(["about", "action", "pieces", "video", "videoKind", "why"]);
     const id = await sent(sam, { answers: { ...TELL, text: { ...TELL.text, about: "Not asked for", tellFrom: "2027-02-20" }, lists: { pieces: ["slides"] } } });
     const kept = (await own(id)).answers;
     expect(kept).toMatchObject({ needs: ["tell"], time: "5:00 PM", place: "Parking lot", text: { why: "Free candy", tellFrom: "2027-02-20" }, lists: {} });
@@ -52,7 +54,7 @@ describe("the form", () => {
   });
 
   it("asks for a day of its own only when there is no event, and for up to three words", async () => {
-    const sign: Partial<Answers> = { needs: ["design"], text: { about: "New families", wordsFinal: "Yes", photos: "No" }, lists: { pieces: ["sign"] } };
+    const sign: Partial<Answers> = { needs: ["design"], text: { about: "New families" }, lists: { pieces: ["sign"] } };
     expect(await withAnswers(sign, { when: "none", date: "" })).toMatchObject({ error: { fields: { designBy: expect.any(String) } } });
     expect(await withAnswers(sign, { when: "unsure", date: "" })).toMatchObject({ ok: true });
     expect(await withAnswers({ ...sign, lists: { ...sign.lists, look: ["Warm", "Bold", "Modern", "Simple"] } })).toMatchObject({ error: { fields: { look: expect.any(String) } } });

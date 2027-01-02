@@ -1,0 +1,1 @@
+ALTER TABLE "role" ADD COLUMN "profile_file" text;

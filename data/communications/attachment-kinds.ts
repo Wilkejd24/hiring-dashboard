@@ -5,12 +5,14 @@ import { sniffPictureOrPdf } from "@/data/core/file-kind";
  * so there the ending of the name decides among them. No server imports: the browser uses it too.
  */
 
-export const SPOTS = ["inspiration", "extra"] as const;
+/** `print`: the file to print (story 22.16), apart so a design in the same request does not take it for one to use. */
+export const SPOTS = ["inspiration", "extra", "print"] as const;
 export type Spot = (typeof SPOTS)[number];
 
 type Kind = { ending: string; type: string; also?: string[]; spots: readonly Spot[] };
 const BOTH = SPOTS;
-const EXTRA: readonly Spot[] = ["extra"];
+/** The files to work with, and to print. */
+const EXTRA: readonly Spot[] = ["extra", "print"];
 const OFFICE = "application/vnd.openxmlformats-officedocument";
 
 const KINDS = {

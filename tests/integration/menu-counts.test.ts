@@ -4,7 +4,7 @@ import path from "node:path";
 import { v7 as uuidv7 } from "uuid";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccessRefusedError, type UserActor } from "@/data/access";
-import { sendRequest } from "@/data/access/communications-requests";
+import { sendRequest } from "@/data/access/communications-asking";
 import { blankAnswers } from "@/data/communications/request";
 import { writeNote } from "@/data/access/notes";
 import { recordHire } from "@/data/access/moves";

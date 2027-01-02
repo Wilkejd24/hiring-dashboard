@@ -11,7 +11,7 @@ import { announceSaved } from "@/components/display/saved-message";
 import { ErrorBox } from "@/components/forms/form-messages";
 
 /** Each answer in the order of the design team's form, with its own copy button. */
-export function BriefRows({ design, values }: { design: DesignView; values: BriefValues }) {
+export function BriefRows({ design, values, above }: { design: DesignView; values: BriefValues; above?: React.ReactNode }) {
   const [failed, setFailed] = useState(false);
   const yesNo = (v: boolean | null) => (v === null ? "" : v ? "Yes" : "No");
   const rows: [keyof BriefValues, string, string?][] = [
@@ -47,6 +47,7 @@ export function BriefRows({ design, values }: { design: DesignView; values: Brie
           Edit<span className="sr-only"> the brief</span>
         </Link>
       </div>
+      {above}
       <ul className="m-0 list-none divide-y divide-divider border-t border-divider p-0">
         {rows
           .filter(([, words]) => words !== "")

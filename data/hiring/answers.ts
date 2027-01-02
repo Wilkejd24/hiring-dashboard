@@ -1,35 +1,39 @@
 import { LONG_ANSWER_MAX, SHORT_ANSWER_MAX } from "./setup-text";
+import { answerField, cleanAnswer } from "./answer-fields";
 import type { FormQuestion } from "./setup-definition";
+import { checkVideos, videosAsText, type VideoLink } from "./video-answers";
+import { checkVideoLink, VIDEO_URL_HTTPS, VIDEO_URL_MAX, VIDEO_URL_REQUIRED } from "./video-link";
 
 /**
  * Answers to form and questionnaire questions (E04-REQ-24, 29, AD-E4-6).
  * Pure: no database, safe in client components.
  */
 
-/** The answer field name for a question on a form: `q_<questionId>`. */
-export const answerField = (questionId: string) => `q_${questionId}`;
+export { answerField };
 
 export const ANSWER_REQUIRED = "Answer this question.";
 const tooLong = (max: number) => `Keep this answer under ${(max + 1).toLocaleString("en-US")} characters.`;
-
-/** One answer as typed: line breaks normalised, trimmed at the ends. */
-function cleanAnswer(value: unknown): string {
-  return typeof value === "string" ? value.replace(/\r\n?/g, "\n").trim() : "";
-}
 
 /**
  * E04-REQ-24, 29 (AD-E4-6): checks answers to `questions`, read from
  * `answers` by `q_<id>`. A required question left blank, or an answer past
  * its length (2,000 short, 10,000 long), is a field message keyed by the
- * field name. Unknown fields are ignored. Pure: safe on the client too.
+ * field name. A video question is checked row by row (`./video-answers`).
+ * Unknown fields are ignored. Pure: safe on the client too.
  */
 export function checkAnswers<Q extends FormQuestion & { long?: boolean }>(
   questions: readonly Q[],
   answers: Record<string, unknown>,
-): { ok: true; answers: (Q & { answer: string })[] } | { ok: false; fields: Record<string, string> } {
+): { ok: true; answers: (Q & { answer: string; videos?: VideoLink[] })[] } | { ok: false; fields: Record<string, string> } {
   const fields: Record<string, string> = {};
-  const out: (Q & { answer: string })[] = [];
+  const out: (Q & { answer: string; videos?: VideoLink[] })[] = [];
   for (const q of questions) {
+    if (q.kind === "videos") {
+      const checked = checkVideos(q, answers);
+      Object.assign(fields, checked.fields);
+      out.push({ ...q, answer: videosAsText(checked.videos), ...(checked.videos.length ? { videos: checked.videos } : {}) });
+      continue;
+    }
     const key = answerField(q.id);
     const answer = cleanAnswer(answers[key]);
     const max = q.long ? LONG_ANSWER_MAX : SHORT_ANSWER_MAX;
@@ -40,14 +44,11 @@ export function checkAnswers<Q extends FormQuestion & { long?: boolean }>(
   return Object.keys(fields).length > 0 ? { ok: false, fields } : { ok: true, answers: out };
 }
 
-/** E04-REQ-33 (D10): the longest intro video link and note kept. */
-export const VIDEO_URL_MAX = 2000;
+export { VIDEO_URL_HTTPS, VIDEO_URL_MAX, VIDEO_URL_REQUIRED };
+
+/** E04-REQ-33 (D10): the longest intro video note kept. */
 export const VIDEO_NOTE_MAX = 2000;
 export const VIDEO_FIELDS = { url: "url", note: "note" } as const;
-export const VIDEO_URL_REQUIRED = "Paste the link to your video.";
-export const VIDEO_URL_HTTPS = "Use a link that starts with https://.";
-const LINK_TOO_LONG = `Keep the link under ${(VIDEO_URL_MAX + 1).toLocaleString("en-US")} characters.`;
-
 /**
  * E04-REQ-33 (D10): an intro video is one `https` link (at most 2,000
  * characters, no user name or password in it) and an optional note (at most
@@ -57,22 +58,8 @@ export function checkIntroVideo(url: unknown, note: unknown): { ok: true; url: s
   const fields: Record<string, string> = {};
   const link = cleanAnswer(url);
   const text = cleanAnswer(note);
-  let href = "";
-  if (link === "") fields.url = VIDEO_URL_REQUIRED;
-  else if (link.length > VIDEO_URL_MAX) fields.url = LINK_TOO_LONG;
-  else if (/\s/.test(link)) fields.url = "A link has no spaces in it.";
-  else {
-    let parsed: URL | null = null;
-    try {
-      parsed = new URL(link);
-    } catch {
-      parsed = null;
-    }
-    if (!parsed || parsed.protocol !== "https:" || !parsed.hostname) fields.url = VIDEO_URL_HTTPS;
-    else if (parsed.username || parsed.password) fields.url = "Use the video's share link, without a user name or password in it.";
-    else if (parsed.href.length > VIDEO_URL_MAX) fields.url = LINK_TOO_LONG;
-    else href = parsed.href;
-  }
+  const checked = checkVideoLink(link);
+  if (!checked.ok) fields.url = checked.message;
   if (text.length > VIDEO_NOTE_MAX) fields.note = tooLong(VIDEO_NOTE_MAX);
-  return Object.keys(fields).length > 0 ? { ok: false, fields } : { ok: true, url: href, note: text };
+  return checked.ok && Object.keys(fields).length === 0 ? { ok: true, url: checked.href, note: text } : { ok: false, fields };
 }

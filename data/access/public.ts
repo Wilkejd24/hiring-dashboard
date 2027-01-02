@@ -17,7 +17,7 @@ import {
   type StoredIntakeFile,
   type SubmittedApplication,
 } from "@/data/hiring/intake";
-import { listedFeedJobsTx, listedRolesTx, publicRoleTx, type PublicRole, type PublicRoleDetail } from "@/data/hiring/public-roles";
+import { listedFeedJobsTx, listedRolesTx, profileFileTx, publicRoleTx, type PublicRole, type PublicRoleDetail } from "@/data/hiring/public-roles";
 import { getDb } from "@/data/platform/db";
 import { TURNSTILE_ACTION, turnstileSiteKey, verifyHuman } from "@/data/platform/captcha";
 import { type AssessmentKey } from "@/data/hiring/assessments";
@@ -28,7 +28,7 @@ import { sendNewApplicantAlerts } from "./applicant-alerts";
 import { canEmailLinks, sendAfterResponse } from "./applicant";
 import type { QueuedSystemMessage } from "./messages";
 import { PUBLIC_ACTOR } from "./index";
-import { type IntakeRequest, validate, isFileField, formChanged } from "./public-application-check";
+import { type IntakeRequest, validate, isFileField, formChanged, refusedFields } from "./public-application-check";
 import { recordRefused, withPublicIntake } from "./public-intake-record";
 
 /**
@@ -62,6 +62,11 @@ export async function listFeedJobs(now: Date = new Date()) {
 /** E04-REQ-03, 04, 24: one listed role with its steps and form questions, or null (unknown, Draft, closed or offline all look the same). No event. */
 export async function getJob(roleId: string, now: Date = new Date()): Promise<PublicRoleDetail | null> {
   return getDb().transaction((tx) => publicRoleTx(tx, roleId, now));
+}
+
+/** Where a listed role's candidate profile file is kept, or null. A public address the role's staff chose to share, so no event. */
+export async function getProfileFile(roleId: string, now: Date = new Date()): Promise<string | null> {
+  return getDb().transaction((tx) => profileFileTx(tx, roleId, now));
 }
 
 export type IntakeBody = { ok: true; message: string } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
@@ -141,7 +146,7 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
   const valid = await validate(request, job);
   if ("fields" in valid) {
     const fileProblem = Object.keys(valid.fields).some(isFileField);
-    await recordRefused(request, fileProblem ? "file" : "invalid_input", { fields: Object.keys(valid.fields).sort() }, now);
+    await recordRefused(request, fileProblem ? "file" : "invalid_input", { fields: refusedFields(valid.fields) }, now);
     if (formChanged(valid.fields, request)) return refused(409, "form_changed", FORM_CHANGED);
     return refused(400, "invalid_input", "Check the highlighted fields.", valid.fields);
   }
@@ -264,7 +269,7 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
     }
     if (isHiringInputError(error) && error.code === "invalid_input") {
       // The role's form questions changed between the check and the save: ask again with the new ones.
-      await recordRefused(request, "invalid_input", { fields: Object.keys(error.fields ?? {}).sort() }, now);
+      await recordRefused(request, "invalid_input", { fields: refusedFields(error.fields ?? {}) }, now);
       if (formChanged(error.fields ?? {}, request)) return refused(409, "form_changed", FORM_CHANGED);
       return refused(400, "invalid_input", error.message, error.fields);
     }

@@ -8,6 +8,7 @@ import { getRequest } from "@/data/access/communications-answers";
 import { WEEKDAY_NAMES, addDays, longDay, monthDay, shortDay, weekdayOf } from "@/data/communications/days";
 import { REQUEST_STATUS_WORDS } from "@/data/communications/model";
 import { JOB_KINDS, JOB_NAMES } from "@/data/communications/request";
+import { meetTimes, whenWords } from "@/data/communications/request-words";
 import { Refused } from "@/components/display/refused";
 import { SavedMessage } from "@/components/display/saved-message";
 import { load } from "../../load";
@@ -34,14 +35,14 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   const view = found.data;
   if (!view) notFound();
   const { answers, today, mine, canManage, status } = view;
-  const when = view.date ? [longDay(view.date), answers.time].filter(Boolean).join(", ") : answers.when === "none" ? "Not an event" : "Date not sure yet";
+  const when = view.date ? [longDay(view.date), answers.time].filter(Boolean).join(", ") : whenWords(null, answers);
   const late = view.answerBy < today;
   const by = late ? `Answer was due ${shortDay(view.answerBy)}` : view.answerBy === today ? "Answer today" : view.answerBy <= addDays(today, 6) ? `Answer by ${WEEKDAY_NAMES[weekdayOf(view.answerBy)]}` : `Answer by ${shortDay(view.answerBy)}`;
   const design = view.design;
   const wide = design?.work != null;
   const answered = status === "planned" || status === "removed" || status === "declined";
   // With the work once answered; until then, under what was asked, where whoever answers reads.
-  const lists = <AttachmentLists requestId={view.id} items={view.attachments} canAttach={view.canAttach} design={answers.needs.includes("design") || design !== null} />;
+  const lists = <AttachmentLists requestId={view.id} items={view.attachments} canAttach={view.canAttach} design={answers.needs.includes("design") || design !== null} print={answers.needs.includes("print")} />;
 
   return (
     <section className={`mx-auto flex w-full flex-col gap-5 ${wide ? "max-w-[1100px]" : "max-w-[820px]"}`}>
@@ -55,8 +56,15 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
           <p className="m-0 break-words text-sm text-text-muted">{[when, answers.place, mine ? "You asked" : `${view.asker} asked`].filter(Boolean).join(" · ")}</p>
           {view.audience ? <p className="m-0 break-words text-sm text-text-muted">For {view.audience}</p> : null}
         </div>
-        {canManage && status === "sent" ? <Chip variant="warning">{by}</Chip> : answered ? null : <Chip variant={STATUS_CHIP[status]}>{canManage && status === "asked" && !mine ? `Waiting for ${view.asker}` : REQUEST_STATUS_WORDS[status]}</Chip>}
+        {canManage && status === "sent" ? <Chip variant="warning">{by}</Chip> : answered && view.asked && canManage && !mine ? <Chip>Waiting for {view.asker}</Chip> : answered ? null : <Chip variant={STATUS_CHIP[status]}>{canManage && status === "asked" && !mine ? `Waiting for ${view.asker}` : REQUEST_STATUS_WORDS[status]}</Chip>}
       </header>
+
+      {/* Story 22.16: when they could meet stands at the top until the request is answered. */}
+      {!answered && meetTimes(answers) ? (
+        <Callout tone="info" title="Talk it over first">
+          {mine ? "You" : view.asker} could meet: {meetTimes(answers)}
+        </Callout>
+      ) : null}
 
       {/* The design stands beside the rest on a wide screen, and after what is being made on a narrow one. */}
       <div className={wide ? "grid items-start gap-5 min-[1100px]:grid-cols-[minmax(0,1fr)_400px] min-[1100px]:grid-rows-[auto_1fr]" : "contents"}>
@@ -118,12 +126,12 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
         </section>
       ) : null}
 
-      {canManage && status === "planned" ? <AddJob requestId={view.id} kinds={JOB_KINDS.filter((k) => !view.jobs.some((j) => j.kind === k))} /> : null}
+      {canManage && status === "planned" ? <AddJob view={view} kinds={JOB_KINDS.filter((k) => !view.jobs.some((j) => j.kind === k) && (k !== "event" || answers.needs.includes("event")))} /> : null}
 
       {answered ? lists : null}
 
-      {view.changed && canManage ? <Callout tone="warning" title={`${view.asker} says something changed`}>The plan has not moved. Change it yourself, and check what has already gone out.</Callout> : null}
-      {view.changed && mine && !canManage ? <Callout tone="info" title="Communications knows something changed">The dates above stay until they have looked at it.</Callout> : null}
+      {view.changed && canManage ? <Callout tone="warning" title={`${view.asker} wrote back`}>If a date or a place changed, the plan has not moved. Change it yourself, and check what has already gone out.</Callout> : null}
+      {view.changed && mine && !canManage ? <Callout tone="info" title="Communications has what you wrote">The dates above stay until they have looked at it.</Callout> : null}
       {view.notes.length > 0 ? (
         <section aria-labelledby="notes" className="flex flex-col gap-2" data-testid="notes">
           <h2 id="notes" className="m-0 text-base">
@@ -141,10 +149,10 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
           </ul>
         </section>
       ) : null}
-      {status === "asked" && mine ? <AnswerBack id={view.id} stamp={view.stamp} /> : null}
+      {view.asked && mine && status !== "declined" ? <AnswerBack id={view.id} stamp={view.stamp} /> : null}
       {view.changed && canManage ? <Settle id={view.id} stamp={view.stamp} asker={view.asker} /> : null}
 
-      {status === "planned" && mine && !view.changed ? <SomethingChanged id={view.id} stamp={view.stamp} /> : null}
+      {status === "planned" && mine && !view.changed && !view.asked ? <SomethingChanged id={view.id} stamp={view.stamp} /> : null}
 
       </div>
       {wide ? <div className="min-w-0 min-[1100px]:col-start-2 min-[1100px]:row-span-2 min-[1100px]:row-start-1"><DesignCard key={design!.version} design={design!} asker={view.asker} mine={mine} /></div> : null}

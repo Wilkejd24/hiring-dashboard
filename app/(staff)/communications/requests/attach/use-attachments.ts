@@ -12,7 +12,7 @@ export function useAttachments(start: ShownAttachment[] = []) {
   const [drafts, setDrafts] = useState<Draft[]>(() => start.map(fromShown));
   const [removed, setRemoved] = useState<string[]>([]);
   /** An address typed and not yet added: it is sent all the same. */
-  const [typed, setTyped] = useState<Record<Spot, string>>({ inspiration: "", extra: "" });
+  const [typed, setTyped] = useState<Record<Spot, string>>({ inspiration: "", extra: "", print: "" });
   const [problems, setProblems] = useState<Partial<Record<Spot, string>>>({});
   const queue = useRef(Promise.resolve());
   /** Taken out while still going up. */

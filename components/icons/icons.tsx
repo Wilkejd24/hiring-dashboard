@@ -10,6 +10,7 @@ import {
   BriefcaseBusiness as LucideBriefcaseBusiness,
   Car as LucideCar,
   Calendar as LucideCalendar,
+  CalendarDays as LucideCalendarDays,
   Camera as LucideCamera,
   Upload as LucideUpload,
   ChartColumn as LucideChartColumn,
@@ -71,6 +72,9 @@ import {
   Lightbulb as LucideLightbulb,
   ImagePlus as LucideImagePlus,
   FilePlus as LucideFilePlus,
+  Sparkles as LucideSparkles,
+  Undo2 as LucideUndo2,
+  LoaderCircle as LucideLoaderCircle,
 } from "lucide-react";
 
 export type IconProps = Omit<LucideProps, "ref">;
@@ -84,6 +88,9 @@ function make(Icon: React.ComponentType<LucideProps>, name: string) {
   return Wrapped;
 }
 
+export const Sparkles = make(LucideSparkles, "Sparkles");
+export const Undo2 = make(LucideUndo2, "Undo2");
+export const LoaderCircle = make(LucideLoaderCircle, "LoaderCircle");
 export const Bold = make(LucideBold, "Bold");
 export const Bookmark = make(LucideBookmark, "Bookmark");
 export const ChartColumn = make(LucideChartColumn, "ChartColumn");
@@ -92,6 +99,7 @@ export const ClipboardCheck = make(LucideClipboardCheck, "ClipboardCheck");
 export const BriefcaseBusiness = make(LucideBriefcaseBusiness, "BriefcaseBusiness");
 export const Car = make(LucideCar, "Car");
 export const Calendar = make(LucideCalendar, "Calendar");
+export const CalendarDays = make(LucideCalendarDays, "CalendarDays");
 export const Check = make(LucideCheck, "Check");
 export const ChevronDown = make(LucideChevronDown, "ChevronDown");
 export const ChevronLeft = make(LucideChevronLeft, "ChevronLeft");

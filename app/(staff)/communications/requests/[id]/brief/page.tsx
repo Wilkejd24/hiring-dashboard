@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "@/components/controls/link";
-import { getBrief } from "@/data/access/communications-design";
+import { getBrief } from "@/data/access/communications-brief";
 import { Refused } from "@/components/display/refused";
 import { SavedMessage } from "@/components/display/saved-message";
 import { load } from "../../../load";

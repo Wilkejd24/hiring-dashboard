@@ -1,5 +1,6 @@
 "use client";
 
+import { Answers } from "@/components/candidate/answers";
 import { Card } from "@/components/display/card";
 import { useState, useTransition, type ReactNode } from "react";
 import type { StepView } from "@/data/access/candidates";
@@ -20,20 +21,6 @@ const STATE_STYLES = {
   sent: "bg-[color-mix(in_srgb,var(--ccc-wheat)_40%,var(--tint))] text-charcoal",
   completed: "bg-[color-mix(in_srgb,var(--ccc-sage)_25%,var(--tint))] text-charcoal",
 } as const;
-
-/** Answers as plain text, each under the question text copied at submission (E04-REQ-36). */
-export function Answers({ answers, testId }: { answers: { questionId: string; label: string; answer: string; requiredBlank?: boolean }[]; testId: string }) {
-  return (
-    <dl className="mt-2 flex flex-col gap-2.5" data-testid={testId}>
-      {answers.map((a) => (
-        <div key={a.questionId}>
-          <dt className="text-sm font-semibold text-espresso">{a.label}</dt>
-          <dd className="whitespace-pre-wrap break-words text-[15px]">{a.answer || <span className="text-text-muted">{a.requiredBlank ? "Left blank (required)" : "No answer"}</span>}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
 
 /** "Added by <name>" and the date, on what staff recorded for the candidate. */
 export function AddedBy({ s }: { s: StepView["submissions"][number] }) {

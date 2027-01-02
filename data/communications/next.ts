@@ -17,7 +17,7 @@ export type NextRow = {
   day: string | null;
 };
 
-const TO_DO: Record<JobKind, string> = { design: "Send the design", signup: "Make the sign-up", video: "Make the video", other: "Something else to make" };
+const TO_DO: Record<JobKind, string> = { design: "Send the design", print: "Print it", signup: "Make the sign-up", video: "Make the video", web: "Change the website", event: "Meet about it", other: "Something else to make" };
 
 /** With the design team, and nothing here to do about it. */
 export const isAway = (j: Pick<Job, "step">) => j.step?.state === "with_design" && j.step.facts !== "wrong";

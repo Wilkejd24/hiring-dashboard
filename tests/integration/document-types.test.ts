@@ -59,6 +59,9 @@ describe("document types (E02-REQ-20, AD-16)", () => {
     expect(check("References.ODT", ODT)).toMatchObject({ ok: true });
     expect(check("References.odt", PDF)).toMatchObject({ ok: false, reason: "content", message: "The file isn't really an OpenDocument text file." });
     expect(isPreviewable("application/vnd.oasis.opendocument.text")).toBe(false);
+    expect(isPreviewable("application/msword")).toBe(false);
+    expect(isPreviewable("text/plain")).toBe(false);
+    expect(isPreviewable("application/vnd.openxmlformats-officedocument.wordprocessingml.document")).toBe(true);
     expect(isSearchableType("application/vnd.oasis.opendocument.text")).toBe(false);
     expect(isSearchableType("application/msword")).toBe(false);
     expect(isSearchableType("application/pdf")).toBe(true);
