@@ -5,7 +5,7 @@ import { person } from "@/data/core/schema";
 import { appendHistoryTx } from "@/data/hiring/history";
 import * as hiring from "@/data/hiring/schema";
 import { type Tx } from "@/data/platform/db";
-import { type MessageCancelReason, type MessageHeldReason, type MessageKind } from "../model";
+import { sameAddress, type MessageCancelReason, type MessageHeldReason, type MessageKind } from "../model";
 import * as schema from "../schema";
 import { isToldTx } from "../told";
 import type { OutgoingMessage } from "./create";
@@ -57,8 +57,9 @@ type HeldRow = {
 /**
  * Why a held message must not go out after all, or null. The candidate was archived (story 6.11: no messages to
  * an archived candidate), an attached file was removed, or a decision message's decision changed during the hold:
- * made again, or reopened. A message set to send later (Epic 16) has longer to go stale, so it is also held when the
- * outcome changed under any other message, the candidate was already told, or the address changed.
+ * made again, or reopened. The person's email address changed: it never goes to the old one. A message set to send
+ * later (Epic 16) has longer to go stale, so it is also held when the outcome changed under any other message, or the
+ * candidate was already told.
  */
 export async function heldBlock(tx: Tx, row: HeldRow, now: Date): Promise<MessageHeldReason | null> {
   if (row.archivedAt) return "archived";
@@ -72,7 +73,7 @@ export async function heldBlock(tx: Tx, row: HeldRow, now: Date): Promise<Messag
   } else if (row.scheduledFor && (decidedSince || row.reopenedSince)) {
     return "outcome_changed";
   }
-  if (row.scheduledFor && row.currentEmail !== row.toEmail) return "address_changed";
+  if (!sameAddress(row.currentEmail, row.toEmail)) return "address_changed";
   return row.missingFiles > 0 ? "file_removed" : null;
 }
 

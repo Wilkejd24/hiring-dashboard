@@ -28,6 +28,8 @@ export const { ALREADY_TOLD_RETRY_MESSAGE, DECISION_CHANGED_RETRY_MESSAGE, NO_DE
 
 export const { defaultDecisionTemplate } = await import("@/data/comms/model");
 
+export const { person } = await import("@/data/core/schema");
+
 export const { loggedContact, message } = await import("@/data/comms/schema");
 
 export const { STARTER_TEMPLATES } = await import("@/data/comms/starter-templates");
@@ -60,13 +62,15 @@ export const candidate = (hm: Actor, roleId: string, name: string) =>
 
 export async function addMessage(applicationId: string, kind: "update" | "decision" | "applicant_link" | "step_sent", status: "sent" | "failed" | "sending", at: Date) {
   const id = uuidv7();
+  // To the candidate's own address: a message to another one is never sent again.
+  const [to] = await ownerDb().select({ email: person.email }).from(application).innerJoin(person, eq(person.id, application.personId)).where(eq(application.id, applicationId));
   await ownerDb()
     .insert(message)
     .values({
       id,
       applicationId,
       kind,
-      toEmail: "x@example.org",
+      toEmail: to.email!,
       subject: "Hello",
       body: "Hi",
       status,

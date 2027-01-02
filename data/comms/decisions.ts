@@ -49,7 +49,7 @@ type DecisionState = DecidedRow & {
   toldOn: string | null;
   /** A decision message is Sending and under 10 minutes old (another send is under way). */
   sending: boolean;
-  /** A decision message has been Sending for 10 minutes or more: it may or may not have gone. */
+  /** A decision message may or may not have gone: Sending 10 minutes or more, or Failed with no answer. */
   unconfirmed: boolean;
   /** Chosen to be sent nothing, and not told since. */
   byChoice: boolean;
@@ -96,8 +96,8 @@ export type DecisionRecipient = {
   outcome: DecidedOutcome;
   decidedAt: Date;
   /**
-   * A decision message has been Sending for 10 minutes or more (not confirmed:
-   * it may have been delivered). The batch lists it but can't send to it
+   * A decision message is not confirmed (it may have been delivered: stuck
+   * Sending, or Failed with no answer). The batch lists it but can't send to it
    * (E05-REQ-44): the profile is where it is confirmed and sent again.
    */
   unconfirmed: boolean;

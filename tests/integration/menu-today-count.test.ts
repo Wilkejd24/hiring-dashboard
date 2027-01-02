@@ -67,6 +67,7 @@ async function everything() {
   const replied = await seen(role, "Rae Replied");
   await ownerDb().insert(messageReply).values({ id: uuidv7(), applicationId: replied, providerEmailId: uuidv7(), fromEmail: "rae@example.com", subject: "Re: Hello", body: "Yes", receivedAt: ago(HOUR) });
   await mail(await seen(role, "Bo Bounced"), { status: "sent", sentAt: ago(2 * HOUR), delivery: "bounced", deliveryAt: ago(HOUR) });
+  await mail(await seen(role, "Fi Failed"), { status: "failed", failure: "refused" });
   await mail(await seen(role, "Hal Held"), { status: "scheduled", sendAfter: ago(HOUR), scheduledFor: ago(HOUR), heldReason: "address_changed" });
   const stepped = await seen(role, "Sid Step");
   await ownerDb().insert(s.candidateStep).values({ id: uuidv7(), applicationId: stepped, stepId: uuidv7(), kind: "questionnaire", status: "completed", sentAt: ago(DAY), completedAt: ahead(HOUR) });

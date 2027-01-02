@@ -4,12 +4,15 @@ import { useState, useTransition } from "react";
 import { sendLaterValue } from "@/data/comms/send-later";
 import { cancelMessageAction, rescheduleMessageAction, sendNowAction } from "../../../message-actions";
 import { announceSaved } from "@/components/display/saved-message";
+import { shownStatus } from "@/components/messages/message-status-announcement";
 import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { primaryButton, secondaryButton, textButton } from "@/components/controls/styles";
 import { useUnsavedGuard, useChanged } from "@/components/unsaved-work/leaving";
 import { CONNECTION } from "@/components/forms/connection-error";
 import { SendTimeFields } from "@/components/messages/send-time-fields";
+
+const said = (data: object | undefined) => data && shownStatus(data as Parameters<typeof shownStatus>[0]);
 
 // What can be done with a message that is waiting to be sent: send it now, change its time, or cancel it.
 
@@ -27,8 +30,8 @@ export function SendLaterActions({ messageId, scheduledFor }: { messageId: strin
       try {
         const result = await action(messageId);
         if (!result.ok) setError(result.error?.message ?? CONNECTION);
-        else if ((result.data as { status?: string } | undefined)?.status === "failed") setError("The message couldn't be sent. Use Try again below.");
-        else if ((result.data as { status?: string } | undefined)?.status === "sending") setError("The message is recorded; sending isn't confirmed yet.");
+        else if (said(result.data) === "failed") setError("The message couldn't be sent. Use Try again below.");
+        else if (said(result.data) === "sending") setError("The message is recorded; sending isn't confirmed yet.");
         else announceSaved(done);
       } catch {
         setError(CONNECTION);

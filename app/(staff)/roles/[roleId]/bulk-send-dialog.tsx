@@ -14,6 +14,7 @@ import { ErrorBox } from "@/components/forms/form-messages";
 import { inputClass, primaryButton, secondaryButton } from "@/components/controls/styles";
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { bulkSendAction } from "./bulk-actions";
+import { shownStatus } from "@/components/messages/message-status-announcement";
 import { Footer } from "./bulk-footer";
 import { Names } from "./bulk-name-list";
 import { Results } from "./bulk-results";
@@ -66,7 +67,8 @@ export function SendDialog({ picked, templates, onClose, onDone }: DialogProps &
       if (!p.hasEmail) return { ok: false, note: "No email address, so nothing was sent." };
       const result = await bulkSendAction(p.id, { messageId: messageIds.get(p.id)!, templateId });
       if (!result.ok) return { ok: false, note: result.error.message };
-      const { status, messageId } = result.data;
+      const { messageId } = result.data;
+      const status = shownStatus(result.data);
       if (status === "failed") return { ok: false, note: "The message couldn't be sent. Use Try again on their profile." };
       if (status === "scheduled") setHeld(true);
       return { ok: true, messageId: status === "scheduled" ? messageId : undefined, note: SENT_NOTE[status as keyof typeof SENT_NOTE] };

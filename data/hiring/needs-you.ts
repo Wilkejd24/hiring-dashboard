@@ -9,7 +9,7 @@ import type { CurrentVotes } from "./vote-model";
  * (E07-REQ-66): it is read only to say whether one has been given.
  */
 
-export const needsYouKeys = ["new", "no_reply", "step_returned", "vote_waiting", "not_told", "message_bounced", "time_not_picked", "times_dont_work", "time_requested", "message_held", "new_reply"] as const;
+export const needsYouKeys = ["new", "no_reply", "step_returned", "vote_waiting", "not_told", "message_bounced", "message_failed", "time_not_picked", "times_dont_work", "time_requested", "message_held", "new_reply"] as const;
 export type NeedsYouKey = (typeof needsYouKeys)[number];
 
 /** Where a reason's one action leads (story 6 turns these into links). */
@@ -25,6 +25,8 @@ export const NEEDS_YOU: Record<NeedsYouKey, { label: string; action: NeedsYouAct
   not_told: { label: "Not told", action: "batch" },
   // Story 9.5 (E09-REQ-21): the profile shows "Bounced: check the address" on the message.
   message_bounced: { label: "Message bounced", action: "profile" },
+  // A message that failed or never finished sending; `data/comms/failed.ts` says when it clears.
+  message_failed: { label: "Message failed", action: "activity" },
   // Epic 14, story 14.5 (E14-REQ-45): times were offered and the candidate has not picked, or said none work.
   time_not_picked: { label: "Time not picked", action: "profile" },
   times_dont_work: { label: "Times don't work", action: "profile" },
@@ -59,6 +61,8 @@ export type NeedsYouFacts = {
   notTold: boolean;
   /** Story 9.5 (E09-REQ-21): the newest message sent to the candidate bounced. */
   bounced?: boolean;
+  /** A message failed, or never finished sending, and still matters (`data/comms/failed.ts`). */
+  messageFailed?: boolean;
   /** Story 14.5 (E14-REQ-45): an Offered interview nobody picked within 2 business days (and no "none work" answer). */
   timeNotPicked?: boolean;
   /** Story 14.5 (E14-REQ-45): an Offered interview the candidate said none of the times work for. */
@@ -86,6 +90,8 @@ export function needsYouReasons(f: NeedsYouFacts): NeedsYouReason[] {
   }
   if (f.notTold) keys.push("not_told");
   if (open && f.bounced) keys.push("message_bounced");
+  // Shown whatever the outcome, like a held message: most decision messages are sent after one.
+  if (f.messageFailed) keys.push("message_failed");
   if (open && f.timeRequested) keys.push("time_requested");
   if (open && f.timeNotPicked) keys.push("time_not_picked");
   if (open && f.timesDontWork) keys.push("times_dont_work");

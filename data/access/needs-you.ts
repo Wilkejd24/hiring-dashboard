@@ -1,6 +1,7 @@
 import { lastContactByApplicationTx, type LastContact } from "@/data/comms/contacts";
 import { inTurn, type ReadTogether } from "@/data/platform/db";
 import { bouncedApplicationsTx } from "@/data/comms/delivery";
+import { failedMessageApplicationsTx } from "@/data/comms/failed";
 import { heldMessageApplicationsTx, notForwardedTx, unopenedReplyApplicationsTx } from "@/data/comms/inbound";
 import { needsDecisionTx, type DecisionRecipient } from "@/data/comms/decisions";
 import { listApplicationsByRoleTx, type ApplicationListItem } from "@/data/hiring/application-list";
@@ -47,13 +48,14 @@ export async function needsYouReasonsTx(
   read: ReadTogether = inTurn(tx),
 ): Promise<Map<string, NeedsYouReason[]>> {
   const ids = applications.map((a) => a.id);
-  const [facts, decisions, bounced, offers, held, replied] = await read(
+  const [facts, decisions, bounced, offers, held, replied, failed] = await read(
     (on) => needsYouFactsTx(on, roleId, ids),
     (on) => needsDecisionTx(on, roleId, now),
     (on) => bouncedApplicationsTx(on, ids),
     (on) => offerFactsTx(on, ids),
     (on) => heldMessageApplicationsTx(on, ids),
     (on) => unopenedReplyApplicationsTx(on, ids),
+    (on) => failedMessageApplicationsTx(on, ids, now),
   );
   const toTell = new Set(decisions.map((r) => r.applicationId));
   if (collect) Object.assign(collect, { facts, decisions: new Map(decisions.map((d) => [d.applicationId, d])) });
@@ -70,6 +72,7 @@ export async function needsYouReasonsTx(
       notTold: toTell.has(a.id),
       bounced: bounced.has(a.id),
       messageHeld: held.has(a.id),
+      messageFailed: failed.has(a.id),
       newReply: replied.has(a.id),
       // E14-REQ-45: offered times nobody picked within 2 business days; times that don't work.
       timeNotPicked: (() => {

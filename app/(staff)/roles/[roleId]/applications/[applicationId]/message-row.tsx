@@ -24,7 +24,7 @@ import { ErrorBox } from "@/components/forms/form-messages";
 import { secondaryButton } from "@/components/controls/styles";
 import { CONNECTION } from "@/components/forms/connection-error";
 import { BASE } from "./message-chip-class";
-import { STATUS_ANNOUNCEMENT } from "@/components/messages/message-status-announcement";
+import { shownStatus, STATUS_ANNOUNCEMENT } from "@/components/messages/message-status-announcement";
 import { NewStepEmail, NewWelcomeEmail } from "./new-link-email-buttons";
 import { ResendDialog } from "./resend-message-dialog";
 
@@ -43,12 +43,13 @@ const DELIVERY_CLASS: Record<NonNullable<MessageItem["delivery"]>, string> = {
   complained: "border-wheat bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,var(--tint))] text-wheat-ink",
 };
 
-/** E05-REQ-43: why a Failed or stuck decision message offers no Try again. */
+/** E05-REQ-43: why a Failed or stuck message offers no Try again. */
 const RETRY_BLOCKED_TEXT: Record<NonNullable<MessageItem["retryBlocked"]>, string> = {
   told: "Not sent again: this candidate was already told.",
   decision_changed: "Not sent again: the decision changed since this message.",
   no_decision: "This application has no decision now. Send a new message instead.",
   by_choice: "Not sent again: you chose to send them nothing.",
+  address_changed: "Not sent again: the email address changed. Write a new message instead.",
 };
 
 export function MessageRow({
@@ -86,7 +87,7 @@ export function MessageRow({
         return;
       }
       if (!result.ok) setError(result.error.message);
-      else announceSaved(STATUS_ANNOUNCEMENT[result.data.status]);
+      else announceSaved(STATUS_ANNOUNCEMENT[shownStatus(result.data)]);
     });
   }
 
@@ -98,7 +99,7 @@ export function MessageRow({
           {m.subject}
         </b>
         <span className={`${BASE} ${m.heldReason ? STATUS_CLASS.failed : STATUS_CLASS[m.status]}`} data-testid="message-status">
-          {m.heldReason ? "Held" : messageStatusLabel(m.status)}
+          {m.heldReason ? "Held" : m.status === "failed" && m.failure === "unreachable" ? "Not confirmed" : messageStatusLabel(m.status)}
         </span>
         {m.status === "sent" && m.delivery ? (
           <span className={`${BASE} ${DELIVERY_CLASS[m.delivery]}`} data-testid="message-delivery">

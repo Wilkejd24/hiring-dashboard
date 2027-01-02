@@ -1,0 +1,2 @@
+ALTER TABLE "message" DROP CONSTRAINT "message_cancel_reason_allowed";--> statement-breakpoint
+ALTER TABLE "message" ADD CONSTRAINT "message_cancel_reason_allowed" CHECK ("message"."cancel_reason" is null or "message"."cancel_reason" in ('sender', 'archived', 'no_decision', 'decision_changed', 'file_removed', 'no_message_chosen', 'address_changed'));

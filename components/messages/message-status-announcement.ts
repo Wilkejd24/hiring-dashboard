@@ -10,3 +10,6 @@ export const STATUS_ANNOUNCEMENT: Record<MessageStatus, string> = {
   scheduled: "Message scheduled: it goes in 5 minutes unless you cancel it",
   cancelled: "Message cancelled",
 };
+
+/** One the service never answered for may have arrived, so it is worded as unconfirmed, not failed. */
+export const shownStatus = (sent: { status: MessageStatus; unsure?: boolean }): MessageStatus => (sent.unsure ? "sending" : sent.status);

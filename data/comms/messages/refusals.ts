@@ -21,6 +21,8 @@ export const DECISION_CHANGED_RETRY_MESSAGE = "The decision changed since this m
 export const NO_DECISION_RETRY_MESSAGE = "This application has no decision now. Send a new message instead.";
 /** Epic 16: a message is not sent again without the files it carried. */
 export const REMOVED_FILE_RETRY_MESSAGE = "A file attached to this message was removed. Send a new message instead.";
+/** A message is never sent again to an address the person no longer has. */
+export const ADDRESS_CHANGED_RETRY_MESSAGE = "The candidate's email address changed since this message. Write a new message instead.";
 /** E09-REQ-12, 13: a Scheduled message that is no longer Scheduled. */
 export const CANCELLED_MESSAGE = "This message was cancelled.";
 export const WAITING_MESSAGE = "This message is waiting to be sent. Cancel it or use Send now.";

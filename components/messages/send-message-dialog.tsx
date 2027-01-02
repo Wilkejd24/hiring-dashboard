@@ -17,7 +17,7 @@ import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { inputClass, primaryButton, textButton } from "@/components/controls/styles";
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
 import { CONNECTION } from "@/components/forms/connection-error";
-import { STATUS_ANNOUNCEMENT } from "./message-status-announcement";
+import { shownStatus, STATUS_ANNOUNCEMENT } from "./message-status-announcement";
 
 type Fields = { subject?: string; body?: string; kind?: string; templateId?: string; messageId?: string; attachments?: string; sendLater?: string };
 
@@ -114,7 +114,7 @@ export function SendMessageDialog({
       }
       if (result.ok) {
         onClose();
-        announceSaved(later && result.data.sendAfter ? `Scheduled for ${sendLaterLabel(new Date(result.data.sendAfter))}` : STATUS_ANNOUNCEMENT[result.data.status]);
+        announceSaved(later && result.data.sendAfter ? `Scheduled for ${sendLaterLabel(new Date(result.data.sendAfter))}` : STATUS_ANNOUNCEMENT[shownStatus(result.data)]);
       } else {
         const f: Fields = result.error.fields ?? {};
         setFields(f);
