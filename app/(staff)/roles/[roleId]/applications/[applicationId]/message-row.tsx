@@ -24,7 +24,7 @@ import { ErrorBox } from "@/components/forms/form-messages";
 import { secondaryButton } from "@/components/controls/styles";
 import { CONNECTION } from "@/components/forms/connection-error";
 import { BASE } from "./message-chip-class";
-import { STATUS_ANNOUNCEMENT } from "@/components/messages/message-status-announcement";
+import { shownStatus, STATUS_ANNOUNCEMENT } from "@/components/messages/message-status-announcement";
 import { NewStepEmail, NewWelcomeEmail } from "./new-link-email-buttons";
 import { ResendDialog } from "./resend-message-dialog";
 
@@ -86,7 +86,7 @@ export function MessageRow({
         return;
       }
       if (!result.ok) setError(result.error.message);
-      else announceSaved(STATUS_ANNOUNCEMENT[result.data.status]);
+      else announceSaved(STATUS_ANNOUNCEMENT[shownStatus(result.data)]);
     });
   }
 
@@ -98,7 +98,7 @@ export function MessageRow({
           {m.subject}
         </b>
         <span className={`${BASE} ${m.heldReason ? STATUS_CLASS.failed : STATUS_CLASS[m.status]}`} data-testid="message-status">
-          {m.heldReason ? "Held" : messageStatusLabel(m.status)}
+          {m.heldReason ? "Held" : m.status === "failed" && m.failure === "unreachable" ? "Not confirmed" : messageStatusLabel(m.status)}
         </span>
         {m.status === "sent" && m.delivery ? (
           <span className={`${BASE} ${DELIVERY_CLASS[m.delivery]}`} data-testid="message-delivery">

@@ -108,7 +108,7 @@ export async function listMessagesTx(tx: Tx, applicationId: string, now: Date = 
         .orderBy(asc(schema.messageAttachment.position))
     : [];
   return rows.map(({ updatedAt, ...r }) => {
-    const rule = retryRule(r.status, updatedAt, r.scheduledFor ?? r.createdAt, now);
+    const rule = retryRule(r.status, updatedAt, r.scheduledFor ?? r.createdAt, now, r.failure);
     // Only a message that could otherwise go again (Failed, or Sending 10 minutes or more) says why it won't.
     const blocked = rule === "none" ? null : retryBlock(r.kind, r.createdAt, app?.decidedAt ?? null, told, app?.noMessageAt ?? null);
     return {

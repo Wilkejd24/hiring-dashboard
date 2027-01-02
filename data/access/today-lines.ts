@@ -186,7 +186,7 @@ export function todayLines<A extends { roleId: string; name: string; stage: Stag
         since: decision.decidedAt,
         sentence: `${app.name} ${DECIDED[decision.outcome]}`,
         detail: [role.title, decision.decidedAt ? `${decision.outcome} ${ago(decision.decidedAt, now)}` : null].filter(Boolean).join(" · "),
-        actions: sends && app.hasEmail ? [{ act: "message", label: "Send message", decision: decision.outcome }] : [{ act: "link", label: "Open profile", href: href(roleId, id) }],
+        actions: sends && app.hasEmail && !decision.unconfirmed ? [{ act: "message", label: "Send message", decision: decision.outcome }] : [{ act: "link", label: "Open profile", href: href(roleId, id) }],
       });
     }
   }

@@ -28,7 +28,7 @@ export type ToldEvidence = {
   toldOn: string | null;
   /** A decision message for the current decision is Sending and under 10 minutes old. */
   sending: boolean;
-  /** A decision message for the current decision has been Sending 10 minutes or more (not confirmed). */
+  /** One for the current decision may have arrived: Sending 10 minutes or more, or Failed with no answer. */
   unconfirmed: boolean;
 };
 
@@ -69,7 +69,16 @@ export async function toldEvidenceTx(tx: Tx, applicationIds: string[], now: Date
     .selectDistinct({ applicationId: schema.message.applicationId })
     .from(schema.message)
     .innerJoin(hiring.application, eq(hiring.application.id, schema.message.applicationId))
-    .where(and(decisionMessage, eq(schema.message.status, "sending"), lte(schema.message.updatedAt, staleBefore)));
+    // Failed with no answer from the service counts the same: it may have arrived. Not one from before "send nothing".
+    .where(
+      and(
+        decisionMessage,
+        or(
+          and(eq(schema.message.status, "sending"), lte(schema.message.updatedAt, staleBefore)),
+          and(eq(schema.message.failure, "unreachable"), or(isNull(hiring.application.noMessageAt), gt(schema.message.createdAt, hiring.application.noMessageAt))),
+        ),
+      ),
+    );
   const sentOn = new Map(sent.filter((s) => s.at).map((s) => [s.applicationId, churchDate(s.at as Date)]));
   const loggedOn = new Map(logged.filter((l) => l.on).map((l) => [l.applicationId, l.on as string]));
   const pending = new Set(sending.map((s) => s.applicationId));

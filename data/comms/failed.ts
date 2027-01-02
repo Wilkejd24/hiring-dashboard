@@ -63,7 +63,7 @@ export async function failedMessageApplicationsTx(tx: Tx, applicationIds: string
     const after = (x: { applicationId: string }, at: Date | null) => x.applicationId === m.applicationId && at !== null && at > m.updatedAt;
     if (sent.some((s) => after(s, s.sentAt) && family(s.kind) === family(m.kind))) continue;
     if (retryBlock(m.kind, m.createdAt, m.decidedAt, Boolean(told.get(m.applicationId)?.toldOn), m.noMessageAt)) continue;
-    const again = !m.redacted && m.kind !== "interview" && retryRule(m.status, m.updatedAt, m.scheduledFor ?? m.createdAt, now) === "retry";
+    const again = !m.redacted && m.kind !== "interview" && retryRule(m.status, m.updatedAt, m.scheduledFor ?? m.createdAt, now, m.failure) === "retry";
     if (!again && (sent.some((s) => after(s, s.sentAt) && s.sentBy) || contacts.some((c) => after(c, c.createdAt)))) continue;
     result.add(m.applicationId);
   }

@@ -140,7 +140,7 @@ export function messageStatusLabel(status: MessageStatus): string {
 
 const FAILURE_TEXT: Record<MessageFailure, string> = {
   refused: "The email service refused this address.",
-  unreachable: "The email service didn't answer.",
+  unreachable: "The email service didn't answer, so it may or may not have been delivered.",
 };
 export function messageFailureText(failure: MessageFailure): string {
   return FAILURE_TEXT[failure];
@@ -153,8 +153,11 @@ export const STALE_SENDING_MS = 10 * 60 * 1000;
  * Story 6.10: a stuck Sending message is retried with its stored idempotency
  * key only while the email service still remembers it. Resend keeps an
  * idempotency key for 24 hours; 23 hours leaves an hour's margin. The window
- * counts from the message's creation, the earliest moment any of its keys
- * was first used, so a chain of same-key retries can never reach past it.
+ * counts from the message's creation (a send-later one: the moment it left),
+ * the earliest moment any of its keys was first used, so a chain of same-key
+ * retries can never reach past it.
+ * shortcut: a key made by a later retry is timed from the first attempt too, so it asks to confirm sooner than it
+ * must; store the key's own first use if that gets in the way.
  * From then on the message may already have reached the candidate, and it is
  * sent again only after the sender confirms it didn't.
  */
@@ -163,15 +166,16 @@ export const SAFE_RETRY_WINDOW_MS = 23 * 60 * 60 * 1000;
 /**
  * What a retry of a message may do now (AD-25, story 6.10): `retry` — a
  * Failed message, or a Sending one untouched for 10 minutes (same key for a
- * stuck send) while under 23 hours old; `confirm` — Sending, untouched 10
- * minutes, and 23 hours or more since `createdAt`: only a confirmed resend
- * with a new key; `none` — Sent, or Sending for under 10 minutes.
+ * stuck send); `confirm` — it may have arrived (Failed as `unreachable`, or
+ * stuck Sending) and 23 hours or more have passed since `createdAt`: only a
+ * confirmed resend with a new key; `none` — Sent, or Sending for under 10
+ * minutes. A `refused` one never needs confirming.
  */
 export type RetryRule = "retry" | "confirm" | "none";
-export function retryRule(status: MessageStatus, updatedAt: Date, createdAt: Date, now: Date = new Date()): RetryRule {
-  if (status === "failed") return "retry";
-  if (status !== "sending") return "none";
-  if (now.getTime() - updatedAt.getTime() < STALE_SENDING_MS) return "none";
+export function retryRule(status: MessageStatus, updatedAt: Date, createdAt: Date, now: Date = new Date(), failure: string | null = null): RetryRule {
+  if (status === "failed" && failure !== "unreachable") return "retry";
+  if (status !== "failed" && status !== "sending") return "none";
+  if (status === "sending" && now.getTime() - updatedAt.getTime() < STALE_SENDING_MS) return "none";
   return now.getTime() - createdAt.getTime() >= SAFE_RETRY_WINDOW_MS ? "confirm" : "retry";
 }
 

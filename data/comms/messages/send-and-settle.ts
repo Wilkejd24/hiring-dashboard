@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { errorFields } from "@/data/core/log";
 import { appendHistoryTx } from "@/data/hiring/history";
 import { type Tx } from "@/data/platform/db";
-import { EmailRefusedError, sendEmail } from "@/data/platform/email";
+import { EmailKeyUsedError, EmailRefusedError, sendEmail } from "@/data/platform/email";
 import { messageEmail } from "../email-body";
 import { type MessageFailure, type MessageKind, type MessageStatus } from "../model";
 import { loadAttachments } from "../attachments";
@@ -16,7 +16,8 @@ export type Delivery = { ok: true; providerId: string | null } | { ok: false; fa
 /**
  * AD-25 step 2: hands the recorded message to the email service, outside any
  * transaction, with its stored idempotency key. Never throws: a
- * refusal or an unreachable service is the result. The log line carries the
+ * refusal or an unreachable service is the result, and a key the service
+ * has already taken is Sent (an earlier attempt got there). The log line carries the
  * message id and the error's kind only (the service's text can hold the address).
  */
 export async function deliverMessage(message: OutgoingMessage): Promise<Delivery> {
@@ -27,6 +28,8 @@ export async function deliverMessage(message: OutgoingMessage): Promise<Delivery
     return { ok: true, providerId: sent.id };
   } catch (error) {
     console.error("message.send_failed", { messageId: message.messageId, ...errorFields(error) });
+    // The key is this message's own, so the service taking it before means the candidate has an email from it.
+    if (error instanceof EmailKeyUsedError) return { ok: true, providerId: null };
     return { ok: false, failure: error instanceof EmailRefusedError ? "refused" : "unreachable" };
   }
 }
@@ -70,6 +73,8 @@ export async function settleMessageTx(
     actorUserId,
     kind: delivery.ok ? "message_sent" : "message_failed",
     toValue: row.kind,
+    // The timeline says "couldn't confirm" for these, not "couldn't send".
+    fromValue: !delivery.ok && delivery.failure === "unreachable" ? delivery.failure : null,
     subjectId: messageId,
   });
   return {

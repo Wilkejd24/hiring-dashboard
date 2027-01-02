@@ -8,8 +8,8 @@ import { type MessageStatus } from "@/data/comms/model";
 import { getDb } from "@/data/platform/db";
 import { type Tx } from "./index";
 
-/** `sendAfter`: story 9.4 (E09-REQ-11), when a Scheduled message goes out; null for every other status. */
-export type MessageSent = { messageId: string; status: MessageStatus; sendAfter?: Date | null };
+/** `unsure`: Failed with no answer from the service, so it may have arrived. `sendAfter`: story 9.4 (E09-REQ-11), when a Scheduled message goes out; null for every other status. */
+export type MessageSent = { messageId: string; status: MessageStatus; sendAfter?: Date | null; unsure?: true };
 
 /** AD-25 steps 2 and 3: sends outside any transaction, then settles in its own transaction. */
 export async function deliverAndSettle(
@@ -25,7 +25,8 @@ export async function deliverAndSettle(
       return result;
     });
     // Null: another attempt settled it first; report what was delivered here.
-    return { messageId: message.messageId, status: settled?.status ?? (delivery.ok ? "sent" : "failed") };
+    const status = settled?.status ?? (delivery.ok ? "sent" : "failed");
+    return { messageId: message.messageId, status, ...(!delivery.ok && delivery.failure === "unreachable" ? { unsure: true as const } : {}) };
   } catch (error) {
     // The send happened (or failed) but could not be recorded: it stays Sending and can be
     // retried after 10 minutes; the idempotency key keeps a delivered message from going twice.

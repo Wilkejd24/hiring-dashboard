@@ -108,7 +108,7 @@ export async function prepareRetryTx(
     if (block === "by_choice") throw new HiringInputError("invalid_input", CHOSE_NOTHING);
   }
   if (found.missingFiles > 0) throw new HiringInputError("invalid_input", REMOVED_FILE_RETRY_MESSAGE);
-  const rule = retryRule(found.status, found.updatedAt, found.scheduledFor ?? found.createdAt, now);
+  const rule = retryRule(found.status, found.updatedAt, found.scheduledFor ?? found.createdAt, now, found.failure);
   if (found.status === "cancelled") throw new HiringInputError("invalid_input", CANCELLED_MESSAGE);
   if (found.status === "scheduled") throw new HiringInputError("invalid_input", WAITING_MESSAGE);
   if (rule === "none") throw new HiringInputError("invalid_input", STILL_SENDING_MESSAGE);
