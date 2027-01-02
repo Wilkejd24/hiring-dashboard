@@ -22,6 +22,7 @@ export const todayKinds = [
   "times_dont_work",
   "not_told",
   "message_bounced",
+  "message_failed",
   "message_held",
   "calendar_change",
   "vote_waiting",
@@ -204,19 +205,20 @@ export async function latestRepliesTx(tx: Tx, applicationIds: readonly string[])
   return new Map(rows.map((r) => [r.applicationId, { at: r.at, snippet: snippet(r.body) }]));
 }
 
-/** When each application's latest bounce was reported, and its latest held message was due, so a new one ends a "Later". */
-export async function messageTroubleTimesTx(tx: Tx, applicationIds: readonly string[]): Promise<Map<string, { bounced: Date | null; held: Date | null }>> {
+/** When each application's latest bounce was reported, its latest message failed, and its latest held message was due, so a new one ends a "Later". */
+export async function messageTroubleTimesTx(tx: Tx, applicationIds: readonly string[]): Promise<Map<string, { bounced: Date | null; held: Date | null; failed: Date | null }>> {
   if (applicationIds.length === 0) return new Map();
   const rows = await tx
     .select({
       applicationId: message.applicationId,
       bounced: sql<Date | null>`max(${message.deliveryAt}) filter (where ${message.delivery} = 'bounced')`.mapWith(message.deliveryAt),
       held: sql<Date | null>`max(${message.scheduledFor}) filter (where ${message.heldReason} is not null)`.mapWith(message.scheduledFor),
+      failed: sql<Date | null>`max(${message.updatedAt}) filter (where ${message.status} in ('failed', 'sending'))`.mapWith(message.updatedAt),
     })
     .from(message)
     .where(inArray(message.applicationId, [...applicationIds]))
     .groupBy(message.applicationId);
-  return new Map(rows.map((r) => [r.applicationId as string, { bounced: r.bounced, held: r.held }]));
+  return new Map(rows.map((r) => [r.applicationId as string, { bounced: r.bounced, held: r.held, failed: r.failed }]));
 }
 
 export function snippet(body: string): string {

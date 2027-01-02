@@ -1,4 +1,5 @@
 import { bouncedApplicationsTx } from "@/data/comms/delivery";
+import { failedMessageApplicationsTx } from "@/data/comms/failed";
 import { heldMessageApplicationsTx, unopenedReplyApplicationsTx } from "@/data/comms/inbound";
 import { needsDecisionTx } from "@/data/comms/decisions";
 import { applicationIdSchema } from "@/data/hiring/candidates";
@@ -44,6 +45,7 @@ export async function getApplicationNeedsYou(
       votes: application.votes,
       notTold: toTell.has(applicationId),
       bounced: (await bouncedApplicationsTx(tx, [applicationId])).has(applicationId),
+      messageFailed: (await failedMessageApplicationsTx(tx, [applicationId], now)).has(applicationId),
       messageHeld: (await heldMessageApplicationsTx(tx, [applicationId])).has(applicationId),
       newReply: (await unopenedReplyApplicationsTx(tx, [applicationId])).has(applicationId),
     });

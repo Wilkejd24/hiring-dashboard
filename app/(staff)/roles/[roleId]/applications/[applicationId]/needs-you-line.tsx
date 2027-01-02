@@ -19,6 +19,7 @@ const TODO: Record<NeedsYouReason["key"], string> = {
   vote_waiting: "Record the next step.",
   not_told: "Tell them the decision.",
   message_bounced: "Check the email address.",
+  message_failed: "See what happened to it.",
   time_not_picked: "Offer times again.",
   times_dont_work: "Offer other times.",
   time_requested: "Confirm or offer another time.",
