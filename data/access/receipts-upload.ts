@@ -3,9 +3,10 @@
 import { and, eq, ne } from "drizzle-orm";
 import { PDFDocument } from "pdf-lib";
 import { fail, ok, type ActionResult } from "@/data/core/result";
+import { auditEvent } from "@/data/core/schema";
 import { can } from "@/data/identity/permissions";
 import { getAiReceiptService } from "@/data/platform/ai-receipt-reading";
-import { getDb } from "@/data/platform/db";
+import { getDb, type Db, type Tx } from "@/data/platform/db";
 import { getFileStore } from "@/data/platform/files";
 import { sniffPictureOrPdf, type PictureOrPdfType } from "@/data/core/file-kind";
 import {
@@ -49,9 +50,21 @@ async function pdfPages(bytes: Uint8Array): Promise<number | null> {
   }
 }
 
+/** The log outlives the receipt, so it says whether this id was one that was deleted. */
+async function wasDeleted(db: Db | Tx, receiptId: string): Promise<boolean> {
+  const [event] = await db
+    .select({ id: auditEvent.id })
+    .from(auditEvent)
+    .where(and(eq(auditEvent.action, "receipt.deleted"), eq(auditEvent.outcome, "allowed"), eq(auditEvent.recordId, receiptId)))
+    .limit(1);
+  return !!event;
+}
+
 export async function addReceiptFile(actor: Actor | null, input: AddReceiptFile): Promise<ActionResult<AddedReceiptFile>> {
   const { receiptId, fileId, original } = input;
   const gone = () => fail<AddedReceiptFile>("not_found", "This receipt was not found.");
+  // A photo that waited on the phone must not bring its receipt back: the phone drops it.
+  const deleted = () => fail<AddedReceiptFile>("deleted", "This receipt was deleted.");
   if (!isId(receiptId) || !isId(fileId)) return gone();
   if (original.byteLength > RECEIPT_FILE_MAX_BYTES) return fail("too_large", RECEIPT_TOO_LARGE);
   const mediaType: PictureOrPdfType | null = sniffPictureOrPdf(original);
@@ -72,6 +85,7 @@ export async function addReceiptFile(actor: Actor | null, input: AddReceiptFile)
   if (!can(user, "receipts.use")) return gone();
   const [there] = await getDb().select({ ownerId: receipt.ownerId }).from(receipt).where(eq(receipt.id, receiptId));
   if (there ? there.ownerId !== user.userId : input.append) return gone();
+  if (!there && (await wasDeleted(getDb(), receiptId))) return deleted();
 
   const key = () => `receipts/${crypto.randomUUID()}`;
   const stored: { key: string; bytes: Uint8Array; contentType: string }[] = [{ key: key(), bytes: original, contentType: mediaType }];
@@ -93,7 +107,14 @@ export async function addReceiptFile(actor: Actor | null, input: AddReceiptFile)
       "receipt.file_added",
       receiptId,
       async (tx, a) => {
-        if (!input.append) await tx.insert(receipt).values({ id: receiptId, ownerId: a.userId, paidBy: "church_card" }).onConflictDoNothing();
+        if (!input.append) {
+          const made = await tx.insert(receipt).values({ id: receiptId, ownerId: a.userId, paidBy: "church_card" }).onConflictDoNothing().returning({ id: receipt.id });
+          // Asked after the insert, which waits for a deletion still under way.
+          if (made.length && (await wasDeleted(tx, receiptId))) {
+            await tx.delete(receipt).where(eq(receipt.id, receiptId));
+            return deleted();
+          }
+        }
         const row = await ownReceiptTx(tx, a, receiptId, true);
         if (!row) return null;
         const files = await tx.select({ id: receiptFile.id, position: receiptFile.position }).from(receiptFile).where(eq(receiptFile.receiptId, receiptId));

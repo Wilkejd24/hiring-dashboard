@@ -195,6 +195,18 @@ test("a phone adds a receipt, checks and saves it, also with no connection", asy
   await page.getByRole("button", { name: "Filters (1)" }).click();
   await page.getByRole("button", { name: "Clear filters" }).click();
 
+  // A waiting photo whose receipt was deleted meanwhile leaves the phone, with nothing said.
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Add a receipt or trip" }).click();
+  await page.getByTestId("quick-camera").setInputFiles(second);
+  await page.getByRole("button", { name: "OK" }).click();
+  await expect(page.getByTestId("waiting-upload")).toHaveCount(1);
+  await page.route("**/receipts/upload", (route) => route.fulfill({ status: 410, json: { ok: false, error: { code: "deleted", message: "This receipt was deleted." } } }));
+  await context.setOffline(false);
+  await expect(page.getByTestId("waiting-upload")).toHaveCount(0);
+  await expect(page.getByText("This receipt was deleted.")).toHaveCount(0);
+  await page.unroute("**/receipts/upload");
+
   // A laptop: a PDF's pages are drawn in the browser.
   const desktop = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: SHOTS ? 2 : 1 });
   const laptop = await desktop.newPage();
