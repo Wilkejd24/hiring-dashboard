@@ -385,3 +385,5 @@ Checks: `hq/tools/specs-lanes.sh` runs named browser specs in two lanes, each wi
 2027-01-02: #407 (design brief size) and #408 (decline without a message, migration 0101) merged. #409 (`claude/applicant-link-fixes`: audit 2, 3, 8) reviewed, full tests running. `claude/failed-email-fixes` started for audit 6 and 7, and for messages to a corrected address; 0102 is reserved for it if it needs one, so dropping `time_off_settings.backup_id` becomes the next free number after it. Closing a role does not offer "Don't send anything"; those people can be settled on the decision messages page.
 
 2027-01-02: decline without a message is live (0101 applied). #409 (audit 2, 3, 8) and #410 (audit 4, 5, 9) passed the full suites and are merged, releasing in that order. 0102 is given to `claude/failed-email-fixes` (audit 6, 7).
+
+2027-01-02: #409 and #410 are live. #411 (audit 6, 7, and no message to an address since corrected; 0102) passed the full suites and is merged as ae4faf4f, releasing. Home, Today and the menu each send one more statement; read the live page times after a few workdays. Audit 10 to 15 are not chosen. Next free migration: 0103.
