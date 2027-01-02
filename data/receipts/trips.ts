@@ -143,10 +143,10 @@ export async function listTrips(db: Db | Tx, ownerId: string, rates: Rate[], id?
   });
 }
 
-export async function addTripTx(tx: Tx, ownerId: string, trip: CleanTrip & { date: string }): Promise<string> {
-  const id = uuidv7();
-  await tx.insert(receiptTrip).values({ id, ownerId, date: trip.date, ...columns(trip) });
-  return id;
+/** False when a trip with this id is there already, whoever's it is: nothing is written. */
+export async function addTripTx(tx: Tx, ownerId: string, id: string, trip: CleanTrip & { date: string }): Promise<boolean> {
+  const made = await tx.insert(receiptTrip).values({ id, ownerId, date: trip.date, ...columns(trip) }).onConflictDoNothing().returning({ id: receiptTrip.id });
+  return made.length > 0;
 }
 
 /**

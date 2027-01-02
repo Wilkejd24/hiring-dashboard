@@ -109,6 +109,55 @@ describe("trips", () => {
   });
 });
 
+describe("a save sent again after its answer was lost", () => {
+  const actions = async () => (await auditEvents()).map((e) => e.action).filter((a) => a.startsWith("receipt_trip.") && a !== "receipt_trip.listed");
+
+  it("adds one trip, takes what was corrected since, and logs one 'added'", async () => {
+    const id = crypto.randomUUID();
+    expect(await addTrip(staff, trip(), "Diner run", id)).toEqual({ ok: true, data: { id } });
+    expect(await addTrip(staff, trip({ miles: "15", purpose: "Hospital visit" }), "Diner run", id)).toEqual({ ok: true, data: { id } });
+    const { trips, usual } = await mine(staff);
+    expect(trips.map((t) => [t.id, t.miles, t.purpose])).toEqual([[id, 1500, "Hospital visit"]]);
+    expect(usual.map((u) => [u.name, u.miles])).toEqual([["Diner run", 1500]]);
+    expect(await actions()).toEqual(["receipt_trip.added", "receipt_trip.changed"]);
+  });
+
+  it("holds a trip handed in meanwhile to the rules for changing one, and saves nothing it refuses", async () => {
+    const id = crypto.randomUUID();
+    unwrap(await addTrip(staff, trip(), null, id));
+    await ownerDb().execute(sql`UPDATE receipt_trip SET state = 'handed_in' WHERE id = ${id}`);
+    expect(await addTrip(staff, trip({ miles: "15" }), "Diner run", id)).toMatchObject({ ok: false, error: { message: TRIP_HANDED_IN } });
+    const { trips, usual } = await mine(staff);
+    expect(trips.map((t) => t.miles)).toEqual([1240]);
+    expect(usual).toEqual([]);
+  });
+
+  it("refuses another person's id like a missing trip, and one that is no id", async () => {
+    const id = crypto.randomUUID();
+    unwrap(await addTrip(staff, trip(), null, id));
+    const usualId = (unwrap(await addTrip(other, trip({ miles: "1" }), "Theirs")), (await mine(other)).usual[0].id);
+    const own = (await mine(other)).trips[0].id;
+    for (const result of [await addTrip(other, trip(), "Mine", id), await repeatTrip(other, own, new Date(), id), await addUsualTripToday(other, usualId, new Date(), id), await addTrip(other, trip(), null, "not-an-id")]) {
+      expect(result).toMatchObject({ ok: false, error: { code: "not_found", message: TRIP_GONE } });
+    }
+    expect((await mine(other)).usual.map((u) => u.name)).toEqual(["Theirs"]);
+    expect((await mine(staff)).trips.map((t) => t.miles)).toEqual([1240]);
+  });
+
+  it("adds one trip for one press of repeat or usual, and two for two presses", async () => {
+    const { id } = unwrap(await addTrip(staff, trip(), "Diner run"));
+    const usualId = (await mine(staff)).usual[0].id;
+    const [one, two] = [crypto.randomUUID(), crypto.randomUUID()];
+    for (const press of [one, one]) unwrap(await repeatTrip(staff, id, new Date(), press));
+    for (const press of [two, two]) unwrap(await addUsualTripToday(staff, usualId, new Date(), press));
+    expect((await mine(staff)).trips).toHaveLength(3);
+    expect((await actions()).filter((a) => a === "receipt_trip.added")).toHaveLength(3);
+    unwrap(await repeatTrip(staff, id));
+    unwrap(await repeatTrip(staff, id));
+    expect((await mine(staff)).trips).toHaveLength(5);
+  });
+});
+
 describe("who may", () => {
   it("is refused on every read, change and search: another person, finance without a hand-in, a closed module", async () => {
     const { id } = unwrap(await addTrip(staff, trip(), "Diner run"));

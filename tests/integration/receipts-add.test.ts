@@ -1,7 +1,7 @@
 // Adding a receipt's file, and who may.
 
 import { v7 as uuidv7 } from "uuid";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { POST as readRoute } from "@/app/(staff)/receipts/read/route";
 import { GET as fileRoute } from "@/app/(staff)/receipts/files/[fileId]/route";
 import { POST as uploadRoute } from "@/app/(staff)/receipts/upload/route";
@@ -49,6 +49,27 @@ describe("adding a file", () => {
     expect(await addReceiptFile(staff, one)).toMatchObject({ ok: true });
     expect((await getReceiptView(staff, one.receiptId))!.files).toHaveLength(1);
     expect(files.keys()).toHaveLength(3);
+  });
+
+  it("stays deleted when a photo still waiting on the phone is sent again", async () => {
+    const one = await added();
+    expect(await deleteReceipt(staff, one.receiptId)).toMatchObject({ ok: true });
+    expect(await addReceiptFile(staff, one)).toMatchObject({ ok: false, error: { code: "deleted" } });
+    expect((await add(staff, { receiptId: one.receiptId })).result).toMatchObject({ ok: false, error: { code: "deleted" } });
+    expect(await rowOf(one.receiptId)).toBeUndefined();
+    expect(files.keys()).toEqual([]);
+  });
+
+  it("stays deleted when the deletion lands while the next file is being stored", async () => {
+    const one = await added();
+    const put = files.put.bind(files);
+    vi.spyOn(files, "put").mockImplementationOnce(async (...args) => {
+      expect(await deleteReceipt(staff, one.receiptId)).toMatchObject({ ok: true });
+      return put(...args);
+    });
+    expect((await add(staff, { receiptId: one.receiptId })).result).toMatchObject({ ok: false, error: { code: "deleted" } });
+    expect(await rowOf(one.receiptId)).toBeUndefined();
+    expect(files.keys()).toEqual([]);
   });
 
   it("refuses a type it does not know, a file too large, and a ninth page", async () => {
@@ -162,7 +183,10 @@ describe("the routes", () => {
     expect((await upload(cookie, fields(staff.userId), { origin: "https://elsewhere.example" })).status).toBe(403);
     expect((await upload(cookie, fields(staff.userId), { "content-length": String(200 * 1024 * 1024) })).status).toBe(413);
     expect(files.keys()).toEqual([]);
-    expect((await upload(cookie, fields(staff.userId))).status).toBe(200);
+    const sent = fields(staff.userId);
+    expect((await upload(cookie, sent)).status).toBe(200);
+    await deleteReceipt(staff, sent.receiptId);
+    expect((await upload(cookie, sent)).status).toBe(410);
     await open("nobody");
     expect((await upload(cookie, fields(staff.userId))).status).toBe(404);
   });

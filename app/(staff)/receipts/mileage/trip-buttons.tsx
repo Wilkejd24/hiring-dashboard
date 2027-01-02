@@ -6,6 +6,7 @@ import type { ActionResult } from "@/data/core/result";
 import { formatCents } from "@/data/receipts/money";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { deleteTripAction, repeatTripAction } from "./actions";
+import { withPressId } from "./press-id";
 import { big } from "./trip-styles";
 
 export function TripButtons({ trip, handedIn, cents, error, pending, act }: {
@@ -41,7 +42,7 @@ export function TripButtons({ trip, handedIn, cents, error, pending, act }: {
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" className={big("secondary")} disabled={pending} onClick={() => act(() => repeatTripAction(trip.id))}>
+            <button type="button" className={big("secondary")} disabled={pending} onClick={() => act(() => withPressId(`repeat ${trip.id}`, (pressId) => repeatTripAction(trip.id, pressId)))}>
               ↻ Repeat today
             </button>
             <button type="button" className={big("secondary")} disabled={pending} onClick={() => setConfirming(true)}>

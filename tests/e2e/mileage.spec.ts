@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_DATABASE_URL } from "../../playwright.config";
@@ -28,6 +28,19 @@ const shot = async (page: Page, name: string) => {
   await settled(page);
   await page.screenshot({ path: `${SHOTS}/built-mileage-${name}.jpg`, type: "jpeg", quality: 80, animations: "disabled" });
 };
+
+/** The press reaches the server and is saved; the answer never comes back. */
+async function loseAnswer(page: Page, press: () => Promise<void>) {
+  const lose = async (route: Route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    await route.fetch();
+    await route.abort();
+  };
+  await page.route("**/receipts/mileage**", lose);
+  await press();
+  await expect(page.getByText("Couldn't save", { exact: false })).toBeVisible();
+  await page.unroute("**/receipts/mileage**", lose);
+}
 
 const TABLES = ["receipt_usual_trip", "receipt_trip", "receipt_person", "receipt_mileage_rate", "receipt_settings"];
 const clear = async (pool: Pool) => {
@@ -65,11 +78,18 @@ test("a person logs a round trip and adds it again as a usual trip", async ({ br
   await a11y(page);
   await page.getByRole("button", { name: "Round trip" }).scrollIntoViewIfNeeded();
   await shot(page, "log-phone");
+  const trips = async () => (await pool.query(`SELECT count(*)::int AS n FROM receipt_trip`)).rows[0].n as number;
+  await loseAnswer(page, () => page.getByRole("button", { name: "Save trip" }).click());
+  expect(await trips()).toBe(1);
   await page.getByRole("button", { name: "Save trip" }).click();
 
   await expect(page.getByTestId("trip-row")).toHaveCount(1);
-  await page.getByRole("button", { name: "Add Lunch run for today" }).click();
+  expect(await trips()).toBe(1);
+  const add = page.getByRole("button", { name: "Add Lunch run for today" });
+  await loseAnswer(page, () => add.click());
+  await add.click();
   await expect(page.getByTestId("trip-row")).toHaveCount(2);
+  expect(await trips()).toBe(2);
   await expect(page.getByTestId("period-total")).toHaveText("$24.80");
   await expect(page.getByTestId("mileage-total")).toContainText("49.6 miles · 2 trips");
 
