@@ -20,6 +20,9 @@ vi.mock("@/data/platform/email", async (importOriginal) => {
 setUpFile({ email });
 
 const { person } = await import("@/data/core/schema");
+const { getApplicationNeedsYou } = await import("@/data/access/application-needs");
+const { logContact } = await import("@/data/access/messages");
+const { churchDate, messageCancelText } = await import("@/data/comms/model");
 
 type Setup = Awaited<ReturnType<typeof setup>>;
 
@@ -39,6 +42,20 @@ describe("the address changed inside the undo window", () => {
     const next = await send(s.hm, s.sam);
     await runMessageRelease(new Date(Date.now() + HOLD + 60_000), { intervalMs: 0 });
     expect(await row(next.messageId)).toMatchObject({ status: "sent", toEmail: "sam.new@example.org" });
+    expect(await shown(s)).toBe(false);
+  });
+
+  it("the profile says why, and it is under Needs you there too until a contact is logged", async () => {
+    const s = await setup();
+    const { messageId } = await send(s.hm, s.sam);
+    await readdress("sam.new@example.org");
+    expect(await sendMessageNow(s.hm, messageId)).toMatchObject({ ok: false });
+    const [item] = await listMessages(s.hm, s.sam);
+    expect(messageCancelText(item.cancelReason)).toBe("Cancelled: the candidate's email address changed");
+    const profile = () => getApplicationNeedsYou(s.hm, s.sam, s.role.id, { archived: false, outcome: null, rating: null, noContact: false, votes: {} as never });
+    expect((await profile()).map((r) => r.label)).toContain("Message failed");
+    expect(await logContact(s.hm, s.sam, { contactedOn: churchDate(new Date()), way: "phone", isDecision: false })).toMatchObject({ ok: true });
+    expect((await profile()).map((r) => r.label)).not.toContain("Message failed");
     expect(await shown(s)).toBe(false);
   });
 
