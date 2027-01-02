@@ -85,7 +85,7 @@ export function describe(h: HistoryItem, first: string): React.ReactNode {
     case "message_sent":
       return `sent ${first} a message${h.to ? ` (${h.to})` : ""}`;
     case "message_failed":
-      return `couldn't send ${first} a message${h.to ? ` (${h.to})` : ""}`;
+      return `${h.from === "unreachable" ? "couldn't confirm" : "couldn't send"} ${first} a message${h.to ? ` (${h.to})` : ""}`;
     case "message_cancelled":
       return `cancelled a message to ${first}${h.to ? ` (${h.to})` : ""}`;
     case "contact_logged":

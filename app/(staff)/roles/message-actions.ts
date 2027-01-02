@@ -37,7 +37,7 @@ export async function draftMessageAction(applicationId: string, templateId: stri
   return guarded(() => draftMessage(who, applicationId, templateId));
 }
 
-export type SendResult = ActionResult<{ status: MessageStatus; sendAfter?: Date | null }>;
+export type SendResult = ActionResult<{ status: MessageStatus; sendAfter?: Date | null; unsure?: true }>;
 
 /** E05-REQ-01..11: Send. A failed send is ok with status `failed`. */
 export async function sendMessageAction(

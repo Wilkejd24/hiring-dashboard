@@ -134,7 +134,7 @@ async function sendOneDecision(
   try {
     await beforeSend();
     const sent = await deliverAndSettle(created, settledByUser(senderId), senderId);
-    return { applicationId: r.applicationId, result: sent.status, messageId: sent.messageId };
+    return { applicationId: r.applicationId, result: sent.unsure ? "sending" : sent.status, messageId: sent.messageId };
   } catch (error) {
     console.error("message.batch_send_failed", { messageId: created.messageId, ...errorFields(error) });
     return { applicationId: r.applicationId, result: "sending", messageId: created.messageId };

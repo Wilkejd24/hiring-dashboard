@@ -122,7 +122,7 @@ export const message = pgTable(
     index("message_batch_idx").on(t.batchId).where(sql`${t.batchId} is not null`),
     check("message_send_after_when_scheduled", sql`(${t.status}::text = 'scheduled') = (${t.sendAfter} is not null)`),
     check("message_cancel_when_cancelled", sql`(${t.status}::text = 'cancelled') = (${t.cancelReason} is not null)`),
-    check("message_cancel_reason_allowed", sql`${t.cancelReason} is null or ${t.cancelReason} in ('sender', 'archived', 'no_decision', 'decision_changed', 'file_removed', 'no_message_chosen')`),
+    check("message_cancel_reason_allowed", sql`${t.cancelReason} is null or ${t.cancelReason} in ('sender', 'archived', 'no_decision', 'decision_changed', 'file_removed', 'no_message_chosen', 'address_changed')`),
     check("message_held_only_when_scheduled", sql`${t.heldReason} is null or (${t.status}::text = 'scheduled' and ${t.scheduledFor} is not null)`),
     check(
       "message_held_reason_allowed",

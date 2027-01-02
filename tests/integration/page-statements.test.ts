@@ -32,16 +32,17 @@ vi.mock("next/headers", () => ({
  * change asks less. Counted outside a Next.js request, where nothing is remembered between two askers, so the numbers
  * are higher than the live log's.
  * Since epic 26: Home is 2 higher (the reader's own offboarding steps, and the late ones) and the menu 1 (late ones).
+ * Home, Today and the menu are 1 higher for the admin: messages that didn't go are read, once for all roles.
  */
 const LIMITS: Record<string, Record<string, number>> = {
-  "admin@example.org": { home: 61, today: 44, menu: 43 },
+  "admin@example.org": { home: 62, today: 45, menu: 44 },
   // Plain staff: no Today, and their menu has nothing to count here.
   "sam@example.org": { home: 17, menu: 4 },
 };
 
 /** The same once time off is set up (epic 24), with two requests waiting for the admin and one of Sam's own. */
 const WITH_TIME_OFF: typeof LIMITS = {
-  "admin@example.org": { home: 66, menu: 47 },
+  "admin@example.org": { home: 67, menu: 48 },
   "sam@example.org": { home: 22, menu: 4 },
 };
 

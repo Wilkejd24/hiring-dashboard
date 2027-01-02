@@ -31,7 +31,7 @@ export function followUps(reasons: Reasons, asks: MyAsks) {
   return {
     timedIds: [...new Set([...has("time_requested"), ...has("times_dont_work"), ...has("time_not_picked"), ...asks.map((x) => x.applicationId)])],
     replyIds: has("new_reply"),
-    troubleIds: [...new Set([...has("message_bounced"), ...has("message_held")])],
+    troubleIds: [...new Set([...has("message_bounced"), ...has("message_failed"), ...has("message_held")])],
     requested: has("time_requested").length > 0,
   };
 }
@@ -55,7 +55,7 @@ type LineFacts<A extends { roleId: string; name: string; stage: StageLabel; hasE
   asks: MyAsks;
   timed: TimeInterview[];
   replies: Map<string, { at: Date; snippet: string }>;
-  trouble: Map<string, { bounced: Date | null; held: Date | null }>;
+  trouble: Map<string, { bounced: Date | null; held: Date | null; failed: Date | null }>;
   calendar: Awaited<ReturnType<typeof calendarStateTx>> | null;
   alerts: InterviewAlerts | null;
   scorecardAsks: ScorecardAsk[];
@@ -96,8 +96,8 @@ export function todayLines<A extends { roleId: string; name: string; stage: Stag
     const stageText = stageLabelText(app.stage);
     const times = timed.filter((t) => t.applicationId === id);
     for (const { key } of rs) {
-      // A Filled or Closed role keeps only its not-told line, a held message and an unopened reply.
-      if (ended && key !== "not_told" && key !== "message_held" && key !== "new_reply") continue;
+      // A Filled or Closed role keeps only its not-told line, a failed or held message and an unopened reply.
+      if (ended && key !== "not_told" && key !== "message_failed" && key !== "message_held" && key !== "new_reply") continue;
       if (key === "new") newByRole.set(app.roleId, [...(newByRole.get(app.roleId) ?? []), app]);
       else if (key === "no_reply") quiet.push(id);
       else if (key === "not_told") notTold.set(app.roleId, [...(notTold.get(app.roleId) ?? []), id]);
@@ -137,6 +137,8 @@ export function todayLines<A extends { roleId: string; name: string; stage: Stag
         inputs.push({ ...base, kind: "message_held", since: trouble.get(id)?.held ?? null, sentence: `A message to ${app.name} was held and not sent`, detail: role.title, actions: [{ act: "link", label: "See the message", href: at("?tab=activity") }] });
       } else if (key === "message_bounced") {
         inputs.push({ ...base, kind: "message_bounced", since: trouble.get(id)?.bounced ?? null, sentence: `Your message to ${app.name} bounced`, detail: `${role.title} · check the email address`, actions: [{ act: "link", label: "Check the address", href: at("?open=edit") }] });
+      } else if (key === "message_failed") {
+        inputs.push({ ...base, kind: "message_failed", since: trouble.get(id)?.failed ?? null, sentence: `A message to ${app.name} isn’t confirmed as sent`, detail: role.title, actions: [{ act: "link", label: "See the message", href: at("?tab=activity") }] });
       } else if (key === "step_returned") {
         inputs.push({ ...base, kind: "step_returned", since: facts.lastStepCompletedAt, sentence: `${app.name} sent back a step`, detail: `${role.title} · ${stageText}`, actions: [{ act: "link", label: "Read it", href: at("?tab=overview") }] });
       } else if (key === "vote_waiting") {
@@ -184,7 +186,7 @@ export function todayLines<A extends { roleId: string; name: string; stage: Stag
         since: decision.decidedAt,
         sentence: `${app.name} ${DECIDED[decision.outcome]}`,
         detail: [role.title, decision.decidedAt ? `${decision.outcome} ${ago(decision.decidedAt, now)}` : null].filter(Boolean).join(" · "),
-        actions: sends && app.hasEmail ? [{ act: "message", label: "Send message", decision: decision.outcome }] : [{ act: "link", label: "Open profile", href: href(roleId, id) }],
+        actions: sends && app.hasEmail && !decision.unconfirmed ? [{ act: "message", label: "Send message", decision: decision.outcome }] : [{ act: "link", label: "Open profile", href: href(roleId, id) }],
       });
     }
   }

@@ -18,6 +18,7 @@ const VARIANT: Record<string, ChipVariant> = {
   "Not told": "danger",
   "Message bounced": "danger",
   "Message held": "danger",
+  "Message failed": "danger",
 };
 
 export const reasonVariant = (label: string): ChipVariant => VARIANT[label] ?? "accent";

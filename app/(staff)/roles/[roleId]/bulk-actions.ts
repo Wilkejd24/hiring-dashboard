@@ -37,7 +37,7 @@ export async function bulkDeclineAction(applicationId: string, reason: string, n
 export async function bulkSendAction(
   applicationId: string,
   input: { messageId: string; templateId: string },
-): Promise<ActionResult<{ status: MessageStatus; messageId: string }>> {
+): Promise<ActionResult<{ status: MessageStatus; messageId: string; unsure?: true }>> {
   const who = await actor();
   return guarded(async () => {
     const draft = await draftMessage(who, applicationId, input.templateId);
@@ -45,7 +45,7 @@ export async function bulkSendAction(
     const { kind, subject, body } = draft.data;
     const sent = await sendMessage(who, applicationId, { messageId: input.messageId, templateId: input.templateId, kind, subject, body });
     if (!sent.ok) return sent;
-    return { ok: true, data: { status: sent.data.status, messageId: sent.data.messageId } };
+    return { ok: true, data: { status: sent.data.status, messageId: sent.data.messageId, unsure: sent.data.unsure } };
   });
 }
 

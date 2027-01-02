@@ -6,8 +6,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { cancelBatchAction, cancelMessageAction, sendNowAction } from "./message-actions";
 import { announceSaved } from "@/components/display/saved-message";
+import { shownStatus } from "@/components/messages/message-status-announcement";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { CONNECTION } from "@/components/forms/connection-error";
+
+const said = (data: object | undefined) => data && shownStatus(data as Parameters<typeof shownStatus>[0]);
 
 /**
  * Story 9.4 (E09-REQ-11..13, 16, AD-E9-4): a message waits 5 minutes as Scheduled. These controls show the
@@ -54,8 +57,8 @@ export function HeldMessageActions({ messageId, sendAfter, canSend }: { messageI
       try {
         const result = await action(messageId);
         if (!result.ok) setError(result.error?.message ?? CONNECTION);
-        else if ((result.data as { status?: string } | undefined)?.status === "failed") setError("The message couldn't be sent. Use Try again below.");
-        else if ((result.data as { status?: string } | undefined)?.status === "sending") setError("The message is recorded; sending isn't confirmed yet.");
+        else if (said(result.data) === "failed") setError("The message couldn't be sent. Use Try again below.");
+        else if (said(result.data) === "sending") setError("The message is recorded; sending isn't confirmed yet.");
         else announceSaved(done);
       } catch {
         setError(CONNECTION);

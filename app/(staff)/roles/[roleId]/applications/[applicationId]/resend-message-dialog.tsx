@@ -10,7 +10,7 @@ import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox } from "@/components/forms/form-messages";
 import { primaryButton, textButton } from "@/components/controls/styles";
 import { CONNECTION } from "@/components/forms/connection-error";
-import { STATUS_ANNOUNCEMENT } from "@/components/messages/message-status-announcement";
+import { shownStatus, STATUS_ANNOUNCEMENT } from "@/components/messages/message-status-announcement";
 
 /**
  * Story 6.10: a stuck Sending message 23 hours or more old may have reached the
@@ -34,7 +34,7 @@ export function ResendDialog({ open, onClose, message: m }: { open: boolean; onC
       }
       if (result.ok) {
         onClose();
-        announceSaved(STATUS_ANNOUNCEMENT[result.data.status]);
+        announceSaved(STATUS_ANNOUNCEMENT[shownStatus(result.data)]);
       } else setError(result.error.message);
     });
   }

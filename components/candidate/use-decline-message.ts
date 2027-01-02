@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { v7 as uuidv7 } from "uuid";
 import { defaultDecisionTemplate } from "@/data/comms/model";
 import { draftMessageAction, retryMessageAction, sendMessageAction } from "@/app/(staff)/roles/message-actions";
+import { shownStatus } from "@/components/messages/message-status-announcement";
 import { CONNECTION } from "@/components/forms/connection-error";
 import type { Candidate } from "./move-wording";
 import type { TellInfo } from "./reason-dialog";
@@ -51,11 +52,12 @@ export function useDeclineMessage({ candidate, tell, declining, defaultChoice }:
         ? await retryMessageAction(messageId)
         : await sendMessageAction(candidate.applicationId, { messageId, templateId, kind: "decision", subject, body });
       if (!result.ok) return { error: result.error.message, recorded };
-      if (result.data.status === "failed") return { error: "The message couldn't be sent.", recorded: true };
+      const status = shownStatus(result.data);
+      if (status === "failed") return { error: "The message couldn't be sent.", recorded: true };
       sentNote.current =
-        result.data.status === "sent"
+        status === "sent"
           ? "Declined and message sent"
-          : result.data.status === "scheduled"
+          : status === "scheduled"
             ? "Declined. The message goes in 5 minutes unless you cancel it on the profile."
             : "Declined. The message is recorded; sending isn't confirmed yet.";
       return null;
