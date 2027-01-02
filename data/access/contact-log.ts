@@ -16,6 +16,7 @@ import {
   type ContactLogged,
   type LastContact,
 } from "@/data/comms/contacts";
+import { noMessageViewTx, type NoMessageView } from "@/data/comms/no-message";
 import { isToldTx } from "@/data/comms/told";
 import { can } from "@/data/identity/permissions";
 import { getActorStateTx } from "@/data/identity/users";
@@ -45,13 +46,14 @@ export async function listContacts(
   actor: Actor | null,
   applicationId: string,
   now: Date = new Date(),
-): Promise<{ contacts: ContactItem[]; lastContact: LastContact | null; decisionTold: boolean }> {
+): Promise<{ contacts: ContactItem[]; lastContact: LastContact | null; decisionTold: boolean; noMessage: NoMessageView | null }> {
   await assertAccess(actor, { permission: "candidate.view", action: "application.viewed", record: { type: "application", id: applicationId } });
-  if (!applicationIdSchema.safeParse(applicationId).success) return { contacts: [], lastContact: null, decisionTold: false };
+  if (!applicationIdSchema.safeParse(applicationId).success) return { contacts: [], lastContact: null, decisionTold: false, noMessage: null };
   return getDb().transaction(async (tx) => ({
     contacts: await listContactsTx(tx, applicationId),
     lastContact: (await lastContactByApplicationTx(tx, [applicationId], now)).get(applicationId) ?? null,
     decisionTold: await isToldTx(tx, applicationId, now),
+    noMessage: await noMessageViewTx(tx, applicationId, now),
   }));
 }
 

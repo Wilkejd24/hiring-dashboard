@@ -166,6 +166,7 @@ function DecisionReadoutLine({ roleId, readout, sends }: { roleId: string; reado
       <span data-testid="decision-readout-text">
         <b>Decision messages:</b> <span className="tabular-nums">{readout.told} of {readout.decided}</span> told ·{" "}
         <span className="tabular-nums">{readout.toldWithin}</span> within 5 business days
+        {readout.byChoice ? <> · <span className="tabular-nums">{readout.byChoice}</span> by choice not told</> : null}
       </span>
       {sends && readout.waiting > 0 ? (
         <Link

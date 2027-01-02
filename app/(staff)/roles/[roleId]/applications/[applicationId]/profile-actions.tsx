@@ -4,7 +4,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import type { SendableMessageKind } from "@/data/comms/model";
+import { defaultDecisionTemplate, type SendableMessageKind } from "@/data/comms/model";
 import { secondaryButton } from "@/components/controls/styles";
 import { ChangeStartDateDialog } from "@/components/candidate/change-start-date-dialog";
 import { EditDetailsDialog } from "./edit-details-dialog";
@@ -79,6 +79,9 @@ export function ProfileActions(p: ProfileActionsProps) {
         else if (which === "edit" && now.can.edit) setEdit(true);
         else if (which === "message" && now.can.message && now.email) {
           setStartWith(null);
+          setMessage(true);
+        } else if (which === "message-after-all" && now.can.message && now.email) {
+          setStartWith({ templateId: defaultDecisionTemplate(now.templates, "declined")?.id ?? null, kind: "decision" });
           setMessage(true);
         }
       }),
@@ -244,6 +247,7 @@ export function ProfileActions(p: ProfileActionsProps) {
           email={p.email}
           initialTemplateId={startWith?.templateId ?? null}
           initialKind={startWith?.kind ?? "update"}
+          afterAll={p.noMessage}
         />
       ) : null}
       {p.can.message && p.email ? <MessagePromptDialogs p={p} {...prompts} setStartWith={setStartWith} setMessage={setMessage} /> : null}
