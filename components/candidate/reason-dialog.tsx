@@ -2,21 +2,21 @@
 
 // The one dialog that asks why before a move is saved, and for a decline offers to tell the candidate.
 
-import { useEffect, useRef, useState, useTransition } from "react";
-import { v7 as uuidv7 } from "uuid";
+import { useState, useTransition } from "react";
 import type { TemplateOption } from "@/data/access/messages";
-import { defaultDecisionTemplate } from "@/data/comms/model";
 import { moveAction } from "@/app/(staff)/roles/move-actions";
 import type { FormState } from "../../data/access/hiring-action-guard";
-import { draftMessageAction, retryMessageAction, sendMessageAction } from "@/app/(staff)/roles/message-actions";
 import { announceDecision, announceStageMove } from "./move-announcements";
 import { button, inputClass, primaryButton, textButton } from "@/components/controls/styles";
 import { announceSaved } from "@/components/display/saved-message";
 import { Dialog } from "@/components/dialogs/dialog";
 import { ErrorBox, FieldError } from "@/components/forms/form-messages";
 import { useUnsavedGuard } from "@/components/unsaved-work/leaving";
-import { CONNECTION, COULD_NOT_SAVE } from "@/components/forms/connection-error";
+import { COULD_NOT_SAVE } from "@/components/forms/connection-error";
 import type { Candidate, Move } from "./move-wording";
+import { DeclineTellFields } from "./decline-tell-fields";
+import { SendFailedDialog } from "./send-failed-dialog";
+import { useDeclineMessage } from "./use-decline-message";
 
 /** Story 13: what the Decline dialog needs to tell the candidate in the same step. */
 export type TellInfo = { canSend: boolean; email: string | null; templates: TemplateOption[] };
@@ -56,58 +56,12 @@ export function ReasonDialog({
   const [error, setError] = useState<{ message: string; field?: string } | null>(null);
   const [pending, startTransition] = useTransition();
   const declining = move?.kind === "decline" && tell !== undefined;
-  const mayTell = declining && tell.canSend && tell.email !== null;
-  const [choice, setChoice] = useState<"now" | "batch">(defaultChoice);
-  const [messageId] = useState(() => uuidv7());
-  const [templateId, setTemplateId] = useState<string | null>(null);
-  const [subject, setSubject] = useState("");
-  const [body, setBody] = useState("");
-  const [filled, setFilled] = useState({ subject: "", body: "" });
-  const declineTemplate = mayTell && tell ? defaultDecisionTemplate(tell.templates, "declined") : null;
-  const [drafting, setDrafting] = useState(declineTemplate !== null);
+  const message = useDeclineMessage({ candidate, tell, declining, defaultChoice });
+  const { writing, choice, subject, body, filled, drafting, sendNow, sentNote } = message;
   // The decline is recorded; the message was not sent (E07-REQ-53). `recorded`: the message row exists, so Retry resends it.
   const [sendFailed, setSendFailed] = useState<{ error: string; recorded: boolean } | null>(null);
-  const writing = mayTell && choice === "now";
   const typed = reason.trim() !== initialReason.trim() || choice !== defaultChoice || (writing && (subject !== filled.subject || body !== filled.body));
   useUnsavedGuard(move !== null && typed && sendFailed === null && !pending, "Discard this unsaved move?");
-  const sentNote = useRef("Declined and message sent");
-
-  // E07-REQ-51: the Not moving forward template, filled for the candidate by the server, once when the dialog opens.
-  const drafted = useRef(false);
-  useEffect(() => {
-    if (!declineTemplate || drafted.current) return;
-    drafted.current = true;
-    const template = declineTemplate;
-    draftMessageAction(candidate.applicationId, template.id)
-      .then((result) => {
-        if (!result.ok) return;
-        setTemplateId(template.id);
-        setSubject(result.data.subject);
-        setBody(result.data.body);
-        setFilled({ subject: result.data.subject, body: result.data.body });
-      })
-      .catch(() => {})
-      .finally(() => setDrafting(false));
-  }, [declineTemplate, candidate.applicationId]);
-
-  async function sendNow(recorded: boolean): Promise<{ error: string; recorded: boolean } | null> {
-    try {
-      const result = recorded
-        ? await retryMessageAction(messageId)
-        : await sendMessageAction(candidate.applicationId, { messageId, templateId, kind: "decision", subject, body });
-      if (!result.ok) return { error: result.error.message, recorded };
-      if (result.data.status === "failed") return { error: "The message couldn't be sent.", recorded: true };
-      sentNote.current =
-        result.data.status === "sent"
-          ? "Declined and message sent"
-          : result.data.status === "scheduled"
-            ? "Declined. The message goes in 5 minutes unless you cancel it on the profile."
-            : "Declined. The message is recorded; sending isn't confirmed yet.";
-      return null;
-    } catch {
-      return { error: CONNECTION, recorded };
-    }
-  }
 
   function submit() {
     if (!move) return;
@@ -161,24 +115,7 @@ export function ReasonDialog({
   }
 
   if (sendFailed) {
-    return (
-      <Dialog open={move !== null} onClose={() => (pending ? undefined : onClose())} title="Declined, message not sent" testId="move-dialog">
-        <p className="text-base" data-testid="send-failed">
-          {candidate.name} is declined. The decision message was not sent.
-        </p>
-        <div className="mt-3">
-          <ErrorBox>{sendFailed.error}</ErrorBox>
-        </div>
-        <div className="mt-4 flex justify-end gap-2">
-          <button type="button" className={textButton} disabled={pending} onClick={onClose}>
-            Close
-          </button>
-          <button type="button" className={primaryButton} disabled={pending} onClick={retrySend}>
-            {pending ? "Retrying…" : "Retry"}
-          </button>
-        </div>
-      </Dialog>
-    );
+    return <SendFailedDialog open={move !== null} name={candidate.name} error={sendFailed.error} pending={pending} onClose={onClose} onRetry={retrySend} />;
   }
 
   const optional = move?.optionalReason === true && !reasonRequired;
@@ -213,52 +150,7 @@ export function ReasonDialog({
           {optional ? "Optional note, up to 300 characters. Shown on the timeline." : "Required. Saved in the history."}
         </p>
         <FieldError id="move-reason-error" message={error?.field} />
-        {declining && tell.canSend && tell.email === null ? (
-          <p className="mt-3 text-sm text-text-muted" data-testid="decline-no-email">
-            No email address — log a contact when you tell them.
-          </p>
-        ) : null}
-        {mayTell ? (
-          <fieldset className="mt-3" data-testid="decline-tell">
-            <legend className="eyebrow">Tell {candidate.firstName}</legend>
-            <div className="mt-1 flex flex-col gap-1 text-base">
-              <label className="flex items-center gap-1.5">
-                <input type="radio" name="decline-tell" checked={choice === "now"} disabled={pending} onChange={() => setChoice("now")} />
-                Send the decision message now
-              </label>
-              <label className="flex items-center gap-1.5">
-                <input type="radio" name="decline-tell" checked={choice === "batch"} disabled={pending} onChange={() => setChoice("batch")} />
-                Add to the decision batch
-              </label>
-            </div>
-            {choice === "now" ? (
-              <div className="mt-2 flex flex-col gap-2">
-                <p className="text-sm">
-                  <span className="eyebrow">To</span> {tell.email}
-                </p>
-                <div>
-                  <label htmlFor="decline-subject" className="eyebrow block">
-                    Subject
-                  </label>
-                  <input id="decline-subject" className={inputClass} value={subject} maxLength={200} disabled={pending || drafting} onChange={(e) => setSubject(e.target.value)} />
-                </div>
-                <div>
-                  <label htmlFor="decline-body" className="eyebrow block">
-                    Message
-                  </label>
-                  <textarea id="decline-body" rows={6} className={inputClass} value={body} disabled={pending || drafting} onChange={(e) => setBody(e.target.value)} />
-                </div>
-                {!drafting && (subject.trim() === "" || body.trim() === "") ? (
-                  <p className="text-sm text-text-muted" data-testid="decline-write-hint">
-                    Write the subject and message, or choose the decision batch.
-                  </p>
-                ) : null}
-              </div>
-            ) : (
-              <p className="mt-1 text-sm text-text-muted">Nothing is sent now. {candidate.firstName} stays in the Not told list until the batch is sent.</p>
-            )}
-          </fieldset>
-        ) : null}
+        <DeclineTellFields declining={declining} tell={tell} message={message} candidate={candidate} pending={pending} />
         {error && !error.field ? (
           <div className="mt-3">
             <ErrorBox>{error.message}</ErrorBox>
