@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { HiringInputError } from "@/data/hiring/errors";
 import * as hiring from "@/data/hiring/schema";
 import { type Tx } from "@/data/platform/db";
+import { CHOSE_NOTHING } from "../no-message";
 import { retryRule, type MessageKind, type MessageStatus } from "../model";
 import * as schema from "../schema";
 import { isToldTx } from "../told";
@@ -22,20 +23,22 @@ export function canRetry(status: MessageStatus, updatedAt: Date, createdAt: Date
 }
 
 /** Why a decision message may no longer be sent again (E05-REQ-43), or null. */
-export type RetryBlock = "told" | "decision_changed" | "no_decision";
+export type RetryBlock = "told" | "decision_changed" | "no_decision" | "by_choice";
 
 /**
  * E05-REQ-43: a decision message is for the decision it was recorded under.
  * While the application has no decision (never decided, or reopened) it is
  * `no_decision`; with one made after the message was recorded,
  * `decision_changed`; once the candidate is told for the
- * current decision (`./told.ts`), `told`. Other kinds are never blocked.
+ * current decision (`./told.ts`), `told`; once nothing was chosen to be sent after it was recorded, `by_choice`. Other
+ * kinds are never blocked.
  */
-export function retryBlock(kind: MessageKind, createdAt: Date, decidedAt: Date | null, told: boolean): RetryBlock | null {
+export function retryBlock(kind: MessageKind, createdAt: Date, decidedAt: Date | null, told: boolean, noMessageAt: Date | null = null): RetryBlock | null {
   if (kind !== "decision") return null;
   if (!decidedAt) return "no_decision";
   if (decidedAt.getTime() > createdAt.getTime()) return "decision_changed";
-  return told ? "told" : null;
+  if (told) return "told";
+  return noMessageAt && noMessageAt.getTime() >= createdAt.getTime() ? "by_choice" : null;
 }
 
 export type RetryPrepared = OutgoingMessage & { fromStatus: MessageStatus; confirmedUnreceived: boolean };
@@ -84,6 +87,7 @@ export async function prepareRetryTx(
       failure: schema.message.failure,
       idempotencyKey: schema.message.idempotencyKey,
       decidedAt: hiring.application.decidedAt,
+      noMessageAt: hiring.application.noMessageAt,
       scheduledFor: schema.message.scheduledFor,
       files: attachmentCount,
       missingFiles: missingAttachmentCount,
@@ -97,10 +101,11 @@ export async function prepareRetryTx(
   if (found.status === "sent") throw new HiringInputError("invalid_input", ALREADY_SENT_MESSAGE);
   if (found.redacted || found.kind === "interview") throw new HiringInputError("invalid_input", REDACTED_RETRY_MESSAGE);
   if (found.kind === "decision") {
-    const block = retryBlock(found.kind, found.createdAt, found.decidedAt, await isToldTx(tx, found.applicationId, now));
+    const block = retryBlock(found.kind, found.createdAt, found.decidedAt, await isToldTx(tx, found.applicationId, now), found.noMessageAt);
     if (block === "no_decision") throw new HiringInputError("invalid_input", NO_DECISION_RETRY_MESSAGE);
     if (block === "decision_changed") throw new HiringInputError("invalid_input", DECISION_CHANGED_RETRY_MESSAGE);
     if (block === "told") throw new HiringInputError("invalid_input", ALREADY_TOLD_RETRY_MESSAGE);
+    if (block === "by_choice") throw new HiringInputError("invalid_input", CHOSE_NOTHING);
   }
   if (found.missingFiles > 0) throw new HiringInputError("invalid_input", REMOVED_FILE_RETRY_MESSAGE);
   const rule = retryRule(found.status, found.updatedAt, found.scheduledFor ?? found.createdAt, now);

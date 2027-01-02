@@ -43,6 +43,8 @@ export const messageSchema = z.object({
     .optional(),
   /** Epic 16, story 9: a day and time in church time; absent sends it after the 5-minute undo window. */
   sendLater: z.object({ date: z.string(), time: z.string() }, { error: "Choose a day and time." }).nullish(),
+  /** "Send a message after all": the sender saw that nothing was to be sent, and sends a decision message anyway. */
+  afterAll: z.boolean().optional(),
 });
 export type MessageInput = z.infer<typeof messageSchema>;
 

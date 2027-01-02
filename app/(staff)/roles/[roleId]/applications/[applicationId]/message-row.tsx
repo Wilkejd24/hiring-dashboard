@@ -48,6 +48,7 @@ const RETRY_BLOCKED_TEXT: Record<NonNullable<MessageItem["retryBlocked"]>, strin
   told: "Not sent again: this candidate was already told.",
   decision_changed: "Not sent again: the decision changed since this message.",
   no_decision: "This application has no decision now. Send a new message instead.",
+  by_choice: "Not sent again: you chose to send them nothing.",
 };
 
 export function MessageRow({
