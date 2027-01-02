@@ -379,3 +379,5 @@ Checks: `hq/tools/specs-lanes.sh` runs named browser specs in two lanes, each wi
 2027-01-01: #406 (videos on review links) is live. HQ note: a new picture made by a browser spec is lost in the test lanes; touch the file in the worktree first.
 
 2027-01-02, hiring manager: "I need a way to decline someone and not send an email to them." Story story-decline-without-a-message.md (epic-ux-overhaul), build on claude/decline-no-message, migration 0101 given to it (the time off backup_id drop moves to 0102).
+
+2027-01-02: whole-app audit done (report in chat, 15 numbered findings, 1 to 7 first). The hiring manager: "Fix 2 to 9". Builds: `claude/applicant-link-fixes` (2, 3, 8), `claude/receipts-save-fixes` (4, 5, 9). 6 and 7 (email) wait for `claude/decline-no-message`, which changes the same files. No migration expected. Not chosen: 10 to 15 (cleanup, build tools). Finding 1 is the hiring manager's own: the weekly database snapshot, `docs/runbooks/restore-test.md`. New build briefs carry "smallest complete change" rules. Findings not fixed yet are never written in this repository.
