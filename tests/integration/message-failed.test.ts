@@ -90,15 +90,22 @@ describe("'Message failed' in Needs you", () => {
     expect(await shown(s)).toBe(true);
   });
 
-  it("covers automatic messages, and a newer message of the same kind clears it, not another kind", async () => {
+  it("covers automatic messages, and a newer one of the same kind clears it", async () => {
     const s = await setup();
     email.fail = "refused";
     await automatic(s);
     email.fail = null;
     expect(await shown(s)).toBe(true);
-    await send(s);
-    expect(await shown(s)).toBe(true);
     await automatic(s);
+    expect(await shown(s)).toBe(false);
+  });
+
+  it("a newer message of another kind does not clear one that can be retried", async () => {
+    const s = await setup();
+    await sendFailing(s);
+    await automatic(s);
+    expect(await shown(s)).toBe(true);
+    await send(s);
     expect(await shown(s)).toBe(false);
   });
 
@@ -108,6 +115,22 @@ describe("'Message failed' in Needs you", () => {
     const id = await send(s);
     await ownerDb().update(message).set({ delivery: "bounced", deliveryAt: new Date() }).where(eq(message.id, id));
     expect(await shown(s)).toBe(true);
+  });
+
+  it.each(["a refused automatic one", "one refused again on retry"])("%s clears with a logged contact", async (which) => {
+    const s = await setup();
+    if (which === "a refused automatic one") {
+      email.fail = "refused";
+      await automatic(s);
+    } else {
+      const id = await sendFailing(s);
+      email.fail = "refused";
+      await retryMessage(s.hm, id);
+    }
+    email.fail = null;
+    expect(await shown(s)).toBe(true);
+    await log(s);
+    expect(await shown(s)).toBe(false);
   });
 
   it("one that held a private link clears with a later message a person sends", async () => {

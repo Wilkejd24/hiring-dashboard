@@ -36,11 +36,19 @@ describe("the address changed inside the undo window", () => {
     expect(await row(messageId)).toMatchObject({ status: "cancelled", cancelReason: "address_changed" });
     expect(await readEmails()).toHaveLength(0);
     expect(await shown(s)).toBe(true);
-    // The tick above ran on a later clock than the next send will: put its mark back.
-    await ownerDb().update(message).set({ updatedAt: new Date() }).where(eq(message.id, messageId));
     const next = await send(s.hm, s.sam);
     await runMessageRelease(new Date(Date.now() + HOLD + 60_000), { intervalMs: 0 });
     expect(await row(next.messageId)).toMatchObject({ status: "sent", toEmail: "sam.new@example.org" });
+    expect(await shown(s)).toBe(false);
+  });
+
+  it("one already replaced by a message to the new address is not shown when the tick stops it", async () => {
+    const s = await setup();
+    await send(s.hm, s.sam);
+    await readdress("sam.new@example.org");
+    const next = await send(s.hm, s.sam);
+    expect(await sendMessageNow(s.hm, next.messageId)).toMatchObject({ data: { status: "sent" } });
+    expect(await runMessageRelease(later())).toMatchObject({ cancelled: 1 });
     expect(await shown(s)).toBe(false);
   });
 

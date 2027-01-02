@@ -5,7 +5,7 @@ import { person } from "@/data/core/schema";
 import * as hiring from "@/data/hiring/schema";
 import type { Tx } from "@/data/platform/db";
 import { retryBlock } from "./messages/retry";
-import { retryRule, sameAddress, STALE_SENDING_MS, type MessageKind } from "./model";
+import { retryRule, sameAddress, sendableMessageKinds, STALE_SENDING_MS, type MessageKind } from "./model";
 import * as schema from "./schema";
 import { toldEvidenceTx } from "./told";
 
@@ -17,8 +17,8 @@ const family = (kind: MessageKind) => (kind === "welcome_reminder" ? "welcome" :
  * more, or cancelled because the address changed.
  * It stops mattering when: a retry sent it; a newer message of its kind was sent after it; or, for a decision
  * message, the person was told another way, the decision changed or was reopened, or nothing was chosen to be sent.
- * One that can't be sent again with one press (cancelled, the address changed, it held a private link, it is an
- * interview email, or it may have arrived too long ago) also clears with any later message a person sends, or a logged contact: never a stuck line.
+ * One that retrying won't settle (cancelled, the address changed, it held a private link, it is an automatic or
+ * interview email, it was refused again, or it may have arrived too long ago) also clears with any later message a person sends, or a logged contact: never a stuck line.
  * Archived people are never listed.
  */
 export async function failedMessageApplicationsTx(tx: Tx, applicationIds: string[], now: Date = new Date()): Promise<Set<string>> {
@@ -31,6 +31,7 @@ export async function failedMessageApplicationsTx(tx: Tx, applicationIds: string
       status: message.status,
       failure: message.failure,
       redacted: message.redacted,
+      attempts: message.attempts,
       createdAt: message.createdAt,
       updatedAt: message.updatedAt,
       scheduledFor: message.scheduledFor,
@@ -58,7 +59,7 @@ export async function failedMessageApplicationsTx(tx: Tx, applicationIds: string
   const ids = [...new Set(stuck.map((m) => m.applicationId))];
   // A bounced message reached nobody, so it clears nothing.
   const sent = await tx
-    .select({ applicationId: message.applicationId, kind: message.kind, sentAt: message.sentAt, sentBy: message.sentBy })
+    .select({ applicationId: message.applicationId, kind: message.kind, sentAt: message.sentAt, sentBy: message.sentBy, toEmail: message.toEmail })
     .from(message)
     .where(and(inArray(message.applicationId, ids), eq(message.status, "sent"), or(isNull(message.delivery), ne(message.delivery, "bounced"))));
   const contacts = await tx
@@ -68,11 +69,20 @@ export async function failedMessageApplicationsTx(tx: Tx, applicationIds: string
   const told = await toldEvidenceTx(tx, ids, now);
   const result = new Set<string>();
   for (const m of stuck) {
-    const after = (x: { applicationId: string }, at: Date | null) => x.applicationId === m.applicationId && at !== null && at > m.updatedAt;
-    if (sent.some((s) => after(s, s.sentAt) && family(s.kind) === family(m.kind))) continue;
+    // A cancelled one never went, and the tick may stop it after its replacement left: count from when it was written.
+    const cancelled = m.status === "cancelled";
+    const after = (x: { applicationId: string }, at: Date | null) => x.applicationId === m.applicationId && at !== null && at > (cancelled ? m.createdAt : m.updatedAt);
+    const answers = sent.filter((s) => after(s, s.sentAt) && (!cancelled || sameAddress(m.currentEmail, s.toEmail)));
+    if (answers.some((s) => family(s.kind) === family(m.kind))) continue;
     if (retryBlock(m.kind, m.createdAt, m.decidedAt, Boolean(told.get(m.applicationId)?.toldOn), m.noMessageAt)) continue;
-    const again = !m.redacted && m.kind !== "interview" && sameAddress(m.currentEmail, m.toEmail) && retryRule(m.status, m.updatedAt, m.scheduledFor ?? m.createdAt, now, m.failure) === "retry";
-    if (!again && (sent.some((s) => after(s, s.sentAt) && s.sentBy) || contacts.some((c) => after(c, c.createdAt)))) continue;
+    // Nor is there a way out by retrying when it was refused again, or when staff can't write one of its kind.
+    const again =
+      (sendableMessageKinds as readonly string[]).includes(m.kind) &&
+      !(m.failure === "refused" && m.attempts > 1) &&
+      !m.redacted &&
+      sameAddress(m.currentEmail, m.toEmail) &&
+      retryRule(m.status, m.updatedAt, m.scheduledFor ?? m.createdAt, now, m.failure) === "retry";
+    if (!again && (answers.some((s) => s.sentBy) || contacts.some((c) => after(c, c.createdAt)))) continue;
     result.add(m.applicationId);
   }
   return result;

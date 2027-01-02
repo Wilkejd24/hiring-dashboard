@@ -52,18 +52,21 @@ export type SettledMessage = {
  */
 export async function settleMessageTx(
   tx: Tx,
-  attempt: { messageId: string; attempts: number },
+  attempt: { messageId: string; attempts: number; idempotencyKey: string },
   actorUserId: string | null,
   delivery: Delivery,
 ): Promise<SettledMessage | null> {
   const { messageId } = attempt;
   const now = new Date();
+  // A key used again follows a lost answer, and refusing this try says nothing about that one: still unsure.
+  const reused = attempt.attempts > 1 && attempt.idempotencyKey !== `${messageId}/${attempt.attempts}`;
+  const failure = delivery.ok ? null : reused ? "unreachable" : delivery.failure;
   const [row] = await tx
     .update(schema.message)
     .set(
       delivery.ok
         ? { status: "sent", providerId: delivery.providerId, sentAt: now, failure: null, updatedAt: now }
-        : { status: "failed", failure: delivery.failure, updatedAt: now },
+        : { status: "failed", failure, updatedAt: now },
     )
     .where(and(eq(schema.message.id, messageId), eq(schema.message.status, "sending"), eq(schema.message.attempts, attempt.attempts)))
     .returning({ applicationId: schema.message.applicationId, kind: schema.message.kind, attempts: schema.message.attempts });
@@ -74,7 +77,7 @@ export async function settleMessageTx(
     kind: delivery.ok ? "message_sent" : "message_failed",
     toValue: row.kind,
     // The timeline says "couldn't confirm" for these, not "couldn't send".
-    fromValue: !delivery.ok && delivery.failure === "unreachable" ? delivery.failure : null,
+    fromValue: failure === "unreachable" ? failure : null,
     subjectId: messageId,
   });
   return {
@@ -82,7 +85,7 @@ export async function settleMessageTx(
     applicationId: row.applicationId,
     kind: row.kind,
     status: delivery.ok ? "sent" : "failed",
-    failure: delivery.ok ? null : delivery.failure,
+    failure,
     attempts: row.attempts,
   };
 }

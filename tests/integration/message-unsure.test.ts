@@ -77,6 +77,15 @@ describe("a message the email service never answered for", () => {
     expect((await listMessages(s.hm, s.sam))[0]).toMatchObject({ retryable: true, resendable: false });
   });
 
+  it("stays unsure when the same-key retry is refused, so it can't go again unasked later", async () => {
+    const s = await setup();
+    const { messageId } = await sendWith(s, "unreachable");
+    email.fail = "refused";
+    expect(await retryMessage(s.hm, messageId)).toMatchObject({ data: { status: "failed", unsure: true } });
+    email.fail = null;
+    expect((await messages())[0]).toMatchObject({ failure: "unreachable", idempotencyKey: messageId });
+  });
+
   it("a refused one is not unsure and never needs confirming", async () => {
     const s = await setup();
     const sent = await sendWith(s, "refused");

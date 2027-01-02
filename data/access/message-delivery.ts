@@ -26,7 +26,7 @@ export async function deliverAndSettle(
     });
     // Null: another attempt settled it first; report what was delivered here.
     const status = settled?.status ?? (delivery.ok ? "sent" : "failed");
-    return { messageId: message.messageId, status, ...(!delivery.ok && delivery.failure === "unreachable" ? { unsure: true as const } : {}) };
+    return { messageId: message.messageId, status, ...((settled ? settled.failure : !delivery.ok && delivery.failure) === "unreachable" ? { unsure: true as const } : {}) };
   } catch (error) {
     // The send happened (or failed) but could not be recorded: it stays Sending and can be
     // retried after 10 minutes; the idempotency key keeps a delivered message from going twice.
