@@ -108,6 +108,21 @@ export function shownOutcome() {
   return sql`((${schema.application.outcome} is null or ${schema.application.outcome} not in ('declined', 'withdrew')) and ${notArchivedSql})`;
 }
 
+/**
+ * The files a link shows, for a query joining `document`, `application_document` and `application`: the list and
+ * opening one file share it. Never a questionnaire (step answers aren't shown) or a new-hire upload; once Hired,
+ * nothing added after the decision. A replaced file keeps the old upload time, so its history entry says when it came.
+ * shortcut: an upload superseded on a reopened new-hire task loses its task link; revisit if Hired stops being final.
+ */
+const shownFile = and(
+  isNull(document.removedAt),
+  not(isQuestionnaireFileSql),
+  sql`not exists (select 1 from ${schema.onboardingTask} t where t.document_id = ${document.id})`,
+  sql`(${schema.application.outcome} is distinct from 'hired' or greatest(${document.uploadedAt},
+    (select max(h.occurred_at) from ${schema.applicationHistory} h where h.application_id = ${schema.application.id}
+      and h.kind = 'document_added' and h.subject_id = ${document.id})) <= ${schema.application.decidedAt})`,
+);
+
 /** E03-REQ-27: the list page. Exactly these keys; nothing else about a candidate. */
 export type ReviewList = { roleTitle: string; candidates: { applicationId: string; name: string }[] };
 
@@ -162,8 +177,8 @@ export async function reviewCandidateTx(tx: Tx, link: LinkState, applicationId: 
     .select({ id: document.id, fileName: document.fileName, mediaType: document.mediaType, sizeBytes: document.sizeBytes })
     .from(schema.applicationDocument)
     .innerJoin(document, eq(document.id, schema.applicationDocument.documentId))
-    // Step answers are not shown to link holders, so neither is a questionnaire attached as a file.
-    .where(and(eq(schema.applicationDocument.applicationId, applicationId), isNull(document.removedAt), not(isQuestionnaireFileSql)))
+    .innerJoin(schema.application, eq(schema.application.id, schema.applicationDocument.applicationId))
+    .where(and(eq(schema.applicationDocument.applicationId, applicationId), shownFile))
     .orderBy(asc(document.uploadedAt), asc(document.id));
   return {
     roleTitle: link.roleTitle,
@@ -175,7 +190,7 @@ export async function reviewCandidateTx(tx: Tx, link: LinkState, applicationId: 
   };
 }
 
-/** E03-REQ-29, 30: a document not removed, of an application shown on the link; else null. */
+/** E03-REQ-29, 30: a file the link shows, of an application on it; else null. */
 export async function reviewDocumentTx(
   tx: Tx,
   linkId: string,
@@ -186,7 +201,8 @@ export async function reviewDocumentTx(
     .select({ documentId: document.id, applicationId: schema.applicationDocument.applicationId, mediaType: document.mediaType })
     .from(document)
     .innerJoin(schema.applicationDocument, eq(schema.applicationDocument.documentId, document.id))
-    .where(and(eq(document.id, documentId), isNull(document.removedAt), not(isQuestionnaireFileSql)));
+    .innerJoin(schema.application, eq(schema.application.id, schema.applicationDocument.applicationId))
+    .where(and(eq(document.id, documentId), shownFile));
   if (!row) return null;
   return (await applicationOnLinkTx(tx, linkId, row.applicationId)) ? row : null;
 }
