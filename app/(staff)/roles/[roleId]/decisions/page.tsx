@@ -57,6 +57,7 @@ export default async function DecisionMessagesPage({ params }: { params: Promise
         roleTitle={screen.role.title}
         senderName={screen.senderName}
         templates={screen.templates}
+        byChoice={screen.byChoice}
         recipients={screen.recipients.map((r) => ({
           applicationId: r.applicationId,
           personName: r.personName,
