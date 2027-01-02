@@ -10,6 +10,7 @@ import { getFileStore } from "@/data/platform/files";
 import { sniffPictureOrPdf, type PictureOrPdfType } from "@/data/core/file-kind";
 import {
   printKeyOf,
+  RECEIPT_FULL,
   RECEIPT_FILE_MAX_BYTES,
   RECEIPT_MAX_FILES,
   RECEIPT_PRINT_MAX_BYTES,
@@ -99,7 +100,7 @@ export async function addReceiptFile(actor: Actor | null, input: AddReceiptFile)
         const already = files.some((f) => f.id === fileId); // A retry of an upload that got through.
         if (!already) {
           if (row.state !== "to_hand_in") return fail("handed_in", "This receipt has been handed in, so it cannot change.");
-          if (files.length >= RECEIPT_MAX_FILES) return fail("too_many", `A receipt holds up to ${RECEIPT_MAX_FILES} files.`);
+          if (files.length >= RECEIPT_MAX_FILES) return fail("too_many", RECEIPT_FULL);
           await tx.insert(receiptFile).values({
             id: fileId,
             receiptId,

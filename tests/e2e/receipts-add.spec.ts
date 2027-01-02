@@ -176,6 +176,17 @@ test("a phone adds a receipt, checks and saves it, also with no connection", asy
   await expect(page.getByRole("heading", { name: "Edit receipt" })).toBeVisible();
   await a11y(page);
   await shot(page, "edit-phone");
+  // It holds one page, so eight more are one too many: none is sent, and the file refused anyway is still named.
+  await page.getByRole("button", { name: "Add another photo or page" }).click();
+  const pages = Array.from({ length: 8 }, (_, i) => ({ ...second, name: `page-${i + 2}.jpg` }));
+  await page.getByTestId("receipt-files").setInputFiles([...pages, { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("made up") }]);
+  const dialog = page.getByTestId("add-receipt-dialog");
+  await expect(dialog.getByRole("alert")).toContainText("A receipt holds up to 8 files.");
+  await expect(dialog.getByRole("alert")).toContainText("notes.txt:");
+  expect(await mine()).toBe(2);
+  await a11y(page);
+  await shot(page, "too-many-phone");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
   await page.getByRole("link", { name: "Back" }).click();
   await page.getByRole("button", { name: "Filters" }).click();
   await page.getByTestId("filter-sheet").getByLabel("Paid with").selectOption("church_card");
