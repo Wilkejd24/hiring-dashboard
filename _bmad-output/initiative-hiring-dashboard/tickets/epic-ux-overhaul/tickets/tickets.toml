@@ -379,3 +379,13 @@ lane = "D"
 files = ["app/(staff)/roles/[roleId]/setup/page.tsx", "app/(staff)/roles/[roleId]/setup/setup-steps.tsx (new)", "app/(staff)/roles/[roleId]/setup/review-step.tsx (new)", "app/(staff)/roles/[roleId]/setup/role-details-form.tsx", "app/(staff)/roles/[roleId]/setup/online-applications-form.tsx", "app/(staff)/roles/[roleId]/setup/stage-editor.tsx", "app/(staff)/roles/[roleId]/setup/steps-editor.tsx", "app/(staff)/roles/new-role-dialog.tsx (landing only)", "tests/e2e/setup.spec.ts and specs that use the setup cards"]
 references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — docs/brand/DESIGN.md"]
 refine = true
+
+[[entry]]
+id = 22
+type = "story"
+title = "Decline someone and send nothing"
+description = "Decline without an email and without being reminded to tell them; also for people already declined."
+verify = "Decline a made-up candidate with Don't send anything: no email, not on Home's list, and the profile says so."
+hitl = false
+risk = "medium"
+file = "story-decline-without-a-message.md"
