@@ -41,7 +41,7 @@ describe("the brief", () => {
 
   it("a size not known, and another size", () => {
     expect(brief({ size2: "unsure", sides: "one" }, { pieces: ["flyer"] })).toMatchObject({ sizes: [], description: "Make: Flyer, poster or card\nFeel welcome\nSize: not sure yet, pick it before sending. One side." });
-    expect(brief({ size2: "other", sizeOther: "5 by 7 inches" }, { pieces: ["sign"] })).toMatchObject({ sizes: [], description: "Make: Sign or banner\nFeel welcome\nSize: 5 by 7 inches." });
+    expect(brief({ size2: "other", sizeOther: "5 by 7 inches" }, { pieces: ["sign"] })).toMatchObject({ sizes: ["In the content area"], content: expect.stringMatching(/\nSize: 5 by 7 inches$/), description: "Make: Sign or banner\nFeel welcome\nSize: 5 by 7 inches." });
     expect(brief({ size2: "postcard", shape: "wide" }, { pieces: ["flyer"] })).toMatchObject({ sizes: ["6x4 postcard"] });
   });
 
