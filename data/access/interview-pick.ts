@@ -11,6 +11,7 @@ import {
   pickableDays,
   scheduledBusyTx,
 } from "@/data/hiring/interview-offers";
+import { takePickChangeTx } from "@/data/hiring/intake-rate-limits";
 import { readSchedulingSettingsTx } from "@/data/hiring/scheduling-settings";
 import { interview, role } from "@/data/hiring/schema";
 import { type Tx } from "@/data/platform/db";
@@ -25,7 +26,7 @@ import { offerSpan, type Context } from "./interview-pick-times";
  * application from the personal link's cookie, never from the request (INV-8): another application's
  * interview id is "not found". Audit (INV-9, applicant actor): `interview.offer_viewed`,
  * `interview.time_picked`, `interview.none_work` and, on a refusal, `interview.pick_refused` with the
- * rule `taken`, `passed`, `not_offered` or `need_backup`: ids, enums and counts only, never a time, a note or an address.
+ * rule `taken`, `passed`, `not_offered`, `need_backup` or `too_many`: ids, enums and counts only, never a time, a note or an address.
  */
 
 export const PICK_TAKEN = "That time was just taken. Pick another.";
@@ -34,8 +35,9 @@ export const PICK_NOT_OFFERED = "These times are no longer open. We'll send new 
 // ---------------------------------------------------------------------------
 // The pick (E14-REQ-43)
 
-export type PickRule = "taken" | "passed" | "not_offered" | "need_backup";
+export type PickRule = "taken" | "passed" | "not_offered" | "need_backup" | "too_many";
 
+export const PICK_TOO_MANY = "You've changed your times a lot today, so please try again tomorrow.";
 export const PICK_NEEDS_BACKUP = "Pick a backup time too: a second time that would also work.";
 
 type Requested = { interviewId: string; offerMode: "open" | "slots"; changed: boolean; ask: Ask | null };
@@ -69,11 +71,12 @@ const notFound = (): PickAnswer => ({ status: 404, body: { ok: false, error: { c
  * are re-read. Otherwise the interview becomes `requested` and HOLDS that time. NOTHING is booked: no Google
  * event, no invite, no email to the candidate. The staff member who offered the times is emailed
  * "<Name> requested <time>" with a one-click Confirm; Needs you lists "Confirm interview time". The candidate
- * may change the request until staff confirm.
+ * may change the request until staff confirm, a limited number of times a day (`too_many`); asking again for the same
+ * times succeeds and does nothing.
  */
 export async function pickTime(token: string, interviewId: string, startsAt: Date, context: Context, backupStartsAt: Date | null = null): Promise<PickAnswer> {
   const now = context.now ?? new Date();
-  const state: { notFound: boolean; rule: PickRule | null } = { notFound: false, rule: null };
+  const state: { notFound: boolean; repeat: boolean; rule: PickRule | null } = { notFound: false, repeat: false, rule: null };
   const result = await withApplicantAccess<Requested | null>(
     token,
     {
@@ -91,6 +94,11 @@ export async function pickTime(token: string, interviewId: string, startsAt: Dat
         return null;
       };
       if (row.status !== "offered" && row.status !== "requested") return refuse("not_offered");
+      // Before any check that could refuse a time: what is already asked for stands, and nobody is emailed again.
+      if (row.status === "requested" && row.requestedStartsAt?.getTime() === startsAt.getTime() && row.backupStartsAt?.getTime() === backupStartsAt?.getTime()) {
+        state.repeat = true;
+        return null;
+      }
       const times = backupStartsAt ? [startsAt, backupStartsAt] : [startsAt];
       if (times.some((t) => t.getTime() <= now.getTime())) return refuse("passed");
       if (backupStartsAt && backupStartsAt.getTime() === startsAt.getTime()) return refuse("need_backup");
@@ -130,6 +138,8 @@ export async function pickTime(token: string, interviewId: string, startsAt: Dat
       const context2 = await interviewContextTx(tx, actor.applicationId);
       if (!context2 || context2.outcome) return refuse("not_offered");
 
+      if (row.status === "requested" && !(await takePickChangeTx(tx, interviewId, now))) return refuse("too_many");
+
       const at = new Date();
       await tx.update(interview).set({ status: "requested", requestedStartsAt: startsAt, backupStartsAt, requestedAt: at, firstDeclinedAt: null, noneWorkAt: null, noneWorkNote: null, updatedAt: at }).where(eq(interview.id, interviewId));
       // E15-REQ-21: with two or more interviewers each is asked; with one, as before, the staff member who sent
@@ -163,6 +173,7 @@ export async function pickTime(token: string, interviewId: string, startsAt: Dat
   if (!result.ok) return { status: 403, body: { ok: false, error: { code: "forbidden", message: "This link no longer works." } } };
   if (!result.value) {
     if (state.notFound) return notFound();
+    if (state.repeat) return { status: 200, body: { ok: true, startsAt: startsAt.toISOString() } };
     const rule = state.rule ?? "taken";
     await recordCappedRefusal(
       context.ip,
@@ -174,7 +185,7 @@ export async function pickTime(token: string, interviewId: string, startsAt: Dat
       },
       now,
     );
-    return { status: 409, body: { ok: false, error: { code: rule, message: rule === "not_offered" ? PICK_NOT_OFFERED : rule === "need_backup" ? PICK_NEEDS_BACKUP : PICK_TAKEN } } };
+    return { status: 409, body: { ok: false, error: { code: rule, message: { taken: PICK_TAKEN, passed: PICK_TAKEN, not_offered: PICK_NOT_OFFERED, need_backup: PICK_NEEDS_BACKUP, too_many: PICK_TOO_MANY }[rule] } } };
   }
   const requested = result.value;
   if (requested.ask) {
