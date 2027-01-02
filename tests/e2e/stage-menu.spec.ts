@@ -179,7 +179,7 @@ test("a row's menu opens the candidate page's dialogs over the list, and the rat
     const remove = page.getByTestId("remove-dialog");
     await remove.getByRole("button", { name: /No longer being considered/ }).click();
     const move = page.getByTestId("move-dialog");
-    await expect(move.getByLabel("Add to the decision batch")).toBeChecked();
+    await expect(move.getByLabel("Send it later, with the decision batch")).toBeChecked();
     await move.getByLabel("Reason").fill("Took another job.");
     await move.getByRole("button", { name: "Decline", exact: true }).click();
     await expect(move).toBeHidden();

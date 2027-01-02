@@ -163,7 +163,7 @@ test("candidates move by dragging and from the card's menu, with the profile's o
     await page.getByTestId("hired-dialog").getByRole("button", { name: "Cancel" }).click();
     await drag(page, card("Dov Larkin"), () => page.getByTestId("board-end-targets").getByText("Decline…"));
     // The same offer as the profile's Decline, off unless chosen.
-    await expect(dialog.getByLabel("Add to the decision batch")).toBeChecked();
+    await expect(dialog.getByLabel("Send it later, with the decision batch")).toBeChecked();
     await expect(dialog.getByLabel("Send the decision message now")).not.toBeChecked();
     await dialog.getByLabel("Reason").fill("Not the right fit.");
     await dialog.getByRole("button", { name: "Decline", exact: true }).click();
