@@ -21,7 +21,7 @@ export function useMessagePrompts(latest: RefObject<ProfileActionsProps>) {
     const onDecision = (e: Event) => {
       const { applicationId, outcome } = (e as CustomEvent<DecisionAnnounced>).detail;
       const now = latest.current;
-      if (applicationId !== now.applicationId || !now.can.message || !now.email || now.told) return;
+      if (applicationId !== now.applicationId || !now.can.message || !now.email || now.told || now.noMessage) return;
       setPrompt({ template: defaultDecisionTemplate(now.templates, outcome) });
     };
     window.addEventListener(DECISION_EVENT, onDecision);

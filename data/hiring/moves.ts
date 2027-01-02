@@ -61,6 +61,8 @@ export const moveStageSchema = z.object({
     .optional(),
 });
 export const reasonSchema = z.object({ reason: reasonField });
+/** A decline may also choose to send nothing, saved with it. */
+export const declineSchema = z.object({ reason: reasonField, noMessage: z.boolean().optional() });
 /** E08-REQ-01: Hired also needs the start date; every other outcome takes only the reason. */
 export const hireSchema = z.object({ reason: reasonField, startDate: startDateField });
 
@@ -251,7 +253,7 @@ export async function reopenTx(tx: Tx, applicationId: string, actorUserId: strin
   }
   await tx
     .update(schema.application)
-    .set({ outcome: null, outcomeReason: null, decidedAt: null, updatedAt: new Date() })
+    .set({ outcome: null, outcomeReason: null, decidedAt: null, noMessageAt: null, noMessageBy: null, updatedAt: new Date() })
     .where(eq(schema.application.id, applicationId));
   await appendHistoryTx(tx, { applicationId, actorUserId, kind: "reopened", fromValue: app.outcome, toValue: null, reason });
   return { applicationId, roleId: app.roleId, fromOutcome: app.outcome };

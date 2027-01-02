@@ -40,6 +40,9 @@ export const application = pgTable(
     outcome: applicationOutcome("outcome"),
     outcomeReason: text("outcome_reason"),
     decidedAt: utc("decided_at"),
+    /** Declined, and chosen to be sent nothing: when and by whom. Counts only from `decided_at` on (`data/comms/no-message.ts`). */
+    noMessageAt: utc("no_message_at"),
+    noMessageBy: uuid("no_message_by").references(() => user.id),
     rating: applicationRating("rating"),
     /** Story 9.1 (E09-REQ-02): when and by which staff user the profile was first opened; null until then. Set once. */
     firstOpenedAt: utc("first_opened_at"),
@@ -68,6 +71,7 @@ export const application = pgTable(
       sql`(${t.outcome} is null) = (${t.outcomeReason} is null)`,
     ),
     check("application_decided_at_with_outcome", sql`(${t.outcome} is null) = (${t.decidedAt} is null)`),
+    check("application_no_message_at_with_by", sql`(${t.noMessageAt} is null) = (${t.noMessageBy} is null)`),
     index("application_person_id_idx").on(t.personId),
     index("application_decided_at_idx").on(t.decidedAt),
   ],

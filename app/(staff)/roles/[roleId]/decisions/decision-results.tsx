@@ -25,6 +25,7 @@ const RESULT_TEXT: Record<RowResult, string> = {
   not_selected: "Not selected",
   no_email: "Skipped: No email address",
   already_told: "Skipped: Already told",
+  by_choice: "Skipped: You chose to send nothing",
   in_progress: "Skipped: A decision message is already sending",
   unconfirmed: "Skipped: A previous decision message wasn't confirmed. Check their profile.",
   not_in_role: "Skipped: No longer in this role",

@@ -44,6 +44,7 @@ type HeldRow = {
   createdAt: Date;
   batchId: string | null;
   decidedAt: Date | null;
+  noMessageAt: Date | null;
   archivedAt: Date | null;
   reopenedSince: boolean;
   scheduledFor: Date | null;
@@ -65,6 +66,8 @@ export async function heldBlock(tx: Tx, row: HeldRow, now: Date): Promise<Messag
   if (row.kind === "decision") {
     if (decidedSince) return "decision_changed";
     if (row.reopenedSince || (row.scheduledFor && !row.decidedAt)) return "no_decision";
+    // Chosen to be sent nothing since this was written.
+    if (row.noMessageAt && row.noMessageAt.getTime() >= row.createdAt.getTime()) return "no_message_chosen";
     if (row.scheduledFor && (await isToldTx(tx, row.applicationId, now))) return "already_told";
   } else if (row.scheduledFor && (decidedSince || row.reopenedSince)) {
     return "outcome_changed";
@@ -92,6 +95,7 @@ export async function lockHeldTx(tx: Tx, where: ReturnType<typeof and>, limit: n
       createdAt: schema.message.createdAt,
       batchId: schema.message.batchId,
       decidedAt: hiring.application.decidedAt,
+      noMessageAt: hiring.application.noMessageAt,
       archivedAt: person.archivedAt,
       reopenedSince: sql<boolean>`exists (select 1 from ${hiring.applicationHistory} h where h.application_id = ${schema.message.applicationId} and h.kind = 'reopened' and h.occurred_at > ${schema.message.createdAt})`,
       scheduledFor: schema.message.scheduledFor,

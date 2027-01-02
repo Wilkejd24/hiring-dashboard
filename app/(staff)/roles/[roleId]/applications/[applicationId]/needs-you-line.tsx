@@ -9,6 +9,7 @@ import type { NeedsYouReason } from "@/data/access/needs-you";
 import { OfferedMoveButton, type OfferedMove } from "@/components/candidate/offered-move-button";
 import { type Candidate } from "@/components/candidate/move-wording";
 import { openProfileDialog } from "@/components/candidate/profile-dialogs";
+import { NoMessageButton } from "./no-message-button";
 
 /** What to do about each reason, in a few words. */
 const TODO: Record<NeedsYouReason["key"], string> = {
@@ -32,6 +33,7 @@ const TODO: Record<NeedsYouReason["key"], string> = {
  */
 export function NeedsYouLine({
   reasons,
+  declined,
   roleId,
   overviewHref,
   activityHref,
@@ -45,6 +47,8 @@ export function NeedsYouLine({
   offerReason,
 }: {
   reasons: NeedsYouReason[];
+  /** Declined only: they can be chosen to be sent nothing. */
+  declined: boolean;
   roleId: string;
   /** The Overview tab's address with the list order carried (story 20). */
   overviewHref: string;
@@ -114,6 +118,7 @@ export function NeedsYouLine({
                 Send decision messages
               </Link>
             ) : null}
+            {r.action === "batch" && canSendDecisions && declined ? <NoMessageButton applicationId={candidate.applicationId} hasEmail={!candidate.noEmail} className={action} /> : null}
           </li>
         ))}
       </ul>

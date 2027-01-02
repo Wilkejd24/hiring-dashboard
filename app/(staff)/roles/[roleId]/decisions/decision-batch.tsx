@@ -13,6 +13,7 @@ import { sendable, type Fields, type Recipient, type Template } from "./decision
 import { DecisionMessageCard } from "./decision-message-card";
 import { DecisionRecipientList } from "./decision-recipient-list";
 import { DecisionResults, type SentResults } from "./decision-results";
+import { NoMessageConfirm } from "./no-message-confirm";
 import { CONNECTION } from "@/components/forms/connection-error";
 
 const draftFor = (templates: Template[], outcome: DecidedOutcome) => {
@@ -37,15 +38,20 @@ export function DecisionBatch({
   senderName,
   templates,
   recipients: loaded,
+  byChoice,
 }: {
   roleId: string;
   roleTitle: string;
   senderName: string;
   templates: Template[];
   recipients: Recipient[];
+  /** Already chosen to be sent nothing. */
+  byChoice: number;
 }) {
-  // The list as the screen loaded it.
-  const [recipients] = useState(loaded);
+  // The list as the screen loaded it, less anyone chosen here to be sent nothing.
+  const [recipients, setRecipients] = useState(loaded);
+  const [settled, setSettled] = useState(0);
+  const [confirming, setConfirming] = useState<Recipient[] | null>(null);
   const [messageIds] = useState(() => Object.fromEntries(recipients.map((r) => [r.applicationId, uuidv7()])));
   const [ticked, setTicked] = useState(() => new Set(recipients.filter(sendable).map((r) => r.applicationId)));
   const outcomes = decidedOutcomes.filter((o) => recipients.some((r) => r.outcome === o));
@@ -70,16 +76,30 @@ export function DecisionBatch({
   const previewValues = previewed ? fillInValues({ personName: previewed.personName, roleTitle, senderName }) : null;
   const preview = previewValues ? { subject: fillTemplate(subject, previewValues), body: fillTemplate(body, previewValues) } : null;
 
+  function settle(doneIds: string[]) {
+    const left = recipients.filter((r) => !doneIds.includes(r.applicationId));
+    setRecipients(left);
+    setSettled((n) => n + doneIds.length);
+    // The other outcome's message, never the declined one, if no declined candidate is left.
+    if (!left.some((r) => r.outcome === outcome) && left.length > 0) {
+      setOutcome(left[0].outcome);
+      setDraft(draftFor(templates, left[0].outcome));
+    }
+  }
+  const confirm = confirming ? <NoMessageConfirm picked={confirming} onClose={() => setConfirming(null)} onDone={settle} /> : null;
+
   if (recipients.length === 0) {
+    const untold = byChoice + settled > 0;
     return (
       <div className="rounded-(--radius-lg) border border-border bg-surface px-5 py-10 text-center" data-testid="no-decisions-needed">
-        <h2 className="text-lg">Everyone has been told</h2>
+        <h2 className="text-lg">{untold ? "Nobody left to tell" : "Everyone has been told"}</h2>
         <p className="mt-1 text-sm text-text-muted">No declined or hired candidate in {roleTitle} still needs a decision message.</p>
         <p className="mt-4">
           <Link href={`/roles/${roleId}`} className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
             Back to {roleTitle}
           </Link>
         </p>
+        {confirm}
       </div>
     );
   }
@@ -212,8 +232,10 @@ export function DecisionBatch({
           toSend={toSend}
           subject={subject}
           body={body}
+          onNothing={setConfirming}
         />
       </div>
+      {confirm}
     </form>
   );
 }

@@ -3,7 +3,8 @@
 import type { MoveKind } from "@/app/(staff)/roles/move-actions";
 import type { Stage } from "@/data/hiring/setup-definition";
 
-export type Candidate = { applicationId: string; name: string; firstName: string; stageText: string };
+/** `noEmail`: known to have no email address (the Decline dialog then asks about the reminder only). */
+export type Candidate = { applicationId: string; name: string; firstName: string; stageText: string; noEmail?: boolean };
 
 /** E02-UX-68: one reason dialog for every move. */
 export type Move = { kind: MoveKind; stageId?: string; fromStageId?: string; title: string; placeholder: string; verb: string; done: string; optionalReason?: boolean };

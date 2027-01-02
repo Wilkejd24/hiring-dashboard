@@ -226,6 +226,8 @@ export const historyKinds = [
   "onboarding_details_corrected",
   // Epic 9 story 9.4 cleanup (E09-REQ-12, AD-E9-4; migration 0040_message_cancelled): a held message cancelled; kind in to_value.
   "message_cancelled",
+  // Migration 0101: a declined candidate was chosen to be sent nothing; no values, no reason.
+  "no_message",
 ] as const;
 export type HistoryKind = (typeof historyKinds)[number];
 

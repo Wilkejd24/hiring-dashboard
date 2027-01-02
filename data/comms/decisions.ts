@@ -14,6 +14,7 @@ import {
   type MessageStatus,
 } from "./model";
 import * as schema from "./schema";
+import { noMessageStands } from "./no-message";
 import { toldEvidenceTx } from "./told";
 
 /**
@@ -26,7 +27,8 @@ import { toldEvidenceTx } from "./told";
  * It is told when it has a Sent decision message or a logged contact marked as
  * the decision (D8) recorded on or after its current decision (E05-REQ-42,
  * `./told.ts`), whenever that contact was dated. A Failed or Sending decision
- * message does not tell (E05-REQ-31).
+ * message does not tell (E05-REQ-31). One chosen to be sent nothing (`./no-message.ts`) is not told, and is not
+ * waiting to be.
  */
 
 /** OKR-2: told within this many business days of the decision. */
@@ -49,6 +51,8 @@ type DecisionState = DecidedRow & {
   sending: boolean;
   /** A decision message has been Sending for 10 minutes or more: it may or may not have gone. */
   unconfirmed: boolean;
+  /** Chosen to be sent nothing, and not told since. */
+  byChoice: boolean;
 };
 
 /**
@@ -66,20 +70,21 @@ async function decisionStates(tx: Tx, where: ReturnType<typeof and>, now: Date):
       email: person.email,
       outcome: hiring.application.outcome,
       decidedAt: hiring.application.decidedAt,
+      noMessageAt: hiring.application.noMessageAt,
     })
     .from(hiring.application)
     .innerJoin(person, eq(person.id, hiring.application.personId))
     .where(and(where, inArray(hiring.application.outcome, [...decidedOutcomes]), notImportedDecided))
-    .orderBy(asc(person.name), asc(hiring.application.id))) as DecidedRow[];
+    .orderBy(asc(person.name), asc(hiring.application.id))) as (DecidedRow & { noMessageAt: Date | null })[];
   if (rows.length === 0) return [];
   const evidence = await toldEvidenceTx(
     tx,
     rows.map((r) => r.applicationId),
     now,
   );
-  return rows.map((r) => {
+  return rows.map(({ noMessageAt, ...r }) => {
     const e = evidence.get(r.applicationId);
-    return { ...r, toldOn: e?.toldOn ?? null, sending: e?.sending ?? false, unconfirmed: e?.unconfirmed ?? false };
+    return { ...r, toldOn: e?.toldOn ?? null, sending: e?.sending ?? false, unconfirmed: e?.unconfirmed ?? false, byChoice: !e?.toldOn && noMessageStands({ ...r, noMessageAt }) };
   });
 }
 
@@ -110,7 +115,7 @@ export async function needsDecisionTx(tx: Tx, roleId: string | readonly string[]
   if (roleIds.length === 0) return [];
   const states = await decisionStates(tx, and(inArray(hiring.application.roleId, roleIds), isNull(person.archivedAt)), now);
   return states
-    .filter((s) => s.toldOn === null && !s.sending)
+    .filter((s) => s.toldOn === null && !s.sending && !s.byChoice)
     .map((s) => ({
       applicationId: s.applicationId,
       personName: s.personName,
@@ -124,7 +129,7 @@ export async function needsDecisionTx(tx: Tx, roleId: string | readonly string[]
 /** Why one application is not sent a decision message by a batch right now. */
 export type DecisionCheck =
   | { needs: true; personName: string; email: string | null }
-  | { needs: false; reason: "not_in_role" | "not_decided" | "already_told" | "sending" | "unconfirmed" };
+  | { needs: false; reason: "not_in_role" | "not_decided" | "already_told" | "by_choice" | "sending" | "unconfirmed" };
 
 /**
  * E05-REQ-39 for one application of a batch, read just before its send (the
@@ -149,6 +154,7 @@ export async function checkDecisionTx(
   const [state] = await decisionStates(tx, eq(hiring.application.id, applicationId), now);
   if (!state || state.outcome !== outcome) return { needs: false, reason: "not_decided" };
   if (state.toldOn !== null) return { needs: false, reason: "already_told" };
+  if (state.byChoice) return { needs: false, reason: "by_choice" };
   if (state.sending) return { needs: false, reason: "sending" };
   if (state.unconfirmed) return { needs: false, reason: "unconfirmed" };
   return { needs: true, personName: state.personName, email: state.email };
@@ -156,7 +162,7 @@ export async function checkDecisionTx(
 
 /** OKR-2, E05-REQ-33: the role page's decision readout. */
 export type DecisionReadout = {
-  /** Declined or Hired applications (Withdrew left out, D9; imported already decided left out, E05-REQ-46). */
+  /** Declined or Hired applications (Withdrew left out, D9; imported already decided left out, E05-REQ-46; `byChoice` left out). */
   decided: number;
   /** Of those, told for their current decision by a Sent decision message or a logged decision (E05-REQ-42). */
   told: number;
@@ -164,6 +170,8 @@ export type DecisionReadout = {
   toldWithin: number;
   /** Not told and not being sent one now: the batch screen's list (`needsDecisionTx`). */
   waiting: number;
+  /** Declined and chosen to be sent nothing, when there are any: in neither number above. */
+  byChoice?: number;
 };
 
 /**
@@ -175,13 +183,15 @@ export type DecisionReadout = {
  * before it counts as told within. Archived people are left out (E06-REQ-28).
  */
 export async function decisionReadoutTx(tx: Tx, roleId: string, now: Date = new Date()): Promise<DecisionReadout> {
-  const states = await decisionStates(tx, and(eq(hiring.application.roleId, roleId), isNull(person.archivedAt)), now);
+  const all = await decisionStates(tx, and(eq(hiring.application.roleId, roleId), isNull(person.archivedAt)), now);
+  const states = all.filter((s) => !s.byChoice);
   const told = states.filter((s) => s.toldOn !== null);
   return {
     decided: states.length,
     told: told.length,
     toldWithin: told.filter((s) => withinBusinessDays(s.decidedAt, s.toldOn as string, DECISION_BUSINESS_DAYS, CHURCH_TIME_ZONE)).length,
     waiting: states.filter((s) => s.toldOn === null && !s.sending).length,
+    ...(all.length > states.length ? { byChoice: all.length - states.length } : {}),
   };
 }
 

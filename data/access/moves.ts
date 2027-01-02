@@ -5,6 +5,7 @@ import type { Permission } from "@/data/identity/permissions";
 import { applicationIdSchema } from "@/data/hiring/candidates";
 import type { ApplicationOutcome, ApplicationRating } from "@/data/hiring/model";
 import {
+  declineSchema,
   hireSchema,
   moveStageSchema,
   moveStageTx,
@@ -18,6 +19,7 @@ import {
   type Reopen,
   type StageMove,
 } from "@/data/hiring/moves";
+import { chooseNoMessageTx } from "@/data/comms/no-message";
 import type { Tx } from "@/data/platform/db";
 import { APPLICATION_NOT_FOUND } from "./candidates";
 import { assertNotArchivedTx } from "@/data/hiring/archive";
@@ -119,27 +121,39 @@ const OUTCOME_ACTIONS: Record<ApplicationOutcome, string> = {
   hired: "application.hired",
 };
 
-function setOutcome(actor: Actor | null, applicationId: string, outcome: Exclude<ApplicationOutcome, "hired">, input: unknown) {
+/**
+ * E02-REQ-29, 30: Declined with a reason; `decided_at` set. With `noMessage`, the choice to send nothing is saved in the
+ * same transaction (refused, and nothing declined, if it can't be). Event `application.declined`.
+ */
+export function declineApplication(actor: Actor | null, applicationId: string, input: unknown) {
   return gated(actor, {
     permission: "application.move",
-    action: OUTCOME_ACTIONS[outcome],
+    action: OUTCOME_ACTIONS.declined,
     applicationId,
-    schema: reasonSchema,
+    schema: declineSchema,
     input,
-    details: (r: OutcomeChange) => ({ roleId: r.roleId, stageId: r.stageId, outcome: r.outcome }),
-    run: (tx, i, userId) => setOutcomeTx(tx, applicationId, userId, outcome, i.reason),
+    details: (r: OutcomeChange & { noMessage?: boolean }) => ({ roleId: r.roleId, stageId: r.stageId, outcome: r.outcome, ...(r.noMessage ? { noMessage: true } : {}) }),
+    run: async (tx, i, userId) => {
+      const r = await setOutcomeTx(tx, applicationId, userId, "declined", i.reason);
+      if (r && i.noMessage) await chooseNoMessageTx(tx, applicationId, userId, r.decidedAt);
+      return r ? { ...r, noMessage: i.noMessage } : null;
+    },
     result: (r) => ({ outcome: r.outcome, decidedAt: r.decidedAt }),
   });
 }
 
-/** E02-REQ-29, 30: Declined with a reason; `decided_at` set. Event `application.declined`. */
-export function declineApplication(actor: Actor | null, applicationId: string, input: unknown) {
-  return setOutcome(actor, applicationId, "declined", input);
-}
-
 /** E02-REQ-31, 56: Withdrew with the candidate's reason. Event `application.withdrew`. */
 export function recordWithdrawal(actor: Actor | null, applicationId: string, input: unknown) {
-  return setOutcome(actor, applicationId, "withdrew", input);
+  return gated(actor, {
+    permission: "application.move",
+    action: OUTCOME_ACTIONS.withdrew,
+    applicationId,
+    schema: reasonSchema,
+    input,
+    details: (r: OutcomeChange) => ({ roleId: r.roleId, stageId: r.stageId, outcome: r.outcome }),
+    run: (tx, i, userId) => setOutcomeTx(tx, applicationId, userId, "withdrew", i.reason),
+    result: (r) => ({ outcome: r.outcome, decidedAt: r.decidedAt }),
+  });
 }
 
 /**

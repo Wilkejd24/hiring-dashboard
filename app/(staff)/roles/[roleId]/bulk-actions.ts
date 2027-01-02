@@ -27,10 +27,10 @@ export async function bulkMoveAction(applicationId: string, input: { stageId: st
   return guarded(() => moveStage(who, applicationId, input));
 }
 
-/** Declines only. No message is sent: telling the candidate is the decision-message flow's job. */
-export async function bulkDeclineAction(applicationId: string, reason: string): Promise<ActionResult<unknown>> {
+/** Declines only. No message is sent: telling the candidate is the decision-message flow's job, unless `noMessage`. */
+export async function bulkDeclineAction(applicationId: string, reason: string, noMessage: boolean): Promise<ActionResult<unknown>> {
   const who = await actor();
-  return guarded(() => declineApplication(who, applicationId, { reason }));
+  return guarded(() => declineApplication(who, applicationId, { reason, noMessage }));
 }
 
 /** One message to one person: the template filled in for them, then the usual Send (held for the undo window). */
