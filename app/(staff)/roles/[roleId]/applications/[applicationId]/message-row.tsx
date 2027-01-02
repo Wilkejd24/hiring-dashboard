@@ -43,12 +43,13 @@ const DELIVERY_CLASS: Record<NonNullable<MessageItem["delivery"]>, string> = {
   complained: "border-wheat bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,var(--tint))] text-wheat-ink",
 };
 
-/** E05-REQ-43: why a Failed or stuck decision message offers no Try again. */
+/** E05-REQ-43: why a Failed or stuck message offers no Try again. */
 const RETRY_BLOCKED_TEXT: Record<NonNullable<MessageItem["retryBlocked"]>, string> = {
   told: "Not sent again: this candidate was already told.",
   decision_changed: "Not sent again: the decision changed since this message.",
   no_decision: "This application has no decision now. Send a new message instead.",
   by_choice: "Not sent again: you chose to send them nothing.",
+  address_changed: "Not sent again: the email address changed. Write a new message instead.",
 };
 
 export function MessageRow({

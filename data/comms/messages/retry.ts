@@ -3,15 +3,16 @@
 import { eq } from "drizzle-orm";
 import { HiringInputError } from "@/data/hiring/errors";
 import * as hiring from "@/data/hiring/schema";
+import { person } from "@/data/core/schema";
 import { type Tx } from "@/data/platform/db";
 import { CHOSE_NOTHING } from "../no-message";
-import { retryRule, type MessageKind, type MessageStatus } from "../model";
+import { retryRule, sameAddress, type MessageKind, type MessageStatus } from "../model";
 import * as schema from "../schema";
 import { isToldTx } from "../told";
 import type { OutgoingMessage } from "./create";
 import { messageIdSchema } from "./input";
 import { attachmentCount, missingAttachmentCount } from "./attachment-counts";
-import { ALREADY_SENT_MESSAGE, REDACTED_RETRY_MESSAGE, NO_DECISION_RETRY_MESSAGE, DECISION_CHANGED_RETRY_MESSAGE, ALREADY_TOLD_RETRY_MESSAGE, REMOVED_FILE_RETRY_MESSAGE, CANCELLED_MESSAGE, WAITING_MESSAGE, STILL_SENDING_MESSAGE, UNCONFIRMED_RESEND_MESSAGE, RESEND_NOT_NEEDED_MESSAGE } from "./refusals";
+import { ALREADY_SENT_MESSAGE, REDACTED_RETRY_MESSAGE, NO_DECISION_RETRY_MESSAGE, DECISION_CHANGED_RETRY_MESSAGE, ALREADY_TOLD_RETRY_MESSAGE, REMOVED_FILE_RETRY_MESSAGE, CANCELLED_MESSAGE, WAITING_MESSAGE, STILL_SENDING_MESSAGE, UNCONFIRMED_RESEND_MESSAGE, RESEND_NOT_NEEDED_MESSAGE, ADDRESS_CHANGED_RETRY_MESSAGE } from "./refusals";
 import { replyToNowTx } from "./recipient";
 
 /**
@@ -22,8 +23,8 @@ export function canRetry(status: MessageStatus, updatedAt: Date, createdAt: Date
   return retryRule(status, updatedAt, createdAt, now) === "retry";
 }
 
-/** Why a decision message may no longer be sent again (E05-REQ-43), or null. */
-export type RetryBlock = "told" | "decision_changed" | "no_decision" | "by_choice";
+/** Why a message may no longer be sent again (E05-REQ-43; any kind once the address changed), or null. */
+export type RetryBlock = "told" | "decision_changed" | "no_decision" | "by_choice" | "address_changed";
 
 /**
  * E05-REQ-43: a decision message is for the decision it was recorded under.
@@ -88,12 +89,14 @@ export async function prepareRetryTx(
       idempotencyKey: schema.message.idempotencyKey,
       decidedAt: hiring.application.decidedAt,
       noMessageAt: hiring.application.noMessageAt,
+      currentEmail: person.email,
       scheduledFor: schema.message.scheduledFor,
       files: attachmentCount,
       missingFiles: missingAttachmentCount,
     })
     .from(schema.message)
     .innerJoin(hiring.application, eq(hiring.application.id, schema.message.applicationId))
+    .innerJoin(person, eq(person.id, hiring.application.personId))
     .where(eq(schema.message.id, messageId))
     // The application too: a decision retry and a batch send for it wait for each other.
     .for("update");
@@ -112,6 +115,8 @@ export async function prepareRetryTx(
   if (found.status === "cancelled") throw new HiringInputError("invalid_input", CANCELLED_MESSAGE);
   if (found.status === "scheduled") throw new HiringInputError("invalid_input", WAITING_MESSAGE);
   if (rule === "none") throw new HiringInputError("invalid_input", STILL_SENDING_MESSAGE);
+  // Not the old address, and not the new one under this row: a new message says who it went to.
+  if (!sameAddress(found.currentEmail, found.toEmail)) throw new HiringInputError("invalid_input", ADDRESS_CHANGED_RETRY_MESSAGE);
   if (rule === "confirm" && !confirmedUnreceived) throw new HiringInputError("invalid_input", UNCONFIRMED_RESEND_MESSAGE);
   if (rule === "retry" && confirmedUnreceived) throw new HiringInputError("invalid_input", RESEND_NOT_NEEDED_MESSAGE);
   const attempts = found.attempts + 1;

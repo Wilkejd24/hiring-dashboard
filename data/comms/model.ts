@@ -50,9 +50,9 @@ export const MESSAGE_HOLD_MS = 5 * 60 * 1000;
 
 /**
  * Why a Scheduled message was cancelled (`cancel_reason`): the sender or a user with message.send (`sender`), or the
- * release found the application changed during the hold: archived, or its decision reopened or made again.
+ * release found something changed during the hold: archived, its decision reopened or made again, or the address.
  */
-export const messageCancelReasons = ["sender", "archived", "no_decision", "decision_changed", "file_removed", "no_message_chosen"] as const;
+export const messageCancelReasons = ["sender", "archived", "no_decision", "decision_changed", "file_removed", "no_message_chosen", "address_changed"] as const;
 export type MessageCancelReason = (typeof messageCancelReasons)[number];
 
 const CANCEL_TEXT: Record<MessageCancelReason, string> = {
@@ -62,6 +62,7 @@ const CANCEL_TEXT: Record<MessageCancelReason, string> = {
   decision_changed: "Cancelled: the decision changed",
   file_removed: "Cancelled: an attached file was removed",
   no_message_chosen: "Cancelled: you chose to send nothing",
+  address_changed: "Cancelled: the candidate's email address changed",
 };
 export function messageCancelText(reason: MessageCancelReason | null): string {
   return CANCEL_TEXT[reason ?? "sender"];
@@ -178,6 +179,9 @@ export function retryRule(status: MessageStatus, updatedAt: Date, createdAt: Dat
   if (status === "sending" && now.getTime() - updatedAt.getTime() < STALE_SENDING_MS) return "none";
   return now.getTime() - createdAt.getTime() >= SAFE_RETRY_WINDOW_MS ? "confirm" : "retry";
 }
+
+/** Whether the person's address is still the one a message was written to. A change of capital letters is not a change. */
+export const sameAddress = (now: string | null, writtenTo: string) => now?.toLowerCase() === writtenTo.toLowerCase();
 
 export const SUBJECT_MAX_LENGTH = 200;
 export const BODY_MAX_LENGTH = 10_000;
